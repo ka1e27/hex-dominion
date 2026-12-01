@@ -847,3 +847,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     cost under 10 %.
   - A specific line now on 163 of 185 bot defeats (was 64) and 234 of 276 first-timer defeats (was 204).
   - npm 1269, A/B byte-identical over 330 + 432 battles, a real browser at 1440 and 390 px.
+  Gate (on 38b3041): npm 1269, checkpure ok, modulepreload up to date, full check.mjs exit 0, ALL CHECKS PASSED (2616 ok).
+  Still on claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
