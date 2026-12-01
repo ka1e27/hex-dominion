@@ -12,7 +12,7 @@ import { checkShrines } from './features.js';
 import { damageDragon } from './dragon.js';
 import { onAssaultTrade, onClash } from './fallen.js';
 import { throneDefMult, usurperStands } from './throne.js';
-import { casualty } from './casualties.js';
+import { casualty, garrisonCasualty } from './casualties.js';
 import {
   boonsOf, squadStrengthMult, assaultStrengthMult, onCapture, secondWind, besiegedGrowthMult, garrisonBoonMult,
 } from './boons.js';
@@ -154,7 +154,7 @@ export function resolveCombat(battle, dt, t) {
     site.troops = Math.max(0, traded.defTroops);
     // PLAN-PHASE17: both sides' losses as they fall; the player's are kept against this site (the defeat card names it)
     casualty(battle, attackerOwner, countBefore - squads.reduce((sum, s) => sum + (dead.has(s.id) ? 0 : s.count), 0), site.owner, site.id);
-    casualty(battle, site.owner, beforeDef - site.troops, attackerOwner);
+    garrisonCasualty(battle, site, beforeDef - site.troops, attackerOwner);
     if ((boons.turncoatShare || boons.ghostShare) && attackerOwner === PLAYER_OWNER) site.assault.lost = (site.assault.lost || 0) + (beforeDef - site.troops); // Turncoats
     // The Ashen Host (PLAN-PHASE6): The Fallen Rise, war-band growth, the Gravewarden's passive, the losses log
     const alive = squads.filter((s) => !dead.has(s.id));
@@ -167,7 +167,7 @@ export function resolveCombat(battle, dt, t) {
       const survivors = squads.filter((s) => !dead.has(s.id));
       const garrison = survivors.reduce((sum, s) => sum + s.count, 0);
       const fromOwner = site.owner;
-      casualty(battle, fromOwner, site.troops, attackerOwner); // the few left under the death threshold
+      garrisonCasualty(battle, site, site.troops, attackerOwner); // the few left under the death threshold (site.owner is still fromOwner)
       site.owner = attackerOwner;
       site.troops = garrison;
       site.cap = effectiveCap(site.type, site.owner, player, site.capMult, site.pCapMult);

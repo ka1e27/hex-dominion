@@ -532,7 +532,7 @@ export function createBattleScene(services) {
       const line = afterActionLine(battle, world, usablePower);
       return line ? `No harm done. ${line}` : 'No harm done. Spend gold in the War Council and come back stronger.';
     }
-    return defeatTip(battle, world, regionId, usablePower); // PLAN-PHASE17: names the settlement that broke the attack when one did
+    return defeatTip(battle, world, usablePower); // PLAN-PHASE17: names the settlement that broke the attack when one did
   }
 
   function showResults() {

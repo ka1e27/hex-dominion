@@ -96,6 +96,30 @@ test('killed counts only what the player killed: a faction storming a Free Folk 
   assert.equal(battle.stats.lost, 0);
 });
 
+test('a counterattack on a settlement of yours: its whole garrison is lost, and lostHome; what the attack cost them is killed', () => {
+  const tiles = [
+    { i: 0, q: 0, r: 0, x: 0, y: 0, cost: 1, terrain: 'grass', region: 0 },
+    { i: 1, q: 1, r: 0, x: Math.sqrt(3), y: 0, cost: 1, terrain: 'grass', region: 0 },
+    { i: 2, q: 2, r: 0, x: 2 * Math.sqrt(3), y: 0, cost: 1, terrain: 'grass', region: 0 },
+  ];
+  const sites = [
+    { id: 0, settlement: -1, tile: 0, type: 'camp', owner: 0, troops: 5 },
+    { id: 1, settlement: 0, tile: 1, type: 'village', owner: 0, troops: 12 }, // yours, thinly held
+    { id: 2, settlement: 1, tile: 2, type: 'village', owner: 2, troops: 60 },
+  ];
+  const arena = { regionId: 0, enemyFaction: 2, tiles, sites, focus: { minX: 0, maxX: 2 * Math.sqrt(3), minY: 0, maxY: 0 } };
+  const battle = createBattle(arena, PLAYER, ENEMY, { seed: 1 });
+  issue(battle, { type: 'send', owner: 2, from: [2], to: 1, fraction: 1.0 });
+  let steps = 0;
+  do { step(battle, 0.05); steps++; } while (battle.squads.length > 0 && steps < 20000);
+  const village = battle.sites[1];
+  assert.equal(village.owner, 2, 'the counterattack took it');
+  assert.ok(Math.abs(battle.stats.lostHome - 12) < 1e-6, `lostHome ${battle.stats.lostHome}: the whole garrison`);
+  assert.ok(Math.abs(battle.stats.lost - 12) < 1e-6, `lost ${battle.stats.lost}: the camp was never touched`);
+  assert.ok(Math.abs(battle.stats.killed - (60 - village.troops)) < 1e-6, `killed ${battle.stats.killed}: their losses taking it`);
+  assert.equal(battle.stats.fellAt, undefined, 'none of it was the player attacking a site');
+});
+
 test('costliestSite names a site only when it stands out', () => {
   const battle = { sites: [{ id: 0, type: 'camp' }, { id: 1, type: 'fort' }, { id: 2, type: 'village' }], stats: { lost: 0, killed: 0 } };
   assert.equal(costliestSite(battle, AFTER_ACTION), null, 'nothing lost');

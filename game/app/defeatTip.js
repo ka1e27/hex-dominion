@@ -4,7 +4,7 @@
 // under Iron Will or on Holy Ground.
 import { SITE_TYPES, AFTER_ACTION } from '../config/battle.js';
 import { FEATURES } from '../config/features.js';
-import { costliestSite } from '../battle/casualties.js';
+import { costliestSite, lostAgainst } from '../battle/casualties.js';
 
 const mult = (type) => `${SITE_TYPES[type].def}×`;
 
@@ -39,8 +39,16 @@ function adviceFor(site, usable) {
   }
 }
 
+/** "64 of the 98 troops you lost fell at ...", or "Your troops fell at ...: all 42 of them." */
+function lossLead(n, all, fell) {
+  return n >= all ? `Your troops ${fell}: all ${n} of them.` : `${n} of the ${all} troops you lost ${fell}.`;
+}
+
 /**
- * The after-action line, when one settlement broke the attack: where, how many, and what to do about it. Null otherwise.
+ * The after-action line: where most of the troops fell and what to do about it, or null when the losses were spread out.
+ * - one settlement broke the attack: name it, with the advice for its kind
+ * - else most of them fell DEFENDING the player's own settlements (`stats.lostHome`: a counterattack walked into a garrison left
+ *   too thin, the commonest unnamed defeat for the bot, PLAN-PHASE17 17F)
  * Used on the defeat card and the retreat card (most failed attacks end in a retreat: a battle is only lost with nothing left).
  * @param {object} battle  the finished BattleState
  * @param {import('../world/generate.js').World} world
@@ -48,29 +56,33 @@ function adviceFor(site, usable) {
  * @returns {string|null}
  */
 export function afterActionLine(battle, world, usable) {
-  const worst = costliestSite(battle, AFTER_ACTION);
-  if (!worst) return null;
-  const n = Math.round(worst.lost);
   const all = Math.round(battle.stats.lost);
-  const where = siteLabel(worst.site, battle, world);
-  const fell = { tower: `fell to the arrows of ${where}`, camp: `fell retaking ${where}` }[worst.site.type] || `fell at ${where}`;
-  const lead = n >= all ? `Your troops ${fell}: all ${n} of them.` : `${n} of the ${all} troops you lost ${fell}.`;
-  return `${lead} ${adviceFor(worst.site, usable)}`;
+  const worst = costliestSite(battle, AFTER_ACTION);
+  if (worst) {
+    const where = siteLabel(worst.site, battle, world);
+    const fell = { tower: `fell to the arrows of ${where}`, camp: `fell retaking ${where}` }[worst.site.type] || `fell at ${where}`;
+    return `${lossLead(Math.round(worst.lost), all, fell)} ${adviceFor(worst.site, usable)}`;
+  }
+  const home = battle.stats.lostHome || 0;
+  // "...when you send" is advice for a player who sent: one who never did is told how to (defeatTip's "Drag from your War Camp")
+  if (battle.stats.sent > 0 && home >= AFTER_ACTION.minLost && home / battle.stats.lost >= AFTER_ACTION.minShare) {
+    return `${lossLead(Math.round(home), all, 'fell defending your own settlements')} Leave troops behind when you send: a settlement you empty is the first the enemy takes back.`;
+  }
+  return null;
 }
 
 /**
  * The defeat card's tip: the after-action line, or advice from the battle's shape.
  * @param {object} battle  the finished BattleState
  * @param {import('../world/generate.js').World} world
- * @param {number} regionId
  * @param {(power: string) => boolean} usable
  * @returns {string|undefined}
  */
-export function defeatTip(battle, world, regionId, usable) {
+export function defeatTip(battle, world, usable) {
   const line = afterActionLine(battle, world, usable);
   if (line) return line;
-  const region = world.regions[regionId];
-  if (region.settlements.some((id) => world.settlements[id].type === 'fort')) {
+  // the forts' line only when forts did cost a share of the losses (a fort elsewhere in the region is not why the attack failed)
+  if (battle.stats.lost > 0 && lostAgainst(battle, 'fort') / battle.stats.lost >= AFTER_ACTION.fortShare) {
     return `Forts defend at ${mult('fort')}: ${usable('firestorm') ? 'soften them with Firestorm first.' : 'take the settlements around one first, then hit it with one big send.'}`;
   }
   if (battle.stats.sent > 0 && battle.stats.captured === 0) {

@@ -1,7 +1,7 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; second and third rounds 2026-11-26** (17A's kill rule, 17C, 17D, 17E). Lead: the Claude session
-(small enough to do without engineers).
+Status: **built, 2026-10-29; further rounds 2026-11-26 and 2026-12-01** (17A's kill rule, 17C, 17D, 17E, 17F). Lead: the
+Claude session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
 troops into a keep that had grown to 98, and the results card read **"3 killed · 0 lost"**. The card's two battle numbers
@@ -60,7 +60,8 @@ were wrong in every fight, and the one tip a losing player gets never said what 
 - **Fallbacks.** With no site standing out, the old situational tips stay. "You are trading troops badly" was tuned on
   the broken counts and would have fired on most defeats: it now needs lost > 2 × killed (`AFTER_ACTION.badTrade`).
   Measured over 126 bot defeats and 77 wins: wins run 1.22 at the median, defeats 0.85, the worst tenth of defeats 1.9.
-- **How often a site is named.** 39 of 126 bot defeats name a site; the rest lost troops all over the field.
+- **How often a site is named.** 39 of 126 bot defeats named a site in the first round. 17F measured where the rest fell:
+  mostly not "all over the field", but defending the player's own settlements.
 
 ## 17C. More of the loop made visible (extends 16C)
 - **The gap.** 16C's green ▲ followed only a War Council purchase. Other choices also make a frontier region easier, and
@@ -116,6 +117,40 @@ were wrong in every fight, and the one tip a losing player gets never said what 
 
   Near-even fights run long for both policies, and most of that time is spent before the keep stands alone. This is not
   a keep-specific wall; it is a lead for a future pacing pass.
+
+## 17F. The defeats the card could not explain (fourth round)
+- **Measured.** An instrumented copy of the sim tagged two kinds of loss: field clashes, and the player's own garrisons worn
+  down by an assault. It ran over 185 bot defeats and 276 first-timer defeats on six worlds (harness timeouts count as
+  defeats: a stuck player retreats, and the retreat card says the same).
+  - **Bot, no site named (121).** On average 75 % of the losses were garrisons a counterattack overran; 105 were over
+    half. Field clashes were only 6 %.
+  - **First-timer, no site named (72).** The losses were spread over the sites it attacked (62 %), and 27 % were its own
+    settlements.
+  - **The forts' line was often wrong.** "Forts defend at 1.8×" showed whenever the region had a fort. In 25 of the bot's 30
+    such cards the forts had taken under 10 % of the losses.
+- **Now.**
+  - **`stats.lostHome`** (battle/casualties.js `garrisonCasualty`): the player's troops lost defending their own
+    settlements.
+  - **A new line.** It shows when no site is named, the player sent troops, and at least `minShare` of the losses (and
+    `minLost`) were lostHome: "62 of the 69 troops you lost fell defending your own settlements. Leave troops behind when you
+    send: a settlement you empty is the first the enemy takes back." The retreat card says it too.
+  - **No send, no line.** A player who never sent anything is told how to send instead ("Drag from your War Camp...").
+    The bot never sent in 9 of its defeats.
+  - **Forts.** The forts' line now needs the forts to have taken `fortShare` (25 %) of the losses.
+- **Result** (the same defeats, the shipped code):
+
+  | Policy | Defeats | A specific line before 17F | After |
+  |---|---|---|---|
+  | Optimiser bot | 185 | 64 | 163 (99 own settlements, 64 a named site) |
+  | First-timer | 276 | 204 | 234 (30 own settlements, 204 a named site) |
+
+  The forts' line now shows on 1 bot card (was 30) and 5 first-timer cards (was 13).
+- **Checks.**
+  - Unit tests: the line; a named site still wins; a garrison of theirs is not "your own"; no line without a send; the
+    forts' share.
+  - A sim test: a counterattack takes a village of yours. lostHome is the whole garrison; killed is what it cost them.
+  - A/B against main: byte-identical battle state over 330 + 432 battles.
+  - A real browser at 1440 and 390 px: four lines on a phone.
 
 ## QA
 - `npm test`

@@ -159,8 +159,12 @@ export const POWERS = Object.freeze({
 // of your troops fell against it, and at least `minShare` of all you lost (battle/casualties.js costliestSite).
 // `badTrade`: "you are trading troops badly" only above this lost/killed. Measured over 126 bot defeats and 77 wins with
 // honest counts: wins run 1.22 at the median (attacking costs more than it kills), defeats 0.85, the worst tenth of defeats 1.9.
+// `fortShare`: "Forts defend at 1.8x" only when the forts took at least this share of the losses. It used to show whenever the region
+// had a fort: in 25 of 30 such bot defeats the forts had taken under 10 % (first-timer policy: 2 of 13).
+// The same minLost / minShare name "your own settlements" when most of the losses were garrisons a counterattack overran (17F).
 export const AFTER_ACTION = Object.freeze({
   minLost: 10,
   minShare: 0.4,
   badTrade: 2,
+  fortShare: 0.25,
 });

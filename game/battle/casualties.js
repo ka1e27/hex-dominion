@@ -8,7 +8,8 @@
 // died, whoever or whatever killed it (a Dragon's breath, the Tide, Blood Price's toll).
 //
 // The player's losses against a site (assaulting it, or under its arrows) are also kept per site in
-// `battle.stats.fellAt` ({ [siteId]: troops }), so a defeat can name the settlement that broke the attack.
+// `battle.stats.fellAt` ({ [siteId]: troops }), so a defeat can name the settlement that broke the attack, and the troops
+// the player lost DEFENDING its own settlements (their garrisons worn down by an assault) in `battle.stats.lostHome`.
 //
 // Bookkeeping only: nothing in the sim reads these numbers, so counting them changes no fight. Pure, plain JSON.
 import { PLAYER_OWNER } from './owner.js';
@@ -32,6 +33,27 @@ export function casualty(battle, owner, amount, by, at) {
   if (at == null) return;
   if (!st.fellAt || typeof st.fellAt !== 'object') st.fellAt = {};
   st.fellAt[at] = (st.fellAt[at] || 0) + amount;
+}
+
+/**
+ * A settlement's garrison worn down by an assault (the defender's side of a fight at a site): counted as `casualty` counts it, and
+ * when the settlement is the player's, also as `stats.lostHome`. Call it before the site changes hands.
+ * @param {object} battle
+ * @param {{owner: number}} site  the settlement under assault
+ * @param {number} amount
+ * @param {number} by  the attacker's owner
+ */
+export function garrisonCasualty(battle, site, amount, by) {
+  casualty(battle, site.owner, amount, by);
+  if (site.owner === PLAYER_OWNER && amount > 0) battle.stats.lostHome = (battle.stats.lostHome || 0) + amount;
+}
+
+/** The player's troops that fell against sites of `type` (fellAt summed over them: "how much did its forts cost"). */
+export function lostAgainst(battle, type) {
+  const fell = (battle.stats && battle.stats.fellAt) || {};
+  let sum = 0;
+  for (const [id, lost] of Object.entries(fell)) if (battle.sites[Number(id)] && battle.sites[Number(id)].type === type) sum += lost;
+  return sum;
 }
 
 /**

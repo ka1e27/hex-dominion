@@ -836,3 +836,14 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - Measured, not changed: near-line Fair fights in Dynasty I run long for the bot (median 141 s) and the first-timer
     policy (189 s). Most of that time comes before the keep stands alone, so this is not a keep wall. Table in PLAN-PHASE17
     17E.
+- **2026-12-01 PHASE 17, fourth round** (PLAN-PHASE17 17F; branch only). The round-3 gate was re-run after a container rebuild
+  (its log was lost and the old command's exit code was the last grep's, not check.mjs's): check.mjs exit 0, ALL CHECKS PASSED,
+  2616 ok.
+  - Most defeats the card could not explain were counterattacks: on the bot's unnamed cards, 75 % of the losses were the
+    player's own garrisons.
+  - `stats.lostHome` and a new line on the defeat and retreat cards: "N of the M troops you lost fell defending your own
+    settlements. Leave troops behind when you send...". It only shows when the player sent troops.
+  - The forts' line now needs the forts to have cost 25 % of the losses: before, 25 of 30 bot fort cards blamed forts that had
+    cost under 10 %.
+  - A specific line now on 163 of 185 bot defeats (was 64) and 234 of 276 first-timer defeats (was 204).
+  - npm 1269, A/B byte-identical over 330 + 432 battles, a real browser at 1440 and 390 px.
