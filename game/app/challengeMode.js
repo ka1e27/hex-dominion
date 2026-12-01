@@ -10,6 +10,7 @@ import { setBannerStyle } from '../render/sprites.js';
 import { isDialogOpen } from '../ui/dialogs.js';
 import { createModal } from '../ui/modal.js';
 import { serialize } from '../meta/save.js';
+import { challengesUnlocked } from '../meta/challengeUnlock.js';
 import { addHelpButton } from '../ui/codexHelp.js';
 
 /** The player's LOCAL date as yyyymmdd (the app layer's job: the pure code never reads a clock). */
@@ -89,8 +90,12 @@ export function createChallengeMode(deps) {
     }
   }
 
-  /** Are the Challenges open (the main realm's first conquest, or Dynasty 2+)? False until the kit has loaded. */
-  function unlocked() { return !!kit && kit.challengesUnlocked(mainState()); }
+  /**
+   * Are the Challenges open (the main realm's first conquest, or Dynasty 2+)? Read from the save at once (meta/challengeUnlock.js, a small
+   * boot module): it used to be false until the kit had loaded, 2.5 s or more after the boot, so the title grew its Challenges button late
+   * and the column moved under a returning player's press on Continue (PLAN-PHASE17 17G). Everything that opens the kit loads it first.
+   */
+  function unlocked() { return challengesUnlocked(mainState()); }
 
   /** Is the Codex topic `id` discovered in the MAIN save (scenario unlocks)? */
   function seenTopic(id) {

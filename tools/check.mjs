@@ -817,6 +817,16 @@ async function variant(name, { width, height, mobile }) {
     ok(await waitFor(() => !!window.__hd && window.__hd.scene === 'title', 30000), 'reloads to the title');
     await hintInstall();
     ok(await page.eval(() => document.querySelector('.title-actions button')?.hidden === false), 'Continue is offered (a save exists)');
+    // PLAN-PHASE17 17G: nothing on the title moves once it is up. The Challenges button used to appear only when the challenge kit had loaded
+    // (2.5 s or more in) and push Continue ~30 px up under a returning player's press (clickReal waits for a settled target, so it never saw it).
+    const continueY = () => page.eval(() => { const b = [...document.querySelectorAll('.title-actions button')].find((e) => e.textContent.trim() === 'Continue'); const r = b.getBoundingClientRect(); return Math.round(r.top + r.height / 2); });
+    const titleY0 = await continueY();
+    ok(await page.eval(() => !window.__hd.services.challenge.kit), 'the challenge kit is not loaded yet as the title comes up (what the next check is about)');
+    ok(await waitFor(() => !!window.__hd.services.challenge.kit, 10000), 'the challenge kit loads while the title is up');
+    await sleep(300);
+    const titleY1 = await continueY();
+    ok(Math.abs(titleY1 - titleY0) <= 1, `the title's Continue stays put while the challenge kit loads (y ${titleY0} -> ${titleY1})`);
+    ok(await page.eval(() => !document.querySelector('.title-challenges').hidden), 'the Challenges button is on the title (this save has a conquest)');
     await clickReal('.title-actions button', 'Continue', 'Continue (title)');
     ok(await waitFor(() => window.__hd.scene === 'world', 10000), 'Continue loads the saved realm');
     await page.eval(() => window.__hd.hideDev(true)); // the ?dev=1 panel comes back with every reload and sits over a phone's bottom sheet

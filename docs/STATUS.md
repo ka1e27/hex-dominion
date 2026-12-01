@@ -849,3 +849,12 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - npm 1269, A/B byte-identical over 330 + 432 battles, a real browser at 1440 and 390 px.
   Gate (on 38b3041): npm 1269, checkpure ok, modulepreload up to date, full check.mjs exit 0, ALL CHECKS PASSED (2616 ok).
   Still on claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
+- **2026-12-01 PHASE 17, fifth round** at the user's "work more" (PLAN-PHASE17 17G; branch only):
+  - `npm run shots` failed on main too, at the welcome-back step. The cause was a real bug: the title's Challenges button
+    appeared only once the lazy challenge kit loaded (2.5 s or more after boot), moving Continue 28-32 px under a returning
+    player's press. `challengeMode.unlocked()` now reads the save at once (new small boot module meta/challengeUnlock.js,
+    re-exported by challengesState.js; +1 boot module rather than +6).
+  - A new check.mjs assertion fails on main and passes on the branch; `npm run shots` completes again (48 shots).
+  - The Codex's War Council page now explains the ▲.
+  - Also run: the deployed-shape gate (`--base=/hex-dominion/`, offline reload) passes; mobile.mjs is clean; perf frames are
+    equal to main within noise on this CPU-only machine; tools/offline.mjs is a stale v1 tool (left as it is).

@@ -117,13 +117,8 @@ export function recordScenarioResult(record, result) {
   return { newBest, stars: r.stars, starsBefore, firstAttempt };
 }
 
-/** Are the Challenges open? After CHALLENGE_MODE.unlockConquests conquests in the main game, or from Dynasty 2 on. Reads only. */
-export function challengesUnlocked(mainState) {
-  if (!mainState || typeof mainState !== 'object') return false;
-  const level = mainState.dynasty && Number.isFinite(mainState.dynasty.level) ? mainState.dynasty.level : 1;
-  const conquered = mainState.stats && Number.isFinite(mainState.stats.regionsConquered) ? mainState.stats.regionsConquered : 0;
-  return level > 1 || conquered >= CHALLENGE_MODE.unlockConquests;
-}
+/** Are the Challenges open? After CHALLENGE_MODE.unlockConquests conquests in the main game, or from Dynasty 2 on (meta/challengeUnlock.js). */
+export { challengesUnlocked } from './challengeUnlock.js';
 
 /** Stars earned over all scenarios (of SCENARIO_LIST.length x 3). */
 export function totalStars(record) {

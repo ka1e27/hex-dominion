@@ -1,7 +1,7 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 and 2026-12-01** (17A's kill rule, 17C, 17D, 17E, 17F). Lead: the
-Claude session (small enough to do without engineers).
+Status: **built, 2026-10-29; further rounds 2026-11-26 and 2026-12-01** (17A's kill rule, 17C to 17G). Lead: the Claude
+session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
 troops into a keep that had grown to 98, and the results card read **"3 killed · 0 lost"**. The card's two battle numbers
@@ -151,6 +151,34 @@ were wrong in every fight, and the one tip a losing player gets never said what 
   - A sim test: a counterattack takes a village of yours. lostHome is the whole garrison; killed is what it cost them.
   - A/B against main: byte-identical battle state over 330 + 432 battles.
   - A real browser at 1440 and 390 px: four lines on a phone.
+
+## 17G. The title's Continue moved under a returning player's press (fifth round)
+- **Found** by `npm run shots`. Its welcome-back step failed on main too: "timed out waiting for world after Continue", 2 of 2
+  full runs. A diagnostic copy showed the press had opened the Challenges hub.
+- **The bug.** The title showed its Challenges button only once the challenge kit had loaded (`challengeMode.unlocked()` read
+  the kit). The kit preloads 2.5 s or more after the boot. Then the button appeared, and the centred column moved Continue up
+  32 px on a desktop and 28 px on a phone. This hit every returning player with a conquest, at about the moment they reach for
+  Continue; the press landed on Challenges, or on nothing.
+- **The fix.** `unlocked()` reads the save at once, through a small boot module, `meta/challengeUnlock.js`.
+  `meta/challengesState.js` re-exports it.
+  - **Why a new module.** Importing challengesState.js itself would have pulled six lazy modules into the boot; this adds one.
+    Load time sits close to budget (title 3.3 s of 3.5 s on Fast 4G).
+  - **Callers.** Everything that opens the kit (the hub, a play, a resume, Settings) already loaded it first.
+- **Checked.**
+  - A probe sampling Continue for 6 s from the first title frame: main moves 32 / 28 px; the branch is still, with Challenges
+    shown from the first frame.
+  - The desktop and phone flows of `tools/check.mjs` gain the same assertion. It fails on main (y 525 -> 493) and passes on
+    the branch. clickReal waits for a settled target, which is why the gate never saw the jump.
+  - `npm run shots` completes again: 48 screenshots, no page errors.
+- **Also this round.**
+  - The Codex's War Council page explains the green ▲ and what sets it.
+  - `npm run world` and `npm run balance` work.
+  - tools/mobile.mjs: no layout problems at 390 and 360 px.
+  - Frame times A/B against main on the same machine: equal within noise. Absolute frames are 100-180 ms here: this container
+    rasterises on the CPU.
+  - `node tools/check.mjs --base=/hex-dominion/`, the deployed shape with the offline reload, passes.
+  - tools/offline.mjs is a v1 tool: it waits for v1's `window.__game` and fails at once. It is left as it is (v1 tools are
+    reference only); check.mjs --base is v2's offline check.
 
 ## QA
 - `npm test`
