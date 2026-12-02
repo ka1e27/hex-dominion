@@ -869,3 +869,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - An "Unbroken lost" timer cue was built and reverted: no room in the battle pill on a 360 px phone at Larger text.
   - The Codex's Challenges pages share meta/challengeUnlock.js (22 states, no disagreement); dead `easyAt` removed.
   - Playtests on desktop and phone: no console errors. Their only "friction" is the council hanging from the HUD (designed).
+  Gate (on 0da1aff): npm 1269, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED (2638 ok),
+  `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED. Still on claude/phase17-honest-casualties; main untouched.
