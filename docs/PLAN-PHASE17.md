@@ -195,6 +195,24 @@ were wrong in every fight, and the one tip a losing player gets never said what 
   - tools/offline.mjs is a v1 tool: it waits for v1's `window.__game` and fails at once. It is left as it is (v1 tools are
     reference only); check.mjs --base is v2's offline check.
 
+## 17H. Looked into, and left as it is (sixth round)
+- **A no-input probe of the remaining screens:** Realm, Regions, Generals, the War Council, Settings in the world, the Codex's
+  first (lazy) open, the Boon draft and an owned region's card.
+  - **Still:** all of them except the two below.
+  - **The Boon draft's cards deal in, staggered** (3-11 px over 250 ms). Designed.
+  - **The region card slides in from the right on desktop** (26 px over 180 ms). This first read like a late scrollbar.
+    `scrollbar-gutter: stable` did not change it; it was the dock's slide, and the gutter change was reverted. PLAYFEEL
+    designs the slide. Making the most-pressed panel fade-only, like the dialogs in Phase 15, would change how the game
+    feels; that is the user's call.
+- **An "Unbroken lost" cue in the battle timer, beside "Swift missed": built, then reverted.** On a 360 px phone at Larger text
+  the pill's row (it also carries "Siege: take the Gate first") had no room, and the words ran off both edges; without the cue
+  the row fits. A lost settlement already flashes and sounds, and the results card says which crowns were earned.
+- **Quick Conquest's lazily loaded rule.** It can add its button to an open card the moment `meta/quick.js` arrives. It
+  starts loading at the boot, so it is there long before a card can open, and it needs a late Legacy node. Not worth boot
+  modules.
+- **Cleanup.** The Codex's Daily and Scenarios pages read the shared `meta/challengeUnlock.js` instead of their own copy of
+  the rule: 22 states compared, none disagree. A dead `easyAt` line is gone.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`

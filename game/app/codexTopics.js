@@ -24,6 +24,7 @@ import { RELICS, RELIC_LIST } from '../config/relics.js';
 import { ASHEN } from '../config/ashen.js';
 import { INTEL } from '../config/intel.js';
 import { CHALLENGE_MODE, DAILY, RECORD, BANNERS } from '../config/challenges.js';
+import { challengesUnlocked } from '../meta/challengeUnlock.js'; // Phase 9: the Challenges open after the first conquest, or in a later dynasty
 import { SCENARIO_LIST, SCENARIOS } from '../config/scenarios.js';
 import { UNREST } from '../config/unrest.js';
 import { SEA, FORD, LANE, TIDE, BROADSIDE, ARCHIPELAGO } from '../config/sea.js';
@@ -83,8 +84,6 @@ export const CODEX_GROUPS = [
   { id: 'challenges', title: 'Challenges' },
   { id: 'options', title: 'Options' }, // Phase 14: Play your way
 ];
-// Phase 9: the Challenges open after the realm's first conquest beyond home (CHALLENGE_MODE.unlockConquests), or in any later dynasty
-const challengesOpen = (s) => dynastyLevel(s) > 1 || (o(s.stats).regionsConquered | 0) >= CHALLENGE_MODE.unlockConquests;
 const bannerOf = (kind) => BANNERS.filter((b) => b.unlock.kind === kind);
 
 const rally = POWERS.rally;
@@ -92,7 +91,6 @@ const fs = POWERS.firestorm;
 const bul = POWERS.bulwark;
 const mar = POWERS.march;
 const levy = POWERS.levy;
-const easyAt = ECONOMY.difficultyLabels.find((d) => d.label === 'Easy');
 
 /** @type {Array<{ id, group, title, icon, lines: string[], numbers: Array<[string, string]>, seen: (state) => boolean }>} */
 export const CODEX_TOPICS = [
@@ -263,13 +261,13 @@ export const CODEX_TOPICS = [
     numbers: [['Levels', String(ASCENSION.maxLevel)], ['Legacy per level', `+${pct(ASCENSION.legacyPerLevel)}`],
       ...ASCENSION.ladder.map((l) => [`Level ${l.level}`, l.name])] },
   // --- Challenges (Phase 9) ---
-  { id: 'daily', group: 'challenges', title: 'The Daily', icon: 'sun', seen: challengesOpen,
+  { id: 'daily', group: 'challenges', title: 'The Daily', icon: 'sun', seen: challengesUnlocked,
     lines: ['Every day brings one challenge that everyone plays: the same small continent, Edict, Boons, General and goal. Play it from the title screen or Settings > Challenges.',
       'Your time is the score (crowns break a tie). Retry as often as you like: your best counts, and your first try is kept apart. It never touches your realm.',
       'Past days can be played as practice. Copy your result to share it.'],
     numbers: [['Regions', `${CHALLENGE_MODE.minRegions} to ${CHALLENGE_MODE.maxRegions}`], ['Boons', list(DAILY.boonCount.map(String)).replace(' and ', ' or ')],
       ['Reward to your realm', `+${RECORD.rewardRenown} Renown, once a day`], ...bannerOf('streak').map((b) => [`${b.name} banner`, `a ${b.unlock.n}-day streak`])] },
-  { id: 'scenarios', group: 'challenges', title: 'Scenarios', icon: 'castle', seen: challengesOpen,
+  { id: 'scenarios', group: 'challenges', title: 'Scenarios', icon: 'castle', seen: challengesUnlocked,
     lines: ['Handcrafted challenges that each test one idea: a siege, a defense, the Dragon, the Ashen, several battles at once, and gold.',
       `Each earns up to ${SCENARIOS.starsEach} stars. The first ${SCENARIOS.alwaysOpen} are always open; the others open once you have met their system in your realm.`],
     numbers: [['Scenarios', String(SCENARIO_LIST.length)], ['Stars', String(SCENARIO_LIST.length * SCENARIOS.starsEach)],

@@ -864,3 +864,8 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   Gate (on bdbb4df): npm 1269, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED (2638 ok),
   `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED (offline reload included). Still on claude/phase17-honest-casualties; main
   untouched: waits for "deploy Phase 17".
+- **2026-12-02 PHASE 17, sixth round** at the user's "work more" (PLAN-PHASE17 17H; branch only):
+  - A wider no-input probe found nothing new: the Boon cards' deal and the desktop region card's slide are designed.
+  - An "Unbroken lost" timer cue was built and reverted: no room in the battle pill on a 360 px phone at Larger text.
+  - The Codex's Challenges pages share meta/challengeUnlock.js (22 states, no disagreement); dead `easyAt` removed.
+  - Playtests on desktop and phone: no console errors. Their only "friction" is the council hanging from the HUD (designed).
