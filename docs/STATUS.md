@@ -861,3 +861,6 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - A no-input probe of the other screens found only the designed slide of the phone region card.
   - Also run: the deployed-shape gate (`--base=/hex-dominion/`, offline reload) passes; mobile.mjs is clean; perf frames are
     equal to main within noise on this CPU-only machine; tools/offline.mjs is a stale v1 tool (left as it is).
+  Gate (on bdbb4df): npm 1269, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED (2638 ok),
+  `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED (offline reload included). Still on claude/phase17-honest-casualties; main
+  untouched: waits for "deploy Phase 17".
