@@ -404,13 +404,15 @@ function boot() {
       sound: s.sound, reduceMotion: s.reduceMotion, hints: s.hints, slowBattles: !!s.slowBattles, leaderVoices: s.leaderVoices !== false,
       music: s.music !== false, musicVolume: s.musicVolume ?? 0.4, sfxVolume: s.sfxVolume ?? 1,
       options, // Phase 14: Display, the audio extras, Controls
-      // Phase 9: the Challenges entry (not from inside a battle) and the banner styles, once the challenge kit has loaded
+      // Phase 9: the Challenges entry (read from the save; not from inside a battle) and the banner styles, once the challenge kit has loaded
       challengesUnlocked: !!services.challenge && services.challenge.unlocked() && sceneManager.name !== 'battle',
       inChallenge: container.inSandbox,
       ...(services.challenge && services.challenge.bannerList() ? { banners: services.challenge.bannerList() } : {}),
     });
     ui.settings.el.hidden = false;
-    if (services.challenge && !services.challenge.kit) services.challenge.loadKit().then(() => { if (!ui.settings.el.hidden) openSettings(); }).catch(() => {});
+    // the kit loads in the background and its banner styles show from the next opening: rebuilding the open panel when it arrived put the
+    // banner section in above the Save and Reset rows and moved them ~300 px under a finger on a phone (PLAN-PHASE17 17G)
+    if (services.challenge && !services.challenge.kit) services.challenge.loadKit().catch(() => {});
   }
 
   const ui = {

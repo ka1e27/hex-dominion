@@ -856,5 +856,8 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     re-exported by challengesState.js; +1 boot module rather than +6).
   - A new check.mjs assertion fails on main and passes on the branch; `npm run shots` completes again (48 shots).
   - The Codex's War Council page now explains the ▲.
+  - The same fault in Settings: opened before the kit, it was rebuilt when the kit arrived, and rows moved 52-312 px. It no
+    longer rebuilds while open. A new check.mjs assertion fails on main and passes on the branch, desktop and phone.
+  - A no-input probe of the other screens found only the designed slide of the phone region card.
   - Also run: the deployed-shape gate (`--base=/hex-dominion/`, offline reload) passes; mobile.mjs is clean; perf frames are
     equal to main within noise on this CPU-only machine; tools/offline.mjs is a stale v1 tool (left as it is).

@@ -170,6 +170,21 @@ were wrong in every fight, and the one tip a losing player gets never said what 
   - The desktop and phone flows of `tools/check.mjs` gain the same assertion. It fails on main (y 525 -> 493) and passes on
     the branch. clickReal waits for a settled target, which is why the gate never saw the jump.
   - `npm run shots` completes again: 48 screenshots, no page errors.
+- **Settings had the same fault.** A probe watched every button of each screen for a few seconds after it appeared, with no
+  input. (The gate's guard only watches presses, and clickReal waits for a settled target.) It found one more real case:
+  - **The bug.** Settings opened before the kit loaded was rebuilt when the kit arrived: main.js re-opened it. The Challenges
+    button came in above the Display rows, and on a phone the banner styles came in above Save and Reset. Rows moved 52 px;
+    Export, Copy, Import and Reset Save moved 312 px.
+  - **The fix.** Settings no longer rebuilds while open. The kit still loads in the background; its banner styles show from
+    the next opening, and the Challenges button is right from the first (it reads the save now).
+  - **Checked.** check.mjs opens Settings from the title before the kit, waits for the kit, and asserts its last button has
+    not moved. It fails on main (y 1579 -> 1915) and passes on the branch, desktop and phone.
+  - **Also flagged, both fine.**
+    - The phone region card's slide-in (designed: PLAYFEEL's bottom sheet, about 160 ms).
+    - A desktop "move" of the card that was the probe measuring before the card's first painted frame; per-frame sampling from
+      the first frame shows it still.
+  - **Clean.** The title on a fresh profile, the world map after New Realm and after Continue, the War Council, the battle
+    HUD and the victory card were all still.
 - **Also this round.**
   - The Codex's War Council page explains the green ▲ and what sets it.
   - `npm run world` and `npm run balance` work.

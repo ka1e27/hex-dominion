@@ -821,9 +821,20 @@ async function variant(name, { width, height, mobile }) {
     // (2.5 s or more in) and push Continue ~30 px up under a returning player's press (clickReal waits for a settled target, so it never saw it).
     const continueY = () => page.eval(() => { const b = [...document.querySelectorAll('.title-actions button')].find((e) => e.textContent.trim() === 'Continue'); const r = b.getBoundingClientRect(); return Math.round(r.top + r.height / 2); });
     const titleY0 = await continueY();
-    ok(await page.eval(() => !window.__hd.services.challenge.kit), 'the challenge kit is not loaded yet as the title comes up (what the next check is about)');
-    ok(await waitFor(() => !!window.__hd.services.challenge.kit, 10000), 'the challenge kit loads while the title is up');
+    ok(await page.eval(() => !window.__hd.services.challenge.kit), 'the challenge kit is not loaded yet as the title comes up (what the next checks are about)');
+    // ... and Settings, opened before the kit: when the kit arrived it was rebuilt, and the Challenges button and the banner styles came in
+    // above the rest (PLAN-PHASE17 17G)
+    await page.eval(() => window.__hd.hideDev(true)); // the ?dev=1 panel comes back with the reload and covers a phone's lower title buttons
+    await clickReal('.title-actions button', 'Settings', 'Settings (title, before the challenge kit)');
+    ok(await waitFor(() => { const st = document.querySelector('.settings'); return !!st && !st.hidden; }, 4000), 'Settings opens from the title');
+    const settingsY = () => page.eval(() => { const b = [...document.querySelectorAll('.settings .btn')].filter((e) => e.getClientRects().length && !e.closest('[hidden]')).pop(); return b ? Math.round(b.getBoundingClientRect().top) : null; });
+    const settingsY0 = await settingsY();
+    ok(await waitFor(() => !!window.__hd.services.challenge.kit, 10000), 'the challenge kit loads while the title (and Settings) are up');
     await sleep(300);
+    const settingsY1 = await settingsY();
+    ok(settingsY0 != null && Math.abs(settingsY1 - settingsY0) <= 1, `Settings, opened before the challenge kit, holds still when it loads (its last button y ${settingsY0} -> ${settingsY1})`);
+    await clickReal('.settings-close', null, 'Settings (close)');
+    ok(await waitFor(() => document.querySelector('.settings').hidden, 3000), 'Settings closes');
     const titleY1 = await continueY();
     ok(Math.abs(titleY1 - titleY0) <= 1, `the title's Continue stays put while the challenge kit loads (y ${titleY0} -> ${titleY1})`);
     ok(await page.eval(() => !document.querySelector('.title-challenges').hidden), 'the Challenges button is on the title (this save has a conquest)');
