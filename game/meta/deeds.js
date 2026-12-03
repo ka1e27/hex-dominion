@@ -155,7 +155,10 @@ export function deedBonuses(state) {
   const attackVs = {};
   const kb = BY_ID.get('kingbreaker');
   const kbTiers = Math.min(kb.tiers.length, Math.max(0, Math.floor(d.earned.kingbreaker || 0)));
-  for (const f of toppled(d.progress).slice(0, kbTiers)) attackVs[f] = 1 + clampCap('attackVs', kb.per);
+  // every faction whose capital you toppled, as the deed says (PLAN-PHASE17 17I: only the three lowest faction ids were, and deeds outlive the dynasty
+  // while from Dynasty 2 the newcomer and the Sea Kings rotate in: a fourth capital toppled gave its faction nothing). A battle is against one faction,
+  // so it still gains at most the one +3%.
+  if (kbTiers > 0) for (const f of toppled(d.progress)) attackVs[f] = 1 + clampCap('attackVs', kb.per);
   return {
     incomeMult: 1 + v('incomeMult'),
     defenceMult: 1 + v('defenceMult'),

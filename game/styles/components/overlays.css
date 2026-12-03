@@ -81,6 +81,8 @@
 .toast-success .icon { color: var(--good); }
 .toast-warning { border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .toast-warning .icon { color: var(--warn); }
+/* the type colour is for the toast's own icon: the × keeps .toast-close's colour (a Vendetta banner's too), and a Deed's seal its cream emblem (goals.css) */
+.toast .toast-close .icon, .toast .toast-seal .icon { color: inherit; }
 
 /* ============================== settings.js ================================ */
 .settings, .realm, .regions {

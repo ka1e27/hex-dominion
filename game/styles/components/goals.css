@@ -177,7 +177,7 @@ html.reduce-motion .toast.is-vendetta.is-in { animation: none; }
 .toast.is-sealed { position: relative; padding-right: 54px; }
 .toast-seal {
   position: absolute;
-  right: 26px;
+  right: var(--sp-3); /* as far in as the toast's own icon on the left, and clear of the × (it ends 54px in) */
   top: 50%;
   width: 34px;
   height: 34px;

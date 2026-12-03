@@ -82,7 +82,20 @@ export function createChallengeMode(deps) {
     return kitLoading;
   }
 
-  function saveRecord() { if (record) write(CHALLENGE_MODE.recordKey, kit.serializeRecord(record)); }
+  let recordAhead = false; // the last write of the record failed (storage full or off): the one in memory is newer than the stored copy
+  function saveRecord() { if (record) recordAhead = !write(CHALLENGE_MODE.recordKey, kit.serializeRecord(record)); }
+  /**
+   * The record as stored now: another tab may have written it since this one read it (PLAN-PHASE17 17I: a tab left open put back the record it
+   * had read at its next write, and a Daily finished in the other tab lost its time, its reward and the streak). Every change starts from it;
+   * when the stored copy cannot be read (storage off, junk) or is older than this one (its last write failed), the one in memory stands.
+   */
+  function freshRecord() {
+    const raw = recordAhead ? null : read(CHALLENGE_MODE.recordKey);
+    if (raw == null || !kit) return record;
+    try { const o = JSON.parse(raw); if (!o || typeof o !== 'object' || Array.isArray(o)) return record; } catch { return record; }
+    record = kit.deserializeRecord(raw);
+    return record;
+  }
   function toastBanners(ids) {
     for (const id of ids) {
       const b = BANNERS.find((x) => x.id === id);
@@ -124,10 +137,13 @@ export function createChallengeMode(deps) {
     }
     if (!unlocked()) return;
     ui.settings.el.hidden = true;
-    views.hub.open(hubData(), tab);
+    // a run left unfinished (a reload): the hub opens where its Resume is (PLAN-PHASE17 17I: a scenario's or another day's was never offered)
+    const s = !tab && !active() ? savedRun() : null;
+    const at = s ? (s.kind === 'scenario' ? 'scenarios' : s.key === today() ? 'daily' : 'calendar') : tab;
+    views.hub.open(hubData(), at);
     services.tutorial?.notify('challengesOpened');
   }
-  function hubData() { const s = active() ? null : savedRun(); return kit.hubData(record, today(), seenTopic, s); }
+  function hubData() { const s = active() ? null : savedRun(); return kit.hubData(freshRecord(), today(), seenTopic, s); }
 
   // --- playing ------------------------------------------------------------------------------------------------------------------------------
   let fadeEl = null;
@@ -151,6 +167,9 @@ export function createChallengeMode(deps) {
     // a run left unfinished (a reload) and now replaced: it counted as an attempt when it began, so it is recorded as it stood
     const saved = !active() ? savedRun() : null;
     if (saved) settleAbandon(saved.pair.state, saved.pair.world);
+    // ... and so is the run being played when another is started from the hub, as on Retry and Leave (PLAN-PHASE17 17I: it vanished
+    // uncounted, so a bad start could be thrown away for free and the "first try" of the share line faked)
+    else if (active() && !run.recorded) settleAbandon(container.get().state, container.get().world);
     begin(kit.createChallengeGame(kind, spec, { nowMs: Date.now(), practice }), kind, key, practice);
     return true;
   }
@@ -195,6 +214,7 @@ export function createChallengeMode(deps) {
     const c = state && state.challenge;
     if (!c || c.done || !(c.activeSec >= 1 || c.log.length)) return null;
     const result = kit.challengeResult(state, world, kit.challengeSpecOf(state));
+    freshRecord();
     if (result.kind === 'daily') kit.recordDailyResult(record, result, today()); else kit.recordScenarioResult(record, result);
     saveRecord();
     return result;
@@ -207,7 +227,9 @@ export function createChallengeMode(deps) {
     const result = kit.challengeResult(state, world, spec);
     const o = { result, spec, rec: null, reward: null, share: null, shareText: null, banners: [] };
     const t = today();
+    freshRecord();
     if (result.kind === 'daily') {
+      o.dayTurned = !result.practice && result.date !== t; // begun as today's Daily, finished after midnight: the result card says why it did not count
       o.rec = kit.recordDailyResult(record, result, t);
       o.attempts = o.rec.attempts;
       o.reward = kit.claimDailyReward(mainState(), record, result.date, t);
@@ -283,7 +305,9 @@ export function createChallengeMode(deps) {
   }
 
   function chooseBanner(id) {
-    if (!kit || !kit.selectBanner(record, id)) return;
+    if (!kit) return;
+    freshRecord();
+    if (!kit.selectBanner(record, id)) return;
     saveRecord();
     setBannerStyle(record.banners.selected);
     if (views.hub.isOpen()) views.hub.update(hubData());
@@ -303,6 +327,16 @@ export function createChallengeMode(deps) {
     if (res.justDone) onDone();
     saveChallenge();
   });
+
+  /**
+   * Is the challenge's clock running now? Its economy runs on that clock (PLAN-PHASE17 17I): main.js pays a challenge its income only
+   * while it runs, so a dialog, the pause or a hidden tab stops both (Kingmaker's gold kept coming with Settings open: it scored the wait).
+   */
+  function clockRunning() {
+    if (!active() || !kit) return false;
+    const c = container.get().state.challenge;
+    return !!c && !c.done && deps.isActive();
+  }
 
   /** Every frame (main.js): the active-play clock, the scripted raids, the goal, the tracker, the autosave of the challenge. */
   function tick(dt) {
@@ -330,7 +364,7 @@ export function createChallengeMode(deps) {
   }
 
   return {
-    loadKit, preload, openHub, play, resume, retry, leave, confirmLeave, tick, unlocked, chooseBanner,
+    loadKit, preload, openHub, play, resume, retry, leave, confirmLeave, tick, clockRunning, unlocked, chooseBanner,
     get active() { return active(); },
     get kit() { return kit; },
     get record() { return record; },

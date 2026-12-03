@@ -98,11 +98,15 @@ export function worldOptsFor(state) {
 
 const SHARES = [[0.5, 'half'], [1 / 3, 'a third of'], [0.25, 'a quarter of']];
 
-/** Fills a template (`{pct:k}`, `{x:k}`, `{n:k}`, `{share:k}`) from a mods object. */
+/**
+ * Fills a template (`{pct:k}`, `{x:k}`, `{n:k}`, `{more:k}`, `{share:k}`) from a mods object. `{more:k}` is the gain over the standard
+ * rules ("+1"): true whatever else the player holds (Bounty Hunters' slots are +1 with the Scribes too, where "4 slots" was not).
+ */
 export function fillTemplate(text, mods) {
-  return String(text).replace(/\{(pct|x|n|share):(\w+)\}/g, (_, kind, k) => {
+  return String(text).replace(/\{(pct|x|n|more|share):(\w+)\}/g, (_, kind, k) => {
     const v = mods[k];
     if (typeof v !== 'number') return '';
+    if (kind === 'more') return `+${+(v - (NEUTRAL[k] ?? 0)).toFixed(2)}`;
     if (kind === 'pct') return `${Math.round(Math.abs(k.endsWith('Mult') ? v - 1 : v) * 100)}%`;
     if (kind === 'x') return `×${+v.toFixed(2)}`;
     if (kind === 'share') { const s = SHARES.find(([x]) => Math.abs(x - v) < 1e-6); return s ? s[1] : `${Math.round(v * 100)}% of`; }

@@ -3,6 +3,7 @@
 // where a click matters. The failures they guard against were found by an independent audit:
 //   1. Attack on a region whose border is all mountains threw inside the battle scene and left a stale battle HUD on a frozen map (soft-lock).
 //   2. A returning player's Welcome-back card (and negative gold) from the REPLACED realm appeared after New Realm; an untouched title tab "earned" gold too.
+//      (PLAN-PHASE17 17I) A card made while a battle was saved was never shown: Continue went into the battle and every return from one skipped it.
 //   3. A second tab showing only the title overwrote the save of the tab being played (progress and upgrades lost).
 //   4. A saved battle that could not be resumed bricked Continue (and was re-saved forever).
 //
@@ -209,6 +210,12 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       ok(w.owned === 1, `robust 2: it really is a NEW realm (owns ${w.owned} region)`);
       ok(!w.welcome && !w.pending, 'robust 2: no Welcome-back card from the replaced realm (none shown, none pending)');
       ok(w.stateGold >= 0 && !/^[-−]/.test(String(w.gold || '')), `robust 2: gold is not negative (HUD "${w.gold}", state ${Math.round(w.stateGold)})`);
+      // PLAN-PHASE17 17I: the new realm is SAVED. The autosave used to read the realm this tab had loaded as another tab's newer save: the
+      // "open in another tab" banner at once, no write ever, and a reload brought back the old realm.
+      const seedB = await first.page.eval(() => window.__hd.state.seed);
+      ok(await first.waitFor((s) => { try { return JSON.parse(localStorage.getItem('hexdominion.v2')).seed === s; } catch { return false; } }, 12000, seedB),
+        'robust 2A: the new realm is saved over the old one');
+      ok(await first.page.eval(() => window.__hd.services.autosave.conflicted === false), 'robust 2A: and no two-tab conflict from the save this tab loaded itself');
       ok(first.unexpected().length === 0, `robust 2A: no console errors${first.unexpected().length ? `: ${first.unexpected()[0]}` : ''}`);
     } catch (err) {
       ok(false, `robust 2A: unexpected error: ${err && err.message}`);
@@ -236,6 +243,87 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
     } finally {
       allErrors.push(...b.unexpected().map((e) => `[robust 2B] ${e}`));
       await b.page.close();
+    }
+
+    // C (PLAN-PHASE17 17I): a returning player whose save holds a running battle. Continue resumes the battle first, and every return from a battle
+    // skipped the Welcome-back card and left it waiting: never shown (the gold, the regions that prospered, a region lost while away, all unsaid), or shown
+    // much later (a challenge's Leave re-shows a parked card) holding back gold since spent, below zero. It is shown once the map is back and calm, and an
+    // absence during the battle adds to the card that waits instead of replacing it.
+    const c = await open(`${URL0}&seed=7`);
+    const cardUp = () => { const e = document.querySelector('.welcome-card'); return !!e && !e.closest('[hidden]') && e.getClientRects().length > 0; };
+    try {
+      ok(await c.atTitle(), 'robust 2C: boots');
+      await c.page.eval(() => window.__hd.reseed(7));
+      ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 2C: a session starts');
+      await c.page.eval(() => { const id = window.__hd.world.regions.find((r) => r.tier === 1).id; window.__hd.startBattle(id); });
+      ok(await c.waitFor(() => window.__hd.scene === 'battle', 12000), 'robust 2C: a battle starts');
+      ok(await c.waitFor(() => { try { const s = JSON.parse(localStorage.getItem('hexdominion.v2')); return Array.isArray(s.battles) && s.battles.length > 0; } catch { return false; } }, 40000), 'robust 2C: the battle is in the save');
+      await c.page.send('Page.addScriptToEvaluateOnNewDocument', { source: '(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + 3 * 3600 * 1000; })();' });
+      await c.page.goto(`${URL0}&seed=7`);
+      ok(await c.atTitle(), 'robust 2C: reloaded 3 hours later: the title shows');
+      ok(await c.waitFor(() => !!window.__hd.services && !!window.__hd.services.pendingWelcome, 4000), 'robust 2C: (control) a welcome card was prepared for the resumed realm');
+      const first = await c.page.eval(() => ({ sec: window.__hd.services.pendingWelcome.timeAwaySec, gold: window.__hd.services.pendingWelcome.goldEarned }));
+      ok(await c.clickText('button', 'Continue'), 'robust 2C: Continue');
+      ok(await c.waitFor(() => window.__hd.scene === 'battle', 12000), 'robust 2C: Continue resumes the saved battle first');
+      // the tab hidden for 10 minutes during the battle: that absence waits with the first one
+      await sleep(1000);
+      await c.page.eval(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + 10 * 60 * 1000; document.dispatchEvent(new Event('visibilitychange')); });
+      const both = await c.page.eval(() => { const w = window.__hd.services.pendingWelcome; return w ? { sec: w.timeAwaySec, gold: w.goldEarned } : null; });
+      ok(!!both && both.sec > first.sec + 590 && both.gold > first.gold, `robust 2C: an absence during the battle adds to the waiting card (${both ? Math.round(both.sec) : '-'} s away, the first absence ${Math.round(first.sec)} s)`);
+      await sleep(800);
+      await c.page.eval(() => window.__hd.winBattle());
+      ok(await c.waitFor(() => { const r = document.querySelector('.results-card'); return !!r && !r.hidden && r.dataset.result === 'victory'; }, 20000), 'robust 2C: the battle is won');
+      await sleep(1500);
+      ok(await c.clickSel('.results-action', 'Continue'), "robust 2C: the results card's Continue");
+      ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 2C: back on the map');
+      ok(await c.waitFor(cardUp, 10000), 'robust 2C: the Welcome-back card is shown once the map is back');
+      await sleep(1500); // any roll of the counter has ended
+      const w = await c.page.eval(() => {
+        const hud = (document.querySelector('.hud-gold-value') || {}).textContent || '';
+        const m = /^(-?[\d.]+)\s*([KMBT]?)/.exec(hud); // the HUD's figure as a number ("13.1K" -> 13100)
+        return {
+          time: (document.querySelector('.welcome-time') || {}).textContent || '',
+          card: (document.querySelector('.welcome-gold') || {}).textContent || '',
+          pending: !!window.__hd.services.pendingWelcome,
+          hud, hudN: m ? Number(m[1]) * { '': 1, K: 1e3, M: 1e6, B: 1e9, T: 1e12 }[m[2]] : NaN,
+          gold: window.__hd.state.gold,
+        };
+      });
+      ok(/^3h (9|1\d)m$/.test(w.time) && /[1-9]/.test(w.card) && !w.pending, `robust 2C: it tells both absences ("${w.time}", ${w.card} gold) and waits no more`);
+      ok(w.gold >= 0 && Math.abs(w.hudN - w.gold) <= Math.max(50, w.gold * 0.03), `robust 2C: the counter shows the treasury, as it has since the map came back: no dip under a late card (HUD "${w.hud}", treasury ${Math.round(w.gold)})`);
+      // another absence while the card is up (Collect not pressed): the open card takes it too, and the counter holds back only that absence's gold
+      const g0 = await c.page.eval(() => window.__hd.state.gold);
+      await c.page.eval(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + 10 * 60 * 1000; document.dispatchEvent(new Event('visibilitychange')); });
+      await sleep(1500);
+      const w3 = await c.page.eval(() => {
+        const hud = (document.querySelector('.hud-gold-value') || {}).textContent || '';
+        const m = /^(-?[\d.]+)\s*([KMBT]?)/.exec(hud);
+        return { time: (document.querySelector('.welcome-time') || {}).textContent || '', hud, hudN: m ? Number(m[1]) * { '': 1, K: 1e3, M: 1e6, B: 1e9, T: 1e12 }[m[2]] : NaN, gold: window.__hd.state.gold };
+      });
+      ok(/^3h (19|2\d)m$/.test(w3.time), `robust 2C: an absence while the card is up adds to it ("${w3.time}")`);
+      ok(w3.gold > g0 + 100 && Math.abs(w3.hudN - g0) <= Math.max(50, g0 * 0.03), `robust 2C: and the counter holds back that absence's gold only (HUD "${w3.hud}", treasury ${Math.round(g0)} before it, ${Math.round(w3.gold)} now)`);
+      ok(await c.clickText('.welcome-card button', 'Collect'), 'robust 2C: Collect');
+      ok(await c.waitFor(() => { const e = document.querySelector('.welcome-card'); return !e || !!e.closest('[hidden]') || !e.getClientRects().length; }, 4000), 'robust 2C: the card goes');
+      ok(await c.waitFor((g) => { const m = /^(-?[\d.]+)\s*([KMBT]?)/.exec((document.querySelector('.hud-gold-value') || {}).textContent || ''); const n = m ? Number(m[1]) * { '': 1, K: 1e3, M: 1e6, B: 1e9, T: 1e12 }[m[2]] : NaN; return Math.abs(n - window.__hd.state.gold) <= Math.max(50, window.__hd.state.gold * 0.03); }, 4000),
+        'robust 2C: Collect brings the counter up to the treasury');
+      // a parked card re-shown long after its gold was spent (a challenge's Leave stamps it for the realm again, then enters the map) holds back no more
+      // than the treasury: the counter never reads below zero
+      await c.page.eval(() => {
+        const hd = window.__hd;
+        hd.services.pendingWelcome = { timeAwaySec: 7200, goldEarned: hd.state.gold + 50000, prospered: [], capHours: 2, capped: false, away: '', awayLoss: false, epoch: hd.services.container.epoch };
+        hd.goto.world({ freshRealm: true, newWorld: true });
+      });
+      ok(await c.waitFor(cardUp, 8000), 'robust 2C: (a card spent before it showed) it is shown on entering the map');
+      await sleep(1500);
+      const s = await c.page.eval(() => ({ hud: (document.querySelector('.hud-gold-value') || {}).textContent || '', gold: window.__hd.state.gold }));
+      ok(!/^[-−]/.test(s.hud), `robust 2C: (a card spent before it showed) the counter is not negative while it is up (HUD "${s.hud}", treasury ${Math.round(s.gold)})`);
+      ok(await c.clickText('.welcome-card button', 'Collect'), 'robust 2C: (a card spent before it showed) Collect');
+      ok(c.unexpected().length === 0, `robust 2C: no console errors${c.unexpected().length ? `: ${c.unexpected()[0]}` : ''}`);
+    } catch (err) {
+      ok(false, `robust 2C: unexpected error: ${err && err.message}`);
+    } finally {
+      allErrors.push(...c.unexpected().map((e) => `[robust 2C] ${e}`));
+      await c.page.close();
     }
     void savedOwned;
   }

@@ -8,6 +8,27 @@ import { shortNumber, formatDurationWords } from './format.js';
 import { watchDialog } from './dialogs.js';
 
 /**
+ * Two absences told on one card (PLAN-PHASE17 17I): a card not seen yet (it waits out a battle, or is up with Collect not pressed) takes the next
+ * absence too, instead of being replaced by it. The time and the gold add up; the regions that prospered and the away lines of both are kept; the rest
+ * (the cap in hours, the realm's epoch) is the later one's. Plain data in and out: the inputs are not changed.
+ */
+export function mergeWelcome(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  const prospered = new Map();
+  for (const u of [...(a.prospered || []), ...(b.prospered || [])]) prospered.set(u.name, u); // a region that prospered in both is named once, at its later level
+  return {
+    ...b,
+    timeAwaySec: (Number(a.timeAwaySec) || 0) + (Number(b.timeAwaySec) || 0),
+    goldEarned: (Number(a.goldEarned) || 0) + (Number(b.goldEarned) || 0),
+    prospered: [...prospered.values()],
+    capped: !!(a.capped || b.capped),
+    away: [a.away, b.away].filter(Boolean).join(' '),
+    awayLoss: !!(a.awayLoss || b.awayLoss),
+  };
+}
+
+/**
  * @param {{ onCollect?: () => void }} [callbacks]
  */
 export function createWelcome({ onCollect } = {}) {

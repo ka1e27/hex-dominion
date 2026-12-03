@@ -314,6 +314,8 @@ Winning a region's battle awards up to three crowns:
   Plunder, Harbour and crowns (§4.8) meaningful at every stage of the campaign. The exact
   seconds are tuned in config.
 - Returning after ≥ 60 s away shows a **Welcome back** card: time away and gold earned.
+  When the return lands in a battle (Continue resumes one), the card waits for the map, then shows once it is calm; an
+  absence before the card is seen adds to it (PLAN-PHASE17 17I).
 
 ### 5.2 War Council (upgrades)
 Three tabs, each item shows level, current → next effect, and cost (exponential):
@@ -792,6 +794,8 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
 - Attacks don't happen live while the game is closed. On your return, a reduced number of
   attacks (about one-fifth of the live rate) are **resolved automatically** from your
   fortifications, militia and stationed Generals.
+- An absence starts at a minute (the welcome-back card's): a tab switch or a quick reload resolves nothing, and the raids
+  and a Vendetta on the march keep marching (PLAN-PHASE17 17I).
 - **Limits on losses:**
   - A region can only be lost while away if the absence is over 3 h.
   - At most 1 region per 4 h away, and at most 2 per absence.

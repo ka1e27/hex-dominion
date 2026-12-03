@@ -60,6 +60,8 @@
 .ch-scen-marks li { display: inline-flex; align-items: center; gap: 3px; }
 .ch-scen-marks li.is-on { color: var(--gold-bright); }
 .ch-scen-play { flex-shrink: 0; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
+/* a run of this scenario left unfinished: its Resume, under the marks (PLAN-PHASE17 17I) */
+.ch-scen-body .ch-resume { margin-top: 8px; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
 .ch-cal { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .ch-day-btn { width: 100%; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 2px;
   border-radius: var(--panel-radius-sm); border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.25); color: var(--text); font: inherit; cursor: pointer; }

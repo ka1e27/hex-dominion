@@ -117,8 +117,11 @@ Each run plays differently, not just bigger. Every edict must pass `campaign.mjs
 - Haptics on capture/victory (`navigator.vibrate`, off under Reduce Motion).
 - Par-time ghost in the battle HUD.
 - ~~Defeat tips that name the specific site that broke you.~~ Done in PLAN-PHASE17 (the retreat card too).
-- Colour-blind pass on faction colours and emblems in the real game.
-- Frontier regions whose label changed since your last visit show an up/down arrow ("now Fair").
+- ~~Colour-blind pass on faction colours and emblems in the real game.~~ Done (DESIGN 7.5a): Settings' colour-vision presets
+  (config/palettes.js), territory patterns and larger banner emblems; ui.a11y.test.js holds the colour bars.
+- Frontier regions whose label changed since your last visit show an up/down arrow ("now Fair"). Half done: a green ▲ marks
+  a region made easier by your own choice (a council purchase, a Work, a General, a Boon: PLAN-PHASE16 16C, PLAN-PHASE17 17C).
+  A label that changed while you were away is not marked.
 
 ## Rejected, and why
 - ~~Rivals raiding your land while away~~: reversed by the user on 2026-10-02 (DESIGN §10: live counterattacks plus a gentle trickle while away).

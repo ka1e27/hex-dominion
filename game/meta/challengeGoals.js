@@ -125,6 +125,16 @@ export function starsFor(state, world, spec) {
 }
 
 /**
+ * WHICH stars were earned, one boolean per star condition in order (all false until the goal is met; a Daily: []). The marks are lit from
+ * this: Dragon Hunt's conditions do not come in steps (PLAN-PHASE17 17I: a 4:00 kill with the Unbroken crown ticked "Within 3:00").
+ */
+export function starsHeld(state, world, spec) {
+  if (!Array.isArray(spec.stars)) return [];
+  const met = !!(c(state).done && c(state).done.met);
+  return spec.stars.map((cond) => met && starHolds(cond, state, world));
+}
+
+/**
  * The score of a challenge state: `{ met, sec, crowns, gold, stars, risen }`. A Daily ranks by sec (lower is better), crowns the
  * tiebreak; a scenario by stars, then its own measure (gold for a gold goal, else sec). Compare two with compareScores.
  */
@@ -152,6 +162,7 @@ export function challengeResult(state, world, spec) {
   const score = scoreFor(state, world, spec);
   return {
     kind: ch.kind, id: ch.id, date: ch.date, practice: ch.practice, ...score,
+    ...(Array.isArray(spec.stars) ? { held: starsHeld(state, world, spec) } : {}), // a scenario: which of its stars, not only how many
     battles: ch.log.slice(-CHALLENGE_MODE.shareMax).map((e) => ({ kind: e.k === 'a' ? 'attack' : 'defense', won: e.r === 'w', crowns: e.c, unbroken: e.u })),
     wins: ch.log.filter((e) => e.r === 'w').length, losses: lost(ch.log).length,
   };

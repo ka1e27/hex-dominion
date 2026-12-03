@@ -5,7 +5,7 @@ import { createChallengeGame, challengeWorld, challengeSpecOf, tickChallenge, re
 import { goalProgress, goalText, challengeResult } from '../meta/challengeGoals.js';
 import {
   deserializeRecord, serializeRecord, dailyStreak, recordDailyResult, recordScenarioResult, challengesUnlocked, totalStars, syncBanners, bannerList,
-  selectBanner, claimDailyReward, rewardClaimed, shareData, shareText, dailyCalendar,
+  selectBanner, claimDailyReward, rewardClaimed, shareData, shareText, dailyCalendar, crownRatingOf,
 } from '../meta/challengesState.js';
 import { dailySpec } from '../meta/daily.js';
 import { scenarioSpec, scenarioList } from '../meta/scenarios.js';
@@ -78,14 +78,18 @@ export function dailyCard(record, today, resume) {
     edict: e, boons: spec.boons.map((id) => { const b = boonInfo(id) || { name: id, text: '' }; return { name: b.name, icon: boonIcon(id, b.icon), text: b.text }; }),
     relic: spec.relic ? (() => { const x = relicInfo(spec.relic) || { name: spec.relic, text: '' }; return { name: x.name, icon: relicIcon(spec.relic, x.icon), text: x.text }; })() : null,
     general: { kind: spec.general.kind, text: generalText(spec.general) },
-    bestText: scoreText(r && r.best), bestCrowns: r && r.best ? Math.min(3, r.best.crowns) : null,
+    // the best run's crown rating, as its result card and share line showed it (an older record has none: no crown row)
+    bestText: scoreText(r && r.best), bestCrowns: r && r.best && Number.isInteger(r.best.rating) ? r.best.rating : null,
     firstText: r && r.first ? (r.first.met ? formatClock(r.first.sec) : 'not completed') : null, attempts: r ? r.attempts : 0,
     rewardText: claimed ? `Today’s reward is claimed: +${RECORD.rewardRenown} Renown went to your realm.` : `Complete it today: +${RECORD.rewardRenown} Renown for your realm (once a day).`,
     resume, playLabel: r && r.attempts ? 'Play again' : 'Play',
   };
 }
 
-/** The whole hub. `seen(topicId)`: the main save's Codex (scenario unlocks). */
+/**
+ * The whole hub. `seen(topicId)`: the main save's Codex (scenario unlocks). `resume`: the saved, unfinished run ({ kind, key, label }) or null;
+ * its Resume goes on today's Daily card, its scenario's card, or the Calendar for any other day's Daily (PLAN-PHASE17 17I: only today's was drawn).
+ */
 export function hubData(record, today, seen, resume) {
   const streak = dailyStreak(record.daily, today);
   const max = SCENARIOS.starsEach * scenarioList(record, seen).length;
@@ -97,8 +101,10 @@ export function hubData(record, today, seen, resume) {
       lockText: s.unlockTopic ? `Opens once you have met ${topicTitle(s.unlockTopic)} in your realm (see the Codex).` : '',
       bestText: s.best && s.best.met ? (s.best.goal === 'gold' ? `${s.best.gold} gold` : formatClock(s.best.sec)) : null,
       marks: (s.starMarks || []).map(starMarkText),
+      lit: (s.starMarks || []).map((_, i) => (s.best && Array.isArray(s.best.held) ? s.best.held[i] === true : i < s.stars)), // which, not how many
       resume: resume && resume.kind === 'scenario' && resume.key === s.id ? resume.label : null,
     })),
+    calendarResume: resume && resume.kind === 'daily' && resume.key !== today ? resume.label : null,
     totals: { stars: totalStars(record), max, rewardText: `All ${max}: the ${(BANNERS.find((b) => b.unlock.kind === 'stars') || {}).name || 'Gilded'} banner.` },
     calendar: dailyCalendar(record, today, 28).filter((d) => !d.beforeEpoch || d.today).map((d) => ({
       ...d, label: longDate(d.date), short: shortDate(d.date), bestText: d.bestSec != null ? formatClock(d.bestSec) : '',
@@ -124,12 +130,13 @@ export function resultData(o) {
   if (o.rec && o.rec.newBest && result.met) notes.push(daily ? 'A new best time for this Daily.' : 'A new best for this scenario.');
   if (o.reward && o.reward.renown > 0) notes.push(`+${o.reward.renown} Renown for your realm (today’s reward).`);
   if (daily && result.practice) notes.push('Practice: a past Daily keeps your best time but not the streak.');
+  // PLAN-PHASE17 17I: a Daily begun before midnight and finished after it lost its streak with no word why
+  else if (daily && o.dayTurned) notes.push('Finished after midnight: a Daily counts for the streak and the reward only on its own day.');
   for (const id of o.banners || []) { const b = BANNERS.find((x) => x.id === id); if (b) notes.push(`New banner style: ${b.name}. Choose it in Settings.`); }
-  const attackWins = result.battles.filter((b) => b.kind === 'attack' && b.won).length;
-  const crownRating = o.share ? o.share.crownRating : Math.max(0, Math.min(3, Math.round(result.crowns / Math.max(1, attackWins))));
+  const crownRating = o.share ? o.share.crownRating : crownRatingOf(result);
   const stars = !daily && Array.isArray(spec.stars) ? {
     n: result.stars, max: spec.stars.length,
-    marks: spec.stars.map((m, i) => ({ text: starMarkText(m), on: i < result.stars })),
+    marks: spec.stars.map((m, i) => ({ text: starMarkText(m), on: Array.isArray(result.held) ? result.held[i] === true : i < result.stars })),
   } : null;
   const extra = [];
   if (spec.goal.kind === 'gold') extra.push(['Gold', String(result.gold)]);

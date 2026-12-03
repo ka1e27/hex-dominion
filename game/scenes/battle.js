@@ -2133,7 +2133,7 @@ export function createBattleScene(services) {
     const { state } = container.get();
     world = container.get().world;
     renderer.fx.clear();
-    const saved = payload.runId != null ? manager.get(payload.runId) : payload.resume ? (manager.focused() || manager.list()[0] || null) : null;
+    const saved = payload.runId != null ? manager.get(payload.runId) : payload.resume ? manager.resumeTarget() : null;
     if (saved) {
       // A saved battle that cannot be resumed (a corrupt or older shape, a region already won) must never brick Continue: drop it, tell the player, and let
       // the scene manager put them back on the map (scenes/flow.js).

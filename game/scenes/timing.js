@@ -37,6 +37,7 @@ export const WORLD_SCENE = Object.freeze({
   idlePopMaxSec: 4,
   autosaveIntervalSec: 5,
   welcomeBackMinSec: 60,
+  heldWelcomeDelayMs: 1400, // PLAN-PHASE17 17I: a Welcome-back card that waited out a battle shows no sooner than this after the map is back (the pull-back, VICTORY.pullBackMs, then a breath)
   cardPressSettleMs: 250, // a hint's room in the region card never opens or closes while a press is on the card, nor this long after it lifts (world.js hintRoom)
 });
 

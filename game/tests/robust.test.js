@@ -13,6 +13,7 @@ import { buildArena, canBuildArena } from '../battle/arena.js';
 import { UPGRADES } from '../meta/upgrades.js';
 import { FACTIONS } from '../config/world.js';
 import { formatClock } from '../ui/format.js';
+import { mergeWelcome } from '../ui/welcome.js';
 import { makeWorld } from './meta.fixtures.js';
 import { buildTestWorld, TARGET_REGION, DEFAULT_OWNERS } from './fixtures/battle-world.js';
 
@@ -91,6 +92,35 @@ test('2: every replacement of the realm raises the epoch, so a pending welcome/p
   for (let i = 1; i < seen.length; i++) assert.ok(seen[i] > seen[i - 1], `epoch rises at step ${i}: ${seen}`);
 });
 
+test('2: a Welcome-back card not seen yet takes the next absence too, instead of being replaced by it (PLAN-PHASE17 17I)', () => {
+  // Continue over a save with a running battle goes into the battle; the tab hidden 10 minutes during it used to replace the 3-hour card
+  const a = {
+    timeAwaySec: 10800, goldEarned: 13000, prospered: [{ name: 'Fenwall', level: 1 }, { name: 'Lowshire', level: 2 }], capHours: 2, capped: true,
+    away: 'While you were away: 2 attacks repelled at Fenwall.', awayLoss: false, epoch: 4,
+  };
+  const b = {
+    timeAwaySec: 600, goldEarned: 1100, prospered: [{ name: 'Fenwall', level: 2 }], capHours: 3, capped: false,
+    away: 'While you were away: Brindle was occupied by the Amber Horde: retake it.', awayLoss: true, epoch: 4,
+  };
+  const before = JSON.stringify([a, b]);
+  const m = mergeWelcome(a, b);
+  assert.equal(m.timeAwaySec, 11400, 'the two absences add up');
+  assert.equal(m.goldEarned, 14100, 'and their gold');
+  assert.deepEqual(m.prospered, [{ name: 'Fenwall', level: 2 }, { name: 'Lowshire', level: 2 }], 'a region that prospered in both is named once, at its later level');
+  assert.equal(m.away, `${a.away} ${b.away}`, 'both away lines are told (the occupation is not lost)');
+  assert.equal(m.awayLoss, true);
+  assert.equal(m.capped, true, 'the first absence ran past the cap');
+  assert.equal(m.capHours, 3, 'the cap and the epoch are the later card\'s');
+  assert.equal(m.epoch, 4);
+  assert.equal(JSON.stringify([a, b]), before, 'the inputs are not changed');
+  assert.equal(mergeWelcome(null, b), b, 'no card waiting: the new one as it is');
+  assert.equal(mergeWelcome(a, null), a);
+  const quiet = mergeWelcome({ ...a, away: '', prospered: [] }, { ...b, away: '', prospered: undefined, awayLoss: false });
+  assert.equal(quiet.away, '', 'no away lines: none (the card hides the line)');
+  assert.deepEqual(quiet.prospered, []);
+  assert.equal(quiet.awayLoss, false);
+});
+
 test('2: settings (Reduce Motion, sound, ...) survive New Realm and restart: they belong to the player, not the realm', () => {
   const c = createStateContainer({ storage: memoryStorage(), now: () => 1000 });
   c.boot();
@@ -125,7 +155,7 @@ test('3: a tab that finds a newer save written by another tab stops writing and 
   a.state.gold = 50;
   a.autosave.save();
   const b = tab(storage); // loads A's save (seq 1)
-  assert.equal(b.autosave.knownSeq, null, 'not known until its first save');
+  assert.equal(b.autosave.knownSeq, 1, 'the sequence it loaded');
   a.state.gold = 900;
   a.autosave.save(); // A moves on (seq 2)
   b.state.gold = 1;
@@ -167,6 +197,41 @@ test('3: the storage event tells an idle-but-playing tab at once; a stale value 
   a.autosave.onStorage({ key: SAVE_KEY, newValue: JSON.stringify({ ...JSON.parse(mine), saveSeq: 7 }) });
   assert.equal(a.autosave.conflicted, true);
   assert.equal(a.events.conflicts, 1);
+});
+
+test('3: New Realm or an Import on the title is saved: the realm this tab loaded is not another tab\'s (PLAN-PHASE17 17I)', () => {
+  const storage = memoryStorage();
+  const played = tab(storage);
+  played.state.gold = 12345;
+  for (let i = 0; i < 4; i++) played.autosave.save(); // realm A on disk, seq 4
+  // a reload: the boot loads realm A and shows the title (no session yet, so no writes), as main.js does it
+  const c = createStateContainer({ storage, now: () => 5000 });
+  assert.equal(c.boot().resumed, true);
+  let session = false;
+  const events = { conflicts: 0 };
+  const autosave = createAutosave({ storage, getState: () => c.main().state, now: () => 5000, canSave: () => session, onConflict: () => { events.conflicts += 1; } });
+  assert.equal(autosave.knownSeq, 4, 'the sequence it loaded');
+  // New Realm (title.js startFreshRealm): a fresh state (saveSeq 0) replaces A, then the session starts and saves
+  c.newRealm(77);
+  session = true;
+  c.get().state.gold = 4321;
+  autosave.save();
+  assert.equal(events.conflicts, 0, 'before the fix: a conflict, and realm B was never saved (a reload brought back A)');
+  let disk = deserialize(storage.getItem(SAVE_KEY));
+  assert.deepEqual([disk.seed, disk.gold, disk.saveSeq], [77, 4321, 5]);
+  // an Import of an older backup (a lower saveSeq) is saved too
+  const backup = deserialize(storage.getItem(SAVE_KEY));
+  backup.saveSeq = 2;
+  backup.gold = 777;
+  assert.equal(c.replaceState(backup), true);
+  autosave.save();
+  disk = deserialize(storage.getItem(SAVE_KEY));
+  assert.deepEqual([disk.gold, disk.saveSeq, autosave.conflicted], [777, 6, false]);
+  // and another tab's newer save is still a conflict
+  storage.setItem(SAVE_KEY, JSON.stringify({ ...JSON.parse(storage.getItem(SAVE_KEY)), saveSeq: 99 }));
+  autosave.save();
+  assert.equal(autosave.conflicted, true);
+  assert.equal(events.conflicts, 1);
 });
 
 test('3: storedSeq tolerates absent and unreadable values', () => {

@@ -8,6 +8,8 @@ import { conquer, enemyBattleStats, foundDynasty } from '../meta/progression.js'
 import { incomePerSec, bounty } from '../meta/economy.js';
 import { isScoutedOrFree } from '../meta/intel.js';
 import { regionFortEffects } from '../meta/fortsEffects.js';
+import { fortsOf, fortDemolishRefund, demolishFort } from '../meta/forts.js';
+import { FORTS } from '../config/frontier.js';
 import {
   tickEvents, acceptEvent, declineEvent, pendingEvent, duelRunFor, duelReward, merchantFortPrice, sanitizeWorldEvents, plagueMult,
   defaultWorldEvents, ensureWorldEvents,
@@ -80,6 +82,20 @@ test('the Merchant: Renown for gold, or a fortification level at the deal\'s pri
   assert.equal(f.level, 1);
   assert.equal(t.gold, g2 - price);
   assert.equal(regionFortEffects(t, regionId).wallsMult > 1, true);
+  // PLAN-PHASE17 17I: a demolish gives back half of the deal's price, not of the full price (with the Merchant's Scale that was more than it cost)
+  assert.equal(fortsOf(t, regionId)[0].spent, price);
+  assert.equal(fortDemolishRefund(t, world, regionId, 0), Math.round(price * FORTS.demolishRefund));
+  t.relics.owned.push('merchantsScale');
+  const scaled = merchantFortPrice(t, world, regionId, 'walls');
+  until(t, 'merchant');
+  const g3 = t.gold;
+  assert.ok(acceptEvent(t, world, { deal: 'fort', regionId, type: 'walls' }), 'level II from the Merchant');
+  assert.equal(t.gold, g3 - scaled);
+  assert.equal(fortsOf(t, regionId)[0].spent, price + scaled);
+  const g4 = t.gold;
+  demolishFort(t, world, regionId, 0);
+  assert.equal(t.gold - g4, Math.round((price + scaled) * FORTS.demolishRefund), 'half of the two deals');
+  assert.ok(t.gold - g4 < price + scaled, 'never more than it cost');
 });
 
 test('the Plague: a rival\'s garrisons x0.8 for its duration', () => {
@@ -108,6 +124,29 @@ test('the Duel: a short, no-powers defense; a win pays Renown, a loss costs noth
   const won = duelReward(s, world, run, 'win');
   assert.equal(won.renown, EVENTS.duel.renown);
   assert.equal(won.grudge.faction, run.attackerFaction, 'a Duel won feeds the Grudge of the leader (PLAN-PHASE4 §4D)');
+});
+
+test('a Duel accepted while three battles run waits (the offer stays open); it used to be taken and lost (PLAN-PHASE17 17I)', async () => {
+  const { createEventsLoop } = await import('../app/eventsLoop.js');
+  const { createBattleManager, MAX_BATTLES } = await import('../app/battles.js');
+  const s = realm();
+  const ev = until(s, 'duel');
+  assert.ok(ev, 'a Duel is offered');
+  const toasts = [];
+  const manager = createBattleManager({ getState: () => s, getWorld: () => world });
+  const loop = createEventsLoop({
+    getState: () => s, getWorld: () => world, manager, services: {}, isActive: () => true,
+    ui: { toasts: { update: (t) => toasts.push(t.message), dismissId() {}, has: () => true } },
+  });
+  s.battles = Array.from({ length: MAX_BATTLES }, (_, i) => ({ id: i + 1, kind: 'attack', regionId: 900 + i, battle: { result: null, arena: { sites: [] } }, commander: null, auto: false, startedAt: 0 }));
+  assert.equal(loop.answer(ev.id, 'accept'), false);
+  assert.match(toasts.at(-1), /the duel must wait/);
+  assert.equal(pendingEvent(s) && pendingEvent(s).id, ev.id, 'the offer is still open');
+  s.battles = [];
+  assert.equal(loop.answer(ev.id, 'accept'), true, 'once a battle is over, Accept starts it');
+  assert.equal(pendingEvent(s), null);
+  assert.equal(s.battles.length, 1);
+  assert.equal(s.battles[0].kind, 'duel');
 });
 
 test('region types: Gold Mine bounty x3 and +25% income; Monastery scouts within 2; Renown; the Dragon\'s Dragonscale', () => {

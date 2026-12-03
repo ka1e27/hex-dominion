@@ -106,7 +106,8 @@ export const EDICT_LIST = Object.freeze([
   Object.freeze({
     id: 'bountyHunters', name: 'Bounty Hunters', icon: 'scroll',
     mods: Object.freeze({ bountySlots: 4, bountyRewardMult: 2, streak: false }),
-    upside: '{n:bountySlots} contract slots; contracts pay {x:bountyRewardMult}', cost: 'No Conquest Streak',
+    // the gain, not the count (PLAN-PHASE17 17I): with the Scribes node the board holds 5, and the card said 4
+    upside: 'Contract slots {more:bountySlots}; contracts pay {x:bountyRewardMult}', cost: 'No Conquest Streak',
   }),
   Object.freeze({
     id: 'grandFestival', name: 'Grand Festival', icon: 'wheat',

@@ -14,7 +14,8 @@ import { hexDistance } from '../battle/geom.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { playerBattleStats, enemyBattleStats } from '../meta/progression.js';
-import { raidEnemyStats, raidDepth, borderingRivals } from '../meta/frontier.js';
+import { raidEnemyStats, raidDepth, borderingRivals, defenseRunFor } from '../meta/frontier.js';
+import { edictMods } from '../meta/edicts.js';
 import { FRONTIER, FORTS } from '../config/frontier.js';
 import { TICK_SEC } from '../config/battle.js';
 
@@ -250,6 +251,20 @@ test('buildDefenseArena: fortifications become sites and multipliers; refuses a 
   owners[raid.toRegionId] = raid.faction;
   assert.throws(() => buildDefenseArena(world, owners, raid.toRegionId, { attackerFaction: raid.faction, player, enemy }), (e) => e.code === 'not-owned');
   assert.throws(() => buildDefenseArena(world, state.owner, raid.toRegionId, { player, enemy }), (e) => e.code === 'no-attacker');
+});
+
+test('The Last Age (Ascension 10) speeds the war bands too: a defense\'s raiders march +10%, as the garrisons you attack do (PLAN-PHASE17 17I)', () => {
+  const { world, state, raid } = realmWithRaid(2);
+  assert.equal(raidEnemyStats(state, world, raid).speed, 1, 'no Ascension: the war band marches at the base speed');
+  state.ascension = 10;
+  const mult = edictMods(state).enemySpeedMult;
+  assert.ok(mult > 1, 'Ascension 10 speeds enemy squads');
+  assert.equal(enemyBattleStats(world, state, raid.fromRegionId).speed, mult, 'an attack\'s garrison squads');
+  assert.equal(raidEnemyStats(state, world, raid).speed, mult, 'the war band, as fast');
+  const run = defenseRunFor(state, world, raid);
+  assert.equal(run.battle.enemy.speed, mult, 'in the defense battle itself');
+  state.ascension = 9;
+  assert.equal(raidEnemyStats(state, world, raid).speed, 1, 'only The Last Age');
 });
 
 // --- busy exclusion (DESIGN §10.5) ---------------------------------------------------------------------------------

@@ -31,6 +31,17 @@ export function regionIncome(region) {
  * @returns {number} total gold/s across every owned region (each one grown by its prosperity level, DESIGN §5.6, and its Market, §5.8)
  */
 export function incomePerSec(state, world) {
+  const base = incomeBeforeHoard(state, world);
+  return base * (1 + hoardBonus(state, base)); // the Royal Hoard Boon (PLAN-PHASE7)
+}
+
+/**
+ * incomePerSec before the Royal Hoard: every owned region times Taxes, perks, stars, a Deed's income and the Edict's. Also what the
+ * Hoard's own steps are measured in, which is why the region cards (app/income.js effectiveRegionIncome) read it.
+ * @param {import('./state.js').GameState} state
+ * @param {import('../world/generate.js').World} world
+ */
+export function incomeBeforeHoard(state, world) {
   let sum = 0;
   for (const region of world.regions) {
     if (state.owner[region.id] === PLAYER_FACTION) {
@@ -40,8 +51,7 @@ export function incomePerSec(state, world) {
   const taxMult = 1 + levelOf(state, 'taxes') * UPGRADES.taxes.magnitude;
   const perks = perkMultipliers(state, world);
   const starMult = 1 + state.dynasty.stars * DYNASTY.incomePerStar;
-  const base = sum * taxMult * perks.income * starMult * deedBonuses(state).incomeMult * edictMods(state).incomeMult;
-  return base * (1 + hoardBonus(state, base)); // the Royal Hoard Boon (PLAN-PHASE7)
+  return sum * taxMult * perks.income * starMult * deedBonuses(state).incomeMult * edictMods(state).incomeMult;
 }
 
 /**

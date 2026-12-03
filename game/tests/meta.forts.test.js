@@ -10,7 +10,7 @@ import {
   fortSlots, fortsOf, fortLevel, fortsPanelData, fortsMarksData, fortEffectText, fortName, fortsToast, sanitizeForts,
   MAX_FORT_SLOTS, regionFortEffects, totalForts, resetForts, fortTowerTiles,
 } from '../meta/forts.js';
-import { occupy } from '../meta/frontier.js';
+import { occupy, retake } from '../meta/frontier.js';
 import { FORTS, FORT_TYPES } from '../config/frontier.js';
 
 const world = generateWorld(5);
@@ -89,6 +89,51 @@ test('upgrade to the type\'s max level; demolish refunds half of everything spen
   assert.equal(state.forts[r.id], undefined, 'an emptied region drops its entry');
   assert.ok(canBuildFort(state, world, r.id, 'beacon'), 'free to build again');
   assert.equal(demolishFort(state, world, r.id, 0), false);
+});
+
+test('demolish gives back half of what it cost, not of today\'s prices (PLAN-PHASE17 17I): a Masons build-and-demolish loop costs gold', () => {
+  const state = realm();
+  state.generals.legacy = { v: 1, points: 0, spent: 0, nodes: { masons: true }, pendingBonus: 0 }; // the first fortification in a region is half price
+  for (const r of owned(state).slice(0, 6)) {
+    for (const type of FORT_TYPES) {
+      const gold = state.gold;
+      const price = fortCost(state, world, r.id, type, 1); // the Masons price: the region holds none yet
+      const built = buildFort(state, world, r.id, type);
+      assert.equal(built.cost, price);
+      assert.ok(fortCost(state, world, r.id, type, 1) > price, 'once the region holds one, its price reads the full price again (what the refund used to read)');
+      assert.equal(fortsOf(state, r.id)[0].spent, built.cost, 'the fortification keeps what it cost');
+      assert.equal(fortDemolishRefund(state, world, r.id, 0), Math.round(built.cost * FORTS.demolishRefund), 'half of what it cost');
+      demolishFort(state, world, r.id, 0);
+      assert.ok(state.gold < gold, `${type} in ${r.name}: built and demolished it lost ${gold - state.gold} gold (it used to be free, or a gold up)`);
+    }
+  }
+  // upgrades add what they cost; a second fortification in the region pays (and gets back half of) the full price
+  const r = owned(state)[0];
+  const a = buildFort(state, world, r.id, 'walls');
+  const b = buildFort(state, world, r.id, 'tower');
+  const up = upgradeFort(state, world, r.id, 0);
+  assert.ok(b.cost > a.cost * 1.5, 'only the first is half price');
+  assert.equal(fortsOf(state, r.id)[0].spent, a.cost + up.cost);
+  assert.equal(fortDemolishRefund(state, world, r.id, 0), Math.round((a.cost + up.cost) * FORTS.demolishRefund));
+  assert.equal(fortDemolishRefund(state, world, r.id, 1), Math.round(b.cost * FORTS.demolishRefund));
+});
+
+test('a fortification from an older save, with no record of its cost, is refunded at today\'s prices; the record survives a save, an occupation and a retake', () => {
+  const state = realm();
+  const [r, q] = owned(state);
+  state.forts = { [r.id]: [{ type: 'hall', level: 2 }] };
+  const prices = fortCost(state, world, r.id, 'hall', 1) + fortCost(state, world, r.id, 'hall', 2);
+  assert.equal(fortDemolishRefund(state, world, r.id, 0), Math.round(prices * FORTS.demolishRefund));
+  upgradeFort(state, world, r.id, 0);
+  assert.equal('spent' in state.forts[r.id][0], false, 'an upgrade does not invent a record');
+  assert.deepEqual(sanitizeForts({ 1: [{ type: 'walls', level: 2, spent: 300 }], 2: [{ type: 'tower', level: 1, spent: -5 }], 3: [{ type: 'hall', level: 1, spent: 'x' }], 4: [{ type: 'beacon', level: 1, spent: NaN }] }),
+    { 1: [{ type: 'walls', level: 2, spent: 300 }], 2: [{ type: 'tower', level: 1 }], 3: [{ type: 'hall', level: 1 }], 4: [{ type: 'beacon', level: 1 }] }, 'a junk record is dropped, the fortification kept');
+  const built = buildFort(state, world, q.id, 'walls');
+  occupy(state, world, q.id, 3, 0);
+  assert.equal(state.occupation[q.id].forts[0].spent, built.cost, 'the occupier holds it with its record');
+  state.owner[q.id] = 0;
+  retake(state, world, q.id, 1000);
+  assert.equal(fortsOf(state, q.id)[0].spent, built.cost, 'and the retake brings the record back');
 });
 
 test('effects follow the built levels; copy is derived from the config numbers', () => {

@@ -42,6 +42,7 @@ import { createModal } from '../ui/modal.js';
 import { saveTapestry } from './worldImage.js';
 import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
 import { shortNumber } from '../ui/format.js';
+import { mergeWelcome } from '../ui/welcome.js';
 import { perkDisplay, dynastyStarText } from '../app/perkInfo.js';
 import { bestValueUpgrade } from '../app/bestValue.js';
 import { effectiveRegionIncome } from '../app/income.js';
@@ -863,7 +864,7 @@ export function createWorldScene(services) {
     // Accepting a surrender earns Victory only (DESIGN 4.8), one crown of bonus bounty.
     const crownAward = awardCrowns(state, world, regionId, crownsForSurrender(), result.bounty);
     state.stats.surrenders += 1;
-    try { chronicleOnConquest(state, world, regionId, { surrender: true, decapitated: !!result.decapitated }); } catch (err) { console.warn('[chronicle] surrender line skipped:', err); } // the story never blocks a conquest
+    try { chronicleOnConquest(state, world, regionId, { surrender: true, decapitated: !!result.decapitated, retaken: !!result.retaken }); } catch (err) { console.warn('[chronicle] surrender line skipped:', err); } // the story never blocks a conquest
     const gained = result.bounty + crownAward.bonusGold;
     services.onDeeds?.({ kind: 'attack', regionId, result, crownAward }); // Renown and a recruited champion (DESIGN 10.11, 10.12)
     applyConquestVisuals(regionId, beforeRevealed, gained, { oldOwner });
@@ -896,7 +897,7 @@ export function createWorldScene(services) {
       const result = out.conquerResult || { bounty: 0 };
       const crownAward = out.crownAward || { bonusGold: 0, count: 0 };
       clearRegionIntel(state, ctx.regionId); // a conquered region forgets what was scouted and sabotaged
-      try { chronicleOnConquest(state, world, ctx.regionId, { crowns: out.crowns, battleSec: out.summary && out.summary.durationSec, decapitated: !!result.decapitated }); } catch (err) { console.warn('[chronicle] quick conquest line skipped:', err); }
+      try { chronicleOnConquest(state, world, ctx.regionId, { crowns: out.crowns, battleSec: out.summary && out.summary.durationSec, decapitated: !!result.decapitated, retaken: !!result.retaken }); } catch (err) { console.warn('[chronicle] quick conquest line skipped:', err); }
       services.onDeeds?.({ kind: 'attack', quick: true, regionId: ctx.regionId, result, crownAward, commander: out.commander }); // Renown, level-ups, a recruit
       const gained = (result.bounty || 0) + (crownAward.bonusGold || 0);
       if (inWorld) applyConquestVisuals(ctx.regionId, before.beforeRevealed, gained, { oldOwner: before.oldOwner, frontierBefore: before.frontierBefore });
@@ -1196,17 +1197,41 @@ export function createWorldScene(services) {
     if (act && act.focus) act.focus({ preventScroll: true });
   }
 
-  function showWelcome(w) {
-    ui.welcome.update(w);
+  let shownWelcome = null; // the card on screen, as shown (PLAN-PHASE17 17I: an absence before its Collect adds to it)
+  function showWelcome(w, { hold = true } = {}) {
+    const { state } = container.get();
+    const open = !ui.welcome.el.hidden && shownWelcome && shownWelcome.epoch === w.epoch ? shownWelcome : null;
+    const held = open && creditHold && creditHold.welcome && !creditHold.collecting ? creditHold.amount : 0; // what the counter still holds back for it
+    shownWelcome = open ? mergeWelcome(open, w) : w;
+    ui.welcome.update(shownWelcome);
     ui.welcome.el.hidden = false;
     // The gold is already in state.gold (credited at boot / on return), but the HUD must not show it before the
-    // player has pressed Collect: hold it back, and let the coins carry it up to the counter.
-    creditHold = { amount: w.goldEarned, releaseAtMs: Infinity, welcome: true };
+    // player has pressed Collect: hold it back, and let the coins carry it up to the counter. PLAN-PHASE17 17I: never more than the treasury holds (a
+    // card shown long after its gold was paid, and spent, put the counter below zero until Collect). A card that waited out a battle (`hold: false`)
+    // holds nothing back: the counter has shown that gold since the map came back.
+    if (hold) creditHold = { amount: Math.max(0, Math.min(held + (Number(w.goldEarned) || 0), state.gold)), releaseAtMs: Infinity, welcome: true };
     updateHud(performance.now(), { force: true });
+  }
+
+  /**
+   * PLAN-PHASE17 17I: a Welcome-back card that had to wait. Continue over a save with a running battle goes into the battle first, and a tab brought back
+   * during a battle parks its card; every return from a battle skipped it (enter() shows a card only when not coming from one), so it was never shown,
+   * or shown much later by a challenge's Leave. It is shown here once the map is back and calm: the pull-back flown, the bounty's coins landed, nothing open.
+   */
+  function showHeldWelcome(nowMs) {
+    const w = services.pendingWelcome;
+    if (!w || !inWorld || container.inSandbox) return;
+    if (w.epoch !== container.epoch) { services.pendingWelcome = null; return; } // made for a realm since replaced: never shown (as enter() does)
+    if (nowMs - enteredAtMs < WORLD_SCENE.heldWelcomeDelayMs || creditHold || flood || camera.isMoving()) return;
+    if (!ui.welcome.el.hidden || !ui.ceremony.el.hidden || !ui.settings.el.hidden || !ui.council.el.hidden || !ui.realm.el.hidden || !ui.regions.el.hidden
+      || !ui.generals.el.hidden || document.documentElement.hasAttribute('data-dialog') || ui.relicClaim.playing || ui.duoReveal.playing || ui.boonDraft.open) return;
+    services.pendingWelcome = null;
+    showWelcome(w, { hold: false });
   }
 
   function onWelcomeCollect() {
     ui.welcome.el.hidden = true;
+    shownWelcome = null;
     const { state } = container.get();
     renderer.fx.spawn('coins', camera.x, camera.y, { toScreen: hudGoldCenter(), count: 10, duration: 0.7 });
     sfx.play('coin', { volume: 0.5 });
@@ -1434,6 +1459,7 @@ export function createWorldScene(services) {
     else ui.regionCard.dock.hidden = true;
     hoveredRegionId = null;
 
+    // after a battle a waiting card is shown once the map is calm (showHeldWelcome, PLAN-PHASE17 17I), not over the pull-back and the coins
     if (!payload.cameFromBattle && services.pendingWelcome) {
       const w = services.pendingWelcome;
       services.pendingWelcome = null;
@@ -1949,6 +1975,7 @@ export function createWorldScene(services) {
     drawIntelMarks(ctx, state, t);
     ambient.drawAir(ctx, camera, vb);
     celebrateProspering(nowMs);
+    showHeldWelcome(nowMs);
 
     if (services.pendingIdlePop) {
       const pop = services.pendingIdlePop;

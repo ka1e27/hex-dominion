@@ -1,12 +1,14 @@
-// Display-side income number shared by the world scene (region card) and the battle scene (victory
-// card): what one region pays per second once every income multiplier the player holds is applied.
-import { regionIncome } from '../meta/economy.js';
+// Display-side income number shared by the world scene (region card, Regions list) and the battle scene (victory
+// card): what one region pays per second once every income multiplier the player holds is applied, so the cards add up to the HUD.
+import { regionIncome, incomeBeforeHoard, hoardBonus } from '../meta/economy.js';
 import { perkMultipliers } from '../meta/perks.js';
 import { UPGRADES, levelOf } from '../meta/upgrades.js';
 import { DYNASTY, ECONOMY } from '../config/meta.js';
 import { prosperityIncomeMult } from '../meta/prosperity.js';
 import { worksIncomeMult } from '../meta/worksEffects.js'; // the leaf: a Market raises its own region's income (DESIGN 5.8)
 import { typeIncomeMult } from '../meta/featuresState.js';
+import { deedBonuses } from '../meta/deeds.js';
+import { edictMods } from '../meta/edicts.js';
 
 /**
  * @param {import('../meta/state.js').GameState} state
@@ -21,7 +23,11 @@ export function effectiveRegionIncome(state, world, region) {
   // Prosperity pays +5% income per level on a region the player holds (the STORED level, like economy.js's own line).
   // ... and a Market in the region adds its own percentage, exactly as meta/economy.js's incomePerSec does.
   // ... and a Gold Mine pays its type's share on top (DESIGN 10.13), exactly as incomePerSec does
-  return regionIncome(region) * prosperityIncomeMult(state, region.id) * worksIncomeMult(state, region.id) * typeIncomeMult(region) * taxMult * perks.income * starMult;
+  // ... and a Deed's income, the Edict's (Age of Iron -15%; a scenario that pays nothing, 0) and the Royal Hoard's, which grows every
+  // region's pay alike (PLAN-PHASE17 17I: the cards left those three out, so with Age of Iron they promised about 18% more than the HUD paid)
+  const own = regionIncome(region) * prosperityIncomeMult(state, region.id) * worksIncomeMult(state, region.id) * typeIncomeMult(region) * taxMult * perks.income * starMult
+    * deedBonuses(state).incomeMult * edictMods(state).incomeMult;
+  return own * (1 + hoardBonus(state, incomeBeforeHoard(state, world)));
 }
 
 /**

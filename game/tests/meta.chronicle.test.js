@@ -219,6 +219,27 @@ test('a capital toppled is recorded with the decapitation flag, by battle or sur
   assert.equal(yielded.data.surrender, true);
 });
 
+test('a retake is no conquest: a capital won back writes no second throne line and is not counted; its battle still sets records (PLAN-PHASE17 17I)', () => {
+  const world = makeWorld();
+  const a = makeGame(world, {}, T0);
+  take(a, 1, T0 + 1000);
+  chronicleOnConquest(a, world, 1, {});
+  take(a, 3, T0 + 5000);
+  assert.equal(chronicleOnConquest(a, world, 3, { decapitated: true, crowns: VICTORY, battleSec: 100 })[0].kind, 'capital');
+  const conquests = a.chronicle.conquests;
+  const lines = a.chronicle.entries.length;
+  take(a, 3, T0 + 9000); // occupied by a raid meanwhile, and won back
+  assert.deepEqual(chronicleOnConquest(a, world, 3, { retaken: true, decapitated: false, crowns: VICTORY, battleSec: 100 }), [], 'the throne fell once');
+  assert.equal(a.chronicle.conquests, conquests, 'not counted as a conquest');
+  assert.equal(a.chronicle.entries.length, lines);
+  const fast = chronicleOnConquest(a, world, 3, { retaken: true, crowns: VICTORY, battleSec: 100 - CHRONICLE.fastestMarginSec - 1 });
+  assert.deepEqual(fast.map((e) => e.kind), ['fastest'], 'a faster battle is still the record');
+  // the home region held by a raid and won back before any conquest is no "first banner beyond the home hills" either
+  const b = makeGame(world, {}, T0);
+  assert.deepEqual(chronicleOnConquest(b, world, 0, { retaken: true, t: T0 + 1000 }), []);
+  assert.equal(b.chronicle.firsts.conquest, undefined, 'the first conquest is still to come');
+});
+
 test('triple crowns: the first of a dynasty, then only on streak milestones; a plain victory resets the streak; capitals are not doubled', () => {
   const world = generateWorld(7);
   const real = createGame(7, world, T0);

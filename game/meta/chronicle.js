@@ -145,9 +145,11 @@ function begin(c, state, world, t) {
  * @param {import('../world/generate.js').World} world
  * @param {number} regionId
  * @param {{ crowns?: {victory:boolean,swift:boolean,unbroken:boolean}|null, battleSec?: number, surrender?: boolean,
- *           decapitated?: boolean, t?: number }} [opts]
+ *           decapitated?: boolean, retaken?: boolean, t?: number }} [opts]
  *   `t` ms timestamp (default: `state.conqueredAt[regionId]`, which `conquer()` just set); `decapitated` is
- *   `conquer()`'s result flag (default: true for a capital).
+ *   `conquer()`'s result flag (default: true for a capital). `retaken` is `conquer()`'s too: a region won back from an occupier is
+ *   no conquest, so it has no headline and is not counted, though its battle still counts for the records (PLAN-PHASE17 17I: a
+ *   capital retaken wrote its throne line again, the leader deposed at the first conquest deposed once more).
  * @returns {ChronicleEntry[]}
  */
 export function chronicleOnConquest(state, world, regionId, opts = {}) {
@@ -163,14 +165,16 @@ export function chronicleOnConquest(state, world, regionId, opts = {}) {
   const names = namesFor(state, world, region);
   const rec = (kind, extra = {}) => { const e = recordChronicle(state, { kind, t, data: { ...names, ...extra } }); if (e) out.push(e); };
 
-  c.conquests += 1;
-  const isFirst = !c.firsts.conquest;
-  c.firsts.conquest = true;
-
-  // the headline of this conquest
-  if (region.isCapital) rec('capital', { surrender, decapitated: opts.decapitated != null ? !!opts.decapitated : true });
-  else if (isFirst) rec('firstConquest', { surrender });
-  else if (surrender) rec('surrender');
+  const retaken = !!opts.retaken;
+  const isFirst = !retaken && !c.firsts.conquest;
+  if (!retaken) {
+    c.conquests += 1;
+    c.firsts.conquest = true;
+    // the headline of this conquest
+    if (region.isCapital) rec('capital', { surrender, decapitated: opts.decapitated != null ? !!opts.decapitated : true });
+    else if (isFirst) rec('firstConquest', { surrender });
+    else if (surrender) rec('surrender');
+  }
 
   // how it was won (a surrender has no battle to speak of)
   const crowns = !surrender ? opts.crowns : null;

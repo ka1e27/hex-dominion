@@ -106,6 +106,32 @@ test('an unwatched run that ends is recorded and finished by the manager: an att
   assert.ok(saves.length >= 1, 'autosaved');
 });
 
+test('a capital won back from an occupier in battle is a retake: no second throne line in the Chronicle (PLAN-PHASE17 17I)', async () => {
+  const { occupy } = await import('../meta/frontier.js');
+  const { conquer } = await import('../meta/progression.js');
+  const { chronicleOnConquest } = await import('../meta/chronicle.js');
+  const { state, manager, fight } = setup();
+  const cap = world.regions.find((r) => r.isCapital && r.faction > 1);
+  const t0 = 1_000_000_000_000;
+  for (const n of cap.neighbors) { state.owner[n] = PLAYER_FACTION; state.conqueredAt[n] = t0; } // the land around it is the player's
+  const first = conquer(state, world, cap.id, t0 + 1000);
+  chronicleOnConquest(state, world, cap.id, { decapitated: !!first.decapitated });
+  const thrones = () => state.chronicle.entries.filter((e) => e.kind === 'capital').length;
+  assert.equal(thrones(), 1, 'the throne falls');
+  const conquests = state.chronicle.conquests;
+  occupy(state, world, cap.id, cap.faction, t0 + 2000);
+  assert.notEqual(state.owner[cap.id], PLAYER_FACTION, 'a raid took it');
+  const run = manager.start({ kind: 'attack', regionId: cap.id, battle: fight(cap.id) });
+  for (const s of run.battle.sites) s.owner = PLAYER_OWNER;
+  run.battle.squads = [];
+  run.battle.result = 'win';
+  run.battle.stats.durationSec = run.battle.t;
+  manager.tick(TICK_SEC); // unwatched: the manager finishes it
+  assert.equal(state.owner[cap.id], PLAYER_FACTION, 'won back');
+  assert.equal(thrones(), 1, 'and the throne did not fall a second time');
+  assert.equal(state.chronicle.conquests, conquests, 'nor is the retake counted as a conquest');
+});
+
 test('the focused run is NOT finished by the manager (the scene plays its end sequence); recordResult is idempotent; finish applies the win', () => {
   const { state, manager, fight } = setup();
   const [a] = attackableFrontier(state, world);
@@ -125,6 +151,31 @@ test('the focused run is NOT finished by the manager (the scene plays its end se
   assert.ok(out && out.regionId === a && out.result.bounty >= 0);
   assert.equal(state.owner[a], PLAYER_FACTION);
   assert.equal(manager.focused(), null, 'the watched run is gone: focus returns to the map');
+});
+
+test('a save holding a battle won on screen resumes on THAT battle, its results card, not the first run (PLAN-PHASE17 17I)', () => {
+  const { state, manager, fight } = setup();
+  const [a, b] = attackableFrontier(state, world);
+  const ra = manager.start({ kind: 'attack', regionId: a, battle: fight(a) });
+  const rb = manager.start({ kind: 'attack', regionId: b, battle: fight(b) });
+  manager.focus(rb.id); // the second battle is watched, and won: its results card is up when the game saves
+  for (const s of rb.battle.sites) s.owner = PLAYER_OWNER;
+  rb.battle.squads = [];
+  rb.battle.result = 'win';
+  rb.battle.stats.durationSec = rb.battle.t;
+  manager.tick(TICK_SEC);
+  assert.equal(state.battles.length, 2, 'the watched win waits for its results card');
+  const loaded = deserialize(serialize(state)); // the reload: a new manager, nothing focused
+  const m2 = createBattleManager({ getState: () => loaded, getWorld: () => world });
+  assert.deepEqual(m2.list().map((r) => [r.id, r.battle.result || null]), [[ra.id, null], [rb.id, 'win']], 'both battles are in the save, the first still running');
+  assert.equal(m2.resumeTarget().id, rb.id, 'Continue opens the won battle (it used to open the first, and the win waited in the tray at 0:00)');
+  m2.focus(ra.id);
+  assert.equal(m2.resumeTarget().id, ra.id, 'a watched run comes first');
+  m2.focus(null);
+  loaded.battles[1].battle.result = null;
+  assert.equal(m2.resumeTarget().id, ra.id, 'with nothing decided, the first');
+  loaded.battles.length = 0;
+  assert.equal(m2.resumeTarget(), null);
 });
 
 test('a lost or retreated attack changes nothing when finished; retreat() ends it through the sim', () => {

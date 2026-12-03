@@ -104,16 +104,20 @@ export function createChallengeHub(cb = {}) {
           h('div.ch-scen-top', {}, h('h3.ch-scen-name', {}, s.name), starRow(s.stars)),
           h('p.ch-scen-idea', {}, s.idea, s.bestText ? h('span.ch-scen-best.nums', {}, ` · best ${s.bestText}`) : null),
           h('p.ch-scen-blurb', {}, s.unlocked ? s.blurb : s.lockText),
-          s.unlocked ? h('ol.ch-scen-marks', {}, ...s.marks.map((m, i) => h(`li${i < s.stars ? '.is-on' : ''}`, {}, icon('star', 12), m))) : null),
+          s.unlocked ? h('ol.ch-scen-marks', {}, ...s.marks.map((m, i) => h(`li${(s.lit ? s.lit[i] : i < s.stars) ? '.is-on' : ''}`, {}, icon('star', 12), m))) : null,
+          // a run of it left unfinished (a reload): its Resume (PLAN-PHASE17 17I: built, never drawn, so the run was lost and counted as failed)
+          s.resume ? h('button.btn.btn-secondary.ch-resume', { type: 'button', 'data-scenario': s.id, onClick: () => cb.onResume?.() }, icon('play', 14), s.resume) : null),
         btn));
     }
     p.appendChild(ul);
   }
 
-  function renderCalendar(days) {
+  function renderCalendar(days, resume) {
     const p = panels.get('calendar');
     clear(p);
     p.appendChild(h('p.ch-note', {}, 'Past Dailies play as practice: they keep your best time but never count for the streak.'));
+    // another day's Daily left unfinished (a reload): its Resume (PLAN-PHASE17 17I)
+    if (resume) p.appendChild(h('button.btn.btn-secondary.btn-block.ch-resume', { type: 'button', onClick: () => cb.onResume?.() }, icon('play', 16), resume));
     const grid = h('ul.ch-cal', {});
     for (const d of days) {
       const state = d.met ? (d.onDay ? 'onday' : 'met') : d.played ? 'played' : 'none';
@@ -154,7 +158,7 @@ export function createChallengeHub(cb = {}) {
     streakEl.textContent = data.streakText || '';
     renderDaily(data.daily);
     renderScenarios(data.scenarios || [], data.totals || { stars: 0, max: 18, rewardText: '' });
-    renderCalendar(data.calendar || []);
+    renderCalendar(data.calendar || [], data.calendarResume || null);
     renderBanners(data.banners || []);
   }
 

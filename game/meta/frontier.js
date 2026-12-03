@@ -226,7 +226,8 @@ export function raidEnemyStats(state, world, raid) {
     atk: atkDef,
     def: atkDef,
     growth: Math.pow(ENEMY_SCALING.growthPerTier, depth),
-    speed: 1,
+    // The Last Age (Ascension 10): enemy squads +10%, the war bands too (PLAN-PHASE17 17I: they marched at 1, only attacks were faster)
+    speed: edictMods(state).enemySpeedMult,
     troopMult,
     capMult: Math.pow(ENEMY_SCALING.capPerDepth, Math.max(0, depth - 1)) * dynastyMult,
     thinkSec: thinkTable[Math.min(tier, thinkTable.length - 1)],
@@ -421,7 +422,12 @@ function processArrivals(state, world, t, arrived) {
   const f = ensureFrontier(state);
   if (!f.incoming.length) return;
   const busy = busyFromState(state, world);
-  let running = runningBattles(state).length + arrived.length;
+  // every run counts, a decided one too (a battle won on screen waits for its results card, in the tray if the player switched away): the battle
+  // manager refuses a 4th run, and a second run on a region, decided or not. PLAN-PHASE17 17I: counting only the undecided ones, a raid could arrive
+  // into a full manager, which refused its defense, and the raid was gone.
+  const runs = Array.isArray(state.battles) ? state.battles.filter(Boolean) : [];
+  let running = runs.length + arrived.length;
+  for (const r of runs) if (Number.isInteger(r.regionId)) busy.regions.add(r.regionId);
   for (const r of arrived) busy.regions.add(r.toRegionId);
   const keep = [];
   for (const raid of [...f.incoming].sort((a, b) => a.arriveAt - b.arriveAt || a.id - b.id)) {
@@ -661,6 +667,8 @@ export function estimateDefense(state, world, regionId, raid, opts = {}) {
  *   - it is not the home region (the start region).
  * Otherwise the raid is repelled. Lost regions are occupied (occupy) at the moment they fell. Clears `state.frontier.incoming`.
  * Stores the report in `state.frontier.lastAwayReport` and returns it.
+ * An absence shorter than FRONTIER.away.minAwayMs is not one (a tab switch, a quick reload): an empty report, and nothing changes. It used
+ * to settle every raid marching at that moment as repelled (paying nothing, never lost) and call back a Vendetta, on any hide of the tab.
  * @param {import('./state.js').GameState} state MUTATED
  * @param {import('../world/generate.js').World} world
  * @param {number} awayMs the absence (now - lastSeen before offlineEarnings moved it)
@@ -673,6 +681,7 @@ export function resolveAway(state, world, awayMs, nowMs, opts = {}) {
   const f = ensureFrontier(state);
   const report = { awayMs: Math.max(0, awayMs || 0), at: nowMs, raids: [], repelled: 0, lost: [] };
   const away = report.awayMs;
+  if (away < FRONTIER.away.minAwayMs) return report; // not an absence: the raids marching live go on marching
   const departMs = nowMs - away;
   // a Vendetta never happens away (PLAN-PHASE4 §4D): one still marching is called back and sworn again once the player is back
   for (const r of f.incoming) if (r.vendetta) { const g = grudgeOf(state, r.vendetta.faction); g.vendettaAt = null; g.orphanSince = null; }

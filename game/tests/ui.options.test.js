@@ -12,6 +12,7 @@ import { defaultOptions, sanitizeOptions, loadOptions, saveOptions, OPTIONS_KEY 
 import { KEY_ACTIONS, defaultBindings, sanitizeBindings, findConflicts, rebind, keyLabel, isBindable, setBindings, matches, actionFor } from '../ui/keymap.js';
 import { setPalette, presetColors, getPalette, patternOf, setPatterns } from '../render/accessibility.js';
 import { CODEX_TOPICS, codexData } from '../app/codexTopics.js';
+import { RELIC_LIST } from '../config/relics.js';
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lin = (c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -186,4 +187,14 @@ test('the Codex has an Options topic, always open, with its numbers from config'
   assert.ok(t.numbers.some(([k, v]) => /Colour presets/.test(k) && /Red-green/.test(v)));
   const data = codexData({});
   assert.ok(data.groups.some((g) => g.id === 'options' && g.topics.some((x) => x.id === 'options' && !x.locked)));
+});
+
+test('the Codex keeps the Reliquary open in a later dynasty: it reads the lifetime record, state.generals.reliquary (PLAN-PHASE17 17I)', () => {
+  const topic = (state, id) => codexData(state).groups.flatMap((g) => g.topics).find((t) => t.id === id);
+  const fresh = { v: 1, seed: 1, placed: {}, owned: [] }; // a new dynasty: no Relic held yet
+  const later = { generals: { reliquary: { v: 1, found: [RELIC_LIST[0].id] } }, relics: fresh };
+  assert.equal(topic(later, 'reliquary').locked, false, 'a Relic found in an earlier dynasty keeps the page open');
+  assert.equal(topic(later, 'relics').locked, false, 'and the Relics page');
+  assert.equal(topic({ generals: { reliquary: { v: 1, found: [] } }, relics: fresh }, 'reliquary').locked, true, 'none found yet: locked');
+  assert.equal(topic({ relics: { ...fresh, owned: [RELIC_LIST[0].id] } }, 'reliquary').locked, false, 'one held this dynasty');
 });

@@ -14,12 +14,13 @@ import { dayIndex, fromDayIndex, addDays, isDate } from '../meta/dates.js';
 import { dailySpec, dailyNumber } from '../meta/daily.js';
 import { scenarioSpec, SCENARIO_IDS, scenarioUnlocked, scenarioList } from '../meta/scenarios.js';
 import { createChallengeGame, challengeSpecOf, tickChallenge, recordChallengeBattle, serializeChallenge, deserializeChallenge, noteChallengeEvents } from '../meta/challenges.js';
-import { goalProgress, goalMet, starsFor, scoreFor, compareScores, challengeResult, goalText } from '../meta/challengeGoals.js';
+import { goalProgress, goalMet, starsFor, starsHeld, scoreFor, compareScores, challengeResult, goalText } from '../meta/challengeGoals.js';
 import { challengeWorld } from '../meta/challenges.js';
 import { challengesUnlocked } from '../meta/challengesState.js';
 import { rivalsBordering } from '../meta/challengeSetup.js';
 import * as R from '../meta/challengesState.js';
 import { CHALLENGE_MODE, DAILY } from '../config/challenges.js';
+import { SCENARIO_LIST } from '../config/scenarios.js';
 
 test('dates: yyyymmdd <-> day index round-trips across months, leap days and years', () => {
   for (let n = dayIndex(20231225); n < dayIndex(20290301); n += 13) assert.equal(dayIndex(fromDayIndex(n)), n);
@@ -253,4 +254,78 @@ test('the hub: goal lines from config with the world names; the Challenges open 
   main.stats.regionsConquered = 1;
   assert.equal(challengesUnlocked(main), true);
   assert.equal(challengesUnlocked(null), false);
+});
+
+// --- PLAN-PHASE17 17I ------------------------------------------------------------------------------------------------------------------------------
+
+test('stars are lit by which conditions held, not by how many (PLAN-PHASE17 17I: a 4:00 Dragon kill with the Unbroken crown ticked "Within 3:00")', async () => {
+  const kit = await import('../app/challengeKit.js');
+  const { state, world } = createChallengeGame('scenario', scenarioSpec('dragonHunt'));
+  const spec = challengeSpecOf(state);
+  assert.deepEqual(spec.stars.map((m) => m.kind), ['met', 'time', 'crown']);
+  state.challenge.activeSec = 240;
+  state.challenge.done = { met: true, atSec: 240 };
+  state.crowns = { [state.challenge.resolved.target]: { unbroken: true } };
+  assert.equal(starsFor(state, world, spec), 2);
+  assert.deepEqual(starsHeld(state, world, spec), [true, false, true]);
+  const result = challengeResult(state, world, spec);
+  assert.deepEqual(result.held, [true, false, true]);
+  const card = kit.resultData({ result, spec, rec: null, reward: null, share: null, banners: [] });
+  assert.deepEqual(card.stars.marks.map((m) => m.on), [true, false, true], 'the result card');
+  const rec = R.defaultRecord();
+  R.recordScenarioResult(rec, result);
+  assert.deepEqual(rec.scenarios.dragonHunt.best.held, [true, false, true], 'the record keeps which');
+  assert.deepEqual(R.deserializeRecord(R.serializeRecord(rec)), rec, 'and its sanitizer');
+  const lit = (r) => kit.hubData(r, 20261004, () => true, null).scenarios.find((x) => x.id === 'dragonHunt').lit;
+  assert.deepEqual(lit(rec), [true, false, true], 'the hub');
+  const old = JSON.parse(R.serializeRecord(rec));
+  delete old.scenarios.dragonHunt.best.held;
+  assert.deepEqual(lit(R.deserializeRecord(JSON.stringify(old))), [true, true, false], 'an older record, which has none: in order, as before');
+  old.scenarios.dragonHunt.best.held = [true, true, true];
+  assert.equal(R.deserializeRecord(JSON.stringify(old)).scenarios.dragonHunt.best.held, undefined, 'a list that does not add up to the stars is dropped');
+  const unmet = createChallengeGame('scenario', scenarioSpec('dragonHunt'));
+  assert.deepEqual(starsHeld(unmet.state, unmet.world, spec), [false, false, false], 'nothing before the goal is met');
+  assert.equal(challengeResult(createChallengeGame('daily', dailySpec(20261004)).state, null, dailySpec(20261004)).held, undefined, 'a Daily has no stars');
+});
+
+test('the hub\'s best crowns are the result card\'s: crowns per attack won, not every crown (PLAN-PHASE17 17I: 9 wins of 1 crown showed 3)', async () => {
+  const kit = await import('../app/challengeKit.js');
+  const rec = R.defaultRecord();
+  const battles = Array.from({ length: 9 }, () => ({ kind: 'attack', won: true, crowns: 1, unbroken: false }));
+  const result = { kind: 'daily', date: 20261004, practice: false, met: true, sec: 600, crowns: 9, battles };
+  R.recordDailyResult(rec, result, 20261004);
+  assert.equal(R.shareData(result, rec).crownRating, 1);
+  assert.equal(kit.resultData({ result, spec: dailySpec(20261004), rec: null, reward: null, share: null, banners: [] }).crownRating, 1, 'the result card');
+  assert.equal(rec.daily[20261004].best.rating, 1);
+  assert.equal(kit.dailyCard(rec, 20261004, null).bestCrowns, 1, 'the hub\'s "Your best"');
+  assert.deepEqual(R.deserializeRecord(R.serializeRecord(rec)), rec, 'kept by the sanitizer');
+  const old = JSON.parse(R.serializeRecord(rec));
+  delete old.daily[20261004].best.rating;
+  assert.equal(kit.dailyCard(R.deserializeRecord(JSON.stringify(old)), 20261004, null).bestCrowns, null, 'an older record: no crown row rather than a wrong one');
+  old.daily[20261004].best.rating = 7;
+  assert.equal(R.deserializeRecord(JSON.stringify(old)).daily[20261004].best.rating, undefined, 'junk is dropped');
+});
+
+test('a scenario once played stays open when a new dynasty has not met its topic yet (PLAN-PHASE17 17I: it locked again, stars and all)', () => {
+  const rec = R.defaultRecord();
+  const none = () => false;
+  const open = (id) => scenarioList(rec, none).find((s) => s.id === id).unlocked;
+  assert.equal(open('fallenRise'), false);
+  R.recordScenarioResult(rec, { id: 'fallenRise', met: true, stars: 3, sec: 100, crowns: 1, gold: 0, goal: 'capital' });
+  assert.equal(open('fallenRise'), true, 'three stars earned: open');
+  R.recordScenarioResult(rec, { id: 'manyFronts', met: false, stars: 0, sec: 50 });
+  assert.equal(open('manyFronts'), true, 'played once, even unfinished');
+  assert.equal(open('kingmaker'), false, 'never played: by its topic, as before');
+});
+
+test('the result card says why a Daily finished after midnight did not count; Kingmaker\'s blurb says what it scores (PLAN-PHASE17 17I)', async () => {
+  const kit = await import('../app/challengeKit.js');
+  const result = { kind: 'daily', date: 20261004, practice: false, met: true, sec: 600, crowns: 2, battles: [{ kind: 'attack', won: true }] };
+  const notes = (o) => kit.resultData({ result, spec: dailySpec(20261004), rec: null, reward: null, share: null, banners: [], ...o }).notes;
+  assert.ok(notes({ dayTurned: true }).some((n) => /after midnight/.test(n)));
+  assert.ok(!notes({}).some((n) => /after midnight/.test(n)), 'finished on its day: no such note');
+  const km = SCENARIO_LIST.find((s) => s.id === 'kingmaker');
+  assert.equal(scenarioSpec('kingmaker').goal.kind, 'gold');
+  assert.match(km.blurb, /earn/i, 'gold earned is scored');
+  assert.doesNotMatch(km.blurb, /treasury/i, 'not the gold left at the end');
 });

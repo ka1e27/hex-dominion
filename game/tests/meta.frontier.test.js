@@ -18,6 +18,7 @@ import { createBattle, step, issue } from '../battle/sim.js';
 import { think } from '../battle/ai.js';
 import { stewardDecide } from '../battle/steward.js';
 import { TICK_SEC } from '../config/battle.js';
+import { createBattleManager } from '../app/battles.js';
 
 const HOUR = 3600 * 1000;
 const worlds = new Map();
@@ -201,6 +202,29 @@ test('arrivals wait at the border while 3 battles run or the region is already b
   state.battles = [];
   for (let i = 0; i < 20; i++) arrived = arrived.concat(tickFrontier(state, world, 0, 1).arrived);
   assert.equal(arrived.filter((r) => r.id === first.id).length, 1, 'arrives once there is room');
+});
+
+test('a battle won but not yet closed (its results card waits) still holds its battle slot and its region: the raid waits, it does not vanish (PLAN-PHASE17 17I)', () => {
+  const run = (id, regionId, result) => ({ id, kind: 'attack', regionId, battle: { result, arena: { sites: [] } }, commander: null, auto: false, startedAt: 0 });
+  for (const [label, battles] of [
+    ['two battles running and one won', (raid) => [run(1, 900, null), run(2, 901, null), run(3, 902, 'win')]],
+    ['a won defense of that very region', (raid) => [run(1, raid.toRegionId, 'win')]],
+  ]) {
+    const { world, state } = realm(5, 2);
+    let first = null;
+    for (let i = 0; i < 3600 && !first; i++) first = tickFrontier(state, world, 0, 1).announced[0] || null;
+    assert.ok(first);
+    state.battles = battles(first);
+    let arrived = [];
+    for (let i = 0; i < 120; i++) arrived = arrived.concat(tickFrontier(state, world, 0, 1).arrived);
+    assert.equal(arrived.filter((r) => r.id === first.id).length, 0, `${label}: the raid waits (the battle manager would refuse its defense, and the raid was lost)`);
+    assert.ok(state.frontier.incoming.some((r) => r.id === first.id), `${label}: still marching`);
+    const manager = createBattleManager({ getState: () => state, getWorld: () => world });
+    assert.equal(manager.start({ kind: 'defense', regionId: first.toRegionId, battle: { result: null, arena: { sites: [] } } }), null, `${label}: the manager is full for it`);
+    state.battles = [];
+    for (let i = 0; i < 20; i++) arrived = arrived.concat(tickFrontier(state, world, 0, 1).arrived);
+    assert.equal(arrived.filter((r) => r.id === first.id).length, 1, `${label}: it arrives once the won battle is closed`);
+  }
 });
 
 test('a raid on a region that fell meanwhile is called off', () => {
@@ -444,6 +468,19 @@ test('away: raids still marching when the game closed are resolved first; the re
   assert.equal(awayReportText(fell, world),
     `While you were away: 2 attacks repelled at ${world.regions[3].name} and ${world.regions[4].name}. ${world.regions[2].name} was occupied by the ${world.factions[3].name}: retake it.`);
   assert.equal(awayReportText({ raids: [] }, world), '');
+});
+
+test('away: shorter than minAwayMs is no absence (PLAN-PHASE17 17I): a tab switch leaves the raid marching, and no welcome-back line', () => {
+  const { world, state, raid } = firstRaid(5);
+  assert.ok(state.frontier.incoming.length > 0);
+  const before = JSON.stringify(state);
+  const short = resolveAway(state, world, FRONTIER.away.minAwayMs - 1, 100 * HOUR, LOSE_ALL);
+  assert.equal(short.raids.length, 0);
+  assert.equal(awayReportText(short, world), '', 'nothing for the welcome card to say (it used to force a card after a 2 s hide)');
+  assert.equal(JSON.stringify(state), before, 'nothing settled, nothing cleared: the raid still arrives, live');
+  const real = resolveAway(state, world, FRONTIER.away.minAwayMs, 100 * HOUR);
+  assert.equal(state.frontier.incoming.length, 0, 'an absence still settles it');
+  assert.equal(real.raids[0].toRegionId, raid.toRegionId);
 });
 
 test('away: deterministic, and nothing happens during the grace or for a zero absence', () => {

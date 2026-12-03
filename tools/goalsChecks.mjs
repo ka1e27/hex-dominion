@@ -136,6 +136,15 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       }, target);
       await q((id) => window.__hd.conquerRegion(id, { hooks: true }), target);
       ok(await t.waitFor(() => [...document.querySelectorAll('.toast.is-sealed')].some((n) => /contract complete/i.test(n.textContent)), 5000 + TOASTS_DIGEST.windowMs), tag('the completion toast wears the seal')); // (+ the post-battle digest window, Phase 10A)
+      // PLAN-PHASE17 17I: the seal stamps its own cream emblem, not the toast type's green (red and green are the pair deuteranopes lose), clear
+      // of the ×. Layout boxes (offset*), not the client rect: the stamp animation scales the seal up first.
+      const seal = await q(() => {
+        const n = [...document.querySelectorAll('.toast.is-sealed')].find((e) => /contract complete/i.test(e.textContent));
+        const s = n && n.querySelector('.toast-seal');
+        const x = n && n.querySelector('.toast-close');
+        return s && x ? { gap: s.offsetLeft - (x.offsetLeft + x.offsetWidth), emblem: getComputedStyle(s.querySelector('.icon')).color, wax: getComputedStyle(s).color } : null;
+      });
+      ok(seal && seal.gap >= 0 && seal.emblem === seal.wax, tag(`the seal keeps its emblem's colour and clears the × (${seal ? `gap ${seal.gap} px, emblem ${seal.emblem}, wax ${seal.wax}` : 'no seal'})`));
       const gold1 = await q(() => window.__hd.state.gold);
       ok(gold1 - gold0 >= reward * 0.9 + conquest * 0.9, tag(`the contract paid (gold +${Math.round(gold1 - gold0)}, reward ~${Math.round(reward)} + conquest ${Math.round(conquest)})`));
       const slot = await q((s) => window.__g.slots()[s], typed.slot);

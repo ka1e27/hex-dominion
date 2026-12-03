@@ -26,8 +26,22 @@ const num = (v, max, d = 0) => (Number.isFinite(v) ? Math.max(0, Math.min(max, v
 function slimScore(s, scenario) {
   if (!s || typeof s !== 'object') return null;
   const out = { met: s.met === true, sec: num(s.sec, 1e7), crowns: Math.floor(num(s.crowns, 999)) };
-  if (scenario) { out.stars = Math.floor(num(s.stars, SCENARIOS.starsEach)); out.gold = Math.floor(num(s.gold, 1e12)); out.risen = Math.floor(num(s.risen, 1e6)); out.goal = typeof s.goal === 'string' ? s.goal.slice(0, 16) : ''; }
+  if (scenario) {
+    out.stars = Math.floor(num(s.stars, SCENARIOS.starsEach)); out.gold = Math.floor(num(s.gold, 1e12)); out.risen = Math.floor(num(s.risen, 1e6)); out.goal = typeof s.goal === 'string' ? s.goal.slice(0, 16) : '';
+    // which stars (PLAN-PHASE17 17I), kept only when it adds up to the count (an older record has none: its marks light in order, as before)
+    if (Array.isArray(s.held) && s.held.length <= SCENARIOS.starsEach && s.held.filter((x) => x === true).length === out.stars) out.held = s.held.map((x) => x === true);
+  } else {
+    // the crown rating the result card and the share line show (PLAN-PHASE17 17I: the hub's "Your best" showed min(3, every crown) instead)
+    const rating = Array.isArray(s.battles) ? crownRatingOf(s) : s.rating;
+    if (Number.isInteger(rating) && rating >= 0 && rating <= 3) out.rating = rating;
+  }
   return out;
+}
+
+/** A run's crown rating, 0..3: its crowns per attack won, as the result card and the share line show it. */
+export function crownRatingOf(result) {
+  const attackWins = (Array.isArray(result.battles) ? result.battles : []).filter((b) => b.kind === 'attack' && b.won).length;
+  return Math.max(0, Math.min(3, Math.round((Number(result.crowns) || 0) / Math.max(1, attackWins))));
 }
 
 /** A stored record made valid; junk becomes a fresh record. Never throws. */
@@ -200,8 +214,7 @@ export function rewardClaimed(record, date) {
  */
 export function shareData(result, record = null) {
   const r = record && result.date != null ? record.daily[result.date] : null;
-  const attackWins = result.battles.filter((b) => b.kind === 'attack' && b.won).length;
-  const crownRating = Math.max(0, Math.min(3, Math.round(result.crowns / Math.max(1, attackWins))));
+  const crownRating = crownRatingOf(result);
   // whole seconds elapsed, like every clock in the game (the result card shows formatClock(Math.floor(sec))): 97.6 s is 1:37 on both (Phase 10B)
   const sec = Math.max(0, Math.floor(result.sec));
   return {

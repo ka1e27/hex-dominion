@@ -20,6 +20,10 @@ export function deedGoalText(id, goal) {
     case 'builder': return `Build ${n} fortification ${plural(n, 'level', 'levels')}`;
     case 'duellist': return n <= 1 ? 'Win a Duel' : `Win ${n} Duels`;
     case 'nemesis': return n <= 1 ? 'Beat a Vendetta' : `Beat ${n} Vendettas`;
+    // PLAN-PHASE17 17I: these three had no words and read "Reach 1" in the Realm panel
+    case 'reliquarian': return n <= 1 ? 'Find a Relic' : `Find ${n} different Relics`; // the lifetime Reliquary: a Relic found again is no new find
+    case 'crownOfAges': return n <= 1 ? 'Topple the Throne of Ages' : `Topple the Throne of Ages ${n} times`;
+    case 'ascendant': return `Clear Ascension ${n}`; // the highest level cleared
     default: return `Reach ${n}`;
   }
 }

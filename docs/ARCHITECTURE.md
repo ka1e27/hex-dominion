@@ -457,7 +457,8 @@ one-element list.
 The other new state:
 - `state.occupation`: `{ [regionId]: { by, at, prosperity, forts, works, militia } }`. While
   occupied, `state.owner[regionId]` is the occupier's faction id.
-- `state.forts`: `{ [regionId]: [{ type, level }] }`, the fortifications.
+- `state.forts`: `{ [regionId]: [{ type, level, spent }] }`, the fortifications. `spent` is the gold it
+  cost (a demolish gives back half of it); a fortification from an older save has none and is refunded at today's prices.
 - `state.militia`: `{ [regionId]: { fill: 0..1, at: ms } }`, refilled lazily from the time.
 
 ### 10.3 Sim (pure, `game/battle/*`, owned by the sim engineer)

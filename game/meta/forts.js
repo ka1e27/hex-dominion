@@ -1,7 +1,7 @@
 // Fortifications (DESIGN §10.3): costs, the build / upgrade / demolish actions, copy, the owned card's panel data and the map
 // marks. Pure: no DOM, no Date.now, no Math.random, no storage. Follows the Region Works pattern (meta/works.js).
 //
-//   state.forts = { [regionId]: [{ type: 'tower'|'walls'|'hall'|'beacon', level }] }     see fortsEffects.js (the leaf)
+//   state.forts = { [regionId]: [{ type: 'tower'|'walls'|'hall'|'beacon', level, spent }] }     see fortsEffects.js (the leaf)
 //
 // Everything that does not need the difficulty ladder (slots, effects, reading the state, sanitising) lives in ./fortsEffects.js
 // and is re-exported here, so the rest of the game imports the whole API from this module.
@@ -106,7 +106,7 @@ export function buildFort(state, world, regionId, type) {
   const list = Array.isArray(forts[regionId]) ? forts[regionId] : (forts[regionId] = []);
   const slot = list.length;
   state.gold -= cost;
-  list.push({ type, level: 1 });
+  list.push({ type, level: 1, spent: cost }); // what it cost: a demolish gives back half of that (fortDemolishRefund)
   recordDeed(state, 'fortLevels', 1); // the Builder deed
   return { slot, cost, fort: { type, level: 1 } };
 }
@@ -132,14 +132,22 @@ export function upgradeFort(state, world, regionId, slotIdx) {
   const cost = fortCost(state, world, regionId, f.type, f.level + 1);
   state.gold -= cost;
   f.level += 1;
+  if (Number.isFinite(f.spent)) f.spent += cost; // one from an older save carries no record: its refund reads the prices
   recordDeed(state, 'fortLevels', 1);
   return { slot: slotIdx, cost, level: f.level, type: f.type };
 }
 
-/** Gold a demolish gives back: FORTS.demolishRefund of everything spent on it (levels I..current). */
+/**
+ * Gold a demolish gives back: FORTS.demolishRefund of everything spent on it, the gold it cost (`spent`); a fortification from an
+ * older save, which carries no record, reads the prices of levels I..current now. PLAN-PHASE17 17I: it always read today's prices,
+ * which are not what was paid. Masons' half price is gone once the region holds a fortification, so building and demolishing a
+ * region's first one cost nothing (a gold up, now and then, from the rounding) and counted for the Builder deed every time; and the
+ * Merchant's half-price deal (less with the Merchant's Scale) was refunded as if bought at the full price.
+ */
 export function fortDemolishRefund(state, world, regionId, slotIdx) {
   const f = Array.isArray(state.forts && state.forts[regionId]) ? state.forts[regionId][slotIdx] : null;
   if (!f || !TYPES.has(f.type) || !Number.isInteger(f.level) || f.level < 1) return 0;
+  if (Number.isFinite(f.spent) && f.spent >= 0) return Math.round(f.spent * FORTS.demolishRefund);
   let spent = 0;
   for (let level = 1; level <= Math.min(f.level, fortMaxLevel(f.type)); level++) spent += fortCost(state, world, regionId, f.type, level);
   return Number.isFinite(spent) ? Math.round(spent * FORTS.demolishRefund) : 0;

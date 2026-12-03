@@ -68,7 +68,8 @@ export const SCENARIO_LIST = Object.freeze([
   }),
   Object.freeze({
     id: 'kingmaker', name: 'Kingmaker', idea: 'Economy and route choice', icon: 'coin', unlock: 'relics',
-    blurb: 'Five minutes, a Gold Mine and a Relic. End with the fullest treasury you can.',
+    // gold EARNED is scored, so spending costs nothing (PLAN-PHASE17 17I: it said "End with the fullest treasury")
+    blurb: 'Five minutes, a Gold Mine and a Relic. Earn all the gold you can: what you spend still counts.',
     seed: 8, world: Object.freeze({}), edict: null, boons: Object.freeze([]), relic: null,
     general: Object.freeze({ kind: 'marshal', level: 3 }),
     start: Object.freeze({ gold: 300, upgrades: ARMY(8) }),

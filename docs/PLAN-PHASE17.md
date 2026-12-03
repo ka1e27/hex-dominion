@@ -213,6 +213,104 @@ were wrong in every fight, and the one tip a losing player gets never said what 
 - **Cleanup.** The Codex's Daily and Scenarios pages read the shared `meta/challengeUnlock.js` instead of their own copy of
   the rule: 22 states compared, none disagree. A dead `easyAt` line is gone.
 
+## 17I. Four audits, every claim checked (seventh round)
+Four independent reviews read the live map, the save and the offline economy, progression, and the challenge modes. Each claim
+was reproduced before anything changed (in a real browser, a node probe or an exact code trace). Each fix has a regression test
+that fails without it: the fix was undone, the test run and seen to fail, and the file restored and compared byte for byte.
+- **The live map.**
+  - **A tab hidden for a moment settled every raid as repelled.** Any hide ran the away rules (`resolveAway`). Every war band
+    on the march was "repelled", paying nothing and never lost; a marching Vendetta was called back and sworn again (its horn,
+    leader line and Chronicle entry once more); a Welcome-back card came up after 2 s. An absence now starts at
+    `FRONTIER.away.minAwayMs` (60 s, the card's own minute); a shorter one resolves nothing. Tests: a raid and a Vendetta still
+    march after a 2 s hide, and there is no away line.
+  - **A battle won on screen before a reload waited in the tray at 0:00.** The battle scene saves the moment the watched run is
+    decided, before its results card's Continue applies it. Continue resumed the first run, so the won one held a battle slot,
+    its region neither taken nor open to a new battle, until the player happened to open it. The resume now opens the decided
+    run (`manager.resumeTarget()`). Unit test; frontier check 5b reloads with the second of two battles won and expects its
+    results card.
+  - **A raid could vanish.** Arrivals counted only the undecided runs against the cap of three, while the manager counts every
+    run: a raid arriving then was refused its defense, and was gone. `processArrivals` counts every run and every run's region.
+  - **A commander swap mid-battle left the Admiral's sea-lane passives behind.** `assign()` re-folded every stat but the lane
+    shield, the lane speed and a mercenary's camp troops. Test, both ways.
+  - **A Duel accepted with three battles running was lost:** the offer was taken before the manager refused. The check comes
+    first now, and the offer stays open.
+- **The save and the offline economy.**
+  - **New Realm or an Import on the title, over a save, stopped all saving.** The autosave learned the save's sequence at its
+    first write, from the new realm (0), so the save this very tab had loaded read as another tab's newer one. The "open in
+    another tab" banner showed at once, nothing was written, and a reload brought the old realm back. The sequence is taken at
+    the boot now, from the save loaded. Unit test; robust 2A (a real New Realm over a save: saved, no conflict).
+  - **The region card, the Regions panel and the victory card promised other income than the HUD paid** with a Deed's
+    income, an Edict or the Royal Hoard: 17.6 % too high under Age of Iron, 16.7 % too low with a full Hoard.
+    `effectiveRegionIncome` applies all three (economy.js `incomeBeforeHoard`). Test: the cards add up to the HUD in each case,
+    and in a scenario that pays nothing.
+  - **The Welcome-back card was lost when a battle was involved.** Continue over a save with a running battle goes into the
+    battle first, and every return from a battle skipped the card. It then waited unseen: the gold, the regions that
+    prospered and the away report ("Brindle was occupied: retake it") were never told. A challenge's Leave later showed it,
+    holding back gold since spent, and the counter read below zero until Collect.
+    - The world scene shows a waiting card once the map is calm: the pull-back flown, the bounty's coins landed, nothing open
+      (`showHeldWelcome`, after `WORLD_SCENE.heldWelcomeDelayMs`). It holds no gold back: the counter has shown that gold
+      since the map came back.
+    - A hold is never more than the treasury.
+    - An absence during the battle adds to the waiting card instead of replacing it (`mergeWelcome`; an open card takes the
+      next absence the same way).
+    - Unit test; robust 2C: a save with a running battle, reloaded 3 h later. The battle comes first, then a 10-minute hide
+      during it; after the win the card tells both absences ("3h 10m") and the counter shows the treasury. Another hide while
+      the card is up adds to it too. A stale card's counter reads 0, not "-50.0K". Before the fix the check failed 5 lines;
+      undoing the merge, the floor or the late card's no-hold fails its own line, and so does undoing the frame's
+      `showHeldWelcome` or the open card's merge.
+- **Progression.**
+  - **Masons made a free build-and-demolish loop.** A demolish gave back half of today's prices, but Masons' half price is gone
+    once the region holds a fortification: building and demolishing a region's first one cost nothing (now and then a gold up,
+    from the rounding) and counted for the Builder deed every time. The Merchant's half-price fort was refunded as if bought at
+    full price. A fortification records what it cost (`spent`) and a demolish gives back half of that; one from an older save,
+    with no record, is refunded at today's prices. Tests: the loop costs gold; the record survives a save, an occupation and a
+    retake.
+  - **A capital won back from an occupier wrote its throne line again** (its leader deposed once more) and counted as a
+    conquest. A retake (`retaken`) is no conquest; its battle still counts for the records.
+  - **Kingbreaker gave its +3 % only against the three lowest faction ids.** Deeds outlive the dynasty, and from Dynasty 2 the
+    newcomer and the Sea Kings rotate in: a fourth capital toppled gave its faction nothing. Every toppled faction counts now
+    (a battle is against one faction, so it still gains one +3 %).
+  - **The Last Age (Ascension 10) sped the enemy squads of attacks only;** the war bands of a defense marched at 1.
+    `raidEnemyStats` applies it (to Duels too).
+  - **The Bounty Hunters card said "4 contract slots"** while the board held 5 with the Scribes. Edict copy can state a gain
+    (`{more:k}`): "Contract slots +1".
+  - **Three Deeds' goals read "Reach 1"** (Reliquarian, Crown of Ages, Ascendant). They say what their next tier asks; the
+    test walks every Deed and tier.
+  - **The Codex's Reliquary page closed again in a later dynasty:** it read `state.reliquary`, which does not exist. It reads
+    the lifetime record, `state.generals.reliquary`.
+  - **A Deed toast's seal** wore the toast type's green (red and green are the pair deuteranopes lose) and sat under the ×.
+    It keeps its cream emblem, clear of the ×. Found by this round's browser probe of rare flows; goals check.
+- **The challenge modes.**
+  - **Kingmaker's gold kept coming in while its clock stood still** (a dialog open, the battles paused): ten minutes with the
+    War Council open took a run from 11,927 to 24,959 gold, and Dailies had the same free gold to spend. A challenge earns on
+    its own clock now, second for second (`clockRunning()`). Challenges check: with Settings open the clock and the gold
+    both stand; closed, both run.
+  - **Play from the hub mid-run threw the run away without counting it,** so a bad start could be restarted for free and the
+    "first" score faked; Retry and Leave count it, as the Leave dialog says. Play settles it first, as they do.
+  - **A scenario, or another day's Daily, could not be resumed after a reload** (the scenario's Resume label was built and
+    never drawn; the Daily card offers only today's run), and the next Play counted it as a failed attempt. The scenario card
+    and the Calendar draw the Resume, and the hub opens where it is. Challenges checks, desktop and phone.
+  - **Two tabs:** an old tab's Leave wrote its stale record over a Daily finished in the other. The record is read afresh
+    before every change, unless this tab's own last write failed.
+  - **Stars were lit by count, not by which:** a 4:00 Dragon kill with the Unbroken crown ticked "Within 3:00". The result and
+    the record keep which conditions held (an older record lights in order, as before).
+  - **The hub's best crowns disagreed with the result card:** it counted every crown, not crowns per attack won (9 wins of one
+    crown showed 3). One rule now, `crownRatingOf`.
+  - **Scenarios locked again after a founding,** stars and all, until the new dynasty met their topic again. A scenario once
+    played stays open.
+  - **Kingmaker's blurb** said "End with the fullest treasury" while it scores gold earned. It reads "Earn all the gold you
+    can: what you spend still counts."
+  - The challenge checks were run with the fixes undone in three groups. Each run failed where its undone fix was (6, 9 and 2
+    FAIL lines, the later ones knock-on), and passed again once the files were restored.
+- **Looked into, and left as it is.**
+  - **A Daily finished after midnight** counts for the streak and the reward only on its own day: the documented rule
+    (completed today). The result card now says so. A hub left open across midnight shows the old day's card, but Play
+    starts today's run, which is the right one.
+  - **The Challenges entry locks again after a New Realm** until the first conquest: the documented unlock rule.
+  - **Up to 2 s of income is paid twice on each return to the tab:** the frame loop pays its first gap (capped at 2 s) and the
+    offline settlement pays the whole absence. At most 2 s of income a return: not worth a change to the frame loop's clock.
+  - **`stateContainer.replaceState` lacks the boot's owner-table repair:** only a hand-edited or cross-version code reaches it.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -221,4 +319,5 @@ were wrong in every fight, and the one tip a losing player gets never said what 
 - the victory card's rows in a real browser (17A)
 - `node tools/check.mjs --only=marks` (17C)
 - `node tools/hints.mjs`, `node tools/a11ycheck.mjs`, `node tools/iconcheck.mjs` (17E)
+- `node tools/check.mjs --only=robust`, `--only=challenges`, `--only=frontier`, `--only=goals` (17I)
 - the full `node tools/check.mjs`

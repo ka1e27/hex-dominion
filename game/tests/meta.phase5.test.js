@@ -87,6 +87,19 @@ test('every Edict has two lines built from its numbers, and a real trade-off', (
   assert.equal(edictInfo('nope'), null);
 });
 
+test('the Bounty Hunters card tells the gain, which is true with the Scribes too (PLAN-PHASE17 17I: it said "4 contract slots" while the board held 5)', () => {
+  const world = generateWorld(2);
+  const s = createGame(2, world, 0);
+  const gain = () => { withEdict(s, null); const before = bountySlots(s); withEdict(s, 'bountyHunters'); return bountySlots(s) - before; };
+  const upside = edictInfo('bountyHunters').upside;
+  assert.equal(gain(), 1);
+  assert.match(upside, /^Contract slots \+1; contracts pay ×2$/);
+  withNodes(s, 'scribes');
+  assert.equal(bountySlots(withEdict(s, 'bountyHunters')), BOUNTIES.slots + 2, 'the board holds 5');
+  assert.equal(gain(), 1, 'still one more than without the Edict');
+  assert.ok(!upside.includes(String(BOUNTIES.slots + 1)), 'no count the Scribes make false');
+});
+
 test('edictChoices: 3 distinct, seeded and deterministic; Heralds (real or preview) adds a 4th', () => {
   const world = generateWorld(2);
   const s = createGame(2, world, 0);

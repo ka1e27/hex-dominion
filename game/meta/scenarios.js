@@ -42,14 +42,16 @@ export function scenarioUnlocked(id, seen) {
 }
 
 /**
- * The hub's list: `[{ id, name, idea, blurb, icon, unlocked, unlockTopic, stars, best }]` (stars and best from the record).
+ * The hub's list: `[{ id, name, idea, blurb, icon, unlocked, unlockTopic, stars, best }]` (stars and best from the record). A scenario once
+ * played stays open: its topic may be one a new dynasty has not met yet (PLAN-PHASE17 17I: a raid, the Ashen; it locked again, stars and all).
  * @param {object} record the lasting record (challengesState.js)
  * @param {(topicId:string)=>boolean} seen
  */
 export function scenarioList(record, seen) {
   const rec = record && record.scenarios ? record.scenarios : {};
+  const played = (r) => !!r && (r.attempts > 0 || r.stars > 0);
   return SCENARIO_LIST.map((s) => ({
-    id: s.id, name: s.name, idea: s.idea, blurb: s.blurb, icon: s.icon, unlocked: scenarioUnlocked(s.id, seen), unlockTopic: s.unlock,
+    id: s.id, name: s.name, idea: s.idea, blurb: s.blurb, icon: s.icon, unlocked: scenarioUnlocked(s.id, seen) || played(rec[s.id]), unlockTopic: s.unlock,
     stars: rec[s.id] ? rec[s.id].stars : 0, best: rec[s.id] ? rec[s.id].best : null, starMarks: s.stars,
   }));
 }

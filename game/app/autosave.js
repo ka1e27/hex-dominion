@@ -24,10 +24,15 @@ export function storedSeq(raw) {
  * @param {{ storage: { getItem?, setItem }, getState: () => object, now: () => number,
  *   canSave?: () => boolean, onConflict?: () => void, onFailure?: (err: unknown) => void }} deps
  *   canSave gates writes: the shell says yes only once the player has entered a session (Continue or New Realm).
+ *   Create it right after the boot: the state `getState` returns then is the one this tab LOADED.
  */
 export function createAutosave({ storage, getState, now, canSave, onConflict, onFailure }) {
   let acc = 0;
-  let known = null; // the sequence this tab last loaded or wrote
+  // the sequence this tab last loaded or wrote. Loaded: taken NOW, from the state the boot loaded (PLAN-PHASE17 17I). It used to be taken at
+  // the first save, from the state of that moment: after New Realm or an Import on the title (a state with saveSeq 0, or an old backup's), the
+  // realm this very tab had loaded read as another tab's newer save, and the new realm was never saved.
+  const booted = getState();
+  let known = booted ? Math.max(0, Math.trunc(Number(booted.saveSeq) || 0)) : null;
   let conflicted = false;
   let failedOnce = false;
 

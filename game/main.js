@@ -30,7 +30,7 @@ import { createSettings } from './ui/settings.js';
 import { createCoach } from './ui/coach.js';
 import { createRealm } from './ui/realm.js';
 import { createRegionsPanel } from './ui/regionsPanel.js';
-import { createWelcome } from './ui/welcome.js';
+import { createWelcome, mergeWelcome } from './ui/welcome.js';
 import { createDevPanel } from './ui/devpanel.js';
 import { createTooltip } from './ui/tooltip.js';
 import { createLeaderBanner } from './ui/leaderBanner.js';
@@ -1388,7 +1388,8 @@ function boot() {
         away: away ? away.text : '', awayLoss: !!(away && away.lost),
       };
       if (sceneManager.name === 'world') worldScene.showWelcome(w);
-      else services.pendingWelcome = w;
+      // PLAN-PHASE17 17I: a card still waiting for the map (Continue went into a battle) takes this absence too; it used to be replaced by it
+      else services.pendingWelcome = services.pendingWelcome && services.pendingWelcome.epoch === w.epoch ? mergeWelcome(services.pendingWelcome, w) : w;
     } else if (ups.length) {
       services.pendingProsperity.push(...ups.map((u) => ({ ...u, epoch: container.epoch })));
     }
@@ -1476,7 +1477,10 @@ function boot() {
       autosave.tick(dt);
       // Idle income is wall-clock: use the unclamped gap (capped at 2 s; longer
       // gaps are settled by the visibility handler / offline earnings).
-      const pop = idleTicker.tick(devSpeedX8 ? rawDt * 8 : rawDt);
+      // A challenge earns on its own clock instead, second for second (PLAN-PHASE17 17I): with a dialog open or the battles paused its clock
+      // stood still and its gold kept coming, so Kingmaker scored the wait. It earns nothing offline either (the visibility handler).
+      const incomeSec = !container.inSandbox ? rawDt : services.challenge.clockRunning() ? dt : 0;
+      const pop = idleTicker.tick(devSpeedX8 ? incomeSec * 8 : incomeSec);
       if (pop) services.pendingIdlePop = { ...pop, epoch: container.epoch };
       if (sceneManager.name !== 'title') cur().state.stats.playSec += dt;
       // A timed hint (step 0 lasts 5 s, step 4 lasts 10 s) counts down only while it is ON SCREEN: it used to

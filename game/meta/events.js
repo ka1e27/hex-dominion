@@ -184,6 +184,8 @@ export function acceptEvent(state, world, choice = {}, nowMs = 0) {
       const res = slot < 0 ? buildFort(state, world, regionId, type) : upgradeFort(state, world, regionId, slot);
       state.gold = gold - price;
       if (!res) { state.gold = gold; return false; }
+      const built = state.forts[regionId][res.slot];
+      if (Number.isFinite(built.spent)) built.spent += price - res.cost; // it cost the deal's price: a demolish gives back half of that
       e.pending = null;
       return { kind: 'merchant', deal: 'fort', gold: price, regionId, type, level: slot < 0 ? 1 : res.level };
     }

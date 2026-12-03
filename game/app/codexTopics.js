@@ -61,7 +61,9 @@ const met = (state) => (Array.isArray(state.metFactions) ? state.metFactions : [
 const evLog = (state) => o(o(state.worldEvents).log);
 const evAny = (state) => Object.values(evLog(state)).some((n) => (n | 0) > 0) || !!o(state.worldEvents).pending;
 const boons2 = (state) => o(state.boons2);
-const relicsFound = (state) => (Array.isArray(o(state.reliquary).found) ? o(state.reliquary).found.length : 0)
+// the Reliquary is lifetime, kept with the Generals (state.generals.reliquary). PLAN-PHASE17 17I: this read state.reliquary, which no save has,
+// so the Reliquary page locked again with every new dynasty
+const relicsFound = (state) => (Array.isArray(o(gens(state).reliquary).found) ? o(gens(state).reliquary).found.length : 0)
   + (Array.isArray(o(state.relics).owned) ? o(state.relics).owned.length : 0);
 const crowned = (state) => { try { return isCrowned(state); } catch { return false; } };
 const roman = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n);

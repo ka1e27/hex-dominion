@@ -90,6 +90,11 @@ export function assign(run, generalId, state = null, world = null, statsFn = nul
     p.reclaim = fresh.reclaim;
     p.ability = fresh.ability ? { ...fresh.ability } : null;
     p.commander = fresh.commander;
+    // PLAN-PHASE17 17I: these three were left as they were. An Admiral sent in never shielded or sped the lane squads, one called away still did; a
+    // mercenary's camp passive is what the reinforcing abilities count from (the War Camp already built keeps the troops it has)
+    p.campTroops = fresh.campTroops;
+    if (fresh.laneShield) p.laneShield = true; else delete p.laneShield;
+    if (fresh.laneSpeedMult > 1) p.laneSpeedMult = fresh.laneSpeedMult; else delete p.laneSpeedMult;
   }
   return run;
 }

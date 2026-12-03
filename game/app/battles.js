@@ -82,6 +82,12 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
   function list() { return runs().slice(); }
   function get(id) { return runs().find((r) => r.id === id) || null; }
   function focused() { return focusedId == null ? null : get(focusedId); }
+  /**
+   * The run a resumed save opens on: the watched one, else one already decided, else the first. A decided run in a save is the battle whose results card
+   * was up (an unwatched run is finished the moment it ends). PLAN-PHASE17 17I: the first run was resumed, and a battle won before a reload waited in the
+   * tray at 0:00, holding a battle slot, its region not taken until the player happened to open it.
+   */
+  function resumeTarget() { return focused() || runs().find((r) => r.battle && r.battle.result) || runs()[0] || null; }
 
   /** Sets the watched battle (null: the map). */
   function focus(id) {
@@ -271,6 +277,7 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
           crowns: crownResult ? crownResult.crowns : null, // { victory, swift, unbroken }
           battleSec: b.stats.durationSec, // the winning battle's length (a retry only counts the battle that won)
           decapitated: !!result.decapitated,
+          retaken: !!result.retaken, // won back from an occupier: no conquest, no second throne line
         });
       } catch (err) { console.warn('[chronicle] conquest line skipped:', err); }
       out = { kind: 'attack', regionId, result, crownAward, beforeRevealed, frontierBefore, oldOwner };
@@ -330,7 +337,7 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
   }
 
   return {
-    list, get, focused, focus, start, remove, tick, retreat, setAuto, setSpeed, setPaused, setDialogHold, busy, on,
+    list, get, focused, resumeTarget, focus, start, remove, tick, retreat, setAuto, setSpeed, setPaused, setDialogHold, busy, on,
     setGate, alphaOf, recordResult, finish, reset,
     get speed() { return speed; },
     get paused() { return paused; },

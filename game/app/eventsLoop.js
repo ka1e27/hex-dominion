@@ -8,6 +8,7 @@
 import { FEATURES as FLAGS } from './features.js';
 import { EVENTS } from '../config/events.js';
 import { tickEvents, pendingEvent, acceptEvent, declineEvent, merchantFortPrice, duelRunFor, ensureWorldEvents } from '../meta/events.js';
+import { MAX_BATTLES } from './battles.js';
 import { playerBattleStats } from '../meta/progression.js';
 import { nearestFreeGeneral } from '../meta/generals.js';
 import { fortName, fortsOf, fortMaxLevel } from '../meta/forts.js';
@@ -207,6 +208,8 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
     const state = getState();
     const world = getWorld();
     if (manager.list().some((r) => r.regionId === ev.regionId)) { ui.toasts.update({ type: 'warning', message: `A battle is already being fought at ${regionName(ev.regionId)}: the duel must wait.` }); return false; }
+    // the manager's other refusal, checked before the offer is taken (PLAN-PHASE17 17I: it was taken first, and a Duel accepted with three battles running was lost)
+    if (manager.list().length >= MAX_BATTLES) { ui.toasts.update({ type: 'warning', message: `${MAX_BATTLES} battles are already being fought: the duel must wait.` }); return false; }
     let run = null;
     try {
       const g = nearestFreeGeneral(state, world, ev.regionId, Date.now());

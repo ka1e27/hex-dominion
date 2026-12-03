@@ -4,7 +4,7 @@
 //   2. a second attack from the map while the first runs: two runs; the tray in a battle shows both
 //   3. switching with a real click on a tray chip (the camera flies, the manager's focus moves), and with Tab on the battle map
 //   4. the unwatched battle keeps stepping (its clock moves) while you watch the other
-//   5. save and resume with 2 running battles (reload, Continue)
+//   5. save and resume with 2 running battles (reload, Continue); a battle won on screen (its results card up) reopens on that card
 //   6. the tray at phone width: on screen, clear of the battle HUD, touch targets >= 44 px
 //
 // Usage: await frontierChecks({ launch, BASE, ok, sleep, allErrors })
@@ -129,6 +129,30 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(await t.waitFor(() => { const tr = document.querySelector('.battle-tray'); return !!tr && !tr.hidden && tr.querySelectorAll('.tray-chip').length === 2; }, 4000), `frontier ${name}: the tray shows both after the resume`);
     const back = await q(() => window.__hd.battles.list().map((r) => ({ id: r.id, region: r.regionId, t: r.battle.t })));
     ok(saved.every((s) => back.some((b) => b.region === s.region && b.t >= s.t - 1e-6)), `frontier ${name}: the same battles, at least as far along`);
+
+    // 5b. PLAN-PHASE17 17I: a battle won on screen, its results card up when the game saves, is what the reload opens, though it is not the first run. The
+    // first used to be resumed, and the win waited in the tray at 0:00, holding a battle slot, its region not taken until the player happened to open it.
+    if (!mobile) {
+      const sec = await q(() => { const r = window.__hd.battles.list()[1]; return r ? { id: r.id, region: r.regionId } : null; });
+      if (sec) await q((id) => window.__hd.services.switchToBattle(id), sec.id);
+      ok(!!sec && await t.waitFor((id) => window.__hd.battles.focusedId === id && window.__hd.battlePhase === 'live' && window.__hd.battle && window.__hd.battle.arena.regionId === window.__hd.battles.get(id).regionId, 8000, sec.id), `frontier ${name}: watching the second battle`);
+      await q(() => window.__hd.winBattle());
+      const resultsUp = () => { const r = document.querySelector('.results-card'); return !!r && r.getClientRects().length > 0 && !r.closest('[hidden]'); };
+      ok(await t.waitFor(resultsUp, 30000), `frontier ${name}: it is won, the results card is up`);
+      await q(() => window.__hd.services.autosave.save());
+      await sleep(300);
+      const saved2 = await q(() => (JSON.parse(localStorage.getItem('hexdominion.v2')).battles || []).map((r) => ({ id: r.id, result: r.battle.result || null })));
+      ok(saved2.length === 2 && saved2[0].result === null && saved2[1].result === 'win', `frontier ${name}: the save holds the first battle running and the second won (${JSON.stringify(saved2)})`);
+      await t.page.goto(`${BASE}/package.json`);
+      await sleep(300);
+      await t.page.goto(`${BASE}/index.html?dev=1&seed=7`);
+      ok(await t.atTitle(), `frontier ${name}: reload: the title`);
+      ok(await t.clickText('button', 'Continue'), `frontier ${name}: Continue`);
+      ok(await t.waitFor((id) => { const r = document.querySelector('.results-card'); return window.__hd.scene === 'battle' && window.__hd.battles.focusedId === id && !!r && r.getClientRects().length > 0 && !r.closest('[hidden]'); }, 15000, sec && sec.id),
+        `frontier ${name}: the reload opens the won battle's results card, not the first battle`);
+      ok(await t.clickText('.results-card button', 'Continue'), `frontier ${name}: its Continue`);
+      ok(await t.waitFor((r) => window.__hd.state.owner[r] === 0 && window.__hd.battles.list().length === 1, 15000, sec && sec.region), `frontier ${name}: the region is taken, one battle left`);
+    }
     ok(t.unexpected().length === 0, `frontier ${name}: no console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`);
   } catch (err) {
     ok(false, `frontier ${name}: unexpected error: ${err && err.message}`);

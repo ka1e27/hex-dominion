@@ -274,6 +274,29 @@ test('the income the region cards show adds up to what the game pays, Markets in
   assert.ok(effectiveRegionIncome(state, world, owned[1]) > before, 'and the Market region shows its raise');
 });
 
+test('the region cards add up to what the game pays with a Deed, an Edict, the Royal Hoard or a scenario that pays nothing (PLAN-PHASE17 17I)', () => {
+  const close = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+  const cases = [
+    ['Age of Iron (-15% income)', (s) => { s.edict = { id: 'ageOfIron', challenges: [], scoutsUsed: 0 }; }],
+    ['the Conqueror Deed at its top tier', (s) => { s.generals.deeds.earned.conqueror = 3; }],
+    ['the Royal Hoard on a full treasury', (s) => { s.boons2.owned.push('hoard'); s.gold = 1e9; }],
+    ['a scenario that pays nothing', (s) => { s.challenge = { mods: { incomeMult: 0 } }; }],
+  ];
+  for (const [label, apply] of cases) {
+    const { state, world } = createStateContainer({ storage: memoryStorage(), now: () => 1 }).newRealm(7);
+    for (let i = 0; i < 3; i++) {
+      const next = world.regions.find((r) => state.owner[r.id] !== PLAYER_FACTION && r.neighbors.some((n) => state.owner[n] === PLAYER_FACTION));
+      conquer(state, world, next.id, 1000 + i);
+    }
+    const plain = incomePerSec(state, world);
+    apply(state);
+    const paid = incomePerSec(state, world);
+    assert.notEqual(paid, plain, `${label} changes what the game pays`);
+    const cards = world.regions.filter((r) => state.owner[r.id] === PLAYER_FACTION).reduce((a, r) => a + effectiveRegionIncome(state, world, r), 0);
+    assert.ok(close(cards, paid), `${label}: the region cards add up to ${cards}/s, the game pays ${paid}/s`);
+  }
+});
+
 test('the Living Frontier steps (F1-F4): a raid toast with Go on the map or in a battle, two battles at once, then fortify', async () => {
   const { createTutorialController } = await import('../app/tutorial.js');
   const seen = {};

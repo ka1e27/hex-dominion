@@ -165,6 +165,33 @@ test('assign re-folds a running battle\'s stats with the new commander, keeping 
   assert.equal(run.battle.abilityUsed, true);
 });
 
+test('assign mid-battle re-folds the Admiral\'s lane passives and a mercenary\'s camp passive, both ways (PLAN-PHASE17 17I)', () => {
+  const s = fresh();
+  const target = world.regions.find((r) => r.tier === 1).id;
+  const sea = Number(Object.keys(CHAMPION_OF_FACTION).find((f) => CHAMPION_OF_FACTION[f] === 'admiral'));
+  const admiral = recruitChampion(s, sea);
+  admiral.level = 10;
+  admiral.skills = [0, 0, 1, 0, 0]; // the laneFast pick (as in phase12.battle.test.js)
+  const fx = commanderEffects(admiral);
+  assert.ok(fx.laneShield === true && fx.laneSpeedMult > 1, 'test setup: an Admiral who shields and speeds the lane squads');
+  const run = { kind: 'attack', regionId: target, commander: null, battle: { player: playerBattleStats(s, world, target), arena: {} } };
+  assert.equal('laneShield' in run.battle.player, false);
+  assign(run, admiral.id, s, world, playerBattleStats);
+  assert.equal(run.battle.player.laneShield, true, 'the Admiral sent in shields the lane squads (battle/boons.js reads battle.player.laneShield)');
+  assert.equal(run.battle.player.laneSpeedMult, fx.laneSpeedMult, 'and speeds them');
+  assign(run, 'marshal', s, world, playerBattleStats);
+  assert.equal('laneShield' in run.battle.player, false, 'called away, the shield goes with them');
+  assert.equal('laneSpeedMult' in run.battle.player, false);
+  let merc = null;
+  for (let i = 0; i < 12 && !(merc && passiveOf(merc).stat === 'campTroops'); i++) merc = addMercenary(s);
+  assert.equal(passiveOf(merc).stat, 'campTroops', 'test setup: a mercenary with the camp passive');
+  const plain = run.battle.player.campTroops;
+  assign(run, merc.id, s, world, playerBattleStats);
+  assert.ok(Math.abs(run.battle.player.campTroops / plain - (1 + passiveOf(merc).value)) < 1e-9, 'the camp passive counts for the abilities that read it');
+  assign(run, null, s, world, playerBattleStats);
+  assert.equal(run.battle.player.campTroops, plain, 'the Militia Captain: the plain camp again');
+});
+
 test('persistence: the roster survives a new dynasty (levels, skills), Renown resets', () => {
   const s = fresh();
   for (const r of world.regions) s.owner[r.id] = 0;

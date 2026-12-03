@@ -35,6 +35,7 @@ import { DEEDS, DEED_CAPS } from '../config/deeds.js';
 import { FRONTIER } from '../config/frontier.js';
 import { TICK_SEC } from '../config/battle.js';
 import { makeWorld, makeGame, ownEverything } from './meta.fixtures.js';
+import { deedGoalText } from '../app/goalsCopy.js';
 
 const worlds = new Map();
 function worldOf(seed) {
@@ -124,6 +125,11 @@ test('deeds: sum and max keys, tiers earned once with news, capitals per faction
   assert.ok(Math.abs(b.incomeMult - 1.01) < 1e-9);
   assert.equal(b.streakWindowSec, 60);
   assert.ok(Math.abs(b.attackVs[2] - 1.03) < 1e-9 && Math.abs(b.attackVs[3] - 1.03) < 1e-9 && b.attackVs[4] === undefined);
+  // PLAN-PHASE17 17I: deeds outlive the dynasty and the rivals rotate: a fourth capital's faction (here the newcomer, 5) gets it too, whatever its id
+  const later = makeGame(makeWorld());
+  for (const f of [5, 2, 3, 4]) recordDeed(later, `capital:${f}`);
+  assert.deepEqual(Object.keys(deedBonuses(later).attackVs).map(Number).sort((x, y) => x - y), [2, 3, 4, 5], 'every faction whose capital was toppled');
+  assert.ok(Object.values(deedBonuses(later).attackVs).every((m) => Math.abs(m - 1.03) < 1e-9), 'each at +3%: one battle, one faction, one bonus');
   assert.equal(recordDeed(state, 'nonsense', 5).length, 0);
   // everything earned stays within the caps (the +10% power-equivalent budget)
   const all = makeGame(makeWorld());
@@ -287,6 +293,18 @@ test('vendetta: sworn at 100 as a frontier raid (90 s, x1.5, not the home region
   const lost = defenseReward(state, world, run, 'lose', 0);
   assert.equal(lost.vendetta.won, false);
   assert.equal(grudgeOf(state, faction).value, GRUDGES.afterLoss);
+});
+
+test('vendetta: a hide of the tab shorter than FRONTIER.away.minAwayMs does not call a marching Vendetta back (PLAN-PHASE17 17I)', () => {
+  const { world, state, faction } = swornRealm();
+  tickFrontier(state, world, 0, FRONTIER.checkSec);
+  const v = state.frontier.incoming.find((r) => r.vendetta);
+  assert.ok(v, 'sworn and marching');
+  const at = grudgeOf(state, faction).vendettaAt;
+  assert.ok(at != null);
+  resolveAway(state, world, 2000, 10 * 3600 * 1000);
+  assert.equal(grudgeOf(state, faction).vendettaAt, at, 'still sworn: re-swearing it restarted its clock, horn, leader line and Chronicle entry');
+  assert.ok(state.frontier.incoming.includes(v), 'still marching');
 });
 
 test('vendetta: never away (a marching one is called back), and called off when its war band vanishes', () => {
@@ -518,4 +536,19 @@ test('save: a Vendetta run and a marching Vendetta keep their flag; an attack ke
   const enemyRun = sanitizeBattles({ battles: [{ ...JSON.parse(JSON.stringify(run)), kind: 'attack', labelAtAttack: 'Hard' }] },
     state.owner.map((o, i) => (i === run.regionId ? 2 : o)));
   assert.equal(enemyRun[0].labelAtAttack, 'Hard');
+});
+
+test('every Deed says what its next tier asks, in its own words (PLAN-PHASE17 17I: Reliquarian, Crown of Ages and Ascendant read "Reach 1")', () => {
+  for (const d of DEEDS) {
+    for (const goal of d.tiers) {
+      const line = deedGoalText(d.id, goal);
+      assert.ok(!/^Reach \d/.test(line), `${d.id} ${goal}: "${line}"`);
+      const roman = ['', 'I', 'II', 'III', 'IV', 'V'][goal]; // Prosperity levels are numbered so
+      assert.ok(goal <= 1 || line.includes(String(goal)) || (roman && new RegExp(`\\b${roman}$`).test(line)), `${d.id} ${goal}: the number is in "${line}"`);
+    }
+  }
+  assert.equal(deedGoalText('reliquarian', 1), 'Find a Relic');
+  assert.equal(deedGoalText('reliquarian', 6), 'Find 6 different Relics');
+  assert.equal(deedGoalText('crownOfAges', 1), 'Topple the Throne of Ages');
+  assert.equal(deedGoalText('ascendant', 5), 'Clear Ascension 5');
 });

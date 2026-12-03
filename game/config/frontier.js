@@ -120,6 +120,9 @@ export const FRONTIER = Object.freeze({
 
   // --- While you're away (DESIGN §10.10) -----------------------------------------------------------------------------------
   away: Object.freeze({
+    // shorter is not an absence (a tab switch, a locked phone, a quick reload: PLAN-PHASE17 17I): nothing is resolved, and the raids and a
+    // Vendetta marching live keep marching. The same minute as the welcome-back card's (WORLD_SCENE.welcomeBackMinSec), whose line this is.
+    minAwayMs: 60 * 1000,
     rateMult: 0.2,             // raids happen at this share of the live rate while the game is closed
     lossAfterMs: 3 * HOUR_MS,  // no region can be lost unless the absence is longer than this
     lossWindowMs: 4 * HOUR_MS, // at most one loss per this much absence (and never two closer together than this)

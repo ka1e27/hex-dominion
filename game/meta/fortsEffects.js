@@ -4,7 +4,8 @@
 // Like worksEffects.js this is a LEAF: game/meta/forts.js (costs, actions, panel data) imports progression.js for `enemyDepth`,
 // so anything progression.js, frontierState.js or militia.js needs from fortifications comes from here. forts.js re-exports it.
 //
-//   state.forts = { [regionId]: [{ type, level }] }     one list per region, list index = slot index
+//   state.forts = { [regionId]: [{ type, level, spent }] }     one list per region, list index = slot index; `spent` is the gold it cost
+//                                                             (forts.js fortDemolishRefund gives back half), absent in an older save
 //
 // A missing entry means "no fortifications". Entries are created only when the player builds. While a region is occupied its
 // list lives in `state.occupation[regionId].forts` instead (meta/frontierState.js) and comes back on retake.
@@ -78,7 +79,7 @@ export function resetForts(state) {
  * Turns whatever a save held into a valid fortifications table: non-negative integer region ids, known types, levels 1..max,
  * one per type per region, at most MAX_FORT_SLOTS per region, empty regions dropped. Never throws. For save.js withDefaults.
  * @param {unknown} raw
- * @returns {Object<string, {type:string, level:number}[]>}
+ * @returns {Object<string, {type:string, level:number, spent?:number}[]>}
  */
 export function sanitizeForts(raw) {
   const out = {};
@@ -100,7 +101,7 @@ export function sanitizeFortList(list) {
   for (const f of list) {
     if (!validFort(f) || seen.has(f.type) || clean.length >= MAX_FORT_SLOTS) continue;
     seen.add(f.type);
-    clean.push({ type: f.type, level: f.level });
+    clean.push(Number.isFinite(f.spent) && f.spent >= 0 ? { type: f.type, level: f.level, spent: f.spent } : { type: f.type, level: f.level });
   }
   return clean;
 }

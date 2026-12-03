@@ -4,14 +4,18 @@
 //   Desktop (1440x900, mouse), "today" pinned to a capital Daily (?today=):
 //   1. the hub opens from Settings > Challenges as a dialog; the Daily card names today's Daily and its goal
 //   2. Play: the challenge runs on its own state (the container is in the sandbox), the tracker is on the HUD, the realm's save is not written
+//   2b. with Settings open the challenge's clock and its gold both stand (its gold kept coming: PLAN-PHASE17 17I); closed, both run again
 //   3. the Daily plays to completion through battles won with the dev hook (real presses on Continue); the result screen shows time, crowns, attempts, streak
 //   4. the share line is shareText(shareData(result, record)) and has the plan's form; Copy puts it on the clipboard
 //   5. today's reward: the realm gets exactly +1 Renown (saved at once) and nothing else changes in its save but the save bookkeeping
 //   6. Back restores the realm: the parked state is unchanged but for that Renown
 //   7. a scenario (The Gatekeeper) plays to completion; its stars are saved in the record (memory and storage); the realm is byte-identical before and after
 //   8. the banner style: a locked style shows its rule and cannot be chosen; an unlocked one is chosen in Settings and flies on the map (render state + saved)
-//   Phone (390x844, touch): from the TITLE, the hub fits the screen, a past day plays as practice, the tracker's Leave (confirmed) returns to the title, the
-//   realm's save untouched; the abandoned run counts as an attempt.
+//   Desktop again, PLAN-PHASE17 17I: a scenario replaced from the hub mid-run counts as an attempt (it vanished uncounted); a reload mid-scenario
+//   leaves it resumable, the hub opening on its card's Resume (built, never drawn), resumed where it stood; the record another tab wrote meanwhile is
+//   not put back by this tab's next write (it was: a finished Daily lost).
+//   Phone (390x844, touch): from the TITLE, the hub fits the screen, a past day plays as practice, a reload mid-run offers it again in the Calendar
+//   (17I) and it resumes, the tracker's Leave (confirmed) returns to the title, the realm's save untouched; the abandoned run counts as an attempt.
 //   No console errors anywhere.
 import { mkdir } from 'node:fs/promises';
 import { makeOpen } from './robustChecks.mjs';
@@ -21,6 +25,7 @@ import { DAILY } from '../game/config/challenges.js';
 const OUT = 'screenshots/phase9';
 const SAVE_KEY = 'hexdominion.v2';
 const RECORD_KEY = 'hexdominion.v2.record';
+const CHALLENGE_KEY = 'hexdominion.v2.challenge';
 
 /** The first Daily from the epoch whose goal is `kind` (a capital Daily is short: a few battles). */
 export function dailyWith(kind) {
@@ -114,6 +119,23 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
     ok(!!inside.tracker && inside.tracker.includes(spec.name), tag(`the tracker is on the HUD ("${inside.tracker}")`));
     await shot('02-playing');
 
+    // 2b. a challenge earns on its own clock (PLAN-PHASE17 17I): with Settings open its clock stood still and its gold kept coming
+    const at = () => q(() => ({ sec: window.__hd.state.challenge.activeSec, gold: window.__hd.state.stats.goldEarned || 0 }));
+    ok(await t.clickSel('.hud .btn-icon[aria-label="Settings"]'), tag('the gear, mid-Daily'));
+    ok(await t.waitFor(() => document.documentElement.hasAttribute('data-dialog'), 4000), tag('Settings is open (a dialog)'));
+    await sleep(300);
+    const s0 = await at();
+    await sleep(2500);
+    const s1 = await at();
+    ok(s1.sec === s0.sec && s1.gold === s0.gold, tag(`with Settings open the clock and the gold both stand (${s0.sec.toFixed(2)} -> ${s1.sec.toFixed(2)} s, ${s0.gold.toFixed(1)} -> ${s1.gold.toFixed(1)} gold)`));
+    await t.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await t.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    ok(await t.waitFor(() => !document.documentElement.hasAttribute('data-dialog'), 4000), tag('Escape closes Settings'));
+    const s2 = await at();
+    await sleep(2000);
+    const s3 = await at();
+    ok(s3.sec > s2.sec + 1 && s3.gold > s2.gold, tag(`closed, both run again (${s2.sec.toFixed(2)} -> ${s3.sec.toFixed(2)} s, ${s2.gold.toFixed(1)} -> ${s3.gold.toFixed(1)} gold)`));
+
     // 3. play it out
     const n = await playOut(16);
     ok(await shown('.chr'), tag(`the result screen after ${n} battles won`));
@@ -193,7 +215,8 @@ async function scenarioAndBanner(t, { q, shot, shown, playOut, ok, sleep, main }
   ok(await q((k) => !localStorage.getItem(k), 'hexdominion.v2.challenge'), 'a finished challenge leaves no save to resume');
 
   // 8. banner styles
-  await q(() => { const rec = window.__hd.challenge.record; if (!rec.banners.unlocked.includes('gilded')) rec.banners.unlocked.push('gilded'); });
+  // the stage, set in the record as stored: the game reads the stored record before every change (another tab may have written it, PLAN-PHASE17 17I)
+  await q((k) => { const rec = window.__hd.challenge.record; if (!rec.banners.unlocked.includes('gilded')) rec.banners.unlocked.push('gilded'); localStorage.setItem(k, JSON.stringify(rec)); }, RECORD_KEY);
   ok(await t.clickSel('.hud .btn-icon[aria-label="Settings"]'), 'the gear');
   ok(await t.waitFor(() => { const s = document.querySelector('.settings-banner-section'); return !!s && !s.hidden; }, 4000), 'Settings shows the banner styles');
   const lockedRule = await q(() => { const b = document.querySelector('.settings .settings-banner[data-banner="frost"]'); return { dis: b.getAttribute('aria-disabled'), rule: b.querySelector('.settings-banner-rule').textContent }; });
@@ -248,6 +271,21 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world' && !!window.__hd.state.challenge, 10000), tag('the practice Daily runs'));
     ok(await q(() => window.__hd.state.challenge.practice === true), tag('it is practice'));
     ok(await t.waitFor(() => window.__hd.state.challenge.activeSec >= 2, 8000), tag('the active-play clock runs'));
+    // a reload mid-run (PLAN-PHASE17 17I): another day's Daily was offered nowhere, and the next Play counted it as a failed attempt
+    ok(await t.waitFor((k) => { try { return JSON.parse(localStorage.getItem(k)).challenge.activeSec >= 2; } catch { return false; } }, 12000, CHALLENGE_KEY), tag('the run is saved past 2 s'));
+    await t.page.goto(`${BASE}/index.html?dev=1&seed=7`);
+    ok(await t.atTitle(), tag('reloaded mid-run, to the title'));
+    ok(await t.waitFor(() => { const b = document.querySelector('.title-challenges'); return !!b && !b.hidden && b.getClientRects().length > 0; }, 15000), tag('the title offers Challenges'));
+    ok(await t.clickSel('.title-challenges'), tag('a touch on Challenges'));
+    ok(await t.waitFor(() => { const b = document.querySelector('.ch-hub .ch-panel:not([hidden]) .ch-resume'); return !!b && b.getClientRects().length > 0; }, 8000), tag('the hub opens where the Resume is'));
+    const resumeAt = await q(() => { const b = document.querySelector('.ch-hub .ch-panel:not([hidden]) .ch-resume'); return { tab: document.querySelector('.ch-tab[aria-selected="true"]').dataset.tab, label: b.textContent }; });
+    ok(resumeAt.tab === 'calendar' && /^Resume Daily #\d+ \(\d+:\d\d\)$/.test(resumeAt.label.trim()), tag(`in the Calendar: "${resumeAt.label.trim()}" (${resumeAt.tab})`));
+    f = await fits();
+    ok(f.over === 0, tag(`it fits (${f.over} overflowing)`));
+    await shot('02b-calendar-resume');
+    ok(await t.clickSel('.ch-hub .ch-panel:not([hidden]) .ch-resume'), tag('a touch on Resume'));
+    ok(await t.waitFor((d) => { const c = window.__hd.challenge.active && window.__hd.state.challenge; return !!c && c.date === d && c.practice === true && c.activeSec >= 2 && window.__hd.scene === 'world'; }, 10000, past), tag('the practice Daily resumes where it stood'));
+    ok(await q((d) => !window.__hd.challenge.record.daily[d], past), tag('a reload is no attempt'));
     await sleep(300);
     ok(await shown('.gt'), tag('the tracker is on the phone HUD'));
     await shot('03-playing');
@@ -271,10 +309,82 @@ async function phone(open, BASE, ok, sleep, allErrors) {
   }
 }
 
+/** PLAN-PHASE17 17I, desktop: a run replaced from the hub counts; a reload leaves a scenario resumable; another tab's record is not put back. */
+async function replaceResumeTwoTabs(open, BASE, ok, sleep, allErrors) {
+  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width: 1440, height: 900 });
+  const { q, shot, shown } = helpers(t, sleep, 'desktop-17i');
+  const tag = (s) => `challenges 17I: ${s}`;
+  const hubUp = () => { const h = document.querySelector('.ch-hub'); return !!h && !h.hidden && h.getClientRects().length > 0; };
+  const stored = () => q((k) => JSON.parse(localStorage.getItem(k) || 'null'), RECORD_KEY);
+  try {
+    ok(await t.atTitle(), tag('boots'));
+    ok(await t.clickText('button', 'New Realm'), tag('New Realm'));
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
+    await q(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.conquerRegions(2); hd.services.autosave.save(); });
+    ok(await t.waitFor(() => !!window.__hd.challenge.kit, 15000), tag('the kit loads'));
+    await q(() => window.__hd.challenge.openHub('scenarios'));
+    ok(await t.waitFor(hubUp, 5000), tag('the hub'));
+    ok(await t.clickSel('.ch-scen-play[data-scenario="gatekeeper"]'), tag('a press on Play The Gatekeeper'));
+    ok(await t.waitFor(() => { const c = window.__hd.challenge.active && window.__hd.state.challenge; return !!c && c.id === 'gatekeeper' && c.activeSec >= 2; }, 15000), tag('it runs, its clock past 2 s'));
+
+    // 1. Settings > Challenges > Play, mid-run: the run it replaces counts, as on Retry and Leave
+    ok(await t.clickSel('.hud .btn-icon[aria-label="Settings"]'), tag('the gear, mid-run'));
+    ok(await t.waitFor(() => { const b = document.querySelector('.settings-challenges'); return !!b && !b.hidden && b.getClientRects().length > 0; }, 4000), tag('Settings offers the Challenges inside one'));
+    ok(await t.clickSel('.settings-challenges'), tag('a press on Settings > Challenges'));
+    ok(await t.waitFor(hubUp, 5000), tag('the hub, mid-run'));
+    if (!(await shown('.ch-scen-play[data-scenario="gatekeeper"]'))) await t.clickSel('.ch-tab[data-tab="scenarios"]');
+    ok(await t.clickSel('.ch-scen-play[data-scenario="gatekeeper"]'), tag('a press on Play The Gatekeeper again'));
+    ok(await t.waitFor(() => { const c = window.__hd.challenge.active && window.__hd.state.challenge; return !!c && c.id === 'gatekeeper' && c.activeSec < 1.5 && window.__hd.scene === 'world'; }, 10000), tag('a fresh run'));
+    const r1 = await q(() => window.__hd.challenge.record.scenarios.gatekeeper || null);
+    const s1 = ((await stored()) || { scenarios: {} }).scenarios.gatekeeper || null;
+    ok(!!r1 && r1.attempts === 1 && !!r1.first && r1.first.met === false && !!s1 && s1.attempts === 1,
+      tag(`the run it replaced counted as an attempt, unfinished (memory ${r1 && r1.attempts}, stored ${s1 && s1.attempts})`));
+
+    // 2. a reload mid-scenario: the hub opens on its card's Resume, and it resumes where it stood
+    ok(await t.waitFor((k) => { try { return JSON.parse(localStorage.getItem(k)).challenge.activeSec >= 2; } catch { return false; } }, 12000, CHALLENGE_KEY), tag('the run is saved past 2 s'));
+    await t.page.goto(`${BASE}/index.html?dev=1&seed=7`);
+    ok(await t.atTitle(), tag('reloaded mid-run, to the title'));
+    ok(await t.waitFor(() => { const b = document.querySelector('.title-challenges'); return !!b && !b.hidden && b.getClientRects().length > 0; }, 15000), tag('the title offers Challenges'));
+    ok(await t.clickSel('.title-challenges'), tag('a press on Challenges'));
+    ok(await t.waitFor(() => { const b = document.querySelector('.ch-hub .ch-panel:not([hidden]) .ch-scen[data-scenario="gatekeeper"] .ch-resume'); return !!b && b.getClientRects().length > 0; }, 8000), tag('the hub opens on the scenario\'s Resume'));
+    const lab = await q(() => document.querySelector('.ch-scen[data-scenario="gatekeeper"] .ch-resume').textContent.trim());
+    ok(/^Resume The Gatekeeper \(\d+:\d\d\)$/.test(lab), tag(`"${lab}"`));
+    ok(await q(() => (window.__hd.challenge.record.scenarios.gatekeeper || {}).attempts === 1), tag('a reload is no attempt'));
+    await shot('17i-resume');
+    ok(await t.clickSel('.ch-scen[data-scenario="gatekeeper"] .ch-resume'), tag('a press on Resume'));
+    ok(await t.waitFor(() => { const c = window.__hd.challenge.active && window.__hd.state.challenge; return !!c && c.id === 'gatekeeper' && c.activeSec >= 2 && window.__hd.scene === 'world'; }, 10000), tag('it resumes where it stood'));
+
+    // 3. another tab writes the record meanwhile (it finished a Daily): this tab's next write keeps it
+    const other = await q((k) => {
+      const r = JSON.parse(localStorage.getItem(k));
+      r.daily['20261001'] = { attempts: 2, first: { met: true, sec: 600, crowns: 3, rating: 1 }, best: { met: true, sec: 540, crowns: 3, rating: 1 }, onDay: true };
+      r.rewarded = [20261001, ...(r.rewarded || [])];
+      localStorage.setItem(k, JSON.stringify(r));
+      return r.daily['20261001'];
+    }, RECORD_KEY);
+    ok(await t.clickSel('.gt-leave'), tag("a press on the tracker's Leave"));
+    ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag('it asks first'));
+    ok(await t.clickSel('.modal-actions button', 'Leave'), tag('Leave'));
+    ok(await t.waitFor(() => !window.__hd.challenge.active && window.__hd.scene === 'title', 8000), tag('back on the title'));
+    const s3 = await stored();
+    ok(!!s3 && JSON.stringify(s3.daily['20261001']) === JSON.stringify(other) && s3.rewarded.includes(20261001),
+      tag(`the other tab's Daily is still in the record (${s3 && s3.daily['20261001'] ? 'kept' : 'lost'})`));
+    ok(!!s3 && s3.scenarios.gatekeeper && s3.scenarios.gatekeeper.attempts === 2, tag(`and this tab's leave counted (${s3 && s3.scenarios.gatekeeper && s3.scenarios.gatekeeper.attempts} attempts)`));
+  } catch (e) {
+    ok(false, tag(`unexpected error: ${e && e.stack}`));
+  } finally {
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs.map((e) => `[challenges 17I] ${e}`));
+    await t.page.close();
+  }
+}
+
 export async function challengeChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log("\n== challenges: the hub, a Daily to completion, the share line, a scenario's stars, the realm untouched, banner styles, the phone ==");
   await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
   await desktop(open, BASE, ok, sleep, allErrors);
+  await replaceResumeTwoTabs(open, BASE, ok, sleep, allErrors);
   await phone(open, BASE, ok, sleep, allErrors);
 }
