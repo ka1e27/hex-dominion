@@ -297,7 +297,7 @@ export function buildDefenseArena(world, owners, regionId, opts = {}) {
   for (const s of raiderSettlements) {
     sites.push({
       id: sites.length, settlement: s.id, tile: s.tile, type: s.type, owner: attacker,
-      troops: Math.max(1, (BATTLE.enemyStart[s.type] ?? 0) * (enemy.troopMult ?? 1) * FRONTIER.warBand.haloShare),
+      troops: Math.max(1, (BATTLE.enemyStart[s.type] ?? 0) * (enemy.troopMult ?? 1) * FRONTIER.warBand.haloShare * (s.type === 'keep' ? enemy.keepTroopMult ?? 1 : 1)), // Kingslayer
       capMult: enemy.capMult ?? 1,
     });
   }

@@ -138,9 +138,9 @@ const clampCap = (stat, v) => {
 /**
  * Everything the earned deeds add, capped by DEED_CAPS. Folded in by the meta functions in ONE place each (no UI math):
  *   incomeMult (economy.incomePerSec), defenceMult (playerBattleStats garrisonMult), bountyMult (economy.bounty),
- *   attackVs {[faction]: mult} (playerBattleStats atk vs the target's owner), renownAtDynastyStart (foundDynasty),
+ *   attackVs {[faction]: mult} (progression.foeAttackMult: attacks, raids and Duels), renownAtDynastyStart (foundDynasty),
  *   freeRerolls (a new Bounty Board), streakWindowSec (streak.js), festivalDiscount (renown.festivalCost), xpMult
- *   (settleCommander), fortCostMult (forts.fortCost), renownPerDuel (events.duelReward), vsVendetta (frontier.defenseRunFor).
+ *   (settleCommander), fortCostMult (forts.fortCost), renownPerDuel (events.duelReward), vsVendetta (frontier.againstRaiders).
  */
 export function deedBonuses(state) {
   const d = readDeeds(state);

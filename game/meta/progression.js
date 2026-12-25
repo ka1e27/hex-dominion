@@ -52,6 +52,11 @@ function carryGenerals(state) {
 
 // --- Player --------------------------------------------------------------
 
+/** The attack won from `faction` (the Kingbreaker deed, its Trophies: PLAN-PHASE4 §4C, §4D), in every battle against it: attacks here, raids and Duels in frontier.js againstRaiders. */
+export function foeAttackMult(state, faction) {
+  return (deedBonuses(state).attackVs[faction] ?? 1) * trophyBonus(state, faction);
+}
+
 /**
  * @param {import('./state.js').GameState} state
  * @param {import('../world/generate.js').World} world
@@ -70,10 +75,9 @@ export function playerBattleStats(state, world, targetRegionId, opts = {}) {
   const works = targetRegionId == null ? NO_WORKS_EFFECTS : worksBattleEffects(state, world, targetRegionId);
   const starAtkDef = 1 + state.dynasty.stars * DYNASTY.atkDefPerStar;
   const mult = (id) => 1 + levelOf(state, id) * UPGRADES[id].magnitude;
-  // Phase 4 (PLAN-PHASE4 §4C, §4D): the Deeds' settlement defence, and against the target's owner the Kingbreaker deed and Trophies
-  const deeds = deedBonuses(state);
+  const deeds = deedBonuses(state); // Phase 4: the settlement defence here, the attack against the target's owner in foeAttackMult
   const foe = targetRegionId == null ? null : targetFaction(state, world, targetRegionId);
-  const vsFoe = foe == null ? 1 : (deeds.attackVs[foe] ?? 1) * trophyBonus(state, foe);
+  const vsFoe = foe == null ? 1 : foeAttackMult(state, foe);
 
   const powers = {};
   for (const id of POWER_IDS) powers[id] = levelOf(state, id);

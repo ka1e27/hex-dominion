@@ -21,7 +21,7 @@ export const BOON_NEUTRAL = Object.freeze({
   hoardStepSec: 0,          // +hoardStep income for every this many seconds of income held unspent (economy.incomePerSec) ...
   hoardStep: 0,
   hoardMax: 0,              // ... up to this much
-  enemyKeepTroopMult: 1,    // the enemy keep's starting garrison in attack battles (enemyBattleStats.keepTroopMult; the card counts it)
+  enemyKeepTroopMult: 1,    // the enemy keep's starting garrison (keepTroopMult: enemyBattleStats, and raidEnemyStats for a raider's keep in a defense)
   noChampion: false,        // Vendettas come without their Champion (frontier.defenseRunFor)
   trophyMult: 1,            // a Trophy's attack bonus x this (grudges.trophyBonus)
   freeFolkSurrender: 0,     // Free Folk regions surrender from this card ratio (0 = ECONOMY.surrenderRatio); the lowest source wins

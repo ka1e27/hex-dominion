@@ -189,7 +189,7 @@ export function trophyCount(state, faction) {
   return Number.isInteger(t) && t > 0 ? Math.min(GRUDGES.vendetta.trophyMax, t) : 0;
 }
 
-/** The attack multiplier the Trophies give against `faction`'s regions (1 with none). playerBattleStats folds it in. */
+/** The attack multiplier the Trophies give against `faction` (1 with none). progression.js foeAttackMult folds it in. */
 export function trophyBonus(state, faction) {
   return 1 + GRUDGES.vendetta.trophyAtk * trophyCount(state, faction) * boonMods(state).trophyMult; // Oathkeeper doubles it (PLAN-PHASE7)
 }

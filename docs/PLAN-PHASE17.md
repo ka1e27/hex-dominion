@@ -524,6 +524,12 @@ test that fails on the code before:
   On phones the "..." of the Arrow Tower, the Militia Hall and the Watchtower lay under the Upgrade button: a tap meant to
   demolish one bought its next level. The price stands under the word now, and no text is cut at any text size. No check had
   ever looked at this card; the text audit does (desktop and two phones, three text sizes).
+- **What you won from a rival did not count when they came to you.** Kingbreaker (+3% attack against a faction whose capital
+  fell) and Trophies (+5% each) worked when you attacked, not in that faction's raids and Duels, so a Trophy won by beating a
+  Vendetta did nothing against the next one. Both count in every battle against it (`foeAttackMult`), and the odds a raid shows
+  count them too, with Nemesis against a Vendetta: before, the odds did not move with that deed though the battle did.
+- **Kingslayer, "in every battle", left out defenses.** A raider's keep that stands beside the region starts 20% lower as well
+  (about one defense in four has one).
 
 ## QA
 - `npm test`

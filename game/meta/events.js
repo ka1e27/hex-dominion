@@ -16,7 +16,7 @@ import { ensureWorldEvents } from './eventsState.js';
 import { incomePerSec } from './economy.js';
 import { earnRenown, renownPreview } from './renownState.js';
 import { leaderFor } from './leaders.js';
-import { borderingRivals, raidDepth, raidEnemyStats, busyFromState } from './frontier.js';
+import { borderingRivals, raidDepth, raidEnemyStats, againstRaiders, busyFromState } from './frontier.js';
 import { fortsOf, fortCost, fortTopLevel, buildFort, upgradeFort, fortBuildRefusal } from './forts.js';
 import { buildDefenseArena, canBuildDefenseArena } from '../battle/defenseArena.js';
 import { createBattle } from '../battle/sim.js';
@@ -268,7 +268,7 @@ export function duelRunFor(state, world, event, stats, opts = {}) {
   const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : state.lastSeen;
   const raid = { id: 0, faction: event.faction, fromRegionId: event.fromRegionId, toRegionId: event.regionId,
     depth: raidDepth(state, world, event.regionId), first: false, mult: EVENTS.duel.warBand };
-  const player = stats || playerBattleStats(state, world, event.regionId);
+  const player = againstRaiders(state, raid, stats || playerBattleStats(state, world, event.regionId));
   const enemy = raidEnemyStats(state, world, raid);
   const arena = buildDefenseArena(world, state.owner, event.regionId, {
     attackerFaction: event.faction, fromRegionId: event.fromRegionId, player, enemy,

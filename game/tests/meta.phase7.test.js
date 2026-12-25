@@ -18,6 +18,7 @@ import { earnRenown, renownPoints } from '../meta/renownState.js';
 import { incomePerSec } from '../meta/economy.js';
 import { deedProgress } from '../meta/deeds.js';
 import { attackableFrontier } from '../meta/progression.js';
+import { borderingRivals, raidDepth, defenseRunFor } from '../meta/frontier.js';
 
 const W = generateWorld(7);
 const fresh = (seed = 7, world = W) => createGame(seed, world, 0);
@@ -247,6 +248,30 @@ test('save: round trip, junk and an old save', () => {
   assert.deepEqual(o.relics.placed, placed, 'once');
 });
 
+test('Kingslayer thins the enemy keep in every battle: a raider\'s keep that stands in a defense too (PLAN-PHASE17 17O)', () => {
+  let seen = 0;
+  for (const seed of [5, 7, 3]) {
+    const world = generateWorld(seed);
+    const state = fresh(seed, world);
+    for (const r of world.regions) if (r.tier <= 2 && !r.isCapital) { state.owner[r.id] = 0; state.conqueredAt[r.id] = 0; }
+    for (const { faction, pairs } of borderingRivals(state, world)) for (const { from, to } of pairs) {
+      const raid = { id: 1, faction, fromRegionId: from, toRegionId: to, depth: raidDepth(state, world, to), first: false };
+      const troops = () => { try { return defenseRunFor(state, world, raid, null, { nowMs: 0 }).battle.arena.sites.map((x) => [x.type, x.owner, x.troops]); } catch { return null; } };
+      const before = troops();
+      if (!before || !before.some(([type, owner]) => type === 'keep' && owner !== 0)) continue;
+      seen += 1;
+      own(state, 'kingslayer');
+      const after = troops();
+      state.boons2.owned = [];
+      before.forEach(([type, owner, n], i) => {
+        const want = type === 'keep' && owner !== 0 ? n * M('kingslayer').enemyKeepTroopMult : n;
+        assert.ok(Math.abs(after[i][2] - want) < 1e-9, `seed ${seed}, region ${to}: a ${type} of ${owner} starts with ${after[i][2]}, not ${want}`);
+      });
+    }
+  }
+  assert.ok(seen >= 3, `${seen} defenses with a raider's keep`);
+});
+
 test('meta effects: the card and stats count Blood Price, the Dragon Banner and Kingslayer; Fortune, Plunderers, the Hoard, the Lens', () => {
   const s = fresh();
   const target = attackableFrontier(s, W)[0];
@@ -260,7 +285,7 @@ test('meta effects: the card and stats count Blood Price, the Dragon Banner and 
   assert.equal(e0.keepTroopMult, 1);
   assert.ok(difficulty(s, W, target).ratio > d0.ratio * 2);
   assert.equal(p1.boons.captureBleed, M('bloodPrice').captureBleed);
-  // Fortune Favours
+  // Fortune Favours (Kingslayer in a defense: the test above)
   const f = fresh();
   const b0 = conquestBounty(f, W, target);
   own(f, 'fortuneFavours');

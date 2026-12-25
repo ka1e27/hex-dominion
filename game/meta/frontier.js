@@ -21,7 +21,7 @@ import { hash32 } from '../core/rng.js';
 import { theFaction } from '../core/format.js';
 import { PLAYER_FACTION } from './state.js';
 import { bounty } from './economy.js';
-import { enemyDepth, playerBattleStats } from './progression.js';
+import { enemyDepth, playerBattleStats, foeAttackMult } from './progression.js';
 import {
   ensureFrontier, capturedForts, occupy,
 } from './frontierState.js';
@@ -236,7 +236,14 @@ export function raidEnemyStats(state, world, raid) {
     personality,
     factionId: raid.faction,
     campTroops: FRONTIER.warBand.campTroops * troopMult,
+    keepTroopMult: boonMods(state).enemyKeepTroopMult, // Kingslayer: the raider's own keep, when it stands beside the region (defenseArena.js)
   };
+}
+
+/** The defenders' stats against this war band: what was won from its faction, and against a Vendetta the Nemesis deed. The battle, its odds and a Duel take them from here. */
+export function againstRaiders(state, raid, player) {
+  const k = foeAttackMult(state, raid.faction) * (raid.vendetta ? deedBonuses(state).vsVendetta : 1);
+  return k === 1 ? player : { ...player, atk: player.atk * k };
 }
 
 // --- The scheduler ------------------------------------------------------------------------------------------------------
@@ -502,9 +509,7 @@ export function tickFrontier(state, world, nowMs, activeDt, opts = {}) {
 export function defenseRunFor(state, world, raid, stats, opts = {}) {
   const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : state.lastSeen;
   const to = raid.toRegionId;
-  let player = stats || playerBattleStats(state, world, to);
-  // a Vendetta (PLAN-PHASE4 §4D): the Nemesis deed hits its war band harder
-  if (raid.vendetta) { const k = deedBonuses(state).vsVendetta; if (k !== 1) player = { ...player, atk: player.atk * k }; }
+  const player = againstRaiders(state, raid, stats || playerBattleStats(state, world, to));
   const enemy = raidEnemyStats(state, world, raid);
   const arena = buildDefenseArena(world, state.owner, to, {
     attackerFaction: raid.faction,
@@ -628,7 +633,7 @@ export function estimateDefense(state, world, regionId, raid, opts = {}) {
   if (!r || state.owner[regionId] !== PLAYER_FACTION) return fallback;
   const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : state.lastSeen;
   const general = opts.general ? generalById(state, opts.general) : null;
-  const player = opts.stats || playerBattleStats(state, world, regionId, general ? { commander: general } : {});
+  const player = againstRaiders(state, r, opts.stats || playerBattleStats(state, world, regionId, general ? { commander: general } : {}));
   const enemy = raidEnemyStats(state, world, r);
   let arena;
   try {

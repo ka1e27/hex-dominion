@@ -79,7 +79,7 @@ Pace (user, 2026-10-03): build until playable; one QA pass at the end; the user 
 | Warden | win 5 / 25 / 100 defenses | +2% settlement defence |
 | Crowned | earn 25 / 100 / 300 crowns | +1% bounty |
 | Dragonslayer | slay a Dragon | +1 Renown at each dynasty start |
-| Kingbreaker | topple each rival capital (3) | +3% attack vs that faction's regions |
+| Kingbreaker | topple each rival capital (3) | +3% attack vs that faction (its raids and Duels too: PLAN-PHASE17 17O) |
 | Contractor | complete 10 / 40 / 120 bounties | +1 free reroll per dynasty |
 | Unstoppable | reach a 3 / 5 / 8 streak | streak window +30 s |
 | Patron | hold a region at Prosperity III / IV | +5% Festival discount |

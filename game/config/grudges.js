@@ -27,7 +27,7 @@ export const GRUDGES = Object.freeze({
     telegraphSec: 90,          // double a raid's 45 s march, so the red banner gives time to prepare
     warBandMult: 1.8,          // the war band is this x a normal raid's on the same region (1.5 was held 32 of 34 in the campaign: a formality; 1.8 alone 28 of 33)
     renown: 4,                 // a Vendetta beaten pays this much Renown on top of the defense's own
-    trophyAtk: 0.05,           // a Trophy: +5% attack against that faction's regions for the rest of the dynasty ...
+    trophyAtk: 0.05,           // a Trophy: +5% attack against that faction (its regions, raids and Duels) for the rest of the dynasty ...
     trophyMax: 3,              // ... stacking to 3
     // The Champion: the leader's own squad, flagged `champion: true` in the sim (game/battle/champion.js). It marches on your
     // keep `launchSec` into the battle with `share` x the war-band camp's troops, each worth `power` x a war-band troop. If it

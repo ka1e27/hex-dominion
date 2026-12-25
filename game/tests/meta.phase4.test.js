@@ -8,7 +8,7 @@ import { conquer, conquestBounty, foundDynasty, playerBattleStats } from '../met
 import { bounty, incomePerSec } from '../meta/economy.js';
 import {
   tickFrontier, defenseRunFor, defenseReward, ensureFrontier, resolveAway, raidEnemyStats, estimateDefense, vendettaTarget,
-  sanitizeFrontier,
+  sanitizeFrontier, borderingRivals,
 } from '../meta/frontier.js';
 import {
   ensureBounties, bountyText, bountyProgress, onBattleEnd, onConquest, onFortBuilt, onProsperity, onScout, claimCompleted,
@@ -27,7 +27,9 @@ import {
 import { createCrownTracker, trackEvents, battleSummaryFor } from '../meta/crowns.js';
 import { serialize, deserialize, migrate, sanitizeBattles } from '../meta/save.js';
 import { sanitizeGenerals } from '../meta/generalsState.js';
+import { duelRunFor } from '../meta/events.js';
 import { step } from '../battle/sim.js';
+import { defenseStrengths } from '../battle/defenseEstimate.js';
 import { BOUNTIES } from '../config/bounties.js';
 import { STREAK } from '../config/streak.js';
 import { GRUDGES } from '../config/grudges.js';
@@ -293,6 +295,51 @@ test('vendetta: sworn at 100 as a frontier raid (90 s, x1.5, not the home region
   const lost = defenseReward(state, world, run, 'lose', 0);
   assert.equal(lost.vendetta.won, false);
   assert.equal(grudgeOf(state, faction).value, GRUDGES.afterLoss);
+});
+
+test('what you won from a rival counts wherever you fight them, and in the odds a raid shows: Trophies, Kingbreaker, and Nemesis against a Vendetta (PLAN-PHASE17 17O)', () => {
+  const { world, state, faction } = swornRealm();
+  const vendetta = tickFrontier(state, world, 0, FRONTIER.checkSec).announced.find((x) => x.vendetta);
+  const raid = { ...vendetta, vendetta: undefined };
+  const duel = { id: 1, kind: 'duel', faction, regionId: raid.toRegionId, fromRegionId: raid.fromRegionId, leader: 'x' };
+  const given = () => playerBattleStats(state, world, raid.toRegionId); // the app hands the run the commander's stats
+  const battles = {
+    attack: () => ({ player: playerBattleStats(state, world, raid.fromRegionId) }),
+    raid: () => defenseRunFor(state, world, raid, null, { nowMs: 0 }).battle,
+    'raid, as the app starts it': () => defenseRunFor(state, world, raid, given(), { nowMs: 0 }).battle,
+    vendetta: () => defenseRunFor(state, world, vendetta, given(), { nowMs: 0 }).battle,
+    duel: () => duelRunFor(state, world, duel, null, { nowMs: 0 }).battle,
+    'duel, as the app starts it': () => duelRunFor(state, world, duel, given(), { nowMs: 0 }).battle,
+  };
+  const atk = () => Object.fromEntries(Object.entries(battles).map(([k, fn]) => [k, fn().player.atk]));
+  const oddsAreTheBattles = (what) => {
+    for (const r of [raid, vendetta]) {
+      const b = defenseRunFor(state, world, r, null, { nowMs: 0 }).battle;
+      const shown = estimateDefense(state, world, r.toRegionId, r, { nowMs: 0 }).ratio;
+      assert.ok(Math.abs(shown - defenseStrengths(b.arena, b.player, b.enemy).ratio) < 1e-9, `${what}, ${r === raid ? 'raid' : 'Vendetta'}: the odds shown are those of the battle fought`);
+    }
+  };
+  const plain = atk();
+  oddsAreTheBattles('nothing won');
+  let vs = 1;
+  let vsVendetta = 1;
+  for (const [what, win] of [
+    ['Trophies', () => { state.trophies[String(faction)] = 2; vs *= 1 + 2 * GRUDGES.vendetta.trophyAtk; }],
+    ['Kingbreaker', () => { recordDeed(state, `capital:${faction}`, 1); vs *= 1.03; }],
+    ['Nemesis', () => { recordDeed(state, 'vendetta', 3); vsVendetta *= deedBonuses(state).vsVendetta; }],
+  ]) {
+    win();
+    for (const [k, x] of Object.entries(atk())) {
+      const want = vs * (k === 'vendetta' ? vsVendetta : 1);
+      assert.ok(Math.abs(x / plain[k] - want) < 1e-9, `${what}, ${k}: attack x${(x / plain[k]).toFixed(3)}, not x${want.toFixed(3)}`);
+    }
+    oddsAreTheBattles(what);
+  }
+  assert.ok(vsVendetta > 1);
+  // another rival's raid is none of theirs
+  const other = [2, 3, 4].map((f) => borderingRivals(state, world).find((x) => x.faction === f && f !== faction)).find(Boolean);
+  const theirs = { ...raid, faction: other.faction, fromRegionId: other.pairs[0].from, toRegionId: other.pairs[0].to };
+  assert.equal(defenseRunFor(state, world, theirs, null, { nowMs: 0 }).battle.player.atk, playerBattleStats(state, world, theirs.toRegionId).atk);
 });
 
 test('vendetta: a hide of the tab shorter than FRONTIER.away.minAwayMs does not call a marching Vendetta back (PLAN-PHASE17 17I)', () => {
