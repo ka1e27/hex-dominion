@@ -101,7 +101,7 @@ export function assign(run, generalId, state = null, world = null, statsFn = nul
 
 /**
  * Settles a finished battle for its commander (DESIGN §10.11): XP (100 an attack won, 80 a defense won, 40 a loss or retreat), a
- * wound on a loss, and where it last fought. MUTATES the General. Returns null when the Militia Captain commanded.
+ * wound on a loss or a retreat (a retreat is a lost battle, PLAN-PHASE17 17J), and where it last fought. MUTATES the General. Returns null when the Militia Captain commanded.
  * @param {object} run a finished BattleRun
  * @param {'win'|'lose'|'retreat'} result
  * @returns {{ id:string, xp:number, levels:number, level:number, wounded:boolean, picks:number }|null}

@@ -536,6 +536,11 @@ function unbrokenDefense(battle) {
   return battle.arena.sites.every((s) => s.owner !== PLAYER_FACTION || battle.sites[s.id].owner === PLAYER_FACTION);
 }
 
+/** The gold a defense won pays: FRONTIER.reward.bountyShare of a bounty, x the Edict's (Iron Frontier x2). The Defended card shows it (it left the Edict out). */
+export function defenseGold(state, world, regionId) {
+  return bounty(state, world, regionId) * FRONTIER.reward.bountyShare * edictMods(state).defenseRewardMult;
+}
+
 /**
  * Settles a finished defense (ARCHITECTURE §10.1 'ended'). On a win: pays FRONTIER.reward.bountyShare of a conquest bounty
  * (gold is ADDED to state.gold and stats.goldEarned), drains the militia by what the siege cost, counts the win and restarts
@@ -552,7 +557,7 @@ export function defenseReward(state, world, run, result, nowMs) {
   }
   const f = ensureFrontier(state);
   const rewardMult = edictMods(state).defenseRewardMult; // Iron Frontier: x2 gold and x2 Renown (PLAN-PHASE5)
-  const gold = bounty(state, world, run.regionId) * FRONTIER.reward.bountyShare * rewardMult;
+  const gold = defenseGold(state, world, run.regionId);
   state.gold += gold;
   if (state.stats) state.stats.goldEarned += gold;
   f.stats.defensesWon += 1;

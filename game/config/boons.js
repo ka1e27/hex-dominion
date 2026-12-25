@@ -80,7 +80,7 @@ export const BOON_NEUTRAL = Object.freeze({
   sapperRangeMult: 1,       // ... shoots this much as far
   drumsSec: 0,              // War Drums: every power you cast makes your squads march drumsMult faster for this long
   drumsMult: 1,
-  lastStandShare: 0,        // Last Stand: in a defense, your keep below this share of its cap ...
+  lastStandShare: 0,        // Last Stand: in a defense, your keep below this share of the troops it started with ...
   lastStandDefMult: 1,      // ... defends this much harder
   drumVanguardMult: 1,      // Duo (Thunder Charge): the first squad you send after each power cast carries x this troops
   supplyNoArrows: false,    // Duo (Siege Train): squads your supply lines send ride through enemy arrows
@@ -130,7 +130,7 @@ export const BOON_LIST = Object.freeze([
   { id: 'plunderers', name: 'Plunderers', rarity: 'common', icon: 'chest', mods: { plunderSec: 5, plunder: true }, // 10 s: D1 -11% alone (the campaign's per-Boon sweep)
     text: 'Each settlement you capture in battle pays {plunderSec} s of income' },
   { id: 'fortuneFavours', name: 'Fortune Favours', rarity: 'common', cursed: true, icon: 'dice', mods: { bountyMult: 1.4, lossGoldShare: 0.15 }, // x1.5 / 10%: D1 -10% alone, the drawback barely bit
-    text: 'Conquest bounty +{pct:bountyMult}; a lost battle costs {pct:lossGoldShare} of your gold' },
+    text: 'Conquest bounty +{pct:bountyMult}; a battle lost or retreated from costs {pct:lossGoldShare} of your gold' }, // a retreat is a loss (PLAN-PHASE17 17J)
   // --- Rare ---
   { id: 'scorchedEarth', name: 'Scorched Earth', rarity: 'rare', icon: 'flame', mods: { scorchSec: 6, scorchDps: 2 }, requires: 'powers', // 3/s: D1 -7% alone
     text: 'Firestorm leaves burning ground for {scorchSec} s that burns {scorchDps} troops a second from enemy squads in it' },
@@ -178,7 +178,7 @@ export const BOON_LIST = Object.freeze([
   { id: 'spoilsOfWar', name: 'Spoils of War', rarity: 'rare', icon: 'sack', mods: { crownProsperity: 1 },
     text: 'A three-crown victory starts the region at Prosperity I' },
   { id: 'lastStand', name: 'Last Stand', rarity: 'rare', icon: 'keep', mods: { lastStandShare: 0.25, lastStandDefMult: 1.4 }, requires: 'raids',
-    text: 'In a defense your keep defends +{pct:lastStandDefMult} harder below {pct:lastStandShare} of its troops' },
+    text: 'In a defense your keep defends +{pct:lastStandDefMult} harder below {pct:lastStandShare} of the troops it started with' },
   { id: 'cartographer', name: 'Cartographer', rarity: 'rare', icon: 'compass', mods: { quickFair: true }, requires: 'quick',
     text: 'Quick Conquest also takes regions labelled Fair' },
   // --- Phase 12 (PLAN-PHASE12 §12C): the sea. Archipelagos only.

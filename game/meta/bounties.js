@@ -102,7 +102,8 @@ function options(state, world, kind, ctx) {
       return ctx.front.some((id) => { const l = difficulty(state, world, id).label; return l === 'Hard' || l === 'Deadly'; })
         ? [{ params: {}, goal: 1 }] : [];
     case 'cleanDefense':
-      return borderingRivals(state, world).length ? [{ params: {}, goal: 1 }] : [];
+      // Peace of the Crowns: no raids, so no defense to hold (Duels do not count) (PLAN-PHASE17 17J)
+      return edictMods(state).raids !== false && borderingRivals(state, world).length ? [{ params: {}, goal: 1 }] : [];
     case 'typed': {
       const types = new Set(ctx.reach.map((id) => world.regions[id].type).filter((t) => BOUNTIES.types.includes(t)));
       return BOUNTIES.types.filter((t) => types.has(t)).map((type) => ({ params: { type }, goal: 1 }));
@@ -112,8 +113,12 @@ function options(state, world, kind, ctx) {
       return BOUNTIES.twists.filter((t) => twists.has(t)).map((twist) => ({ params: { twist }, goal: 1 }));
     }
     case 'general':
-    case 'ability':
+    case 'ability': {
+      // Lone Banner: the Militia Captain commands every battle and there are no abilities, so neither could complete (PLAN-PHASE17 17J)
+      const m = edictMods(state);
+      if (m.forceCaptain || (kind === 'ability' && m.noAbility)) return [];
       return ensureGenerals(state).roster.map((g) => ({ params: { generalId: g.id }, goal: 1 }));
+    }
     case 'prosper': {
       const levels = [];
       for (const r of world.regions) {

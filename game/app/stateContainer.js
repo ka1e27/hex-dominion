@@ -8,6 +8,7 @@ import { foundDynasty } from '../meta/progression.js';
 import { chronicleOnDynasty } from '../meta/chronicle.js';
 import { worldOptsFor } from '../meta/edicts.js';
 import { syncRelics } from '../meta/relics.js';
+import { hash32 } from '../core/rng.js';
 
 function randomSeed() {
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
@@ -118,8 +119,14 @@ export function createStateContainer({ storage, now }) {
     return { state, world, founding };
   }
 
-  /** A seed for the next founding (the ceremony draws its Edicts for it, then founds on it). */
-  function nextSeed() { return randomSeed(); }
+  /**
+   * The seed of the next founding (the ceremony draws its Edicts for it, then founds on it). Drawn from the realm and its dynasty, not at random: every
+   * opening of the ceremony, and a reload, offers the same Edicts and leads to the same continent (each opening drew anew: a free reroll, PLAN-PHASE17 17J).
+   */
+  function nextSeed() {
+    if (!state) return randomSeed();
+    return hash32(state.seed >>> 0, 'founding', state.dynasty ? state.dynasty.level : 1) >>> 0;
+  }
 
   function get() {
     return { state, world };

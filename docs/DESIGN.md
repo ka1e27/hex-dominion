@@ -238,7 +238,8 @@ the enemy).
 - **Towers** loose an arrow volley every 0.5 s at the nearest enemy squad in range.
 - **Win:** capture the enemy keep — every remaining enemy settlement in the region
   surrenders and flips to you in a cascade. **Lose:** you have no settlements and no squads
-  left in the arena. **Retreat** is always available and costs nothing but the attempt.
+  left in the arena. **Retreat** is always available: it ends the battle at once and counts as a lost battle (it breaks the
+  Conquest Streak, wounds the commanding General, and costs whatever else a loss costs; PLAN-PHASE17 17J).
 
 ### 4.5 Powers (active abilities)
 Bought and levelled in the War Council; used in battle with cooldowns. Each is a big,
@@ -294,7 +295,8 @@ Winning a region's battle awards up to three crowns:
 - **Where crowns show:**
   - The region card shows par time and three empty crowns before an attack, and the earned
     crowns once the region is conquered.
-  - The victory card awards them one by one.
+  - The victory card awards them one by one. A retake of a region that already holds crowns earns none: the card shows the
+    crowns it keeps, not awarded, and says so (PLAN-PHASE17 17J).
   - Owned regions show small crown pips under their map label.
   - The Realm panel shows lifetime crowns and this dynasty's crowns against the total
     possible.
@@ -315,7 +317,7 @@ Winning a region's battle awards up to three crowns:
   seconds are tuned in config.
 - Returning after ≥ 60 s away shows a **Welcome back** card: time away and gold earned.
   When the return lands in a battle (Continue resumes one), the card waits for the map, then shows once it is calm; an
-  absence before the card is seen adds to it (PLAN-PHASE17 17I).
+  absence before the card is seen adds to it, a return to the tab while it waits included (PLAN-PHASE17 17I, 17J).
 
 ### 5.2 War Council (upgrades)
 Three tabs, each item shows level, current → next effect, and cost (exponential):
@@ -769,7 +771,7 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
   (default: the best one free). Defenses: the free General closest to the region is assigned
   when the attack is announced; change it in the tray.
   - A battle with no free General gets a Militia Captain (weak steward, no passive).
-- **Losses:** losing a battle **wounds** its General for 10 min.
+- **Losses:** losing a battle, a retreat included, **wounds** its General for 10 min.
 - **Persistence:** Generals carry across dynasties, so their levels and skills are long-term
   progress.
 - Their names, portraits and voices tie into the rival leaders and factions (§3.6).
@@ -832,7 +834,7 @@ Each level adds +2% to the passive. At **levels 2, 4, 6, 8 and 10** you pick **1
 - **Defenses:** the free General nearest the region is assigned when the attack is announced; change it from the tray chip.
 - With no free General, the Militia Captain commands.
 - **You** command when you watch a battle, and the General's passive and active still apply.
-- **Wounds:** losing a battle wounds its General for 10 min. Renown heals them at once.
+- **Wounds:** losing a battle wounds its General for 10 min; a retreat is a lost battle. Renown heals them at once.
 
 ### 10.12 Phase 2 detail: Renown and Festivals
 **Earned:**
@@ -900,7 +902,7 @@ commit, and revealed in full by Scouting.
 **World events** (opt-in; about every 15 min of active play; at most one pending; never in the tutorial):
 - **Merchant:** a caravan offers one deal for 90 s, e.g. a free fortification level in a region of your choice for gold, or gold for Renown.
 - **Plague:** a rival faction's regions are −20% strength for 10 min. A window to strike, shown on their regions with a sickly tint.
-- **Duel:** a rival leader challenges you: a short no-powers battle against their champion's war band in a contested region, for +3 Renown, or no shame in declining.
+- **Duel:** a rival leader challenges you: a short no-powers battle against their champion's war band in a contested region, for +3 Renown (more with the Duellist deed; the offer and the card show what a win pays), or no shame in declining.
 
 Each event comes with a leader-voice line and a Chronicle entry. A toast offers Accept / Decline with a countdown.
 
@@ -914,7 +916,7 @@ Each event comes with a leader-voice line and a Chronicle entry. A toast offers 
 Full spec and contract: `docs/PLAN-PHASE4.md`. Tuned values below supersede the plan where they differ.
 
 The Phase 4 problem: there was no goal between "this battle" and "this continent". It adds:
-- **Bounty Board:** 3 seeded contracts (13 kinds; only ones you can currently complete are drawn, and never two of the same kind). It lives in the Regions panel, because the phone HUD is full.
+- **Bounty Board:** 3 seeded contracts (13 kinds; only ones you can currently complete are drawn, under the dynasty's Edict and Challenges too, and never two of the same kind). It lives in the Regions panel, because the phone HUD is full.
   - Rewards: gold scaled to income, plus Renown or General XP on harder contracts.
   - Reroll: free every 20 active minutes, otherwise 1 Renown.
 - **Conquest Streak:** conquests within 8 active minutes of each other multiply gold bounty: ×1.1 / 1.2 / 1.3 (capped at ×1.3; ×1.5 made the first dynasty too fast).
@@ -940,4 +942,4 @@ The Phase 5 problem: founding a dynasty was "the same game, bigger". Now each dy
 - **Legacy:** points equal to the stars earned at founding (stars keep their +3% income/bounty), spent in a lasting 3-branch tree (War / Realm / Court, 15 nodes). Nodes add options rather than percentages, e.g. Quick Conquest, a 4th Edict choice, an extra contract slot, free scouts, weaker capital Gates.
 - **Challenges:** opt-in at founding: Iron Will (no powers), Overrun (enemy troops ×1.4), Lone Banner (no Generals). Each completed dynasty with a challenge on pays +50% Legacy at the next founding, plus a laurel in the Realm panel.
 - **Quick Conquest** (Legacy): Easy regions only, never Bandit Holds, the Lair or capitals. The battle is auto-fought headless by your commander's steward and pays the Victory crown only, at 75% bounty. Watching the battle stays the better-paying way.
-- **The founding ceremony:** dynasty summary → Legacy → Edicts → Challenges → the new continent.
+- **The founding ceremony:** dynasty summary → Legacy → Edicts → Challenges → the new continent. Its offer is fixed for the dynasty: reopening the ceremony, or a reload, offers the same Edicts and leads to the same continent (PLAN-PHASE17 17J).

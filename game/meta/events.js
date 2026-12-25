@@ -13,7 +13,7 @@ import { hash32 } from '../core/rng.js';
 import { PLAYER_FACTION } from './state.js';
 import { ensureWorldEvents } from './eventsState.js';
 import { incomePerSec } from './economy.js';
-import { earnRenown } from './renownState.js';
+import { earnRenown, renownPreview } from './renownState.js';
 import { leaderFor } from './leaders.js';
 import { borderingRivals, raidDepth, raidEnemyStats, busyFromState } from './frontier.js';
 import { fortsOf, fortCost, fortMaxLevel, buildFort, upgradeFort, fortBuildRefusal } from './forts.js';
@@ -71,7 +71,7 @@ function makeEvent(state, world, kind, t, nowMs) {
     const leader = leaderFor(state.seed ?? 0, state.dynasty ? state.dynasty.level : 1, o.faction);
     return { ...base, faction: o.faction, regionId: o.to, fromRegionId: o.from, leader: leader ? leader.fullName : '',
       text: EVENTS.copy.duel.replace('{leader}', leader ? leader.fullName : 'A rival').replace('{faction}', world.factions[o.faction].name)
-        .replace('{region}', world.regions[o.to].name).replace('{renown}', String(EVENTS.duel.renown)) };
+        .replace('{region}', world.regions[o.to].name).replace('{renown}', String(duelRenown(state))) }; // what a win pays now (it said 3 with the Duellist deed)
   }
   if (kind === 'deserters') {
     if (edictMods(state).raids === false) return null; // Peace of the Crowns: no raids to weaken, no militia to need
@@ -167,9 +167,10 @@ export function acceptEvent(state, world, choice = {}, nowMs = 0) {
       const deal = ev.deals.find((d) => d.deal === 'renown');
       if (state.gold < deal.gold) return false;
       state.gold -= deal.gold;
-      earnRenown(state, deal.renown, 'feature');
+      // bought at the stated price: the Edict's Renown multiplier does not apply, and the toast says what was credited (PLAN-PHASE17 17J)
+      const renown = earnRenown(state, deal.renown, 'purchase');
       e.pending = null;
-      return { kind: 'merchant', deal: 'renown', gold: deal.gold, renown: deal.renown };
+      return { kind: 'merchant', deal: 'renown', gold: deal.gold, renown };
     }
     if (choice.deal === 'fort') {
       const { regionId, type } = choice;
@@ -281,12 +282,22 @@ export function duelRunFor(state, world, event, stats, opts = {}) {
   };
 }
 
+/** A Duel's prize before the Edict: its Renown plus the Duellist deed's (Phase 4, PLAN-PHASE4 §4C). */
+function duelPrize(state) {
+  return EVENTS.duel.renown + deedBonuses(state).renownPerDuel;
+}
+
+/** What a Duel won pays now, as duelReward will credit it: the offer and the result card show it (both said a bare 3, PLAN-PHASE17 17J). */
+export function duelRenown(state) {
+  return renownPreview(state, duelPrize(state), 'feature');
+}
+
 /** Settles a Duel: a win pays its Renown; a loss costs nothing (the region is NOT occupied). */
 export function duelReward(state, world, run, result) {
   void world;
   if (result !== 'win') return { renown: 0 };
   // Phase 4: the Duellist deed pays extra Renown per Duel won (and counts it); a lost leader's Grudge rises (PLAN-PHASE4 §4C, §4D)
-  const renown = earnRenown(state, EVENTS.duel.renown + deedBonuses(state).renownPerDuel, 'feature');
+  const renown = earnRenown(state, duelPrize(state), 'feature');
   recordDeed(state, 'duel', 1);
   const out = { renown };
   const faction = run && run.attackerFaction;

@@ -21,25 +21,48 @@ export function ensureRenown(state) {
   return r;
 }
 
+/** What `earnRenown(state, amount, reason)` would pay now, paying nothing: a card shows it before Continue pays (PLAN-PHASE17 17J). */
+export function renownPreview(state, amount, reason) {
+  const n = Math.max(0, Math.floor(Number(amount) || 0));
+  if (n <= 0) return 0;
+  const mult = renownMultFor(state, reason);
+  return mult === 1 ? n : scaled(n, mult, state && state.renown ? state.renown.carry : 0).paid;
+}
+
 /** Renown in hand. */
 export function renownPoints(state) {
   return state.renown && Number.isFinite(state.renown.points) ? state.renown.points : 0;
 }
 
 /**
+ * The Edict's multiplier on Renown for `reason` (PLAN-PHASE5): start-of-dynasty grants ('deed') and Renown bought at a stated price
+ * ('purchase': the Merchant's deal gave 1 for "3 Renown" under Peace of the Crowns, PLAN-PHASE17 17J) are exempt.
+ */
+function renownMultFor(state, reason) {
+  return reason === 'deed' || reason === 'purchase' ? 1 : edictMods(state).renownMult;
+}
+
+/** `n` Renown through a multiplier, with the fraction carried from before: the whole points paid and the fraction left. */
+function scaled(n, mult, carry) {
+  const exact = n * mult + (Number.isFinite(carry) ? carry : 0);
+  const paid = Math.floor(exact + 1e-9);
+  return { paid, carry: Math.max(0, exact - paid) };
+}
+
+/**
  * Pays Renown for a deed. MUTATES. Returns the amount paid (0 for nothing).
- * @param {'crown'|'defense'|'retake'|'capital'|'feature'|'bounty'|'vendetta'|'deed'} reason
+ * @param {'crown'|'defense'|'retake'|'capital'|'feature'|'bounty'|'vendetta'|'deed'|'purchase'} reason ('purchase' is not logged per deed)
  */
 export function earnRenown(state, amount, reason) {
   let n = Math.max(0, Math.floor(Number(amount) || 0));
   if (n <= 0) return 0;
   const r = ensureRenown(state);
-  // PLAN-PHASE5: Renown earned x the Edict's multiplier (start-of-dynasty grants, reason 'deed', are exempt); fractions carry over
-  const mult = reason === 'deed' ? 1 : edictMods(state).renownMult;
+  // PLAN-PHASE5: Renown earned x the Edict's multiplier; fractions carry over
+  const mult = renownMultFor(state, reason);
   if (mult !== 1) {
-    const exact = n * mult + (Number.isFinite(r.carry) ? r.carry : 0);
-    n = Math.floor(exact + 1e-9);
-    r.carry = Math.max(0, exact - n);
+    const s = scaled(n, mult, r.carry);
+    n = s.paid;
+    r.carry = s.carry;
     if (n <= 0) return 0;
   }
   r.points += n;

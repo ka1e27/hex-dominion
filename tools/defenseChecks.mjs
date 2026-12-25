@@ -4,9 +4,13 @@
 //   a. a raid is announced: a toast with Go and a countdown, the war band on the map, the region's card says "Under attack"; a real press on Go
 //   b. it arrives: the defense opens (Go was pressed), site 0 is the enemy's war-band camp, the HUD counts the siege down ("Hold")
 //   c. Map: the defense runs on unwatched and the Captain (the steward) commands it
-//   d. a defense won: back on it from the tray, the siege runs out with the keep held: "Defended", Continue pays the reward
+//   d. a defense won: back on it from the tray, the siege runs out with the keep held: "Defended", Continue pays the reward; under Iron Frontier
+//      ("Defenses won pay ×2 gold and Renown") the card's reward is the toast's paid amount (it showed half, PLAN-PHASE17 17J)
 //   e. a defense lost: "Region lost", the region is OCCUPIED (its fortification and Work move to the occupier, its prosperity is frozen)
-//   f. retaken: the card says Retake; a real press, a won battle, Continue: the region, its fortification, its Work and its prosperity are back
+//   f. retaken: the card says Retake; a real press, a won battle, Continue: the region, its fortification, its Work and its prosperity are back;
+//      the victory card's income is what the region pays once retaken (it was read before, without the Prosperity, PLAN-PHASE17 17J)
+//   g. lost and retaken again, now holding the crowns of its retake: the victory card shows those, not awarded, with no "+25%" and a line that
+//      says a retake earns none (it awarded the battle's own crowns, none of them credited, PLAN-PHASE17 17J); the stored crowns are unchanged
 
 import { settledCentre } from './robustChecks.mjs';
 
@@ -96,19 +100,34 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     ok(await t.waitFor((id) => window.__hd.scene === 'battle' && window.__hd.battles.focusedId === id, 8000, d.id), `defense ${name}: watching the defense again`);
     await sleep(800);
     const gold0 = await q(() => window.__hd.state.gold);
+    const edict0 = await q(() => { const s = window.__hd.state; const e = s.edict ? JSON.parse(JSON.stringify(s.edict)) : null; s.edict = { ...(e || {}), id: 'ironFrontier', challenges: (e && e.challenges) || [] }; return e; }); // x2 defense rewards
     await q((id) => { const b = window.__hd.battles.get(id).battle; b.siegeSec = b.t + 1; }, d.id); // a short siege, for the check
     ok(await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.dataset.result === 'defended'; }, 15000), `defense ${name}: the siege runs out with the keep held: "Defended"`);
     await sleep(1200); // the card settles (its crowns land) before a player presses Continue
+    const cardReward = await q(() => ([...document.querySelectorAll('.results-card .results-stat span')].map((e) => e.textContent.trim()).find((x) => /reward$/.test(x)) || ''));
     ok(await t.clickText('.results-action', 'Continue'), `defense ${name}: Continue`);
     ok(await t.waitFor(() => window.__hd.scene === 'world', 8000), `defense ${name}: back on the map`);
     ok(await q((g) => window.__hd.state.gold > g, gold0), `defense ${name}: the defense paid its reward`);
+    ok(await t.waitFor(() => [...document.querySelectorAll('.toast')].some((e) => / held: \+\d+ gold/.test(e.textContent)), 6000), `defense ${name}: the toast says what it paid`);
+    const paid = await q(async () => {
+      const F = await import(new URL('game/ui/format.js', document.baseURI).href);
+      const m = [...document.querySelectorAll('.toast')].map((e) => / held: \+(\d+) gold/.exec(e.textContent)).find(Boolean);
+      return m ? { gold: Number(m[1]), text: `+${F.shortNumber(Number(m[1]))} reward` } : null;
+    });
+    ok(!!paid && cardReward === paid.text, `defense ${name}: under Iron Frontier the card's reward is what was paid (card "${cardReward}", paid ${paid ? paid.gold : '-'} = "${paid ? paid.text : '-'}")`);
+    await q((e) => { window.__hd.state.edict = e; }, edict0);
     ok(await q((to) => window.__hd.state.owner[to] === 0 && !window.__hd.battles.list().length, T), `defense ${name}: the region is still yours; the battle is over`);
 
     // e. a defense lost: the region is occupied; its fortification and Work now fight for the occupier
     await sleep(500);
+    // the defense's own toasts (its reward, a contract it completed) leave first: one leaving as Go is pressed moves Go from under the press
+    // (the second defense then failed to open, once in a run); then the war band's toast, its Go pressed, must say Go was taken
+    await t.waitFor(() => !document.querySelector('.toast'), 12000);
     const raid2 = await q((to) => { window.__hd.state.frontier.cooldown = {}; return window.__hd.raid(to, { sec: 3 }); }, T);
     ok(!!raid2, `defense ${name}: a second war band`);
+    ok(await t.waitFor(() => [...document.querySelectorAll('.toast')].some((e) => /marches on .+: arrives in \d+ s/.test(e.textContent) && e.querySelector('.toast-action')), 8000), `defense ${name}: its toast, with Go`);
     ok(await pressSel('.toast .toast-action'), `defense ${name}: Go again`);
+    ok(await t.waitFor(() => [...document.querySelectorAll('.toast')].some((e) => /You will be taken there/.test(e.textContent)), 3000), `defense ${name}: Go is taken ("You will be taken there")`);
     ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 25000), `defense ${name}: the second defense opens`);
     await sleep(800);
     await q(() => window.__hd.loseBattle());
@@ -143,6 +162,7 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     // the victory card's bounty is the same retake figure (game/tests/meta.progression.test.js proves conquer pays exactly conquestBounty)
     const cardBounty = await q(() => ([...document.querySelectorAll('.results-stat span')].map((e) => e.textContent).find((x) => /bounty$/.test(x)) || ''));
     ok(cardBounty === reward.wantText.replace(/^Retake reward (.+) gold$/, '+$1 bounty'), `defense ${name}: the victory card shows the same retake figure ("${cardBounty}")`);
+    const cardIncome = await q(() => ([...document.querySelectorAll('.results-stat span')].map((e) => e.textContent).find((x) => /\/s income$/.test(x)) || ''));
     await sleep(1200); // the card settles (its crowns land) before a player presses Continue
     ok(await t.clickText('.results-action', 'Continue'), `defense ${name}: Continue`);
     const yours = await t.waitFor((to) => window.__hd.scene === 'world' && window.__hd.state.owner[to] === 0, 12000, T);
@@ -152,6 +172,53 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     ok(back.forts === stage.forts, `defense ${name}: its fortification is back (${back.forts})`);
     ok(back.works === stage.works, `defense ${name}: its Work is back (${back.works})`);
     ok(back.pros === stage.prosperity && !back.occ, `defense ${name}: its prosperity is back (${back.pros}) and the occupation is over`);
+    const incomeNow = await q(async (to) => {
+      const I = await import(new URL('game/app/income.js', document.baseURI).href);
+      const F = await import(new URL('game/ui/format.js', document.baseURI).href);
+      const hd = window.__hd;
+      return `+${F.formatRate(I.effectiveRegionIncome(hd.state, hd.world, hd.world.regions[to]))}/s income`;
+    }, T);
+    ok(cardIncome === incomeNow, `defense ${name}: the victory card's income is what the region pays once retaken ("${cardIncome}", now "${incomeNow}")`);
+
+    // g. lost and retaken again: the region keeps the crowns it holds (DESIGN 4.8), and the victory card shows those, not awarded
+    const kept = await q((to) => JSON.stringify(window.__hd.state.crowns[to] || null), T);
+    ok(kept !== 'null', `defense ${name}: the region holds the crowns of its retake (${kept})`);
+    await t.waitFor(() => !document.querySelector('.toast'), 12000);
+    const raid3 = await q((to) => { window.__hd.state.frontier.cooldown = {}; return window.__hd.raid(to, { sec: 3 }); }, T);
+    ok(!!raid3, `defense ${name}: a third war band`);
+    ok(await t.waitFor(() => [...document.querySelectorAll('.toast')].some((e) => /marches on .+: arrives in \d+ s/.test(e.textContent) && e.querySelector('.toast-action')), 8000), `defense ${name}: its toast, with Go`);
+    ok(await pressSel('.toast .toast-action'), `defense ${name}: Go`);
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 25000), `defense ${name}: the third defense opens`);
+    await sleep(800);
+    await q(() => window.__hd.loseBattle());
+    ok(await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.dataset.result === 'occupied'; }, 12000), `defense ${name}: lost again`);
+    ok(await t.clickText('.results-action', 'Back to Map'), `defense ${name}: Back to Map again`);
+    ok(await t.waitFor((to) => window.__hd.scene === 'world' && window.__hd.state.owner[to] !== 0, 8000, T), `defense ${name}: occupied again`);
+    await q((to) => window.__hd.selectRegion(to), T);
+    await sleep(1300);
+    ok(await t.clickText('.region-card-action', 'Retake'), `defense ${name}: Retake again`);
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), `defense ${name}: the second retaking battle is live`);
+    await sleep(600);
+    await q(() => window.__hd.winBattle());
+    ok(await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.dataset.result === 'victory'; }, 30000), `defense ${name}: retaken again: Victory`);
+    await sleep(1600); // an award would have landed by now
+    const card = await q(() => {
+      const r = document.querySelector('.results-card .results-crowns');
+      if (!r) return null;
+      return {
+        states: Object.fromEntries([...r.querySelectorAll('.crown-slot')].map((x) => [x.dataset.key, x.dataset.state])),
+        tags: [...r.querySelectorAll('.crown-bonus')].map((e) => e.textContent).join(''),
+        line: document.querySelector('.results-card .results-crowns-kept')?.textContent || '',
+        bonus: [...document.querySelectorAll('.results-card .results-stat span')].some((e) => /crown bonus/.test(e.textContent)),
+      };
+    });
+    const want = JSON.parse(kept) || {};
+    ok(!!card && ['victory', 'swift', 'unbroken'].every((k) => card.states[k] === (want[k] ? 'earned' : 'missed')), `defense ${name}: the card shows the crowns the region keeps (${card && JSON.stringify(card.states)})`);
+    ok(!!card && card.tags === '' && !card.bonus, `defense ${name}: no "+25%" and no crown bonus: a retake earns none ("${card ? card.tags : '-'}")`);
+    ok(!!card && /stay as first won/.test(card.line), `defense ${name}: the card says so ("${card ? card.line : '-'}")`);
+    ok(await t.clickText('.results-action', 'Continue'), `defense ${name}: Continue`);
+    ok(await t.waitFor((to) => window.__hd.scene === 'world' && window.__hd.state.owner[to] === 0, 12000, T), `defense ${name}: the region is yours once more`);
+    ok(await q((to) => JSON.stringify(window.__hd.state.crowns[to] || null), T) === kept, `defense ${name}: its crowns are unchanged`);
     ok(t.unexpected().length === 0, `defense ${name}: no console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`);
   } catch (err) {
     ok(false, `defense ${name}: unexpected error: ${err && err.message}`);

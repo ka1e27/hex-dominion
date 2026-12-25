@@ -27,9 +27,8 @@ import { plausibleBattle } from '../meta/save.js';
 import { announce } from '../ui/live.js';
 import { icon } from '../ui/icons.js';
 import { POWER_IDS, UPGRADES } from '../meta/upgrades.js';
-import { bounty } from '../meta/economy.js';
 import {
-  trackerOf, evaluateBattle, crownBonus, swiftDeadlineSec,
+  trackerOf, evaluateBattle, crownBonus, swiftDeadlineSec, getCrowns,
 } from '../meta/crowns.js';
 import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
 import { defeatTip, afterActionLine } from '../app/defeatTip.js';
@@ -38,15 +37,14 @@ import { sabotageBattleNote, sabotageLevel } from '../meta/intel.js';
 import { calmUnrest } from '../meta/unrest.js';
 import { battleIntensity, battleAssault } from '../audio/musicIntensity.js';
 import { POWERS, SUPPLY, AFTER_ACTION } from '../config/battle.js';
-import { FRONTIER } from '../config/frontier.js';
-import { EVENTS } from '../config/events.js';
-import { attackArenaOpts } from '../meta/frontier.js';
+import { attackArenaOpts, defenseGold } from '../meta/frontier.js';
+import { duelRenown } from '../meta/events.js';
 import { bestFreeGeneral, freeGenerals, generalById, abilityText } from '../meta/generals.js';
 import { abilityState } from '../battle/sim.js';
 import { GENERALS } from '../config/generals.js';
 import { generalEmblem } from '../ui/generalsPanel.js';
 import { perkDisplay } from '../app/perkInfo.js';
-import { effectiveRegionIncome } from '../app/income.js';
+import { effectiveRegionIncome, incomeAfterConquest } from '../app/income.js';
 import { createModal } from '../ui/modal.js';
 import { h } from '../ui/dom.js';
 import {
@@ -529,8 +527,10 @@ export function createBattleScene(services) {
 
   function situationalTip() {
     if (lastResult === 'retreat') {
+      // a retreat is a lost battle, ended at once (PLAN-PHASE17 17J): the card said "No harm done." while it wounded the General, broke the streak and
+      // took Fortune Favours' gold; those are told by their toasts after the card
       const line = afterActionLine(battle, world, usablePower);
-      return line ? `No harm done. ${line}` : 'No harm done. Spend gold in the War Council and come back stronger.';
+      return line || 'Spend gold in the War Council and come back stronger.';
     }
     return defeatTip(battle, world, usablePower); // PLAN-PHASE17: names the settlement that broke the attack when one did
   }
@@ -542,7 +542,7 @@ export function createBattleScene(services) {
     if (isDuel()) {
       // a Duel (DESIGN 10.13): its own card; the Renown is paid on Continue (app/battles.js finish -> duelReward)
       const champ = run.champion || theAttacker();
-      ui.results.update({ result: lastResult === 'win' ? 'duelWon' : 'duelLost', regionName: region.name, renown: EVENTS.duel.renown, champion: champ, durationSec: battle.stats.durationSec, troopsLost: battle.stats.lost, troopsKilled: battle.stats.killed });
+      ui.results.update({ result: lastResult === 'win' ? 'duelWon' : 'duelLost', regionName: region.name, renown: duelRenown(state), champion: champ, durationSec: battle.stats.durationSec, troopsLost: battle.stats.lost, troopsKilled: battle.stats.killed });
       ui.results.el.hidden = false;
       ui.battleHud.el.hidden = true;
       if (helpBtn) helpBtn.hidden = true;
@@ -551,7 +551,7 @@ export function createBattleScene(services) {
     if (isDefense()) {
       // the reward is paid on Continue (app/battles.js finish -> defenseReward); the card shows what it will be
       ui.results.update(lastResult === 'win'
-        ? { result: 'defended', regionName: region.name, reward: Math.round(bounty(state, world, regionId) * FRONTIER.reward.bountyShare), durationSec: battle.stats.durationSec, troopsLost: battle.stats.lost, troopsKilled: battle.stats.killed }
+        ? { result: 'defended', regionName: region.name, reward: Math.round(defenseGold(state, world, regionId)), durationSec: battle.stats.durationSec, troopsLost: battle.stats.lost, troopsKilled: battle.stats.killed }
         : { result: 'occupied', regionName: region.name, occupier: theAttacker(), durationSec: battle.stats.durationSec });
       ui.results.el.hidden = false;
       ui.battleHud.el.hidden = true;
@@ -560,21 +560,25 @@ export function createBattleScene(services) {
     }
     if (lastResult === 'win') {
       if (!crownResult) crownResult = evaluateBattle(trackerOf(battle), battle, world, regionId, state);
+      // a region that already holds crowns earns none again (DESIGN 4.8: crowns are fixed once won): the card shows the ones it keeps, not awarded
+      // (it awarded this battle's, each with its "+25%" and chime, and none of them was credited, PLAN-PHASE17 17J)
+      const payable = crownsPayable(state, regionId);
       ui.results.update({
         result: 'victory',
         regionName: region.name,
         bounty: conquestBounty(state, world, regionId), // the payout's own function: a retake pays its share
-        newIncome: effectiveRegionIncome(state, world, region),
+        newIncome: victoryIncome(region),
         perk: perkDisplay(region.perk, world, region),
         durationSec: battle.stats.durationSec,
         troopsLost: battle.stats.lost,
         troopsKilled: battle.stats.killed,
         tideTook: battle.arena.sea && battle.arena.sea.tide && battle.sea ? Math.round(battle.sea.drowned || 0) : 0, // PLAN-PHASE12: the Tide Fortress's toll
-        crowns: crownResult.crowns,
+        crowns: payable ? crownResult.crowns : getCrowns(state, regionId),
+        crownsKept: !payable,
         parSec: crownResult.parSec,
         // exact, pre-conquest, from what conquer pays (awardCrowns multiplies the same base); a region that already holds crowns earns none again
-        crownBonus: crownsPayable(state, regionId) ? crownBonus(state, world, regionId, crownResult.crowns, conquestBounty(state, world, regionId)) : 0,
-        bonusPct: CROWN_BONUS_PCT,
+        crownBonus: payable ? crownBonus(state, world, regionId, crownResult.crowns, conquestBounty(state, world, regionId)) : 0,
+        bonusPct: payable ? CROWN_BONUS_PCT : 0,
         // The first victory explains crowns once, as a static line on the card (no coach z-index games).
         firstVictory: state.stats.battlesWon === 1 && state.settings.hints !== false,
       });
@@ -593,6 +597,17 @@ export function createBattleScene(services) {
     ui.results.el.hidden = false;
     ui.battleHud.el.hidden = true;
     if (helpBtn) helpBtn.hidden = true;
+  }
+
+  /** The victory card's income line: what the region pays once Continue has conquered it (app/income.js); never in the way of the card. */
+  function victoryIncome(region) {
+    const state = container.get().state;
+    try {
+      return incomeAfterConquest(state, world, region, Date.now());
+    } catch (err) {
+      console.warn('[results] the income after the conquest was not computed:', err);
+      return effectiveRegionIncome(state, world, region);
+    }
   }
 
   /** Fade the dim out (300 ms) before handing over to the world scene, so nothing pops. */
@@ -645,14 +660,30 @@ export function createBattleScene(services) {
 
   function onRetry() {
     if (leaving) return;
-    if (run) manager.remove(run.id);
-    startBattle(regionId, { skipIntro: true, commander: freeOrCaptain(lastCommander) }); // the same commander, if still free
+    // the run's own commander: lastCommander is set only by startBattle, so a battle resumed after a reload or picked in the tray retried with the
+    // Militia Captain (PLAN-PHASE17 17J)
+    const prev = run ? run.commander ?? null : lastCommander;
+    // the battle that ended is applied first, as Back to Map applies it (PLAN-PHASE17 17J): Retry used to drop it unapplied, so a lost or retreated
+    // attack kept the streak, left its General unwounded, skipped Fortune Favours' price and never counted in a challenge or for the Bounty Board
+    if (run) manager.finish(run.id);
+    const ch = container.get().state.challenge;
+    if (ch && ch.done) { // that loss ended the challenge: no new battle, its result card waits on the map
+      leave(() => { goto.world({ cameFromBattle: true }); services.autosave.save(); });
+      return;
+    }
+    startBattle(regionId, { skipIntro: true, commander: retryCommander(prev) });
+  }
+
+  /** Retry's commander: the Militia Captain if the Captain commanded; else the same General if still free (a loss wounds), else the default pick (the best free General). */
+  function retryCommander(prev) {
+    if (prev == null) return null;
+    return freeOrCaptain(prev) ?? undefined; // undefined: startBattle picks the best free General, else the Captain
   }
 
   function onBackToMap() {
     if (leaving) return;
     leave(() => {
-      if (run) manager.finish(run.id); // a lost or retreated attack changes nothing; the run is removed
+      if (run) manager.finish(run.id); // a lost or retreated attack: its commander's wound and XP, the streak, the Boons' price; the run is removed
       goto.world({ cameFromBattle: true });
       services.autosave.save();
     });
@@ -660,7 +691,16 @@ export function createBattleScene(services) {
 
   function onRetreat() {
     if (!battle || battle.result || phase !== 'live') return;
+    // a confirmed retreat goes out at once: under the player's own pause it waited, unannounced, for the resume (PLAN-PHASE17 17J)
+    if (paused) togglePause();
     manager.retreat(run.id);
+  }
+
+  /** The attack's Retreat confirmation: a retreat is a lost battle (PLAN-PHASE17 17J), so it names the commander's wound and the streak it ends. */
+  function attackRetreatBody() {
+    const g = run && run.commander ? generalById(container.get().state, run.commander) : null;
+    const w = streakWarning();
+    return ['Your War Camp falls back. Squads already in the field will be lost.', g ? `${g.name} will be wounded, as in a defeat.` : '', w].filter(Boolean).join(' ');
   }
 
   // --- input ----------------------------------------------------------------------
@@ -1303,8 +1343,7 @@ export function createBattleScene(services) {
         ? { title: 'Yield the duel?', body: 'You yield to the champion. A duel costs nothing: the region stays yours.', action: 'Yield' }
         : isDefense()
         ? { title: `Abandon ${world.regions[regionId].name}?`, body: `${world.regions[regionId].name} falls to ${theAttacker()}: it is occupied until you retake it. Its fortifications and Works fight for them meanwhile.`, action: 'Abandon it' }
-        : streakWarning() ? { title: 'Retreat?', body: `Your War Camp falls back. Squads already in the field will be lost. ${streakWarning()}`, action: 'Retreat' }
-        : null,
+        : { title: 'Retreat?', body: attackRetreatBody(), action: 'Retreat' },
       sendFraction,
       speed,
       slowBattles: !!container.get().state.settings.slowBattles,
@@ -2165,6 +2204,9 @@ export function createBattleScene(services) {
   function exit() {
     active = false;
     if (run && manager.get(run.id)) manager.setGate(run.id, null); // a run still alive behind the map is no longer held by this view
+    // the player's pause is the battle view's: Pause then Map held every battle, the raids, Unrest, world events and a challenge's clock on a map that
+    // neither shows it nor can lift it (PLAN-PHASE17 17J)
+    if (paused) { paused = false; manager.setPaused(false); }
     renderer.canvas.tabIndex = -1;
     ui.battleHud.el.hidden = true;
     ui.results.el.hidden = true;

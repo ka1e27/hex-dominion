@@ -137,7 +137,7 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
     return run;
   }
 
-  /** Removes a run without applying anything (a Retry replaces it; a retreat or a lost attack changes nothing). */
+  /** Removes a run without applying anything: `finish` calls it once it has applied the run, and the battle scene for a save it cannot resume (a Retry finishes the run first, PLAN-PHASE17 17J). */
   function remove(id) {
     const list0 = runs();
     const at = list0.findIndex((r) => r.id === id);

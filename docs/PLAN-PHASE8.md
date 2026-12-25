@@ -64,7 +64,7 @@ Phase 8 makes the game **fast** on a mid-range phone, **clear** with an in-game 
   - **Tower Sappers:** enemy towers lose 30% range while you hold an adjacent site.
   - **War Drums:** every power you cast gives +10% speed for 5 s.
   - **Spoils of War:** each crown earned gives +1 Renown.
-  - **Last Stand:** your keep (in defenses) gets +40% defence below 25% troops.
+  - **Last Stand:** your keep (in defenses) gets +40% defence below 25% troops (of the troops it started with: it was measured against the keep's cap, PLAN-PHASE17 17J).
   - **Cartographer:** Quick Conquest also works on Fair regions.
 - **+2 Duos** built from the new Boons.
 - **+4 Relics**, bringing the pool to 12, so the Reliquary takes several dynasties to fill:

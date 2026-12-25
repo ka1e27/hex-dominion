@@ -37,7 +37,7 @@ export const GOAL_TEXT = Object.freeze({
   capital: 'Topple {faction}\'s capital, {region}',
   region: 'Take {region}',
   regions: 'Take {n} regions: {list}',
-  wins: 'Win {n} battles with at most {max} lost',
+  wins: 'Win {n} battles with at most {max} lost (a retreat counts)', // a retreat is a lost battle (PLAN-PHASE17 17J)
   holdout: 'Hold out against {n} raids without losing a region',
   survive: 'Hold every region for {min} minutes',
   gold: 'Earn as much gold as you can in {min} minutes',

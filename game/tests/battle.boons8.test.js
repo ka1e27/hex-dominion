@@ -84,15 +84,18 @@ test('Tower Sappers: an enemy tower near a site you hold shoots 30% shorter; a p
   assert.equal(towerRangeBoonMult(plain, plain.sites[2], 0), 1);
 });
 
-test('Last Stand: only your keep, only in a defense, only below a quarter of its cap', () => {
+test('Last Stand: only your keep, only in a defense, only below a quarter of the troops it started with', () => {
   const sites = [[13, 'camp', 2, 200], [3, 'keep', 0, 100]];
   const arena = { ...line(sites), mode: 'defense', keepSite: 1, siegeSec: 120 };
   const b = createBattle(arena, { ...BASE, boons: { lastStandShare: 0.25, lastStandDefMult: 1.4 } }, ENEMY, { mode: 'defense' });
   const keep = b.sites[1];
-  keep.troops = keep.cap * 0.5;
-  assert.equal(garrisonBoonMult(b, keep, 1), 1);
-  keep.troops = keep.cap * 0.2;
   b.events = [];
+  keep.cap = 1000; // a defense keep's cap is far above its garrison (PLAN-PHASE17 17J: it compared against the cap, so it was on from the start)
+  assert.equal(garrisonBoonMult(b, keep, 0), 1, 'a full keep: no Last Stand');
+  keep.troops = 50;
+  assert.equal(garrisonBoonMult(b, keep, 1), 1, 'half its troops: not yet');
+  assert.equal(b.events.filter((e) => e.boon === 'lastStand').length, 0, 'and no pop');
+  keep.troops = 20;
   assert.equal(garrisonBoonMult(b, keep, 1), 1.4);
   assert.equal(garrisonBoonMult(b, keep, 2), 1.4);
   assert.equal(b.events.filter((e) => e.boon === 'lastStand').length, 1);

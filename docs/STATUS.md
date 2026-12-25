@@ -890,3 +890,22 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   (2719 ok; run twice: in the first the dev server hit its time limit at the marks section, and every later page failed to
   load), `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED. Still on claude/phase17-honest-casualties; main untouched: waits
   for "deploy Phase 17".
+- **2026-12-25 PHASE 17, eighth round** at the user's "work more harder and make no mistakes" (PLAN-PHASE17 17J; branch only):
+  - Three independent reviews (the battle scene, the meta rules, the copy against the code). Every claim was reproduced before
+    anything changed, and each fix has a regression test that fails with the fix undone (mutation-checked; the files restored
+    and compared byte for byte).
+  - A retreat is a lost battle, as the rules already had it. The card no longer says "No harm done.", and the confirmation
+    names the General's wound and the streak. Retry applies the lost battle first: it dropped it, so a player who always
+    retried kept the streak, an unwounded General and the Daily's "at most 1 lost". Retry keeps the run's own General, Pause
+    then Map no longer freezes the realm, and a retreat confirmed under Pause goes at once.
+  - Cards show what is paid: the Defended card under Iron Frontier (it showed half), the Duel's Renown (the Duellist deed,
+    Peace of the Crowns), the Merchant's Renown under Peace (it gave 1 or 2 for 3), Trophies with Oathkeeper, the Legacy note
+    under Ascension, the victory card's income (the perk, a retake's Prosperity), and a retake of a crowned region (it
+    "awarded" crowns that are never credited).
+  - Seven Codex pages corrected. The founding ceremony offers the same Edicts at every opening and after a reload (it was a
+    free reroll); a Duel under Lone Banner gets the Militia Captain; the Bounty Board no longer draws contracts the dynasty
+    cannot complete; Last Stand no longer holds from a defense's first second; a waiting Welcome-back card is folded into the
+    one a tab return shows.
+  - Left as it is, with reasons in 17J: squads at 0 troops march on without a battle Boon (removing them broke three balance
+    guards: it waits for a balance pass), Training's XP reset (a design call), the realm parked during a challenge, the
+    Merchant's Renown not logged as a deed.

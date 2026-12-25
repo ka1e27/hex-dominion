@@ -4,8 +4,12 @@
 //   1. Attack on a region whose border is all mountains threw inside the battle scene and left a stale battle HUD on a frozen map (soft-lock).
 //   2. A returning player's Welcome-back card (and negative gold) from the REPLACED realm appeared after New Realm; an untouched title tab "earned" gold too.
 //      (PLAN-PHASE17 17I) A card made while a battle was saved was never shown: Continue went into the battle and every return from one skipped it.
+//      (17J) A return to the tab while such a card waited on the map showed its own card, and the waiting one followed it: two cards, the later first.
 //   3. A second tab showing only the title overwrote the save of the tab being played (progress and upgrades lost).
 //   4. A saved battle that could not be resumed bricked Continue (and was re-saved forever).
+//   5. (PLAN-PHASE17 17J) A retreat is a lost battle: Retry dropped the battle unapplied (the streak kept, the General unwounded) and, after a reload,
+//      gave the retry to the Militia Captain; the retreat card said "No harm done."; a retreat confirmed under the pause waited unannounced; Pause then
+//      Map held every battle and the realm on a map that cannot lift it.
 //
 // Usage: await robustChecks({ launch, BASE, ok, sleep, allErrors })
 
@@ -102,7 +106,7 @@ export function makeOpen(launch, sleep) {
 }
 
 export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
-  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle ==');
+  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle ==');
   const URL0 = `${BASE}/index.html?dev=1`;
   const open = makeOpen(launch, sleep);
 
@@ -325,6 +329,56 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       allErrors.push(...c.unexpected().map((e) => `[robust 2C] ${e}`));
       await c.page.close();
     }
+
+    // D (PLAN-PHASE17 17J): a card waiting for a calm map (after a battle, with a panel open) and a return to the tab meanwhile. The return showed its own
+    // card at once and left the waiting one, which came up after Collect: two cards, the later absence first. It is one card, telling both.
+    const d = await open(`${URL0}&seed=7`);
+    try {
+      ok(await d.atTitle(), 'robust 2D: boots');
+      await d.page.eval(() => window.__hd.reseed(7));
+      ok(await d.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 2D: a session starts');
+      await d.page.eval(() => { const id = window.__hd.world.regions.find((r) => r.tier === 1).id; window.__hd.startBattle(id); });
+      ok(await d.waitFor(() => window.__hd.scene === 'battle', 12000), 'robust 2D: a battle starts');
+      await sleep(1000);
+      // the tab hidden for 10 minutes during the battle: its card waits for the map
+      await d.page.eval(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + 10 * 60 * 1000; document.dispatchEvent(new Event('visibilitychange')); });
+      ok(await d.page.eval(() => { const w = window.__hd.services.pendingWelcome; return !!w && w.timeAwaySec >= 590; }), 'robust 2D: (control) the absence during the battle waits for the map');
+      await sleep(800);
+      await d.page.eval(() => window.__hd.winBattle());
+      ok(await d.waitFor(() => { const r = document.querySelector('.results-card'); return !!r && !r.hidden && r.dataset.result === 'victory'; }, 20000), 'robust 2D: the battle is won');
+      await sleep(1500);
+      ok(await d.clickSel('.results-action', 'Continue'), "robust 2D: the results card's Continue");
+      // Settings opened the frame the map is back, before the waiting card's moment: the card waits on (nothing is shown over an open panel)
+      ok(await d.page.eval(() => new Promise((res) => {
+        const t0 = performance.now();
+        const f = () => {
+          if (window.__hd.scene === 'world') { window.__hd.services.openSettings(); res(true); return; }
+          if (performance.now() - t0 > 12000) { res(false); return; }
+          requestAnimationFrame(f);
+        };
+        f();
+      })), 'robust 2D: back on the map, Settings opened at once');
+      await sleep(3000); // longer than the waiting card's delay, the pull-back and the bounty's coins
+      const before = await d.page.eval(() => ({ card: (() => { const e = document.querySelector('.welcome-card'); return !!e && !e.closest('[hidden]') && e.getClientRects().length > 0; })(), pending: !!window.__hd.services.pendingWelcome }));
+      ok(!before.card && before.pending, `robust 2D: (control) with Settings open the card waits (shown: ${before.card}, waiting: ${before.pending})`);
+      // the tab hidden for 10 minutes more: a card comes up at once, and it tells both absences
+      await d.page.eval(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + 10 * 60 * 1000; document.dispatchEvent(new Event('visibilitychange')); });
+      ok(await d.waitFor(cardUp, 4000), 'robust 2D: the return shows a card');
+      const w = await d.page.eval(() => ({ time: (document.querySelector('.welcome-time') || {}).textContent || '', pending: !!window.__hd.services.pendingWelcome }));
+      ok(/^(19|2\d)m \d{1,2}s$/.test(w.time) && !w.pending, `robust 2D: one card tells both absences ("${w.time}", still waiting: ${w.pending})`);
+      await d.page.eval(() => window.__hd.services.closeSettings());
+      ok(await d.clickText('.welcome-card button', 'Collect'), 'robust 2D: Collect');
+      ok(await d.waitFor(() => { const e = document.querySelector('.welcome-card'); return !e || !!e.closest('[hidden]') || !e.getClientRects().length; }, 4000), 'robust 2D: the card goes');
+      await sleep(3000); // longer than a waiting card's delay after the coins
+      ok(await d.page.eval(() => { const e = document.querySelector('.welcome-card'); return (!e || !!e.closest('[hidden]') || !e.getClientRects().length) && !window.__hd.services.pendingWelcome; }),
+        'robust 2D: and no second card follows');
+      ok(d.unexpected().length === 0, `robust 2D: no console errors${d.unexpected().length ? `: ${d.unexpected()[0]}` : ''}`);
+    } catch (err) {
+      ok(false, `robust 2D: unexpected error: ${err && err.message}`);
+    } finally {
+      allErrors.push(...d.unexpected().map((e) => `[robust 2D] ${e}`));
+      await d.page.close();
+    }
     void savedOwned;
   }
 
@@ -439,6 +493,77 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
     } finally {
       allErrors.push(...t.unexpected().map((e) => `[robust 4] ${e}`));
       await t.page.close();
+    }
+  }
+
+  // ---- 5. a retreat is a lost battle (PLAN-PHASE17 17J) ------------------------------------------------------------------------------------------------
+  {
+    const c = await open(`${URL0}&seed=7`);
+    try {
+      ok(await c.atTitle(), 'robust 5: boots');
+      await c.page.eval(() => window.__hd.reseed(7));
+      ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 5: a session starts');
+      // a streak of two quick conquests, a second General (a mercenary), a battle on record (the HUD offers Map from the second battle), no hints
+      const setup = await c.page.eval(async () => {
+        const hd = window.__hd;
+        const gs = await import(new URL('game/meta/generalsState.js', location.href).href);
+        gs.addMercenary(hd.state);
+        hd.state.stats.battlesWon = Math.max(1, hd.state.stats.battlesWon);
+        hd.state.settings.hints = false;
+        const next = () => hd.world.regions.find((r) => hd.state.owner[r.id] !== 0 && r.type !== 'dragon' && !r.twist && r.neighbors.some((n) => hd.state.owner[n] === 0));
+        for (let i = 0; i < 2; i++) hd.conquerRegion(next().id, { hooks: true });
+        return { streak: hd.state.streak.count, generals: hd.state.generals.roster.length, target: next().id };
+      });
+      ok(setup.streak >= 2 && setup.generals >= 2, `robust 5: (control) a streak of ${setup.streak} and ${setup.generals} Generals`);
+      await c.page.eval((id) => window.__hd.startBattle(id), setup.target);
+      ok(await c.waitFor(() => window.__hd.scene === 'battle', 15000), 'robust 5: a battle starts');
+      await c.page.eval(() => window.__hd.services.autosave.save({ force: true }));
+      ok(await c.waitFor(() => { try { const s = JSON.parse(localStorage.getItem('hexdominion.v2')); return Array.isArray(s.battles) && s.battles.length > 0; } catch { return false; } }, 40000), 'robust 5: the battle is in the save');
+      // reloaded and resumed: this tab no longer remembers who was sent, only the run does
+      await c.page.goto(`${URL0}&seed=7`);
+      ok(await c.atTitle(), 'robust 5: reloaded: the title shows');
+      ok(await c.clickText('button', 'Continue'), 'robust 5: Continue');
+      ok(await c.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000), 'robust 5: Continue resumes the battle');
+      const cmd = await c.page.eval(() => { const r = window.__hd.battles.list()[0]; return r ? r.commander : null; });
+      ok(!!cmd, `robust 5: (control) a General commands it (${cmd})`);
+      await sleep(600);
+      // Pause, then Retreat: the confirmation names the wound, and the retreat goes out at once
+      ok(await c.clickSel('.battle-pause'), 'robust 5: Pause');
+      ok(await c.waitFor(() => window.__hd.battles.paused === true, 3000), 'robust 5: (control) the battles are paused');
+      ok(await c.clickSel('.battle-retreat'), 'robust 5: Retreat');
+      ok(await c.waitFor(() => /will be wounded, as in a defeat/.test((document.querySelector('.modal-panel') || {}).textContent || ''), 3000), "robust 5: the Retreat confirmation names the General's wound");
+      ok(await c.clickSel('.modal-actions .btn-danger'), 'robust 5: the retreat confirmed');
+      ok(await c.waitFor(() => { const r = document.querySelector('.results-card'); return !!r && !r.hidden && r.dataset.result === 'retreat'; }, 8000), 'robust 5: the retreat happens though the battle was paused');
+      const card = await c.page.eval(() => document.querySelector('.results-card').textContent);
+      ok(!/No harm done/i.test(card), 'robust 5: the retreat card does not say "No harm done."');
+      await sleep(900);
+      // Retry: the retreat is applied as a loss, then the retry goes to the General still free
+      ok(await c.clickSel('.results-action', 'Retry'), 'robust 5: Retry');
+      ok(await c.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live' && window.__hd.battles.list().length === 1 && !window.__hd.battles.list()[0].battle.result, 20000), 'robust 5: a new battle runs');
+      const after = await c.page.eval((was) => {
+        const hd = window.__hd;
+        const g = hd.state.generals.roster.find((x) => x.id === was);
+        return { streak: hd.state.streak.count, wounded: !!g && g.woundedUntil > Date.now(), commander: hd.battles.list()[0].commander };
+      }, cmd);
+      ok(after.streak === 0, `robust 5: the retreat ended the streak (count ${after.streak})`);
+      ok(after.wounded, 'robust 5: the General who retreated is wounded');
+      ok(!!after.commander && after.commander !== cmd, `robust 5: the retry goes to the General still free (${after.commander}), not the Militia Captain`);
+      await sleep(600);
+      // Pause, then Map: the battle goes on behind the map, and the realm with it
+      ok(await c.clickSel('.battle-pause'), 'robust 5: Pause in the retry');
+      ok(await c.waitFor(() => window.__hd.battles.paused === true, 3000), 'robust 5: (control) paused again');
+      ok(await c.clickSel('.battle-map'), 'robust 5: Map');
+      ok(await c.waitFor(() => window.__hd.scene === 'world', 10000), 'robust 5: on the map');
+      const t0 = await c.page.eval(() => window.__hd.battles.list()[0].battle.t);
+      await sleep(2000);
+      const st = await c.page.eval(() => { const r = window.__hd.battles.list()[0]; return { paused: window.__hd.battles.paused, t: r ? r.battle.t : null }; });
+      ok(!st.paused && st.t > t0 + 0.5, `robust 5: the battle goes on behind the map, unpaused (paused ${st.paused}, t ${t0.toFixed(1)} -> ${st.t == null ? '-' : st.t.toFixed(1)})`);
+      ok(c.unexpected().length === 0, `robust 5: no console errors${c.unexpected().length ? `: ${c.unexpected()[0]}` : ''}`);
+    } catch (err) {
+      ok(false, `robust 5: unexpected error: ${err && err.message}`);
+    } finally {
+      allErrors.push(...c.unexpected().map((e) => `[robust 5] ${e}`));
+      await c.page.close();
     }
   }
 }

@@ -34,6 +34,7 @@ const DEFAULT_TIPS = [
  * @property {number} [crownBonus]     bonus gold the crowns pay (shown as a stat when > 0)
  * @property {number} [bonusPct]       e.g. 25: shown under each earned crown
  * @property {boolean} [firstVictory]  adds the one-line crowns explanation (first victory card only)
+ * @property {boolean} [crownsKept]    victory only: `crowns` are the ones the region already holds (a retake earns none): shown, not awarded
  */
 
 /**
@@ -68,11 +69,12 @@ export function createResults({ onContinue, onRetry, onBackToMap, onCrown, crown
     if (data.crowns) {
       crownRow.reset(); // two wins in a row with equal crowns must both animate
       crownRow.update({
-        earned: data.crowns, parSec: data.parSec, animate: true,
-        durationSec: data.durationSec, bonusPct: data.bonusPct,
+        earned: data.crowns, parSec: data.parSec, animate: !data.crownsKept,
+        durationSec: data.crownsKept ? null : data.durationSec, bonusPct: data.bonusPct, // kept crowns are not this win's
       });
       bodyEl.appendChild(h('div.results-crowns', {}, crownRow.el));
-      if (data.firstVictory) {
+      if (data.crownsKept) bodyEl.appendChild(h('p.results-crown-tip.results-crowns-kept', {}, 'Its crowns stay as first won: a retake earns none.'));
+      else if (data.firstVictory) {
         // A static line, not a coach bubble: the card sits above the coach layer.
         bodyEl.appendChild(h('p.results-crown-tip', {}, 'Win faster, or without losing a settlement, for more crowns.'));
       }

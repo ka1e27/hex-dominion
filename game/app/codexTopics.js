@@ -4,7 +4,7 @@
 import { BATTLE, POWERS, SUPPLY } from '../config/battle.js';
 import { PALETTES, PALETTE_IDS, PALETTE_BAR } from '../config/palettes.js';
 import { TEXT_SIZES, HOLD_CONFIRM_MS, EFFECTS_IDS } from '../config/options.js';
-import { ECONOMY } from '../config/meta.js';
+import { ECONOMY, DYNASTY } from '../config/meta.js';
 import { PAR, BOUNTY_FRACTION_PER_CROWN, CROWN_KEYS } from '../config/crowns.js';
 import { PROSPERITY } from '../config/prosperity.js';
 import { WORKS, WORK_TYPES } from '../config/works.js';
@@ -38,6 +38,7 @@ export const pctUp = (mult) => `+${Math.round((mult - 1) * 100)}%`;
 const secs = (s) => `${Math.round(s)} s`;
 const mins = (s) => `${Math.round(s / 60)} min`;
 const hours = (ms) => `${Math.round(ms / 3600000)} h`;
+const span = (ms) => (ms < 3600000 ? `${Math.round(ms / 60000)} min` : hours(ms)); // under an hour in minutes: "1 h" hid Prosperity I at 30 min (PLAN-PHASE17 17J)
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 const list = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
@@ -95,6 +96,12 @@ const mar = POWERS.march;
 const levy = POWERS.levy;
 
 /** @type {Array<{ id, group, title, icon, lines: string[], numbers: Array<[string, string]>, seen: (state) => boolean }>} */
+// who adds Bounty Board slots: a Legacy node or an Edict that sets more than the base (the row said 3 while the board held 4 or 5, PLAN-PHASE17 17J)
+const slotSources = [
+  ...LEGACY_BRANCHES.flatMap((b) => b.nodes).filter((n) => n.mods && n.mods.bountySlotsAdd > 0).map((n) => `the ${n.name}`),
+  ...EDICT_LIST.filter((e) => e.mods && e.mods.bountySlots > BOUNTIES.slots).map((e) => e.name),
+];
+
 export const CODEX_TOPICS = [
   // --- Battles ---
   { id: 'sending', group: 'battles', title: 'Sending troops', icon: 'swords', seen: () => true,
@@ -117,7 +124,7 @@ export const CODEX_TOPICS = [
   { id: 'income', group: 'realm', title: 'Gold and income', icon: 'coin', seen: () => true,
     lines: ['Every region you hold pays gold every second, deeper regions more. Your treasury keeps earning while you are away, up to a cap.',
       'Conquering a region also pays a one-off bounty.'],
-    numbers: [['Away cap', `${ECONOMY.offlineCapHours} h, more with Treasury upgrades`], ['Capitals pay', `×${ECONOMY.capitalIncomeMult}`], ['Bounty', `${ECONOMY.bountySeconds} s of that region's income`]] },
+    numbers: [['Away cap', `${ECONOMY.offlineCapHours} h, more with Treasury upgrades`], ['Capitals pay', `×${ECONOMY.capitalIncomeMult}`], ['Bounty', `${ECONOMY.bountySeconds} s of your whole realm’s income`]] },
   { id: 'council', group: 'realm', title: 'The War Council', icon: 'castle', seen: (s) => seenHint(s, 'M1') || Object.keys(o(s.upgrades)).length > 1,
     lines: ['The War Council sells upgrades for gold: stronger armies, a bigger War Camp, powers and a deeper treasury.', 'The card marked Best value, in the Army or Powers tab, raises your army power the most for its price.',
       'When something you buy or choose makes a frontier region easier, its label shows a green ▲ for a while: a War Council level, a Work, a General’s skill, a hired mercenary or a Boon.'],
@@ -125,9 +132,9 @@ export const CODEX_TOPICS = [
   { id: 'prosperity', group: 'realm', title: 'Prosperity and Festivals', icon: 'wheat', seen: (s) => anyLevel(s.prosperity) || owned(s) > 2,
     lines: ['A region you hold grows over time: fields, then cottages and a windmill, then paved roads and a market. Each level raises its income.',
       'A Festival, paid in Renown, raises a region’s Prosperity at once.'],
-    numbers: [['Levels', PROSPERITY.labels.filter(Boolean).join(' · ')], ['Grows after', PROSPERITY.thresholdsMs.map(hours).join(' · ')], ['Income per level', `+${pct(PROSPERITY.incomeBonusPerLevel)}`]] },
+    numbers: [['Levels', PROSPERITY.labels.filter(Boolean).join(' · ')], ['Grows after', PROSPERITY.thresholdsMs.map(span).join(' · ')], ['Income per level', `+${pct(PROSPERITY.incomeBonusPerLevel)}`]] },
   { id: 'works', group: 'realm', title: 'Region Works', icon: 'pick', seen: (s) => anyKeys(s.works) || seenHint(s, 'M3'),
-    lines: ['Works are buildings in a region you hold. Each helps battles in the regions next to it.', 'More slots open as the region prospers; a Work can be upgraded or pulled down for part of its price.'],
+    lines: ['Works are buildings in a region you hold. Most help battles in the regions next to it; a Market raises its own region’s income.', 'More slots open as the region prospers; a Work can be upgraded or pulled down for part of its price.'],
     numbers: [['Kinds', list(WORK_TYPES.map(nameOf))], ['Levels', String(WORKS.maxLevel)], ['Refund', pct(WORKS.demolishRefund)]] },
 
   // --- Defense ---
@@ -155,10 +162,10 @@ export const CODEX_TOPICS = [
   // --- People and rivals ---
   { id: 'generals', group: 'people', title: 'Generals and abilities', icon: 'star', seen: (s) => won(s) || roster(s).length > 1,
     lines: ['Generals lead your battles. Each has a passive bonus, a battle ability you trigger yourself and skills picked as it levels.',
-      'They gain experience from every battle; a General who loses is wounded for a while.'],
-    numbers: [['Top level', String(GENERALS.maxLevel)], ['XP per level', String(GENERALS.xpPerLevel)], ['Wounded for', mins(GENERALS.woundMs / 1000)]] },
+      'They gain experience from every battle; a General who loses or retreats is wounded for a while.'],
+    numbers: [['Top level', String(GENERALS.maxLevel)], ['XP to next level', `${GENERALS.xpPerLevel} × level`], ['Wounded for', mins(GENERALS.woundMs / 1000)]] },
   { id: 'renown', group: 'people', title: 'Renown', icon: 'laurel', seen: renownEarned,
-    lines: ['Renown is earned by deeds, not bought: crowns, defenses held, retakes and capitals.', 'Spend it on Festivals, training and hiring Generals, Musters and rerolls.'],
+    lines: ['Renown is earned by deeds: crowns, defenses held, retakes and capitals. Now and then a merchant sells a little.', 'Spend it on Festivals, training and hiring Generals, Musters and rerolls.'],
     numbers: [['Per crown', `+${RENOWN.earn.crown}`], ['Per capital', `+${RENOWN.earn.capital}`], ['A mercenary', `${RENOWN.cost.mercenary} Renown`]] },
   { id: 'rivals', group: 'people', title: 'Rival leaders', icon: 'pennant', seen: (s) => met(s).some((f) => f > 1),
     lines: ['Each rival faction has a leader with a temper of their own: some raid early and hard, some wait behind their walls.', 'Their capital holds their keep; take it and the faction loses heart.'],
@@ -187,7 +194,7 @@ export const CODEX_TOPICS = [
   // --- Goals ---
   { id: 'bounties', group: 'goals', title: 'The Bounty Board', icon: 'bounty', seen: (s) => !!o(s.bounties).unlocked,
     lines: ['The Bounty Board, at the top of the Regions list, offers contracts: win without powers, take a typed region, hold a defense unbroken.', 'A fulfilled contract pays gold and often Renown; a contract you dislike can be rerolled.'],
-    numbers: [['Contracts', String(BOUNTIES.slots)], ['Free reroll every', mins(BOUNTIES.freeRerollSec)], ['Reroll', `${BOUNTIES.rerollRenown} Renown`]] },
+    numbers: [['Contracts', `${BOUNTIES.slots}, more with ${slotSources.join(' or ')}`], ['Free reroll every', mins(BOUNTIES.freeRerollSec)], ['Reroll', `${BOUNTIES.rerollRenown} Renown`]] },
   { id: 'streak', group: 'goals', title: 'The Conquest Streak', icon: 'flame', seen: (s) => (o(s.streak).count | 0) >= STREAK.hideBelow || (o(s.stats).battlesWon | 0) >= 2,
     lines: ['Conquests in quick succession build a streak that raises your bounties. The flame by the HUD drains while you wait.', 'Losing or retreating from an attack breaks it.'],
     numbers: [['Window', mins(STREAK.windowSec)], ['Best bonus', `×${Math.max(...STREAK.mult)}`]] },
@@ -197,7 +204,7 @@ export const CODEX_TOPICS = [
 
   // --- Dynasties ---
   { id: 'founding', group: 'dynasties', title: 'Founding a dynasty', icon: 'crown', seen: (s) => later(s) || seenHint(s, 'M4') || owned(s) >= 8,
-    lines: ['When the whole continent is yours you can found a dynasty: a new, tougher continent, with your Generals, stars and Legacy carried over.', 'Each dynasty adds a star, which raises income and bounties for good.'],
+    lines: ['When the whole continent is yours you can found a dynasty: a new, tougher continent, with your Generals, stars and Legacy carried over.', `Each founding adds stars: ${DYNASTY.starBase + 1} after Dynasty I, ${DYNASTY.starBase + 2} after Dynasty II, one more each time. Stars raise income and bounties for good.`],
     numbers: [] },
   { id: 'edicts', group: 'dynasties', title: 'Edicts', icon: 'scroll', seen: later,
     lines: ['Each new dynasty is founded under an Edict, a rule for that whole continent with a gain and a price.', 'The founding ceremony offers a few to choose from.'],

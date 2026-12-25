@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 and 2026-12-01** (17A's kill rule, 17C to 17G). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17J). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -54,7 +54,8 @@ were wrong in every fight, and the one tip a losing player gets never said what 
   garrison: send from several settlements at once, or use Rally."
 - **Powers.** A tip never names a power the player can't use (Iron Will, Holy Ground, not unlocked).
 - **The Retreat card too.** A battle is only lost when you hold nothing, so most failed attacks end in a Retreat. That
-  card now reads "No harm done." and then the same line.
+  card now reads "No harm done." and then the same line. (17J: a retreat is a lost battle, so the card shows the line
+  alone.)
 - **On the map.** A red ring pulses on the named settlement behind the card (`DEFEAT.markPulseMs`; none under Reduce
   Motion).
 - **Fallbacks.** With no site standing out, the old situational tips stay. "You are trading troops badly" was tuned on
@@ -255,7 +256,7 @@ that fails without it: the fix was undone, the test run and seen to fail, and th
       next absence the same way).
     - Unit test; robust 2C: a save with a running battle, reloaded 3 h later. The battle comes first, then a 10-minute hide
       during it; after the win the card tells both absences ("3h 10m") and the counter shows the treasury. Another hide while
-      the card is up adds to it too. A stale card's counter reads 0, not "-50.0K". Before the fix the check failed 5 lines;
+      the card is up adds to it too. A stale card's counter starts from 0, not "-50.0K". Before the fix the check failed 5 lines;
       undoing the merge, the floor or the late card's no-hold fails its own line, and so does undoing the frame's
       `showHeldWelcome` or the open card's merge.
 - **Progression.**
@@ -311,6 +312,92 @@ that fails without it: the fix was undone, the test run and seen to fail, and th
     offline settlement pays the whole absence. At most 2 s of income a return: not worth a change to the frame loop's clock.
   - **`stateContainer.replaceState` lacks the boot's owner-table repair:** only a hand-edited or cross-version code reaches it.
 
+## 17J. Every card says what it pays (eighth round)
+Three reviews (the battle scene, the meta rules, the copy against the code) and the same method as 17I: each claim was
+reproduced first, and each fix has a regression test that fails with the fix undone (undone, run, seen to fail, the file
+restored and compared byte for byte).
+- **A retreat is a lost battle.** The rules already treated it as one: it breaks the Conquest Streak, wounds the commanding
+  General, takes Fortune Favours' share and counts as lost in a challenge. Yet the card said "No harm done." and DESIGN said a
+  retreat "costs nothing but the attempt". The rule stays; the words now say it, and Retry no longer dodges it.
+  - The Retreat card drops "No harm done." (17B). The attack's Retreat confirmation names the General's wound and the streak it
+    ends. Fortune Favours reads "a battle lost or retreated from costs 15% of your gold", and the Daily goal "Win 8 battles with
+    at most 1 lost" adds "(a retreat counts)". DESIGN 4.4 and 10.11, PLAYFEEL 3 and the Codex's Generals page say so.
+  - **Retry threw away the battle that had ended, unapplied.** A lost or retreated attack, retried, kept the streak, left its
+    General unwounded, skipped Fortune Favours' price, and never counted for the Bounty Board or in a challenge: a player who
+    always pressed Retry could not fail "at most 1 lost". Retry applies it first, as Back to Map does. A loss that ends a
+    challenge goes back to the map, where its result waits.
+  - **Retry handed the Militia Captain a free General's battle** after a reload, or for a battle opened from the tray:
+    `lastCommander` was set only for a battle started from the map. Retry takes the run's own commander: the Captain if the
+    Captain commanded, else the same General if still free, else the best free General.
+  - **Pause, then Map, froze the realm.** The player's pause held every battle, the raids, Unrest, world events and a
+    challenge's clock, on a map that neither shows the pause nor can lift it. Leaving the battle view lifts it.
+  - **A retreat confirmed while paused** waited, unannounced, for the resume. It goes at once.
+  - Tests: meta.retreatIsLoss; robust 5 (a real Retreat under Pause, Retry, then Pause and Map, after a reload); the challenges
+    check (a Retry counts in a Daily).
+- **Cards say what is paid.** Each now reads the payout's own function.
+  - **The Defended card under Iron Frontier** ("Defenses won pay ×2 gold and Renown") showed half: "+394 reward", 787 paid. It reads
+    `defenseGold`; frontier check d compares the card with the toast.
+  - **The Duel's offer and its card said 3 Renown.** The Duellist deed adds to the prize, and Peace of the Crowns halves Renown
+    (fractions carried). Both show `duelRenown`, from `renownPreview`: it pays nothing and is always what `earnRenown` pays next.
+  - **The Merchant's "3 Renown" under Peace of the Crowns** took the full price and gave 1 or 2 (the Edict's ×0.5 on Renown
+    earned), and the toast said 3. Renown bought at a stated price is exempt, like a dynasty's starting grant, and the toast says
+    what was credited.
+  - **The Trophy toast and the Realm's Trophy wall** showed half the attack with the Oathkeeper Boon (×2). They read
+    `trophyBonus`, as the battle does.
+  - **The founding's Legacy note** left out the Ascension multiplier, so its parts added up to fewer points than it paid. It
+    names it: "…, ×2 for Ascension 4".
+  - Tests: meta.cardsShowPaid.
+- **The Codex said what the code does not.** One test per page, against the rule's own function (app.codexTruth):
+  - Bounty: "51 s of that region's income". It is 51 s of the whole realm's income: a cheap and a rich region pay the same.
+  - Prosperity's first level "after 1 h": it comes at 30 min ("30 min · 2 h · 8 h").
+  - Generals: "XP per level 250". The next level asks 250 × the level. A General who retreats is wounded too.
+  - Founding: "Each dynasty adds a star". A founding adds 3 + the level: 4 after Dynasty I, 5 after Dynasty II.
+  - Works: "Each helps battles in the regions next to it". The Market raises its own region's income instead.
+  - Renown: "earned by deeds, not bought". A merchant sells a little now and then.
+  - Bounty Board: "Contracts 3". The Scribes and Bounty Hunters add slots; the row names them.
+- **The dynasty's rules, kept.**
+  - **The founding ceremony drew a new seed at every opening.** Closing and reopening it, or a reload, offered new Edicts (a
+    free reroll) and a different next continent. The seed is drawn from the realm and its dynasty
+    (`hash32(seed, 'founding', level)`). Test; the phase5 check reopens the ceremony (the same Edicts) and founds on the
+    offered seed.
+  - **A Duel under Lone Banner was commanded by a General** (its passive, XP and level-ups), the one battle that missed the
+    Challenge. It goes through `commanderFor`, as every other battle does.
+  - **The Bounty Board drew contracts the dynasty could not complete:** "Win a battle commanded by …" and "Use …'s ability in
+    a won battle" under Lone Banner, and "Hold a defense without losing a settlement" under Peace of the Crowns (no raids; a
+    Duel does not count). Test: 150 boards under each rule.
+- **Battles.**
+  - **A retake of a crowned region awarded crowns that are never credited.** The victory card awarded the battle's crowns,
+    each with its "+25%" and chime, though crowns are fixed once won (DESIGN 4.8). It now shows the crowns the region keeps,
+    not awarded, and says "Its crowns stay as first won: a retake earns none." Frontier check g loses the region again and
+    retakes it.
+  - **The victory card's "+X/s income" was read before the conquest.** It left out what the conquest brings: the region's own
+    perk (Fertile), and on a retake the Prosperity that comes back with it ("+1.9/s" for a region that then paid 2.1/s).
+    `incomeAfterConquest` conquers a copy and reads that. Test; frontier check f.
+  - **Last Stand was on from a defense's first second.** "Below 25% of its troops" was measured against the keep's cap, and a
+    defending keep starts far below it. It is measured against the troops the keep started with, as PLAN-PHASE8 meant ("+40%
+    defence below 25% troops"), and its text says so. Test.
+- **The Welcome-back card, once more (17I).** A card can wait for a calm map, for example after a battle with a panel open. A
+  return to the tab meanwhile showed its own card, and the waiting one followed after Collect: two cards, the later absence
+  first. The waiting card is folded into the one shown. Its gold is not held back, because the counter has shown it since the
+  map came back. Robust 2D failed its 2 lines before the fix.
+- **Looked into, and left as it is.**
+  - **Squads at 0 troops march on without a battle Boon.** A tower, the War Camp's volley or a Firestorm can leave a squad
+    empty. Only the Boon step removed such squads, so without one the squad stays on the field until its next clash: other
+    squads are paired with it, and enemy squads near it wait. Removing them at once (in battle/sim.js, after the Boon step) was
+    built and measured. Only 6 of the balance sweep's 1312 battles changed outcome (4 lost, 2 won), but:
+    - the Hard band fell from 23 to 21 wins of 89 (25.8% to 23.6%, below its 25% floor)
+    - the Penhold guard won 4 of 6 (it asks 5)
+    - the Dragon Hunt scenario was won faster (98 s, not 128 s), but without its Unbroken star
+
+    The empty squads act as decoys the balance was tuned with, so the change waits for a balance pass; it was reverted.
+  - **Training resets a General's progress toward the next level.** `levelUp` sets XP to 0 on the Training path only; natural
+    level-ups keep theirs. It reads as deliberate (a Festival likewise lands a region on its new level's threshold), and the XP
+    bar shows it. Keeping the progress would make Training worth more: a design call for the user.
+  - **The realm earns nothing while a challenge is played.** It waits parked and comes back exactly as it was left, as the
+    Leave dialog says (INTEGRATION-NOTES, the sandbox).
+  - **Renown bought from the Merchant is not logged as a deed.** `renown.log` keeps crowns, defenses, retakes and capitals for
+    tools/campaign.mjs, and a purchase is no deed.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -320,4 +407,5 @@ that fails without it: the fix was undone, the test run and seen to fail, and th
 - `node tools/check.mjs --only=marks` (17C)
 - `node tools/hints.mjs`, `node tools/a11ycheck.mjs`, `node tools/iconcheck.mjs` (17E)
 - `node tools/check.mjs --only=robust`, `--only=challenges`, `--only=frontier`, `--only=goals` (17I)
+- `node tools/check.mjs --only=robust`, `--only=challenges`, `--only=frontier`, `--only=phase5` (17J)
 - the full `node tools/check.mjs`

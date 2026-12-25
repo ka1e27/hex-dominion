@@ -1,11 +1,13 @@
 // Real-browser checks for Phase 5, Dynasties that change the rules (docs/PLAN-PHASE5.md; docs/briefs/phase5-hookup.md): run by tools/check.mjs
 // (`--only=phase5`), desktop and phone, seed 7. Real pointer / touch presses wherever a press matters; dev hooks only to set the stage (own every
 // region, Legacy points, a strong army) and to read state.
-//   1. __hd.completeRealm(), then a real press on Realm > Found a Dynasty opens the ceremony ("The House of ... endures", Legacy earned)
+//   1. __hd.completeRealm(), then a real press on Realm > Found a Dynasty opens the ceremony ("The House of ... endures", Legacy earned); closed
+//      with Not yet and opened again, it offers the same Edicts (each opening drew anew: a free reroll, PLAN-PHASE17 17J)
 //   2. the Legacy page: a real press buys Old Roads on the preview (points drop, the node is owned)
 //   3. the Edict page: the D1 hint is drawn over the cards; Next is refused until an Edict is picked; a press picks one (the hint goes)
 //   4. the Challenges page: a press ticks Iron Will, the "harder" warning lights; the recap names both; "Found the House of ..." founds
-//   5. the new dynasty: level 2, the Edict and Iron Will in state, Old Roads owned (bought in the ceremony), the world made for the Edict
+//   5. the new dynasty: level 2, the Edict and Iron Will in state, Old Roads owned (bought in the ceremony), the world made for the Edict, on the
+//      continent of the seed the ceremony offered
 //   6. the Realm panel (real press): the Edict's name, one laurel, the Legacy tree
 //   7. Quick Conquest: the node owned, an Easy region's card shows the button (the D2 hint points at it); a real press -> the overlay with
 //      its bar -> the region is ours with the Victory crown only, and the toast says so
@@ -65,6 +67,18 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     const earned = Number(((await text('.ceremony-earn-item.is-legacy .nums')) || '').replace(/\D/g, ''));
     ok(earned > 0, tag(`Legacy earned is shown (+${earned})`));
     ok(await q(() => { const r = document.querySelector('.ceremony-panel').getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }), tag('the ceremony fits the screen'));
+    // PLAN-PHASE17 17J: the offer is drawn from the realm, so Not yet and a second opening offer the same Edicts (they were drawn anew each time)
+    const offerNow = () => q(() => [...document.querySelectorAll('.ceremony .edict-card')].map((c) => c.dataset.edict).join(','));
+    const offer1 = await offerNow();
+    ok(await pressSel('.ceremony-close'), tag('a press on Not yet'));
+    ok(await t.waitFor(() => document.querySelector('.ceremony').hidden, 3000), tag('the ceremony closes'));
+    ok(await pressSel('.hud-btn.hud-realm, .hud-btn[aria-label^="Realm"]'), tag('the Realm panel again'));
+    ok(await t.waitFor(() => { const b = document.querySelector('.dynasty-found-btn'); return !!b && !b.disabled && b.getClientRects().length; }, 4000), tag('Found a Dynasty is still there'));
+    ok(await pressSel('.dynasty-found-btn'), tag('a second press on Found a Dynasty'));
+    ok(await t.waitFor(() => { const c = document.querySelector('.ceremony'); return !!c && !c.hidden; }, 4000), tag('the ceremony opens again'));
+    const offer2 = await offerNow();
+    ok(offer1.split(',').length >= 3 && offer2 === offer1, tag(`it offers the same Edicts (${offer1} | ${offer2})`));
+    const seedOffered = await q(() => window.__hd.services.container.nextSeed());
 
     // 2. the Legacy page: buy Old Roads by a real press
     ok(await pressSel('.ceremony-next'), tag('Next -> the Legacy page'));
@@ -103,6 +117,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(st.edict.id === cards[0], tag(`the Edict is ${st.edict.id}`));
     ok(st.edict.challenges.includes('ironWill'), tag('Iron Will is sworn'));
     ok(st.nodes.oldRoads === true, tag('Old Roads (bought in the ceremony) is owned'));
+    ok(await q((sd) => window.__hd.state.seed >>> 0 === sd, seedOffered), tag(`founded on the continent of the seed the ceremony offered (${seedOffered})`));
 
     // 6. the Realm panel shows the Edict, the laurel and the Legacy
     ok(await pressSel('.hud-btn[aria-label^="Realm"]'), tag('a press opens the Realm panel'));

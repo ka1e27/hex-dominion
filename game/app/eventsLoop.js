@@ -11,6 +11,7 @@ import { tickEvents, pendingEvent, acceptEvent, declineEvent, merchantFortPrice,
 import { MAX_BATTLES } from './battles.js';
 import { playerBattleStats } from '../meta/progression.js';
 import { nearestFreeGeneral } from '../meta/generals.js';
+import { commanderFor } from '../meta/edicts.js';
 import { fortName, fortsOf, fortMaxLevel } from '../meta/forts.js';
 import { FORT_TYPES } from '../config/frontier.js';
 import { PLAYER_FACTION } from '../meta/state.js';
@@ -203,7 +204,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
     return true;
   }
 
-  /** Accept a Duel: the event is taken and its battle starts at once (meta/events.js duelRunFor -> manager.start), with the free General nearest the region. */
+  /** Accept a Duel: the event is taken and its battle starts at once (meta/events.js duelRunFor -> manager.start), with the free General nearest the region (none under Lone Banner). */
   function startDuel(ev) {
     const state = getState();
     const world = getWorld();
@@ -213,7 +214,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
     let run = null;
     try {
       const g = nearestFreeGeneral(state, world, ev.regionId, Date.now());
-      const commander = g ? (g.id || g) : null;
+      const commander = commanderFor(state, g ? (g.id || g) : null); // Lone Banner: the Militia Captain, as in every other battle (PLAN-PHASE17 17J)
       const stats = playerBattleStats(state, world, ev.regionId, { commander });
       run = duelRunFor(state, world, ev, stats, { nowMs: Date.now(), busy: manager.busy() });
       run.commander = commander;

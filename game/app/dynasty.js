@@ -16,6 +16,7 @@ import { PLAYER_FACTION } from '../meta/state.js';
 import { crownTotals } from '../meta/crowns.js';
 import { shortNumber, formatDurationWords } from '../ui/format.js';
 import { archipelagoFor } from '../meta/rivals.js';
+import { ascensionLevel, ascensionLegacyMult } from '../meta/ascension.js';
 import { SEA } from '../config/sea.js';
 
 /**
@@ -39,6 +40,16 @@ const REFUSAL = Object.freeze({ owned: 'You already own it.', locked: 'Buy the n
 export const edictView = (e) => (e ? { id: e.id, name: e.name, icon: EDICT_ICON[e.id] || 'shield', upside: e.upside, cost: e.cost } : null);
 export const challengeView = (c) => (c ? { id: c.id, name: c.name, icon: CHALLENGE_ICON[c.id] || 'laurel', rule: c.text } : null);
 const pct = (x) => `${Math.round(x * 100)}%`;
+
+/** How the founding's Legacy points add up, every factor of legacyPointsForFounding named (the Ascension one was left out, PLAN-PHASE17 17J). */
+function legacyNote(state, stars, sworn) {
+  const asc = ascensionLevel(state);
+  if (!sworn && !asc) return 'Spend them on the next page';
+  const parts = [`${stars} for the stars`];
+  if (sworn) parts.push(`+${pct(CHALLENGES.legacyBonus * sworn)} for ${sworn} Challenge${sworn === 1 ? '' : 's'} kept`);
+  if (asc) parts.push(`×${+ascensionLegacyMult(state).toFixed(2)} for Ascension ${asc}`);
+  return parts.join(', ');
+}
 
 /**
  * @param {{ getState: () => object, getWorld: () => object, container?: object, ui: object, services: object }} deps
@@ -112,7 +123,7 @@ export function createDynasty({ getState, getWorld, ui, services }) {
       starsTotal: state.dynasty.stars + stars,
       starText: services.starText ? services.starText() : '',
       legacyEarned: pts,
-      legacyNote: sworn ? `${stars} for the stars, +${pct(CHALLENGES.legacyBonus * sworn)} for ${sworn} Challenge${sworn === 1 ? '' : 's'} kept` : 'Spend them on the next page',
+      legacyNote: legacyNote(state, stars, sworn),
       legacy: legacyView(preview),
       edicts: edictChoices(preview, nextSeed).map(edictView),
       edictNote: edictMods(preview).edictChoicesAdd > 0 ? 'Your Heralds bring one more Edict to choose from.' : '',

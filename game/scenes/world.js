@@ -1202,7 +1202,11 @@ export function createWorldScene(services) {
     const { state } = container.get();
     const open = !ui.welcome.el.hidden && shownWelcome && shownWelcome.epoch === w.epoch ? shownWelcome : null;
     const held = open && creditHold && creditHold.welcome && !creditHold.collecting ? creditHold.amount : 0; // what the counter still holds back for it
-    shownWelcome = open ? mergeWelcome(open, w) : w;
+    // PLAN-PHASE17 17J: a card still waiting for a calm map (showHeldWelcome) is told on this one too: it used to follow it, two cards in a row, the later
+    // absence first. Its gold is not held back: the counter has shown it since the map came back.
+    const waiting = services.pendingWelcome && services.pendingWelcome.epoch === w.epoch ? services.pendingWelcome : null;
+    if (waiting) services.pendingWelcome = null;
+    shownWelcome = mergeWelcome(mergeWelcome(open, waiting), w);
     ui.welcome.update(shownWelcome);
     ui.welcome.el.hidden = false;
     // The gold is already in state.gold (credited at boot / on return), but the HUD must not show it before the

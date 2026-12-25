@@ -14,6 +14,8 @@
 //   Desktop again, PLAN-PHASE17 17I: a scenario replaced from the hub mid-run counts as an attempt (it vanished uncounted); a reload mid-scenario
 //   leaves it resumable, the hub opening on its card's Resume (built, never drawn), resumed where it stood; the record another tab wrote meanwhile is
 //   not put back by this tab's next write (it was: a finished Daily lost).
+//   Desktop again, PLAN-PHASE17 17J: a retreat counts as lost in a "Win n battles with at most m lost" Daily even when Retry follows (Retry dropped
+//   the battle unapplied, so the goal could never fail); the Retry that ends the Daily goes back to the map and its result card, no new battle.
 //   Phone (390x844, touch): from the TITLE, the hub fits the screen, a past day plays as practice, a reload mid-run offers it again in the Calendar
 //   (17I) and it resumes, the tracker's Leave (confirmed) returns to the title, the realm's save untouched; the abandoned run counts as an attempt.
 //   No console errors anywhere.
@@ -380,11 +382,64 @@ async function replaceResumeTwoTabs(open, BASE, ok, sleep, allErrors) {
   }
 }
 
+/** PLAN-PHASE17 17J: Retry after a retreat applies it, so it counts in a "wins" Daily; the Retry that ends the Daily lands on the map and its result. */
+async function retryCountsInDaily(open, BASE, ok, sleep, allErrors) {
+  const day = dailyWith('wins');
+  const t = await open(`${BASE}/index.html?dev=1&seed=7&today=${day}`, { width: 1440, height: 900 });
+  const { q, shown } = helpers(t, sleep, 'desktop-17j');
+  const tag = (s) => `challenges 17J: ${s}`;
+  const resultUp = () => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.dataset.result === 'retreat'; };
+  try {
+    const goal = day != null ? dailySpec(day).goal : null;
+    ok(!!goal && goal.max >= 0, tag(`a "wins" Daily to play (${day}: win ${goal && goal.n}, at most ${goal && goal.max} lost)`));
+    ok(await t.atTitle(), tag('boots'));
+    ok(await t.clickText('button', 'New Realm'), tag('New Realm'));
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
+    await q(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.conquerRegions(2); hd.services.autosave.save(); });
+    ok(await t.waitFor(() => !!window.__hd.challenge.kit, 15000), tag('the kit loads'));
+    await q(() => window.__hd.challenge.openHub('daily'));
+    ok(await t.waitFor(() => { const b = document.querySelector('.ch-play'); return !!b && !b.hidden && b.getClientRects().length > 0; }, 5000), tag('the hub offers Play'));
+    ok(await t.clickSel('.ch-play'), tag('a press on Play'));
+    ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world' && !!window.__hd.state.challenge, 10000), tag('the Daily runs'));
+    // one retreat more than the goal allows, each followed by a real press on Retry
+    for (let i = 1; i <= goal.max + 1; i++) {
+      if (i === 1) {
+        const id = await q(() => window.__hd.challengeNext());
+        await q((r) => window.__hd.startBattle(r), id);
+      }
+      ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live' && window.__hd.battles.list().length === 1, 20000), tag(`battle ${i} runs`));
+      await sleep(500);
+      await q(() => window.__hd.battles.retreat(window.__hd.battles.list()[0].id));
+      ok(await t.waitFor(resultUp, 10000), tag(`retreat ${i}: its card`));
+      await sleep(700);
+      ok(await t.clickSel('.results-action', 'Retry'), tag(`retreat ${i}: a press on Retry`));
+      await sleep(400);
+      const lost = await q(() => window.__hd.state.challenge.log.filter((e) => e.r === 'l').length);
+      ok(lost === i, tag(`retreat ${i} is in the Daily's log as lost (${lost})`));
+    }
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 10000), tag('the Retry that ended the Daily lands on the map, no new battle'));
+    ok(await t.waitFor(() => { const r = document.querySelector('.chr'); return !!r && !r.hidden && r.getClientRects().length > 0; }, 10000), tag('the Daily\'s result card is up'));
+    const out = await q(() => { const o = window.__hd.challenge.dev.lastOutcome; return { met: o && o.result.met, battles: window.__hd.battles.list().length }; });
+    ok(out.met === false && out.battles === 0, tag(`the Daily is failed, and no battle runs (met ${out.met}, ${out.battles} battles)`));
+    ok(await t.clickSel('.chr-back'), tag('a press on Back'));
+    ok(await t.waitFor(() => !window.__hd.challenge.active && window.__hd.scene === 'world', 8000), tag("back on the realm's map"));
+    void shown;
+  } catch (e) {
+    ok(false, tag(`unexpected error: ${e && e.stack}`));
+  } finally {
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs.map((e) => `[challenges 17J] ${e}`));
+    await t.page.close();
+  }
+}
+
 export async function challengeChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log("\n== challenges: the hub, a Daily to completion, the share line, a scenario's stars, the realm untouched, banner styles, the phone ==");
   await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
   await desktop(open, BASE, ok, sleep, allErrors);
   await replaceResumeTwoTabs(open, BASE, ok, sleep, allErrors);
+  await retryCountsInDaily(open, BASE, ok, sleep, allErrors);
   await phone(open, BASE, ok, sleep, allErrors);
 }

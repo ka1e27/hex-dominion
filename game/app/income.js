@@ -9,6 +9,7 @@ import { worksIncomeMult } from '../meta/worksEffects.js'; // the leaf: a Market
 import { typeIncomeMult } from '../meta/featuresState.js';
 import { deedBonuses } from '../meta/deeds.js';
 import { edictMods } from '../meta/edicts.js';
+import { conquer } from '../meta/progression.js';
 
 /**
  * @param {import('../meta/state.js').GameState} state
@@ -37,4 +38,17 @@ export function effectiveRegionIncome(state, world, region) {
  */
 export function offlineCapHours(state) {
   return ECONOMY.offlineCapHours + levelOf(state, 'treasury') * UPGRADES.treasury.magnitude;
+}
+
+/**
+ * What `region` pays once it is conquered: effectiveRegionIncome on a copy of the state with the conquest applied by `conquer` itself (the owner
+ * flips, so the region's own perk counts; a retake brings back its Prosperity and Works; the Conqueror deed may rise). The victory card shows it
+ * before Continue conquers: it read the region as the enemy's, so a Fertile or Throne region or a retake showed less than the region card did
+ * right after (PLAN-PHASE17 17J).
+ * @param {number} nowMs the conquest's time (it changes no income)
+ */
+export function incomeAfterConquest(state, world, region, nowMs) {
+  const after = structuredClone({ ...state, battles: [] }); // the battles do not change what a region pays
+  conquer(after, world, region.id, nowMs);
+  return effectiveRegionIncome(after, world, region);
 }

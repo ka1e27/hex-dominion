@@ -14,7 +14,7 @@ import {
   onConquest as bountyOnConquest, onProsperity as bountyOnProsperity, onFortBuilt as bountyOnFortBuilt, onScout as bountyOnScout,
   onBattleEnd as bountyOnBattleEnd,
 } from '../meta/bounties.js';
-import { grudgeInfo, trophyCount, drainGrudgeNews } from '../meta/grudges.js';
+import { grudgeInfo, trophyCount, trophyBonus, drainGrudgeNews } from '../meta/grudges.js';
 import { leaderFor } from '../meta/leaders.js';
 import { renownPoints } from '../meta/renownState.js';
 import { PLAYER_FACTION } from '../meta/state.js';
@@ -23,7 +23,6 @@ import { edictMods } from '../meta/edicts.js';
 import { STREAK } from '../config/streak.js';
 import { DEED_COPY } from '../config/deeds.js';
 import { BOUNTIES } from '../config/bounties.js';
-import { GRUDGES } from '../config/grudges.js';
 import { shortNumber } from '../ui/format.js';
 import { deedGoalText } from './goalsCopy.js';
 
@@ -264,7 +263,7 @@ export function createGoals({ getState, getWorld, ui, services }) {
     // the leader speaks BEFORE the toast (on a phone the toast then waits for the banner)
     services.speak?.(v.won ? 'vendettaWon' : 'vendettaLost', f, snapshot.regionId, `vendetta-end-${snapshot.regionId}-${Date.now()}`);
     if (v.won) {
-      const pct = Math.round(GRUDGES.vendetta.trophyAtk * (v.trophy || 1) * 100);
+      const pct = Math.round((trophyBonus(getState(), f) - 1) * 100); // with Oathkeeper's x2 (it showed half, PLAN-PHASE17 17J)
       ui.toasts.update({ id: `trophy-${f}`, type: 'success', icon: 'pennant', className: 'is-deed', seal: 'pennant', accent: fac ? fac.color : undefined, message: `Vendetta beaten! ${factionTitle(fac).replace(/^the /, 'The ')}'s banner hangs in your Realm: +${pct}% attack against them`, duration: 7000 });
       chronicle(`${leaderName(f)}'s Vendetta broke at ${region}. Their banner hangs in the hall.`, { regionId: snapshot.regionId, hl: true });
     } else {
@@ -315,7 +314,7 @@ export function createGoals({ getState, getWorld, ui, services }) {
       const n = trophyCount(state, f);
       if (n <= 0) continue;
       const fac = world.factions[f];
-      const pct = Math.round(GRUDGES.vendetta.trophyAtk * n * 100);
+      const pct = Math.round((trophyBonus(state, f) - 1) * 100); // with Oathkeeper's x2 (PLAN-PHASE17 17J)
       trophies.push({ faction: f, name: factionTitle(fac), emblem: fac.emblem, color: fac.colorLight || fac.color, count: n, bonus: `+${pct}% attack against them this dynasty` });
     }
     const met = Array.isArray(state.metFactions) && state.metFactions.some((f) => f > FREE_FOLK);

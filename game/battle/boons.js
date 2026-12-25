@@ -195,13 +195,16 @@ export function towerRangeBoonMult(battle, site, t) {
 }
 
 /**
- * A garrison's defence multiplier from Boons (resolve.js, per assault step): Last Stand, the player's keep in a defense below
- * lastStandShare of its cap (a boonTriggered the first time it holds the line).
+ * A garrison's defence multiplier from Boons (resolve.js, per assault step): Last Stand, the player's keep in a defense once it holds under
+ * lastStandShare of the troops it started with (the arena's own copy of the site: the sim never changes it), a boonTriggered the first time it
+ * holds the line. It compared against the keep's cap, which in a defense is far above its garrison: it was on from the first second, and its
+ * pop rose over a keep that had lost nothing (PLAN-PHASE17 17J; PLAN-PHASE8: "+40% defence below 25% troops").
  */
 export function garrisonBoonMult(battle, site, t) {
   const b = boonsOf(battle);
   if (!(b.lastStandShare > 0) || battle.mode !== 'defense' || site.owner !== PLAYER_OWNER) return 1;
-  if (site.id !== battle.arena.keepSite || !(site.troops < b.lastStandShare * site.cap)) return 1;
+  const start = site.id === battle.arena.keepSite ? battle.arena.sites[site.id] : null;
+  if (!start || !(site.troops < b.lastStandShare * start.troops)) return 1;
   const fx = boonFx(battle);
   if (!fx.lastStand) { fx.lastStand = true; trigger(battle, t, { boon: 'lastStand', site: site.id, ...at(battle, site) }); }
   return b.lastStandDefMult;

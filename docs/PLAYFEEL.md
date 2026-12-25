@@ -81,7 +81,8 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 3. **Flood:** the whole target region recolours to the player, tile by tile outward from
    the keep (45 ms per hex of distance), with a soft shimmer on each tile as it turns.
 4. `victory` fanfare + light confetti; the VICTORY card slides up (bounty, new income, perk,
-   duration, troops lost/killed).
+   duration, troops lost/killed). The new income is what the region pays once it is yours, its perk and a retake's
+   Prosperity included (PLAN-PHASE17 17J).
 5. **Continue** → camera pulls back to world zoom (1.1 s); newly revealed regions' clouds
    part (scale ×1.6 + fade, 1.4 s, staggered 150 ms, `reveal` sound); 10–14 coins arc from
    the keep to the HUD gold counter; the bounty is credited when the first coin lands and
@@ -93,7 +94,9 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
   count and the advice for its kind ("64 of the 98 troops you lost fell at the keep of Lowshire. A keep defends at 1.6×
   and regrows while you wait: …"), and a red ring pulses on it behind the card (PLAN-PHASE17, app/defeatTip.js).
   Otherwise: advice from the battle's shape ("Forts defend at 1.8×: soften them with Firestorm first", …).
-- Retreat asks for confirmation, then shows a lighter card: "No harm done." and the same named-site line when there is one.
+- Retreat asks for confirmation, then shows a lighter card with the same named-site line when there is one. A retreat is a lost
+  battle (PLAN-PHASE17 17J): the confirmation names the commanding General's wound and the streak it ends, and the card no
+  longer says "No harm done.".
 
 ## 4. Tutorial (first realm; each hint dismissible; "Hints" setting disables; "Replay tutorial" in Settings)
 
