@@ -677,9 +677,10 @@ test('a faction named with its article never reads "…’s The Usurper" or "the
   // every template, with the Usurper as the rival (data supplies the names, so no world is needed)
   const bad = [];
   for (const [kind, list] of Object.entries(CHRONICLE.templates)) {
-    for (let i = 0; i < list.length; i++) {
+    for (let i = 0; i < 12 * list.length; i++) { // enough draws to read every variant
       const text = chronicleText({ kind, t: i * 977, data: { faction: 'The Usurper', leader: 'Usurper-King Sevvane of the Stolen Crown', region: 'Frostborough', regionId: i, factionId: 7, n: 2, dynasty: 7, stars: 9 } });
-      if (/’s The |\bthe The\b/i.test(text)) bad.push(`${kind}: ${text}`);
+      // nor as a people: "the Stolen Crown’s Usurper yields", "The Usurper hold no land", "the Usurper lands" (PLAN-PHASE17 17M)
+      if (/’s The |\bthe The\b|’s Usurper|Usurper hold\b|Usurper lands/i.test(text)) bad.push(`${kind}: ${text}`);
     }
   }
   assert.deepEqual(bad, []);

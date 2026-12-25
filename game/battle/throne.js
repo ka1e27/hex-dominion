@@ -136,8 +136,10 @@ function processTide(battle, t) {
   }
   const flooded = new Set(battle.arena.throne.tide);
   const foe = battle.arena.enemyFaction;
+  const immune = !!(battle.player.boons && battle.player.boons.tideImmune); // the Drowned Crown: the Tide never floods your squads (as sea.js)
   for (const q of battle.squads) {
     if (q.owner === foe || q.lane || q.state === 'assault' || q.btide === b.tideN) continue;
+    if (q.owner === PLAYER_OWNER && immune) continue;
     const at = squadTile(battle, q);
     if (at == null || !flooded.has(at)) continue;
     const lost = q.count * B.tideLoss;

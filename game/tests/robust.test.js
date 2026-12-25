@@ -149,6 +149,63 @@ function tab(storage, { session = true } = {}) {
   return { state, autosave, events, start() { sessionStarted = true; } };
 }
 
+test('3: a setting changed where the realm may not be written (the title, a challenge) is kept, and nothing else of the save moves (PLAN-PHASE17 17L)', () => {
+  const storage = memoryStorage();
+  const playing = tab(storage);
+  playing.state.gold = 50;
+  playing.autosave.save();
+  const title = tab(storage, { session: false });
+  playing.state.gold = 900;
+  playing.autosave.save(); // the realm moves on in the other tab
+  const before = JSON.parse(storage.getItem(SAVE_KEY));
+  title.state.gold = 1; // what the title's tab holds is old
+  title.state.settings.sound = false;
+  title.state.settings.reduceMotion = true;
+  title.autosave.saveSettings();
+  const after = JSON.parse(storage.getItem(SAVE_KEY));
+  assert.deepEqual(after, { ...before, settings: { ...before.settings, sound: false, reduceMotion: true } }, 'only the settings, not even the sequence');
+  assert.equal(deserialize(storage.getItem(SAVE_KEY)).settings.sound, false, 'and the next visit starts with them');
+  // the tab that plays is not told that the save has another owner, and goes on saving
+  playing.autosave.onStorage({ key: SAVE_KEY, newValue: storage.getItem(SAVE_KEY) });
+  playing.state.gold = 1000;
+  playing.autosave.save();
+  assert.equal(playing.events.conflicts, 0);
+  assert.equal(JSON.parse(storage.getItem(SAVE_KEY)).gold, 1000);
+  // in a session it is an ordinary save
+  const alone = memoryStorage();
+  const one = tab(alone);
+  one.state.settings.music = false;
+  one.autosave.saveSettings();
+  assert.equal(JSON.parse(alone.getItem(SAVE_KEY)).saveSeq, 1);
+  assert.equal(JSON.parse(alone.getItem(SAVE_KEY)).settings.music, false);
+});
+
+test('3: a setting changed with no save, a broken one, no storage, or in a tab that lost the save writes nothing and never throws', () => {
+  const empty = memoryStorage();
+  tab(empty, { session: false }).autosave.saveSettings();
+  assert.equal(empty.getItem(SAVE_KEY), null, 'no realm yet: the title does not make one');
+  for (const raw of ['{not json', 'null', '{"v":1}']) {
+    const broken = memoryStorage();
+    const t = tab(broken, { session: false });
+    broken.setItem(SAVE_KEY, raw);
+    t.autosave.saveSettings();
+    assert.equal(broken.getItem(SAVE_KEY), raw, 'left for the boot to judge');
+  }
+  const off = createAutosave({ storage: { getItem() { throw new Error('off'); }, setItem() { throw new Error('off'); } }, getState: () => createGame(3, makeWorld(), 1000), now: () => 1, canSave: () => false });
+  assert.doesNotThrow(() => off.saveSettings());
+  const storage = memoryStorage();
+  const a = tab(storage);
+  a.autosave.save();
+  const b = tab(storage);
+  a.autosave.save();
+  b.autosave.save(); // conflict: the save is the other tab's
+  assert.equal(b.autosave.conflicted, true);
+  const kept = storage.getItem(SAVE_KEY);
+  b.state.settings.sound = false;
+  b.autosave.saveSettings();
+  assert.equal(storage.getItem(SAVE_KEY), kept);
+});
+
 test('3: a tab that finds a newer save written by another tab stops writing and raises the conflict once', () => {
   const storage = memoryStorage();
   const a = tab(storage);

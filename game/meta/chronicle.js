@@ -339,7 +339,7 @@ export function chronicleText(entry, ctx = {}) {
   // A faction named with its article ("The Usurper") must not read "…’s The Usurper" or "the The Usurper": inside a possessive and
   // after a template's own "the", the bare name is used.
   const bare = faction.replace(/^the\s+/i, '');
-  const rival = leader ? `${leader}’s ${bare}` : faction;
+  const rival = !leader ? faction : bare === faction ? `${leader}’s ${faction}` : leader; // the Usurper-King leads no people: he is the faction
   const n = d.n != null ? d.n : d.streak != null ? d.streak : 0;
   const vars = {
     region,

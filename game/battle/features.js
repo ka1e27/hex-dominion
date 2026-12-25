@@ -7,10 +7,23 @@
 //   siege     the target keep cannot be assaulted while its region's Gate site is held by the keep's owner
 //   raid      hold every Shrine site of the target region for FEATURES.shrine.holdSec to win
 import { FEATURES } from '../config/features.js';
+import { FORTS } from '../config/frontier.js';
+import { INTEL } from '../config/intel.js';
+import { THRONE } from '../config/crown.js';
 import { PLAYER_OWNER } from './owner.js';
 
 export function twistOf(battle) {
   return (battle && battle.arena && battle.arena.twist) || null;
+}
+
+/**
+ * What a battle site is called, by its kind: "Keep", "Village", "War Camp"; "Gate", "Harbour", "Ancient Tower" (a feature site); "Arrow
+ * Tower" (a fortification); at the Throne's Gate the Champion who holds the post ("Barrow Knight"). The scout report, the defeat card and
+ * the spoken site cursor name a site with this, so no kind of site is ever shown by its code word (PLAN-PHASE17 17M).
+ */
+export function siteKindName(site) {
+  const champion = site.throneChampion && THRONE.champions.find((c) => c.kind === site.throneChampion);
+  return (champion && champion.name) || FORTS.copy.names[site.fort] || FEATURES.copy.siteNames[site.feature] || INTEL.siteNames[site.type] || site.type;
 }
 
 /** Multiplier on every tower's (and the War Camp's) range. */

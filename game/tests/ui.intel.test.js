@@ -187,7 +187,7 @@ test('scouted: the report shows chips, personality, weak point, notes and the sa
   assert.equal(text(one(panel.el, 'intel-personality')), r.personalityLine);
   const weak = text(one(panel.el, 'intel-weak'));
   assert.match(weak, /^Weak point:/);
-  assert.match(weak, new RegExp(r.weakPointType, 'i'));
+  assert.match(weak, new RegExp(`^Weak point:${r.weakPointName}`));
   const notes = find(panel.el, 'intel-note');
   assert.equal(notes.length, r.notes.length);
   assert.ok(notes.length <= 2);
@@ -296,4 +296,21 @@ test('the stylesheet takes its colours from design tokens, respects Reduce Motio
   assert.match(css, /\.reduce-motion|html\.reduce-motion/, 'respects Reduce Motion');
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /pointer: coarse/, 'touch screens get the full-size target');
+});
+
+test('a site with its own name reads by it: the chip, its title and the weak point (PLAN-PHASE17 17M)', async () => {
+  const panel = await makePanel();
+  const { world, state, id } = scenario();
+  state.gold = 1e7;
+  intel.scout(state, world, id);
+  const data = intel.intelPanelData(state, world, id);
+  const group = (type, label, count, garrison, extra = {}) => ({ type, label, count, garrison, neutral: false, plain: true, weak: false, ...extra });
+  data.report = { ...data.report, weakPointType: 'bandit', weakPointName: 'Champion', groups: [
+    group('keep', 'Keep', 1, 35), group('bandit', 'Champion', 3, 14, { plain: false }), group('bandit', 'Champion', 1, 9, { plain: false, weak: true }), group('village', 'Village', 2, 12),
+  ] };
+  panel.update(data);
+  const chips = find(panel.el, 'intel-chip');
+  assert.deepEqual(chips.map((c) => c.title), ['1 keep, 35 troops', '3 Champions, 14 troops each', '1 Champion, 9 troops (weak point)', '2 villages, 12 troops each']);
+  assert.deepEqual(chips.map((c) => c.dataset.weak), ['0', '0', '1', '0'], 'the chip that holds the weak point, not the first of its kind');
+  assert.match(text(one(panel.el, 'intel-weak')), /^Weak point:Champion/);
 });

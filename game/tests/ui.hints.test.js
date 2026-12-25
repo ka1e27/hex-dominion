@@ -2,6 +2,7 @@
 // tutorial, and the controls card. The real-browser half is tools/hints.mjs (every viewport, real input) and the per-frame monitor it loads.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { placeHint, TIP_GAP } from '../ui/coach.js';
 import { siteBox, siteHalf, regionLabelBox, unionBox, distPointBox, overlapArea, visibleFraction, boxOfRect } from '../app/hintTargets.js';
 import { migrateTutorial } from '../meta/save.js';
@@ -137,4 +138,13 @@ test('placeHint: a control sitting between the bubble and its target is crossed 
   assert.equal(p.overlap, 0, 'the bubble covers nothing');
   assert.ok(p.tail.len > 10, `the tail reaches across the row (${p.tail.len} px)`);
   assert.ok(distPointBox({ x: p.tail.tipX, y: p.tail.tipY }, rally) <= 8);
+});
+
+// PLAN-PHASE17 17L: "Found a Dynasty" looked for a button named "Realm" ("Realm stats" in the HUD): picked, never shown, and every later calm hint waited behind it.
+test('a hint that points at a HUD button names one that is there', () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const asked = [...read('../scenes/world.js').matchAll(/hudBtn\('([^']+)'\)/g)].map((m) => m[1]);
+  const there = new Set([...read('../ui/hud.js').matchAll(/h\('button[^']*\.hud-btn[^']*',.*?'aria-label': '([^']+)'/g)].map((m) => m[1]));
+  assert.ok(asked.length >= 2 && there.size >= 4, `${asked.length} asked for, ${there.size} in the HUD`);
+  for (const label of asked) assert.ok(there.has(label), `"${label}" is not one of: ${[...there].join(', ')}`);
 });

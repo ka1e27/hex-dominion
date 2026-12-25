@@ -3,18 +3,19 @@
 // A tip never names a power the player cannot use here (`usable`): "soften them with Firestorm" reads as a cruel joke
 // under Iron Will or on Holy Ground.
 import { SITE_TYPES, AFTER_ACTION } from '../config/battle.js';
-import { FEATURES } from '../config/features.js';
+import { siteKindName } from '../battle/features.js';
 import { costliestSite, lostAgainst } from '../battle/casualties.js';
 
 const mult = (type) => `${SITE_TYPES[type].def}×`;
 
-/** "the fort at Ashby", "the keep of Lowshire", "the Bandit Camp", "a watchtower", "your War Camp". */
+/** "the fort at Ashby", "the keep of Lowshire", "the Bandit Camp", "the Barrow Knight's post", "a watchtower", "your War Camp". */
 export function siteLabel(site, battle, world) {
   const settlement = battle.arena.sites[site.id]?.settlement ?? -1; // battle sites keep no settlement id; their arena's do
   const name = settlement >= 0 ? world.settlements[settlement]?.name : '';
-  const feature = FEATURES.copy.siteNames[site.feature] || FEATURES.copy.siteNames[site.type];
   if (site.type === 'camp') return 'your War Camp'; // taken from you mid-fight, and the retake failed
-  if (feature) return `the ${feature}`;
+  if (site.throneChampion) return `the ${siteKindName(site)}'s post`; // the Throne's Gate (PLAN-PHASE13)
+  if (site.fort) return `${battle.arena.mode === 'defense' ? 'your' : 'your old'} ${siteKindName(site)}`; // an occupier shoots from the tower it took
+  if (site.feature) return `the ${siteKindName(site)}`;
   if (!name) return site.type === 'tower' ? 'a watchtower' : `the ${site.type}`;
   if (site.type === 'keep') return `the keep of ${name}`;
   if (site.type === 'fort' || site.type === 'tower') return `the ${site.type} at ${name}`;

@@ -1,9 +1,9 @@
-import { test, describe } from 'node:test';
+import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClock, createFixedStepper } from '../input/clock.js';
 import {
   tapThreshold, normalizeWheelDelta, wheelZoomFactor,
-  pinchMidpoint, pinchSpread, velocityFromSamples, LONG_PRESS_MS,
+  pinchMidpoint, pinchSpread, velocityFromSamples, LONG_PRESS_MS, createInput,
 } from '../input/pointer.js';
 
 // ---------------------------------------------------------------------------
@@ -165,4 +165,34 @@ describe('pointer.js pure helpers', () => {
       assert.deepEqual(velocityFromSamples(samples), { vx: 0, vy: 0 });
     });
   });
+});
+
+// PLAN-PHASE17 17L: the world map installs no long press, and a finger held 0.45 s on a region opened nothing: the press counted as "long" all the same.
+test('a finger held still: a long press where the scene listens for one, a plain tap where it does not', () => {
+  const realWindow = globalThis.window;
+  globalThis.window = { addEventListener() {}, removeEventListener() {} };
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const on = {};
+    const canvas = { style: {}, getBoundingClientRect: () => ({ left: 0, top: 0 }), addEventListener: (type, fn) => { on[type] = fn; }, removeEventListener() {} };
+    const camera = { screenToWorld: (x, y) => ({ x, y }), fling() {} };
+    const calls = [];
+    const handlers = { onTap: () => calls.push('tap') };
+    createInput(canvas, camera, handlers);
+    const press = (ms) => {
+      const e = { pointerId: 1, pointerType: 'touch', button: 0, clientX: 50, clientY: 60, timeStamp: 0 };
+      on.pointerdown({ ...e, type: 'pointerdown' });
+      mock.timers.tick(ms);
+      on.pointerup({ ...e, type: 'pointerup' });
+      return calls.splice(0);
+    };
+    assert.deepEqual(press(80), ['tap']);
+    assert.deepEqual(press(LONG_PRESS_MS + 250), ['tap'], 'the map: held longer, still a tap');
+    handlers.onLongPress = () => calls.push('long'); // the battle
+    assert.deepEqual(press(LONG_PRESS_MS + 250), ['long'], 'a battle: the long press, and no tap after it');
+    assert.deepEqual(press(80), ['tap']);
+  } finally {
+    mock.timers.reset();
+    globalThis.window = realWindow;
+  }
 });

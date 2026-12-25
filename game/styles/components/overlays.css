@@ -344,6 +344,8 @@
   white-space: nowrap;
   box-shadow: var(--panel-shadow);
 }
+/* a tapped label's explanation over a dialog (createTapNote): a sentence, so it wraps */
+.tooltip.is-note { width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: var(--sp-2) var(--sp-3); border-radius: var(--panel-radius-sm); font-weight: 600; line-height: 1.35; white-space: normal; }
 
 /* Phones: a two-column stats grid, so the Chronicle below it is reached sooner (it used to start about 1100 px down, under eleven single-column rows). */
 @media (max-width: 480px) {

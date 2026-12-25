@@ -5,7 +5,8 @@
 // Placeholders (filled by chronicleText):
 //   {region}   the region's name                       {faction}  the rival faction's name ("Amber Horde")
 //   {leader}   the rival's title and name ("Khan Gashrok")
-//   {rival}    "{leader}'s {faction}", or just the faction when it has no leader ("Khan Gashrok's Amber Horde")
+//   {rival}    "{leader}'s {faction}", or just the faction when it has no leader ("Khan Gashrok's Amber Horde"); the Usurper-King
+//              leads no people: his name alone
 //   {yields}   "yields", or "yield" for a plural faction (the Free Folk)
 //   {time}     a battle time as m:ss                   {prev}     the old record as m:ss
 //   {n}        a count (the streak, regions held)      {dynasty}  a dynasty number in Roman numerals
@@ -96,8 +97,8 @@ export const CHRONICLE = Object.freeze({
       '{region} is the first of your regions to reach full prosperity.',
     ]),
     factionFalls: Object.freeze([
-      'The {faction} hold no land at all now: {region} was their last.',
-      'With {region}, the last of the {faction} lands is yours.',
+      'No land is left to the {faction}: {region} was the last.',
+      'With {region}, the last land of the {faction} is yours.',
     ]),
     halfway: Object.freeze([
       'Half the continent now flies your banner.',

@@ -52,7 +52,7 @@ Pace (from the user): build until playable, one QA pass at the end (the full dep
   - **Harbour Chain:** every port you hold gives your sea-lane squads +10%, up to +30%.
 - **+2 Relics:**
   - **Astrolabe:** sea lanes are ×0.4 instead of ×0.6.
-  - **The Drowned Crown:** archipelago continents only; the Tide never floods your squads.
+  - **The Drowned Crown:** archipelago continents only; the Tide never floods your squads (nor the one the Usurper borrows, PLAN-PHASE17 17M).
 - **+1 world event: Shipwreck.** A wreck washes up on one of your coasts. Salvage it for gold, or leave it for its Relic chance. It's opt-in.
 
 ## Balance targets

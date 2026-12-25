@@ -8,7 +8,6 @@
 // and adds everything that needs the economy, the upgrades or the battle arena.
 import { edictMods, freeScoutsLeft, ensureEdict } from './edicts.js'; // the leaf (PLAN-PHASE5): free scouting
 import { INTEL } from '../config/intel.js';
-import { FEATURES } from '../config/features.js';
 import { BATTLE, SITE_TYPES, ENEMY_SCALING } from '../config/battle.js';
 import { PLAYER_FACTION } from './state.js';
 import { incomePerSec } from './economy.js';
@@ -16,6 +15,7 @@ import { levelOf, upgradeCost } from './upgrades.js';
 import { playerBattleStats, enemyBattleStats, difficulty } from './progression.js';
 import { buildArena, canBuildArena } from '../battle/arena.js';
 import { ownerStats, effectiveGrowth, effectiveCap } from '../battle/combat.js';
+import { siteKindName, towerRangeMult } from '../battle/features.js';
 import { PLAYER_OWNER, FREE_FOLK_OWNER } from '../battle/owner.js';
 import { hexDistance, lineBetween } from '../core/hex.js';
 import { buildTileIndex, findPath } from '../battle/geom.js';
@@ -26,6 +26,7 @@ import { worksScoutedFree } from './worksEffects.js'; // the leaf (no cycle): a 
 import { boonMods } from './boonsState.js'; // the leaf (PLAN-PHASE7): the Seer's Lens
 import { monasteryScoutsFree } from './featuresState.js'; // a Monastery held within 2 scouts for free too (DESIGN §10.13)
 import { addGrudge } from './grudges.js'; // the leaf (PLAN-PHASE4 §4D): sabotage feeds the owner's Grudge
+import { capturedForts } from './frontierState.js'; // the leaf (DESIGN §10.2): your own fortifications fight for a region's occupier
 
 export * from './intelState.js';
 
@@ -189,8 +190,13 @@ export function sabotageBattleNote(state, regionId) {
  * @property {number} id          arena site id: the same id the battle uses (index in arena.sites)
  * @property {number} settlement  world settlement id (index in world.settlements)
  * @property {number} tile        world tile index
- * @property {string} name        settlement name
- * @property {'keep'|'fort'|'tower'|'town'|'village'|'hamlet'} type
+ * @property {string} name        settlement name; a site without one (a Gate, a Harbour, a Champion's post) has its kind's name
+ * @property {'keep'|'fort'|'tower'|'town'|'village'|'hamlet'|'gate'|'bandit'|'harbour'|'shrine'} type
+ * @property {string} [feature]   a feature site's kind (config/features.js siteNames), DESIGN §10.13
+ * @property {string} [fort]      'tower' on the Arrow Tower an occupier took from you
+ * @property {number} defMult     its defence x this (veterans, captured Walls); 1 on a plain site
+ * @property {number} [range]     a tower's: how far it shoots HERE, in hexes (an Ancient Tower further, at Night half as far)
+ * @property {number} [volleySec] @property {number} [volleyKills]  a tower's: its rate of fire
  * @property {number} garrison    EXACT starting troops, as buildArena places them (not rounded)
  * @property {number} capMult     the site's cap multiplier as buildArena stamps it (depth, capital, Free Folk)
  * @property {number} x           world-unit tile centre
@@ -205,6 +211,8 @@ export function sabotageBattleNote(state, regionId) {
  * @typedef {Object} ScoutGroup    one composition chip: "Tower 14 x2"
  * @property {string} type @property {string} label @property {number} count
  * @property {number} garrison @property {boolean} neutral
+ * @property {boolean} plain       a settlement by its type; false for a named kind (Gate, Bandit Camp, Champion ...)
+ * @property {boolean} weak        the weak point is one of these (never the keep)
  */
 
 /**
@@ -218,6 +226,7 @@ export function sabotageBattleNote(state, regionId) {
  * @property {string} personalityLine
  * @property {number} weakPoint             ScoutSite.id of the suggested first strike
  * @property {string} weakPointType
+ * @property {string} weakPointName         what it is called: "Village", "Harbour", "Champion"
  * @property {string} weakPointReason       one short sentence: why that site
  * @property {string} weakPointGloss        what "weak point" means, in one line (config/intel.js glossary)
  * @property {string[]} notes               at most INTEL.maxNotes short tactical notes
@@ -226,12 +235,9 @@ export function sabotageBattleNote(state, regionId) {
 
 const reportCache = new WeakMap(); // world -> Map(regionId -> { key, report })
 
-function statsKey(player, enemy, owners, level) {
-  return [
-    owners.join(','), level,
-    player.atk, player.def, player.speed, player.campTroops, player.garrisonShare, player.capBonus,
-    enemy.troopMult, enemy.atk, enemy.def, enemy.growth, enemy.factionId,
-  ].join('|');
+/** Everything buildArena and the weak point read: whole objects, so a new number (Kingslayer's keep, a Gate's troops) can never be left out. */
+function reportKey(player, enemy, owners, level, forts) {
+  return JSON.stringify([owners, level, forts || 0, player, enemy]);
 }
 
 /** Same rule as buildArena's enemy sites, for a region that is not (yet) adjacent to the player. */
@@ -272,7 +278,7 @@ function straightPath(from, to) {
 /**
  * Arrow attrition on the march from your War Camp to each enemy site: every tile of the route that lies
  * inside an enemy tower's range costs (seconds spent crossing it) x (that tower's kills per second), and
- * attacking a tower adds a few more seconds under its own fire (INTEL.weakPoint.towerFightSec). Towers are
+ * attacking a tower adds a few more seconds under its own fire (INTEL.weakPoint.towerFightSec). A plain tower is
  * never within range of another settlement (settlements are 3+ hexes apart, range is 2.6), so this is
  * about the ROUTE, not the target. Sites with no towers on the way cost nothing.
  * @param {ScoutSite[]} sites
@@ -289,8 +295,9 @@ export function routeExposure(sites, world, campTile, player, pathFn) {
     for (const s of sites) out.set(s.id, { troops: 0, towers: 0 });
     return out;
   }
-  const { range, volleySec, volleyKills } = SITE_TYPES.tower;
-  const kills = volleyKills / volleySec;
+  const plain = SITE_TYPES.tower; // an Ancient Tower, a captured Arrow Tower and a Night tower carry their own numbers
+  const reach = (tw) => tw.range ?? plain.range;
+  const kills = (tw) => (tw.volleyKills ?? plain.volleyKills) / (tw.volleySec ?? plain.volleySec);
   const speed = Math.max(0.01, BATTLE.baseSpeed * player.speed);
   for (const s of sites) {
     const t = world.tiles[s.tile];
@@ -300,14 +307,14 @@ export function routeExposure(sites, world, campTile, player, pathFn) {
     for (const tile of path) {
       for (const tw of towers) {
         const tt = world.tiles[tw.tile];
-        if (hexDistance(tile.q, tile.r, tt.q, tt.r) <= range) {
-          troops += (tile.cost / speed) * kills;
+        if (hexDistance(tile.q, tile.r, tt.q, tt.r) <= reach(tw)) {
+          troops += (tile.cost / speed) * kills(tw);
           hit.add(tw.id);
         }
       }
     }
     if (s.type === 'tower' && !s.neutral) {
-      troops += INTEL.weakPoint.towerFightSec * kills;
+      troops += INTEL.weakPoint.towerFightSec * kills(s);
       hit.add(s.id);
     }
     out.set(s.id, { troops, towers: hit.size });
@@ -343,7 +350,7 @@ export function chooseWeakPoint(sites, world, campTile, player, enemy, enemyFact
     // Troops grow toward the cap while your first squad marches over; never below where they start.
     const atArrival = Math.max(s.garrison, Math.min(cap, s.garrison + growth * (dist / speed)));
     const shot = exposure.get(s.id)?.troops ?? 0;
-    const cost = (atArrival * SITE_TYPES[s.type].def * stats.atk * stats.def + shot) * (1 + cfg.campBiasPerHex * dist);
+    const cost = (atArrival * SITE_TYPES[s.type].def * (s.defMult ?? 1) * stats.atk * stats.def + shot) * (1 + cfg.campBiasPerHex * dist);
     costs.push({ s, cost, shot });
     if (cost < bestScore - 1e-9) { bestScore = cost; best = s; bestShot = shot; }
   }
@@ -367,12 +374,14 @@ export function chooseWeakPoint(sites, world, campTile, player, enemy, enemyFact
 
 /**
  * Up to INTEL.maxNotes short tactical notes, most useful first:
- *  1. towers that cover the road to the keep (arrow fire on the way in)
- *  2. forts (walls: defence x1.8)
- *  3. other towers, then neutral Free Folk hamlets (free reinforcement points)
- *  4. towns (they out-produce everything else: take them early)
- *  5. a long march from your War Camp to the keep
- *  6. otherwise reassure: no walls or towers, just a fight
+ *  1. a Gate: the keep cannot be attacked while it stands (at the Throne its Champions strengthen it)
+ *  2. your own Walls, on a region an occupier holds: the keep defends with them
+ *  3. towers that cover the road to the keep (arrow fire on the way in)
+ *  4. forts (walls: defence x1.8)
+ *  5. other towers, then neutral Free Folk hamlets (free reinforcement points)
+ *  6. towns (they out-produce everything else: take them early)
+ *  7. a long march from your War Camp to the keep
+ *  8. otherwise reassure: no walls or towers, just a fight
  */
 export function buildNotes(sites, world, campTile, exposure) {
   const notes = [];
@@ -380,11 +389,18 @@ export function buildNotes(sites, world, campTile, exposure) {
   const towers = sites.filter((s) => s.type === 'tower' && !s.neutral);
   const forts = sites.filter((s) => s.type === 'fort');
   const guarding = keep ? (exposure.get(keep.id)?.towers ?? 0) : 0;
+  const defends = (s) => Math.round(SITE_TYPES[s.type].def * (s.defMult ?? 1) * 10) / 10;
 
+  if (sites.some((s) => s.type === 'gate')) {
+    notes.push(sites.some((s) => s.feature === 'champion') ? 'Champions first, then the Gate, then the keep' : 'The Gate bars the keep: take it first');
+  }
+  if (keep && (keep.defMult ?? 1) > 1) notes.push(`Your old Walls: the keep defends at ${defends(keep)}\u00d7`);
   if (guarding > 0) notes.push(`${guarding === 1 ? 'A tower guards' : `${guarding} towers guard`} the keep road`);
-  if (forts.length > 0) notes.push(`${forts.length > 1 ? 'Forts defend' : 'Fort defends'} at ${SITE_TYPES.fort.def}\u00d7`);
+  if (forts.length > 0) notes.push(`${forts.length > 1 ? 'Forts defend' : 'Fort defends'} at ${defends(forts[0])}\u00d7`);
   if (towers.length > 0 && guarding === 0) {
-    notes.push(`${towers.length > 1 ? `${towers.length} towers shoot` : 'A tower shoots'} within ${SITE_TYPES.tower.range} hexes`);
+    const reach = towers.map((s) => s.range ?? SITE_TYPES.tower.range);
+    const far = Math.max(...reach);
+    notes.push(`${towers.length > 1 ? `${towers.length} towers shoot` : 'A tower shoots'} ${reach.every((r) => r === far) ? 'within' : 'up to'} ${Math.round(far * 10) / 10} hexes`);
   }
   const neutral = sites.filter((s) => s.neutral);
   if (neutral.length > 0) notes.push(`${neutral.length} neutral hamlet${neutral.length > 1 ? 's' : ''}: free to take`);
@@ -398,16 +414,19 @@ export function buildNotes(sites, world, campTile, exposure) {
   return notes.slice(0, INTEL.maxNotes);
 }
 
-function groupSites(sites) {
+/** The composition chips: one per kind of site and garrison, `weak` on the one that holds the weak point. Exported for tests. */
+export function groupSites(sites, weakId) {
   const map = new Map();
   for (const s of sites) {
-    const key = `${s.type}|${s.neutral ? 1 : 0}|${Math.round(s.garrison)}`;
+    const label = siteKindName(s);
+    const key = `${label}|${s.neutral ? 1 : 0}|${Math.round(s.garrison)}`;
     let g = map.get(key);
     if (!g) {
-      g = { type: s.type, label: INTEL.siteNames[s.type] || s.type, count: 0, garrison: s.garrison, neutral: s.neutral };
+      g = { type: s.type, label, count: 0, garrison: s.garrison, neutral: s.neutral, plain: !s.feature && !s.fort, weak: false };
       map.set(key, g);
     }
     g.count += 1;
+    if (s.id === weakId && !s.isKeep) g.weak = true;
   }
   const order = (t) => { const i = INTEL.siteOrder.indexOf(t); return i < 0 ? 99 : i; };
   return [...map.values()].sort((a, b) => order(a.type) - order(b.type) || Number(a.neutral) - Number(b.neutral));
@@ -415,7 +434,7 @@ function groupSites(sites) {
 
 /**
  * What a scout would learn about `regionId`: every enemy settlement with its EXACT starting
- * garrison (taken from `buildArena`, so it matches the battle that follows), the leader's
+ * garrison (taken from `buildArena` with the captured fortifications, so it matches the battle that follows), the leader's
  * faction and personality, a suggested weak point and up to two tactical notes.
  *
  * By default it uses the live `playerBattleStats` / `enemyBattleStats`, which include the
@@ -437,7 +456,8 @@ export function scoutReport(state, world, regionId, playerStats, enemyStats) {
   const enemy = enemyStats || enemyBattleStats(world, state, regionId);
   const level = sabotageLevel(state, regionId);
 
-  const key = statsKey(player, enemy, state.owner, level);
+  const forts = capturedForts(state, regionId);
+  const key = reportKey(player, enemy, state.owner, level, forts);
   let perWorld = reportCache.get(world);
   if (!perWorld) { perWorld = new Map(); reportCache.set(world, perWorld); }
   const hit = perWorld.get(regionId);
@@ -445,11 +465,12 @@ export function scoutReport(state, world, regionId, playerStats, enemyStats) {
 
   let source;
   try {
-    source = enemySitesOf(buildArena(world, state.owner, regionId, player, enemy), world);
+    source = enemySitesOf(buildArena(world, state.owner, regionId, player, enemy, { forts }), world);
   } catch {
     source = formulaSites(world, state.owner, regionId, enemy);
   }
   const { sites: raw, campTile, enemyFaction, pathFn } = source;
+  const rangeMult = towerRangeMult({ arena: region }); // Night: half as far
 
   const sites = raw.map((s) => {
     const t = world.tiles[s.tile];
@@ -457,10 +478,18 @@ export function scoutReport(state, world, regionId, playerStats, enemyStats) {
       id: s.id,
       settlement: s.settlement,
       tile: s.tile,
-      name: world.settlements[s.settlement]?.name ?? (FEATURES.copy.siteNames[s.feature] ?? ''), // a feature site (DESIGN §10.13) has its kind's name
+      name: world.settlements[s.settlement]?.name ?? siteKindName(s), // a feature site (DESIGN §10.13) has its kind's name
       type: s.type,
+      ...(s.feature ? { feature: s.feature } : {}),
+      ...(s.fort ? { fort: s.fort } : {}),
       garrison: s.troops,
       capMult: s.capMult ?? 1,
+      defMult: s.defMult ?? 1,
+      ...(s.type === 'tower' ? {
+        range: (s.range ?? SITE_TYPES.tower.range) * rangeMult,
+        volleySec: s.volleySec ?? SITE_TYPES.tower.volleySec,
+        volleyKills: s.volleyKills ?? SITE_TYPES.tower.volleyKills,
+      } : {}),
       x: t.x,
       y: t.y,
       elev: t.elev ?? 0,
@@ -478,7 +507,7 @@ export function scoutReport(state, world, regionId, playerStats, enemyStats) {
   const report = {
     regionId,
     sites,
-    groups: groupSites(sites),
+    groups: groupSites(sites, weak.site.id),
     total: sites.reduce((sum, s) => sum + s.garrison, 0),
     faction: {
       id: faction.id, name: faction.name, color: faction.color,
@@ -488,6 +517,7 @@ export function scoutReport(state, world, regionId, playerStats, enemyStats) {
     personalityLine: INTEL.personalityLines[personality] || '',
     weakPoint: weak.site.id,
     weakPointType: weak.site.type,
+    weakPointName: siteKindName(weak.site),
     weakPointReason: weak.reason,
     weakPointGloss: INTEL.glossary.weakPoint, // plain words for the term, shown in the panel (touch has no hover)
     notes: buildNotes(sites, world, campTile, exposure),

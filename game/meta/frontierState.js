@@ -59,6 +59,12 @@ export function occupationOf(state, regionId) {
   return occ && typeof occ === 'object' ? occ : null;
 }
 
+/** The fortifications the occupier of a region took with it (they fight for the occupier when you retake it, DESIGN §10.2), or undefined. */
+export function capturedForts(state, regionId) {
+  const occ = occupationOf(state, regionId);
+  return occ && Array.isArray(occ.forts) && occ.forts.length ? occ.forts : undefined;
+}
+
 /** The faction occupying a region (one the player once held), or null. */
 export function occupiedBy(state, regionId) {
   const occ = occupationOf(state, regionId);

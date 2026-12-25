@@ -20,6 +20,7 @@ import { createModal } from '../ui/modal.js';
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { shortNumber } from '../ui/format.js';
+import { theFaction, leaderOf } from '../core/format.js';
 
 const TOAST_ID = 'world-event';
 const ICONS = { merchant: 'coin', plague: 'candle', duel: 'sword', deserters: 'flag', harvest: 'wheat', shipwreck: 'shipwreck' };
@@ -105,10 +106,10 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
     services.tutorial?.notify('eventOffered');
     if (ev.kind === 'duel') {
       try { services.speak?.('battleStart', ev.faction, ev.regionId); } catch { /* a leader line is a nicety */ }
-      chronicle(`${ev.leader || 'A rival champion'} of the ${world.factions[ev.faction] ? world.factions[ev.faction].name : 'rivals'} challenged you to a duel at ${regionName(ev.regionId)}.`, ev.regionId);
+      chronicle(`${leaderOf(ev.leader || 'A rival champion', world.factions[ev.faction])} challenged you to a duel at ${regionName(ev.regionId)}.`, ev.regionId);
     } else if (ev.kind === 'plague') {
       try { services.speak?.('plague', ev.faction, undefined, `plague-${ev.id}`); } catch { /* a leader line is a nicety */ } // the plagued leader complains (PLAN-PHASE4 §4E)
-      chronicle(`Plague swept the lands of the ${world.factions[ev.faction] ? world.factions[ev.faction].name : 'rivals'}.`);
+      chronicle(`Plague swept the lands of ${theFaction(world.factions[ev.faction], 'the rivals')}.`);
       services.markMapDirty?.();
     } else if (ev.kind === 'deserters') {
       // the rival whose troops left; acceptEvent writes the Chronicle line itself (docs/briefs/phase8-hookup.md §4)
@@ -158,8 +159,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
       const res = acceptEvent(state, getWorld(), { choice: choice === 'raid' ? 'raid' : 'muster' }, Date.now());
       if (!res) return false;
       ui.toasts.dismissId?.(TOAST_ID);
-      const fname = getWorld().factions[res.faction] ? getWorld().factions[res.faction].name : 'rival';
-      ui.toasts.update({ type: 'success', icon: 'flag', message: res.choice === 'raid' ? `The deserters thin the ${fname}'s next raid.` : `${res.regions} militias stand full.` });
+      ui.toasts.update({ type: 'success', icon: 'flag', message: res.choice === 'raid' ? `The deserters thin ${theFaction(getWorld().factions[res.faction], 'the rival')}'s next raid.` : `${res.regions} militias stand full.` });
       services.sfx?.play('levy', { volume: 0.7 });
       services.tutorial?.notify('eventAnswered');
       services.markMapDirty?.();

@@ -113,6 +113,28 @@ test('the borrowing cycles Rising, Tide, Plague every 30 s (x2/3 at Ascension 9)
   assert.equal(throneDefMult(fresh, fresh.sites[arena.throne.gate], 0), 1 + 3 * THRONE.championGateDef, 'three Champions harden the Gate');
 });
 
+test('the borrowed Tide drowns squads on its tiles, but never yours with the Drowned Crown (PLAN-PHASE17 17M)', () => {
+  const { arena, player, enemy } = setup(2, 8);
+  const caught = (boons) => {
+    const b = createBattle(arena, { ...player, ...(boons ? { boons } : {}) }, enemy);
+    b.sites[arena.throne.gate].owner = 0; // the Gate has fallen: he borrows
+    b.throne.phase = 2;
+    b.throne.borrow.tideUntil = 5;
+    b.throne.borrow.tideN = 1;
+    const tile = arena.throne.tide[0];
+    const squad = { id: b.nextId++, owner: 0, count: 50, from: 0, to: arena.throne.keep, path: [tile, tile], seg: 0, prog: 0.6, state: 'march', foe: null, speedMult: 1e-6 };
+    b.squads.push(squad);
+    step(b, TICK_SEC);
+    return { count: squad.count, hits: b.events.filter((e) => e.type === 'tideHit').length };
+  };
+  const wet = caught(null);
+  assert.equal(wet.hits, 1);
+  assert.ok(wet.count < 50 * (1 - THRONE.borrow.tideLoss) + 1e-6);
+  const dry = caught({ tideImmune: true });
+  assert.equal(dry.hits, 0, 'the Tide never floods your squads');
+  assert.ok(dry.count > wet.count);
+});
+
 test('a save and reload in the middle of the Throne replays exactly (battle.throne is plain JSON)', () => {
   const { arena, player, enemy } = setup(3, 8);
   const a = createBattle(arena, player, enemy);

@@ -25,6 +25,7 @@ import { STREAK } from '../config/streak.js';
 import { DEED_COPY } from '../config/deeds.js';
 import { BOUNTIES } from '../config/bounties.js';
 import { shortNumber } from '../ui/format.js';
+import { theFaction, leaderOf } from '../core/format.js';
 import { deedGoalText } from './goalsCopy.js';
 
 const NEWS_EVERY_MS = 400;
@@ -254,7 +255,7 @@ export function createGoals({ getState, getWorld, ui, services }) {
     const world = getWorld();
     const f = raid.vendetta.faction;
     services.speak?.('vendetta', f, raid.toRegionId, `vendetta-${raid.id}`);
-    chronicle(`${raid.vendetta.leader || leaderName(f)} of ${factionTitle(world.factions[f])} swore a Vendetta against the realm and marched on ${world.regions[raid.toRegionId] ? world.regions[raid.toRegionId].name : 'your land'}.`, { regionId: raid.toRegionId, hl: true });
+    chronicle(`${leaderOf(raid.vendetta.leader || leaderName(f), world.factions[f])} swore a Vendetta against the realm and marched on ${world.regions[raid.toRegionId] ? world.regions[raid.toRegionId].name : 'your land'}.`, { regionId: raid.toRegionId, hl: true });
     changed();
   }
 
@@ -276,7 +277,7 @@ export function createGoals({ getState, getWorld, ui, services }) {
   }
 
   // --- rivals, Grudges, Trophies ------------------------------------------------------------------------------------------------
-  const factionTitle = (f) => (f ? (/^the /i.test(f.name) ? f.name : `the ${f.name}`) : 'the rivals');
+  const factionTitle = (f) => theFaction(f, 'the rivals');
   function leaderName(faction) {
     const st = getState();
     const l = leaderFor(st.seed, st.dynasty ? st.dynasty.level : 1, faction);

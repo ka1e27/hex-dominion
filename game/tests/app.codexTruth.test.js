@@ -2,21 +2,27 @@
 // Each test parses what the page says and asks the game the same question.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CODEX_TOPICS } from '../app/codexTopics.js';
+import { CODEX_TOPICS, codexData } from '../app/codexTopics.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { foundDynasty } from '../meta/progression.js';
+import { foundDynasty, playerBattleStats, enemyBattleStats } from '../meta/progression.js';
 import { bounty, incomePerSec, regionIncome } from '../meta/economy.js';
 import { levelForTenure } from '../meta/prosperity.js';
 import { xpToNext } from '../meta/generalsState.js';
 import { workScope } from '../meta/works.js';
-import { edictMods } from '../meta/edicts.js';
+import { edictMods, lateRivals } from '../meta/edicts.js';
+import { fallenLine, seaLines, laneLine } from '../meta/rivals.js';
+import { ensureBoons2, ensureRelics } from '../meta/boonsState.js';
+import { risingEverySec } from '../battle/fallen.js';
 import { ECONOMY } from '../config/meta.js';
 import { PROSPERITY } from '../config/prosperity.js';
 import { GENERALS } from '../config/generals.js';
 import { WORK_TYPES } from '../config/works.js';
 import { BOUNTIES } from '../config/bounties.js';
 import { EVENTS } from '../config/events.js';
+import { ASHEN } from '../config/ashen.js';
+import { TIDE, LANE, SEA_FACTION } from '../config/sea.js';
+import { THRONE, USURPER_FACTION } from '../config/crown.js';
 
 const topic = (id) => CODEX_TOPICS.find((t) => t.id === id);
 const row = (id, label) => {
@@ -97,4 +103,40 @@ test('Codex Renown: a merchant sells it, so the page does not say it cannot be b
 
 test('Codex Generals: a retreat wounds like a loss, and the page says so', () => {
   assert.match(topic('generals').lines.join(' '), /loses or retreats is wounded/);
+});
+
+test('the late rivals: the card and the Codex say the numbers of this realm\'s own battles, Ascension, Boons and Relics included (PLAN-PHASE17 17M)', () => {
+  const world = generateWorld(11, { dynasty: 7, crownOfAges: true }); // every rival's capital on one continent
+  const state = createGame(11, world, 0);
+  state.dynasty.level = 7;
+  state.metFactions = [ASHEN.factionId, SEA_FACTION, USURPER_FACTION];
+  const capital = (f) => world.regions.find((r) => r.isCapital && r.faction === f).id;
+  const [barrow, fortress, throne] = [ASHEN.factionId, SEA_FACTION, USURPER_FACTION].map(capital);
+  const page = (id, label) => codexData(state).groups.flatMap((g) => g.topics).find((t) => t.id === id).numbers.find(([k]) => k === label)[1];
+  /** What the battles there run on, against what the card and the page say. */
+  const check = () => {
+    const late = lateRivals(state);
+    const stats = (id) => ({ player: playerBattleStats(state, world, id), enemy: enemyBattleStats(world, state, id) });
+    const boons = stats(barrow).player.boons || {};
+    const rise = Math.round(risingEverySec(stats(barrow)));
+    const share = Math.round(ASHEN.fallen.share * (boons.fallenMult || 1) * 100);
+    const tide = Math.round(TIDE.everySec * stats(fortress).enemy.hazardIntervalMult);
+    const borrow = Math.round(THRONE.borrow.everySec * stats(throne).enemy.hazardIntervalMult);
+    const lane = +(LANE.tileCost * (boons.laneCostMult || 1)).toFixed(2);
+    assert.match(fallenLine(state, world, barrow, late), new RegExp(`: ${share}% of your losses .* rise every ${rise} s$`));
+    assert.ok(seaLines(state, world, fortress, late).some((l) => l.startsWith(`The Tide: every ${tide} s `)));
+    assert.ok(laneLine(late).includes(`×${lane} `));
+    assert.deepEqual([page('ashen', 'Barrow Keep rises every'), page('ashen', 'Your losses that rise'), page('seaKings', 'The Tide, every'), page('crownOfAges', 'He borrows a weapon every'), page('seaLanes', 'Lane march cost')],
+      [`${rise} s`, `${share}%`, `${tide} s`, `${borrow} s`, `×${lane}`]);
+    return [rise, share, tide, borrow, lane];
+  };
+  const plain = check();
+  assert.deepEqual(plain, [ASHEN.rising.everySec, ASHEN.fallen.share * 100, TIDE.everySec, THRONE.borrow.everySec, LANE.tileCost]);
+  state.ascension = 9; // Quickening
+  const quick = check();
+  assert.ok(quick[0] < plain[0] && quick[2] < plain[2] && quick[3] < plain[3], quick.join(', '));
+  ensureBoons2(state).owned.push('gravebreaker');
+  ensureRelics(state).owned.push('sealOfMargrave', 'astrolabe');
+  const held = check();
+  assert.ok(held[0] > quick[0] && held[1] < quick[1] && held[4] < quick[4], held.join(', '));
 });

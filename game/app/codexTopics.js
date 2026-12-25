@@ -27,10 +27,11 @@ import { CHALLENGE_MODE, DAILY, RECORD, BANNERS } from '../config/challenges.js'
 import { challengesUnlocked } from '../meta/challengeUnlock.js'; // Phase 9: the Challenges open after the first conquest, or in a later dynasty
 import { SCENARIO_LIST, SCENARIOS } from '../config/scenarios.js';
 import { UNREST } from '../config/unrest.js';
-import { SEA, FORD, LANE, TIDE, BROADSIDE, ARCHIPELAGO } from '../config/sea.js';
+import { SEA, FORD, TIDE, BROADSIDE, ARCHIPELAGO } from '../config/sea.js';
 import { CROWN, THRONE } from '../config/crown.js';
 import { ASCENSION } from '../config/ascension.js';
 import { isCrowned } from '../meta/ascension.js';
+import { lateRivals } from '../meta/edicts.js';
 
 // --- number words (from config values only) ---
 export const pct = (x) => `${Math.round(x * 100)}%`;
@@ -237,7 +238,7 @@ export const CODEX_TOPICS = [
   { id: 'ashen', group: 'ashen', title: 'The Ashen Host', icon: 'skullCrown', seen: (s) => met(s).includes(ASHEN.factionId),
     lines: ['The Ashen Host is a rival of the dead. Troops you lose at their settlements rise and join them.',
       'Their capital, the Barrow Keep, raises its dead on a timer. Fire burns the dead before they can rise.'],
-    numbers: [['Your losses that rise', pct(ASHEN.fallen.share)], ['Barrow Keep rises every', secs(ASHEN.rising.everySec)], ['Burning ground', secs(ASHEN.fallen.burnSec)]] },
+    numbers: (s, late) => [['Your losses that rise', pct(late.fallenShare)], ['Barrow Keep rises every', secs(late.risingSec)], ['Burning ground', secs(ASHEN.fallen.burnSec)]] },
   // --- The sea (Phase 12) ---
   { id: 'archipelago', group: 'sea', title: 'Archipelagos', icon: 'ford', seen: (s) => !!s.archipelago || met(s).includes(SEA.factionId),
     lines: [`From Dynasty ${['', 'I', 'II', 'III', 'IV', 'V', 'VI'][ARCHIPELAGO.fromDynasty] || ARCHIPELAGO.fromDynasty} a new continent may be an archipelago: islands joined by fords, the pale sandbars across the straits.`,
@@ -246,12 +247,12 @@ export const CODEX_TOPICS = [
   { id: 'seaLanes', group: 'sea', title: 'Sea lanes', icon: 'seaLane', seen: (s) => !!s.archipelago || met(s).includes(SEA.factionId),
     lines: ['Hold two harbours and your troops sail between them by sea lane: the dotted arc along the coast. It is fast, but towers on the coast shoot at the boats.',
       'Take an enemy harbour to cut their lanes.'],
-    numbers: [['Lane march cost', `×${LANE.tileCost}`]] },
+    numbers: (s, late) => [['Lane march cost', `×${+late.laneCost.toFixed(2)}`]] },
   { id: 'seaKings', group: 'sea', title: 'The Sea Kings', icon: 'trident', seen: (s) => met(s).includes(SEA.factionId),
     lines: ['The Sea Kings hold their land lightly and strike from the sea: their raids can land on any coast of yours, so fortify your harbours.',
       'In battle their longships sail between any two coastal settlements they hold. Take their harbours to cut them off.',
       'Their capital, the Tide Fortress, floods the fords around it on a timer. A rising ring of water warns you first: get off the sandbars.'],
-    numbers: [['The Tide, every', secs(TIDE.everySec)], ['Floods for', secs(TIDE.floodSec)], ['Warning', secs(TIDE.telegraphSec)], ['Squads caught lose', pct(TIDE.loss)]] },
+    numbers: (s, late) => [['The Tide, every', secs(late.tideSec)], ['Floods for', secs(TIDE.floodSec)], ['Warning', secs(TIDE.telegraphSec)], ['Squads caught lose', pct(TIDE.loss)]] },
   { id: 'admiral', group: 'sea', title: 'The Admiral', icon: 'admiral', seen: (s) => roster(s).some((g) => g && g.kind === 'admiral'),
     lines: ['Topple the Tide Fortress to recruit the Admiral, a swift General. Your squads sailing sea lanes take no tower fire under the Admiral.',
       'Broadside: for a few seconds every coastal enemy settlement loses troops each second.'],
@@ -261,8 +262,8 @@ export const CODEX_TOPICS = [
     lines: [`From the founding of Dynasty ${roman(CROWN.fromDynasty)} the ceremony offers a final choice: seek the Crown of Ages. It is optional: you can keep founding ordinary dynasties.`,
       'The final continent holds every rival kind, and the Usurper at its heart. His capital, the Throne of Ages, is the last battle: a Gate held by three Champions, then he borrows each rival’s weapon in turn, then takes the field himself.',
       'Topple the Throne to see the ending and unlock Ascension.'],
-    numbers: [['Regions', `about ${CROWN.regionCount}`], ['Champions at the Gate', String(THRONE.champions.length)], ['Gate, per Champion standing', `+${pct(THRONE.championGateDef)} defence`],
-      ['He borrows a weapon every', secs(THRONE.borrow.everySec)], ['Warning before each', secs(THRONE.borrow.telegraphSec)], ['The Plague', `${pctDown(THRONE.borrow.plagueDefMult)} defence for ${secs(THRONE.borrow.plagueSec)}`],
+    numbers: (s, late) => [['Regions', `about ${CROWN.regionCount}`], ['Champions at the Gate', String(THRONE.champions.length)], ['Gate, per Champion standing', `+${pct(THRONE.championGateDef)} defence`],
+      ['He borrows a weapon every', secs(late.borrowSec)], ['Warning before each', secs(THRONE.borrow.telegraphSec)], ['The Plague', `${pctDown(THRONE.borrow.plagueDefMult)} defence for ${secs(THRONE.borrow.plagueSec)}`],
       ['He takes the field below', `${pct(THRONE.fieldAt)} of the keep`]] },
   { id: 'ascension', group: 'crown', title: 'Ascension', icon: 'ascension', seen: (s) => crowned(s),
     lines: ['After the ending, every founding may choose an Ascension level, up to one above the highest you have cleared. Each level adds one lasting modifier to all the levels below it.',
@@ -302,13 +303,14 @@ export const PANEL_TOPICS = {
  */
 export function codexData(state) {
   let unlocked = 0;
+  const late = lateRivals(state || {}); // a page whose numbers this realm changes (Ascension, Boons, Relics) builds them from it
   const groups = CODEX_GROUPS.map((g) => ({
     id: g.id, title: g.title,
     topics: CODEX_TOPICS.filter((t) => t.group === g.id).map((t) => {
       let open = false;
       try { open = !!t.seen(state || {}); } catch { open = false; }
       if (open) unlocked += 1;
-      return open ? { id: t.id, title: t.title, icon: t.icon, locked: false, lines: t.lines, numbers: t.numbers }
+      return open ? { id: t.id, title: t.title, icon: t.icon, locked: false, lines: t.lines, numbers: typeof t.numbers === 'function' ? t.numbers(state, late) : t.numbers }
         : { id: t.id, title: t.title, icon: 'lock', locked: true, lines: [], numbers: [] };
     }),
   }));

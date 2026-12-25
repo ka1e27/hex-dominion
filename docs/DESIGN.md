@@ -392,10 +392,11 @@ choice between broad upgrades and a surgical push on the one region you want nex
 The card starts with a single small *Scout* button under the difficulty bar. Scouting
 reveals:
 - **Composition:** every settlement with its type and starting garrison, forts and towers
-  called out.
+  called out. It is the field the battle will have: the Gate of a Siege, the Throne's Champions, a tower's
+  real reach, and the Walls and Arrow Tower of yours an occupier holds (PLAN-PHASE17 17M).
 - **The leader and personality:** the leader's name (§3.6) and a one-line read, e.g.
   "Aggressive: will counterattack early".
-- **A suggested weak point:** the site to hit first.
+- **A suggested weak point:** the site to hit first, by garrison and defence.
 
 On the world map, a scouted region's settlements show their garrison badges. The leader may
 react with a line (trigger `scouted`).

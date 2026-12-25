@@ -29,6 +29,14 @@ test('siteLabel reads a site the way the map names it', () => {
   assert.equal(siteLabel(b.sites[4], b, world), 'a watchtower');
   assert.equal(siteLabel(b.sites[5], b, world), 'the Gate');
   assert.equal(siteLabel(b.sites[6], b, world), 'the tower at Ashby');
+  // the sites with a name of their own (PLAN-PHASE17 17M): a Champion's post was "the Bandit Camp", a quay "the harbour", your lost Arrow Tower "a watchtower"
+  const named = (extra, mode) => siteLabel({ id: 4, ...extra }, { ...b, arena: { ...b.arena, ...(mode ? { mode } : {}) } }, world);
+  assert.equal(named({ type: 'bandit', feature: 'champion', throneChampion: 'barrowKnight' }), "the Barrow Knight's post");
+  assert.equal(named({ type: 'bandit', feature: 'bandit' }), 'the Bandit Camp');
+  assert.equal(named({ type: 'harbour', feature: 'harbour' }), 'the Harbour');
+  assert.equal(named({ type: 'tower', feature: 'ancientTower' }), 'the Ancient Tower');
+  assert.equal(named({ type: 'tower', fort: 'tower' }), 'your old Arrow Tower');
+  assert.equal(named({ type: 'tower', fort: 'tower' }, 'defense'), 'your Arrow Tower');
 });
 
 test('the site that broke the attack is named, with the count and advice for its kind', () => {

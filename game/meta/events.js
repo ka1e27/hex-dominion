@@ -10,6 +10,7 @@
 //   duelRunFor(state, world, event, stats, opts) -> BattleRun (kind 'duel'); duelReward(state, world, run, result) -> { renown }
 import { EVENTS } from '../config/events.js';
 import { hash32 } from '../core/rng.js';
+import { theFaction, leaderOf } from '../core/format.js';
 import { PLAYER_FACTION } from './state.js';
 import { ensureWorldEvents } from './eventsState.js';
 import { incomePerSec } from './economy.js';
@@ -61,7 +62,7 @@ function makeEvent(state, world, kind, t, nowMs) {
     const target = rivals.slice().sort((a, b) => b.pairs.length - a.pairs.length || a.faction - b.faction)[0];
     if (!target) return null;
     return { ...base, faction: target.faction, until: t + EVENTS.plague.durationSec,
-      text: EVENTS.copy.plague.replace('{faction}', world.factions[target.faction].name).replace('{min}', String(Math.round(EVENTS.plague.durationSec / 60))) };
+      text: EVENTS.copy.plague.replace('{faction}', theFaction(world.factions[target.faction])).replace('{min}', String(Math.round(EVENTS.plague.durationSec / 60))) };
   }
   if (kind === 'duel') {
     const options = [];
@@ -70,7 +71,7 @@ function makeEvent(state, world, kind, t, nowMs) {
     const o = options[Math.floor(rand(state) * options.length) % options.length];
     const leader = leaderFor(state.seed ?? 0, state.dynasty ? state.dynasty.level : 1, o.faction);
     return { ...base, faction: o.faction, regionId: o.to, fromRegionId: o.from, leader: leader ? leader.fullName : '',
-      text: EVENTS.copy.duel.replace('{leader}', leader ? leader.fullName : 'A rival').replace('{faction}', world.factions[o.faction].name)
+      text: EVENTS.copy.duel.replace('{leader}', leaderOf(leader ? leader.fullName : 'A rival', world.factions[o.faction]))
         .replace('{region}', world.regions[o.to].name).replace('{renown}', String(duelRenown(state))) }; // what a win pays now (it said 3 with the Duellist deed)
   }
   if (kind === 'deserters') {
@@ -82,7 +83,7 @@ function makeEvent(state, world, kind, t, nowMs) {
     const target = list[0];
     const leader = leaderFor(state.seed ?? 0, state.dynasty ? state.dynasty.level : 1, target.faction);
     return { ...base, faction: target.faction, leader: leader ? leader.fullName : '', raidMult: EVENTS.deserters.raidMult,
-      text: EVENTS.copy.deserters.replace('{faction}', world.factions[target.faction].name)
+      text: EVENTS.copy.deserters.replace('{faction}', theFaction(world.factions[target.faction]))
         .replace('{pct}', `${Math.round((1 - EVENTS.deserters.raidMult) * 100)}%`) };
   }
   if (kind === 'harvest') {

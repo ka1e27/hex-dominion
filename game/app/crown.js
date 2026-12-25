@@ -124,7 +124,7 @@ export function createCrown({ getState, getWorld, ui, services, camera, storage,
   function leadSentence(r) {
     const parts = [`Founded ${plural(r.dynasties, 'dynasty', 'dynasties')}`];
     if (r.generals.length) parts.push(`Led by ${r.generals.slice(0, 3).map((g) => g.name).join(', ')}`);
-    if (r.capitalsToppled) parts.push(`Toppled ${plural(r.capitalsToppled, 'rival capital', 'rival capitals')}`);
+    if (r.capitalsToppled) parts.push(`Toppled ${r.capitalsToppled === 1 ? 'the capital of a rival' : `the capitals of ${r.capitalsToppled} rivals`}`); // kinds of rival, not capitals
     else if (r.regionsConquered) parts.push(`Conquered ${plural(r.regionsConquered, 'region', 'regions')}`);
     return parts.length ? `${parts.join('. ')}.` : 'The Usurper is fallen, and the Crown of Ages is yours.';
   }
@@ -145,7 +145,7 @@ export function createCrown({ getState, getWorld, ui, services, camera, storage,
     if (r.generals.length) sections.push({ id: 'generals', icon: 'banner', heading: 'Your Generals', lines: r.generals.map((g) => `${g.name}${g.title ? `, ${g.title}` : ''} · level ${g.level}`) });
     const deeds = [];
     deeds.push(['Regions conquered', shortNumber(r.regionsConquered)], ['Battles won', shortNumber(r.battlesWon)], ['Crowns earned', shortNumber(r.crownsEarned)]);
-    if (r.capitalsToppled) deeds.push(['Rival capitals toppled', String(r.capitalsToppled)]);
+    if (r.capitalsToppled) deeds.push(['Rivals whose capital fell', String(r.capitalsToppled)]);
     deeds.push(['Relics found', `${r.relics.found} / ${r.relics.total}`]);
     if (r.vendettasWon) deeds.push(['Vendettas won', String(r.vendettasWon)]);
     if (r.dragonsSlain) deeds.push(['Dragons slain', String(r.dragonsSlain)]);

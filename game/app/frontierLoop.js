@@ -7,19 +7,13 @@
 //
 // "Active" is the game open on the map or in a battle, not paused and with no dialog open: the raid clock then stands still as the battles do.
 import { touchesOpenSea } from '../world/archipelago.js';
+import { theFaction } from '../core/format.js';
 import { FEATURES } from './features.js';
 import { FRONTIER } from '../config/frontier.js';
 import { nearestFreeGeneral, freeGenerals } from '../meta/generals.js';
 import { commanderFor as edictCommander } from '../meta/edicts.js';
 import { playerBattleStats } from '../meta/progression.js';
 import { tickFrontier, defenseRunFor, estimateDefense, borderingRivals, raidDepth, raidEnemyStats, ensureFrontier } from '../meta/frontier.js';
-
-/** "the Crimson Legion" */
-export function factionTitle(world, factionId) {
-  const f = world.factions[factionId];
-  if (!f) return 'the enemy';
-  return /^the /i.test(f.name) ? f.name : `the ${f.name}`;
-}
 
 /**
  * @param {{ getState: () => object, getWorld: () => object, manager: object, ui: object, services: object, isActive: () => boolean }} deps
@@ -36,7 +30,7 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     const to = world.regions[raid.toRegionId];
     const left = secondsLeft(raid);
     const go = goFor.has(raid.id);
-    const who = factionTitle(world, raid.faction);
+    const who = theFaction(world.factions[raid.faction]);
     // PLAN-PHASE12: a raid by sea "sails on" (it lands on the coast); a plural name ("the Sea Kings") takes a plural verb
     const plural = /s$/i.test(who) && !/host$/i.test(who);
     const verb = raid.landing ? (plural ? 'sail on' : 'sails on') : (plural ? 'march on' : 'marches on');
@@ -172,7 +166,7 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     if (!raid) return null;
     let estimate = null;
     try { estimate = estimateDefense(state, getWorld(), regionId, raid, { commander: 'captain', nowMs: Date.now() }); } catch { estimate = null; }
-    return { raid, secondsLeft: secondsLeft(raid), byName: factionTitle(getWorld(), raid.faction), estimate };
+    return { raid, secondsLeft: secondsLeft(raid), byName: theFaction(getWorld().factions[raid.faction]), estimate };
   }
 
   /**

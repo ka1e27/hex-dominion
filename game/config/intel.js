@@ -58,10 +58,10 @@ export const INTEL = Object.freeze({
 
   // --- Copy ---------------------------------------------------------------------------------
   siteNames: Object.freeze({
-    keep: 'Keep', fort: 'Fort', tower: 'Tower', town: 'Town', village: 'Village', hamlet: 'Hamlet',
-  }),
+    keep: 'Keep', fort: 'Fort', tower: 'Tower', town: 'Town', village: 'Village', hamlet: 'Hamlet', camp: 'War Camp',
+  }), // a feature site's name is in config/features.js
   // Display order of the composition chips (most tactically important first).
-  siteOrder: Object.freeze(['keep', 'fort', 'tower', 'town', 'village', 'hamlet']),
+  siteOrder: Object.freeze(['keep', 'gate', 'fort', 'tower', 'bandit', 'harbour', 'shrine', 'town', 'village', 'hamlet']),
 
   // One line each, written from what game/battle/ai.js actually does for that personality.
   personalityLines: Object.freeze({
@@ -71,7 +71,7 @@ export const INTEL = Object.freeze({
     passive: 'Passive: never attacks, only supports its own sites',
     undying: 'Undying: holds thickly, strikes once you have spent troops',
     raider: 'Raider: holds lightly, slips away by sea, strikes any coast',
-    usurper: 'Usurper: guards his keep, strikes in waves, borrows every rival\'s weapon', // PLAN-PHASE13
+    usurper: 'Usurper: guards his keep and strikes in waves', // PLAN-PHASE13
   }),
   // One plain line under the weak point (shown on touch too, where there is no hover): what the words mean.
   glossary: Object.freeze({

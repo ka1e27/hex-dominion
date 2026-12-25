@@ -148,3 +148,13 @@ export function formatPct(x) {
   const sign = v < 0 ? '-' : '+';
   return `${sign}${Math.abs(v)}%`;
 }
+
+/** A faction inside a sentence: "the Amber Horde"; "the Usurper" (his name brings its own article, "The Usurper"). */
+export function theFaction(faction, none = 'the enemy') {
+  return faction && faction.name ? `the ${faction.name.replace(/^the /i, '')}` : none;
+}
+
+/** A leader with his people: "Khan Gashrok of the Amber Horde". The Usurper-King has none: "Usurper-King Aurmont of the Stolen Crown". */
+export function leaderOf(leaderName, faction) {
+  return faction && /^the /i.test(faction.name) ? leaderName : `${leaderName} of ${theFaction(faction)}`;
+}

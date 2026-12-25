@@ -29,7 +29,7 @@ import { prosperityInfo, updateProsperity } from '../meta/prosperity.js';
 import { generalsPanelData, passiveText, bestFreeGeneral, freeGenerals, generalById, pickSkill, pendingPicks, ensureGenerals } from '../meta/generals.js';
 import { renownSpends, festival, train, heal, respec, hireMercenary, muster, renownPoints } from '../meta/renown.js';
 import { militiaFill } from '../meta/militia.js';
-import { commanderFor as edictCommander, edictMods } from '../meta/edicts.js';
+import { commanderFor as edictCommander, edictMods, lateRivals } from '../meta/edicts.js';
 import { plagueMult } from '../meta/eventsState.js';
 import { unrestInfo } from '../meta/unrest.js';
 import { GENERALS } from '../config/generals.js';
@@ -42,6 +42,7 @@ import { createModal } from '../ui/modal.js';
 import { saveTapestry } from './worldImage.js';
 import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
 import { shortNumber } from '../ui/format.js';
+import { theFaction } from '../core/format.js';
 import { mergeWelcome } from '../ui/welcome.js';
 import { perkDisplay, dynastyStarText } from '../app/perkInfo.js';
 import { bestValueUpgrade } from '../app/bestValue.js';
@@ -282,6 +283,9 @@ export function createWorldScene(services) {
         ...ownedRenownData(regionId), // Festival and Muster (DESIGN 10.12)
       };
     }
+    const battleRunning = underAttack(regionId);
+    // the label and the chance with the card's commander credited (DESIGN 10.11; phase3-hookup §6), so they match the fight Attack starts
+    const d = difficulty(state, world, regionId, { commander: commanderFor(regionId) });
     return {
       id: regionId,
       name: region.name,
@@ -293,14 +297,14 @@ export function createWorldScene(services) {
       income: effectiveRegionIncome(state, world, region),
       bounty: conquestBounty(state, world, regionId), // what winning pays: the conquest bounty, or a retake's share (the payout's own function)
       crownsPayable: crownsPayable(state, regionId),
-      // the label and the chance with the card's commander credited (DESIGN 10.11; phase3-hookup §6), so they match the fight Attack starts
-      difficulty: difficulty(state, world, regionId, { commander: commanderFor(regionId) }),
-      chanceText: chanceWords(difficulty(state, world, regionId, { commander: commanderFor(regionId) }).winChance), // "about 1 in 5" (DESIGN 5.3)
+      // a region whose battle is being fought offers no surrender (PLAN-PHASE17 17L): accepted, it was conquered and paid twice, or the battle was lost
+      difficulty: battleRunning ? { ...d, surrender: false } : d,
+      chanceText: chanceWords(d.winChance), // "about 1 in 5" (DESIGN 5.3)
       attackBlock: (() => { const r = attackBlocker(state, world, regionId); return r === 'no-passable-border' || r === 'unbuildable' ? r : null; })(), // no arena can be built: the card says why
       intel: intelPanelData(state, world, regionId),
       parSec: parFor(world, regionId, state),
       crownBonusPct: CROWN_BONUS_PCT,
-      battleRunning: services.battles.list().some((r) => r.regionId === regionId),
+      battleRunning,
       occupied: occupiedInfo(regionId),
       unrest: unrestInfo(state, regionId), // PLAN-PHASE11b: the Unrest line (its text from config/unrest.js)
       commander: commanderData(regionId), // "Commander: [name]" (DESIGN 10.11)
@@ -328,7 +332,7 @@ export function createWorldScene(services) {
   }
   /** The Ashen Host's card row (PLAN-PHASE6 §6B): The Fallen Rise, from the config's own line (rivals.js fallenLine), plus its counterplay. */
   function withFallen(rows, state, world, regionId) {
-    const line = fallenLine(state, world, regionId);
+    const line = fallenLine(state, world, regionId, lateRivals(state));
     if (!line) return rows;
     const parts = line.replace(/^The Fallen Rise:\s*/, '').split('. '); // a capital adds "The Barrow Keep: its dead rise every N s"
     parts[0] += '; Firestorm burns the dead';
@@ -342,7 +346,8 @@ export function createWorldScene(services) {
   const SEA_ICON = [[/^Fords/, 'ford'], [/^Harbour/, 'harbour'], [/^The Tide/, 'tide'], [/^Raiders/, 'trident'], [/^Sea lanes/, 'seaLane']];
   function withSea(rows, state, world, regionId, owned) {
     if (!world.archipelago) return rows;
-    const lines = owned ? (regionHarbours(world, regionId).length ? [laneLine()] : []) : seaLines(state, world, regionId);
+    const late = lateRivals(state);
+    const lines = owned ? (regionHarbours(world, regionId).length ? [laneLine(late)] : []) : seaLines(state, world, regionId, late);
     if (!lines.length) return rows;
     const sea = lines.slice(0, 4).map((line) => {
       const k = line.indexOf(': ');
@@ -367,6 +372,11 @@ export function createWorldScene(services) {
 
   // --- Generals and Renown (DESIGN 10.11, 10.12) ------------------------------------------------------------------------
   const commanderPick = new Map(); // regionId -> the General chosen on its card ('' = the Militia Captain)
+  let pickEpoch = 0; // the realm they were made in: they carried over to the regions with the same numbers on the next continent (PLAN-PHASE17 17L)
+  function picks() {
+    if (pickEpoch !== container.epoch) { pickEpoch = container.epoch; commanderPick.clear(); }
+    return commanderPick;
+  }
 
   /** The card's commander picker: the free Generals and the Militia Captain; the player's pick if still free, else the best free General. */
   function commanderData(regionId) {
@@ -386,8 +396,8 @@ export function createWorldScene(services) {
     const { state, world } = container.get();
     const now = Date.now();
     const free = freeGenerals(state, now);
-    if (commanderPick.has(regionId)) {
-      const want = commanderPick.get(regionId);
+    if (picks().has(regionId)) {
+      const want = picks().get(regionId);
       if (want === '') return null;
       if (free.some((g) => g.id === want)) return want;
     }
@@ -395,7 +405,7 @@ export function createWorldScene(services) {
     return best ? best.id : null;
   }
   function onCommander(regionId, id) {
-    commanderPick.set(regionId, id || '');
+    picks().set(regionId, id || '');
     tutorial.notify('commanderPicked');
   }
 
@@ -523,6 +533,9 @@ export function createWorldScene(services) {
     services.switchToBattle(run.id);
   }
 
+  /** A battle is being fought for this region, in view or not. */
+  function underAttack(regionId) { return services.battles.list().some((r) => r.regionId === regionId); }
+
   /** An owned region under threat (DESIGN 10.1): a defense being fought there, or a war band on its way (the countdown and the odds), or null. */
   function threatInfo(regionId) {
     const run = services.battles.list().find((r) => r.regionId === regionId && r.kind === 'defense');
@@ -541,7 +554,7 @@ export function createWorldScene(services) {
     const by = world.factions[Number.isInteger(occ.by) ? occ.by : state.owner[regionId]] || world.factions[state.owner[regionId]];
     const lvl = Number.isInteger(occ.prosperity) ? occ.prosperity : 0;
     const count = (x) => (Array.isArray(x) ? x.filter(Boolean).length : x && typeof x === 'object' ? Object.values(x).flat().filter(Boolean).length : 0);
-    return { byName: by ? (/^the /i.test(by.name) ? by.name : `the ${by.name}`) : 'the enemy', color: by ? by.color : '#eb5757', prosperityLabel: ['', 'I', 'II', 'III'][Math.max(0, Math.min(3, lvl))], buildings: count(occ.forts) + count(occ.works) };
+    return { byName: theFaction(by), color: by ? by.color : '#eb5757', prosperityLabel: ['', 'I', 'II', 'III'][Math.max(0, Math.min(3, lvl))], buildings: count(occ.forts) + count(occ.works) };
   }
 
   const occupationLayer = createOccupationLayer();
@@ -695,7 +708,9 @@ export function createWorldScene(services) {
   // --- selection ----------------------------------------------------------------
   function setSelected(id) {
     selectedRegionId = id;
+    const focusWasInCard = id == null && ui.regionCard.dock.contains(document.activeElement);
     ui.regionCard.dock.hidden = id == null;
+    if (focusWasInCard) renderer.canvas.focus({ preventScroll: true }); // Escape, a surrender accepted, a Quick Conquest: back to the map cursor, not to nowhere
     if (id == null) return;
     const data = refreshRegionCard();
     tutorial.notify('regionSelected');
@@ -856,6 +871,7 @@ export function createWorldScene(services) {
 
   function onSurrender(regionId) {
     const { state, world } = container.get();
+    if (underAttack(regionId)) { onAttack(regionId); return; } // its battle runs: the button opens it (a card up to a second old)
     const beforeRevealed = revealed(state, world);
     const oldOwner = state.owner[regionId];
     ui.leaderBanner.hide(); // the offer has been taken
@@ -1251,12 +1267,7 @@ export function createWorldScene(services) {
     if (!ui.realm.el.hidden) { ui.realm.el.hidden = true; return true; }
     if (!ui.regions.el.hidden) { ui.regions.el.hidden = true; return true; }
     if (!ui.generals.el.hidden) { ui.generals.el.hidden = true; return true; }
-    if (selectedRegionId != null) {
-      const focusWasInCard = ui.regionCard.dock.contains(document.activeElement);
-      setSelected(null);
-      if (focusWasInCard) renderer.canvas.focus({ preventScroll: true }); // Escape from the card goes back to the map cursor
-      return true;
-    }
+    if (selectedRegionId != null) { setSelected(null); return true; }
     return false;
   }
 
@@ -1719,7 +1730,7 @@ export function createWorldScene(services) {
         const room = phone && renderer.cssHeight >= 520;
         return { target: { find: cardScout }, prefer: room ? 'above' : 'left', slot: room ? 'scout' : false };
       }
-      case 'realm': return { target: { find: () => hudBtn('Realm') } };
+      case 'realm': return { target: { find: () => hudBtn('Realm stats') } };
       case 'settingsBtn': return { target: { find: () => ui.hud.el.querySelector('.btn-icon[aria-label="Settings"]') }, key: 'settingsBtn' };
       case 'worksRegion': {
         // Three stages, each following its target: the label of the owned region at the edge of the realm; once its card is open, the Build button;

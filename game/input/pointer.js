@@ -227,6 +227,7 @@ export function createInput(canvas, camera, handlers = {}) {
     } else if (event.pointerType !== 'mouse') {
       state.longPressTimer = setTimeout(() => {
         if (state.moved || (drag && drag.ids.includes(event.pointerId))) return;
+        if (!handlers.onLongPress) return; // the world map has none: a slow tap there is still a tap (PLAN-PHASE17 17L)
         state.longPressFired = true;
         handlers.onLongPress?.(state.sx, state.sy, state.wx, state.wy, { pointerType: state.pointerType });
       }, LONG_PRESS_MS);

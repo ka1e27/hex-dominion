@@ -69,6 +69,22 @@ export function createAutosave({ storage, getState, now, canSave, onConflict, on
     }
   }
 
+  /**
+   * The player changed a setting. Where this tab may not write the realm (on the title before Continue: another tab may be playing it; in a challenge: it is
+   * parked) only the settings go into the stored save; the rest of it, its sequence too, stays as it is. PLAN-PHASE17 17L: they were lost at a reload there.
+   */
+  function saveSettings() {
+    const state = getState();
+    if (!state) return;
+    if (!canSave || canSave()) { save(); return; }
+    try {
+      const stored = JSON.parse(storage.getItem(SAVE_KEY)); // null: no realm yet, so nowhere to keep them
+      if (!stored || !Array.isArray(stored.owner)) return;
+      stored.settings = { ...state.settings };
+      storage.setItem(SAVE_KEY, JSON.stringify(stored));
+    } catch { /* unreadable, or storage off: they still hold for this visit */ }
+  }
+
   /** Another tab wrote the save (the `storage` event): if it is newer than what this tab knows, stop writing. */
   function onStorage(e) {
     if (e.key !== SAVE_KEY || e.newValue == null) return;
@@ -101,7 +117,7 @@ export function createAutosave({ storage, getState, now, canSave, onConflict, on
   }
 
   return {
-    tick, save, attachLifecycleHooks, onStorage,
+    tick, save, saveSettings, attachLifecycleHooks, onStorage,
     get conflicted() { return conflicted; },
     get knownSeq() { return known; },
   };

@@ -1,6 +1,7 @@
 // Phase 9 (PLAN-PHASE9 §9A, §9B): a challenge's goal, its progress, its stars and its score. Reads `state.challenge` (meta/challenges.js)
 // and the ordinary game state (owners, crowns, stats). A leaf: it never imports meta/challenges.js. Pure.
 import { PLAYER_FACTION } from './state.js';
+import { theFaction } from '../core/format.js';
 import { GOAL_TEXT, GOAL_PROGRESS_TEXT, CHALLENGE_MODE } from '../config/challenges.js';
 import { crownCount } from './crowns.js';
 import { resolveSetup } from './challengeSetup.js';
@@ -99,7 +100,7 @@ export function goalText(spec, world, state = null) {
   const names = r ? r.targets.map((id) => world.regions[id].name) : [];
   return t.replace('{n}', String(g.n ?? g.count ?? 0)).replace('{max}', String(g.max ?? 0))
     .replace('{min}', String(Math.round((g.sec || 0) / 60))).replace('{region}', target ? target.name : 'the goal')
-    .replace('{faction}', target ? world.factions[target.faction].name : 'the enemy').replace('{list}', names.join(', '));
+    .replace('{faction}', theFaction(target && world.factions[target.faction])).replace('{list}', names.join(', '));
 }
 
 /** Does one star condition hold? (conditions: met, time, risen, unbroken, gold, crowns, losses, crown) */

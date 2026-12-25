@@ -7,15 +7,18 @@ import { challengeWorld } from '../meta/challenges.js';
 import { dailySpec } from '../meta/daily.js';
 import { scenarioSpec } from '../meta/scenarios.js';
 import { rivalsFor, crownRivals } from '../meta/rivals.js';
-import { createGame } from '../meta/state.js';
+import { createGame, PLAYER_FACTION } from '../meta/state.js';
 import { foundDynasty } from '../meta/progression.js';
 import { worldOptsFor, edictMods } from '../meta/edicts.js';
 import { migrate } from '../meta/save.js';
 const sanitizeSave = (raw) => migrate(raw);
 import { legacyPointsForFounding } from '../meta/legacy.js';
 import { winDrafts } from '../meta/boons.js';
-import { inGrace } from '../meta/frontier.js';
+import { inGrace, awayReportText } from '../meta/frontier.js';
+import { tickEvents, declineEvent } from '../meta/events.js';
 import { addGrudge } from '../meta/grudges.js';
+import { recordDeed } from '../meta/deeds.js';
+import { createCrown } from '../app/crown.js';
 import {
   crownOfAgesAvailable, isThrone, throneLines, onThroneToppled, endingRecord, crownLine, ascensionInfo, noteReign,
 } from '../meta/crown.js';
@@ -182,9 +185,48 @@ test('the ending: the crowned marker once, the deed, the record and the title li
   assert.deepEqual(rec.bestDaily, { date: 20261001, sec: 431, crowns: 3 });
   assert.ok(rec.lines.some((l) => /7:11/.test(l)), rec.lines.join(' | '));
   assert.equal(rec.credits.line, 'made with Claude');
+  // one mark per rival is all the Deeds keep, however many of its capitals fell: the scroll must not call it a count of capitals (17M)
+  for (const f of [2, 2, 3, 2]) recordDeed(s, `capital:${f}`);
+  const again = endingRecord(s, {});
+  assert.equal(again.capitalsToppled, 2);
+  assert.ok(again.lines.includes('Toppled the capitals of 2 rivals'), again.lines.join(' | '));
   const saved = sanitizeSave(JSON.parse(JSON.stringify(s)));
   assert.deepEqual(saved.generals.crowned, s.generals.crowned);
   assert.deepEqual(saved.generals.reign, s.generals.reign);
+});
+
+test('the ending\'s scroll: rivals whose capital fell, not a number of capitals (PLAN-PHASE17 17M)', () => {
+  const { s, w } = d6State();
+  const crown = createCrown({ getState: () => s, getWorld: () => w, ui: {}, services: {}, camera: {}, reduceMotion: () => true });
+  const said = () => { const d = crown.endingData(s, w); return [d.lead, d.sections.find((x) => x.id === 'deeds').rows.find(([k]) => /capital/i.test(k))]; };
+  recordDeed(s, 'capital:4');
+  assert.match(said()[0], /Toppled the capital of a rival\./);
+  recordDeed(s, 'capital:4');
+  recordDeed(s, 'capital:2');
+  assert.match(said()[0], /Toppled the capitals of 2 rivals\./);
+  assert.deepEqual(said()[1], ['Rivals whose capital fell', '2']);
+});
+
+test('world events and the away report name the Usurper as the man he is (PLAN-PHASE17 17M)', () => {
+  const said = {};
+  for (let seed = 1; seed <= 6 && Object.keys(said).length < 3; seed++) {
+    const w = generateWorld(seed, { dynasty: 7, crownOfAges: true });
+    const s = createGame(seed, w, 0);
+    s.dynasty.level = 7;
+    for (const r of w.regions) s.owner[r.id] = r.faction === USURPER_FACTION ? USURPER_FACTION : PLAYER_FACTION; // he is the only rival left beside you
+    for (let t = 0; t < 40000; t += 5) {
+      const { offered } = tickEvents(s, w, 1e9 + t * 1000, 5);
+      if (offered && offered.faction === USURPER_FACTION) said[offered.kind] ??= offered.text;
+      if (offered) declineEvent(s);
+    }
+  }
+  assert.deepEqual(Object.keys(said).sort(), ['deserters', 'duel', 'plague']);
+  assert.match(said.plague, /^Plague in the lands of the Usurper: /);
+  assert.match(said.duel, /^Usurper-King \S+ of the Stolen Crown challenges you to a duel at /);
+  assert.match(said.deserters, /^Deserters from the Usurper come to your banner/);
+  const w = generateWorld(1, { dynasty: 7, crownOfAges: true });
+  assert.match(awayReportText({ raids: [{ toRegionId: 3, faction: USURPER_FACTION, result: 'occupied' }] }, w), /was occupied by the Usurper: retake it\.$/);
+  assert.match(awayReportText({ raids: [{ toRegionId: 3, faction: 2, result: 'occupied' }] }, w), /was occupied by the Crimson Legion: retake it\.$/);
 });
 
 test('the Usurper-King speaks every trigger; the Throne lines are short; the card names the Throne', () => {
@@ -197,6 +239,9 @@ test('the Usurper-King speaks every trigger; the Throne lines are short; the car
   const s = createGame(3, w, 0);
   const lines = throneLines(s, w, w.crown.throne);
   assert.equal(lines.length, 2);
+  assert.match(lines[1], /borrows every rival's weapon/);
+  const other = w.regions.find((r) => r.faction === USURPER_FACTION && !r.throne);
+  assert.deepEqual(throneLines(s, w, other.id), ['The Usurper: he guards his keep and strikes in waves'], 'he borrows nothing outside the Throne (PLAN-PHASE17 17M)');
   assert.deepEqual(throneLines(s, w, w.startRegion), []);
 });
 

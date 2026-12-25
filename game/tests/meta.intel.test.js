@@ -14,6 +14,12 @@ import { PLAYER_OWNER } from '../battle/owner.js';
 import { SITE_TYPES, BATTLE } from '../config/battle.js';
 import { INTEL } from '../config/intel.js';
 import { UPGRADE_TUNING } from '../config/meta.js';
+import { FORTS } from '../config/frontier.js';
+import { THRONE } from '../config/crown.js';
+import { ensureBoons2 } from '../meta/boonsState.js';
+import { attackArenaOpts } from '../meta/frontier.js';
+import { occupy } from '../meta/frontierState.js';
+import { towerRangeMult } from '../battle/features.js';
 import * as I from '../meta/intel.js';
 
 const worlds = new Map();
@@ -412,6 +418,132 @@ test('scoutReport shape: keep first in groups, chips add up, at most two notes, 
       assert.ok(r.personalityLine.length > 0 && r.personalityLine.length <= 56);
     }
   }
+});
+
+// --- the report is the battle's own field (PLAN-PHASE17 17M) --------------------------------------------
+
+/** Every region of a dynasty, a Crown and an archipelago continent as if you stood at its border: [world, state, region, report]. */
+let varied = null;
+function variedRegions() {
+  if (varied) return varied;
+  varied = [];
+  for (const [seed, opts] of [[2, { dynasty: 4 }], [11, { dynasty: 7, crownOfAges: true }], [3, { dynasty: 5, archipelago: true }]]) {
+    const world = generateWorld(seed, opts);
+    const state = createGame(seed, world, 0);
+    state.dynasty.level = opts.dynasty;
+    for (const region of world.regions) {
+      if (state.owner[region.id] === 0) continue;
+      const at = { ...state, owner: state.owner.map((o, id) => (region.neighbors.includes(id) ? 0 : o)) };
+      if (!attackable(world, at, region.id, playerBattleStats(at, world, region.id), enemyBattleStats(world, at, region.id))) continue;
+      varied.push([world, at, region, I.scoutReport(at, world, region.id)]);
+    }
+  }
+  return varied;
+}
+
+test('every kind of site is named, never by its code word; the Throne\'s three Champions are one chip', () => {
+  const labels = new Set();
+  let thrones = 0;
+  for (const [, , region, r] of variedRegions()) {
+    for (const g of r.groups) labels.add(g.label);
+    for (const s of r.sites) assert.match(s.name, /^[A-Z]/, `${s.type} ${s.feature}`);
+    const weak = r.sites.find((s) => s.id === r.weakPoint);
+    const marked = r.groups.filter((g) => g.weak);
+    assert.equal(marked.length, weak.isKeep ? 0 : 1, 'one chip is the weak point, never the keep');
+    if (marked.length) assert.deepEqual([marked[0].label, Math.round(marked[0].garrison)], [r.weakPointName, Math.round(weak.garrison)]);
+    if (region.throne) {
+      thrones += 1;
+      assert.equal(r.groups.find((g) => g.label === 'Champion').count, 3);
+      assert.deepEqual(r.sites.filter((s) => s.feature === 'champion').map((s) => s.name), THRONE.champions.map((c) => c.name));
+    }
+  }
+  assert.equal(thrones, 1);
+  assert.deepEqual([...labels].sort(), ['Ancient Tower', 'Bandit Camp', 'Champion', 'Fort', 'Gate', 'Hamlet', 'Harbour', 'Keep', 'Shrine', 'Tower', 'Town', 'Village']);
+});
+
+test('composition chips: one per kind and garrison; the one that holds the weak point is marked, never the keep', () => {
+  const sites = [site(1, 0, 'keep', 35), site(2, 1, 'tower', 10), site(3, 2, 'tower', 10, { feature: 'ancientTower' }), site(4, 3, 'village', 12), site(5, 4, 'village', 12)];
+  assert.deepEqual(I.groupSites(sites, 3).map((g) => [g.label, g.count, g.plain, g.weak]),
+    [['Keep', 1, true, false], ['Tower', 1, true, false], ['Ancient Tower', 1, false, true], ['Village', 2, true, false]]);
+  assert.ok(I.groupSites(sites, 1).every((g) => !g.weak), 'the keep is the objective, not a first strike');
+});
+
+test('notes: a Gate bars the keep, so the report says so first and never calls it a straight fight', () => {
+  let gates = 0;
+  for (const [, , region, r] of variedRegions()) {
+    assert.ok(r.notes.length <= INTEL.maxNotes && r.notes.every((n) => n.length <= 48), r.notes.join(' | '));
+    if (!r.sites.some((s) => s.type === 'gate')) continue;
+    gates += 1;
+    assert.equal(r.notes[0], region.throne ? 'Champions first, then the Gate, then the keep' : 'The Gate bars the keep: take it first');
+    assert.ok(!r.notes.some((n) => /straight fight/.test(n)));
+  }
+  assert.ok(gates >= 8, `${gates} regions with a Gate`);
+});
+
+test('a tower reaches as far in the report as in the battle: an Ancient Tower further, at Night half as far', () => {
+  const seen = new Set();
+  for (const [world, state, region, r] of variedRegions()) {
+    const arena = buildArena(world, state.owner, region.id, playerBattleStats(state, world, region.id), enemyBattleStats(world, state, region.id));
+    for (const s of r.sites.filter((x) => x.type === 'tower')) {
+      const real = arena.sites[s.id];
+      assert.equal(s.range, (real.range ?? SITE_TYPES.tower.range) * towerRangeMult({ arena }), `${region.type} ${region.twist}`);
+      assert.equal(s.volleyKills / s.volleySec, (real.volleyKills ?? SITE_TYPES.tower.volleyKills) / (real.volleySec ?? SITE_TYPES.tower.volleySec));
+      seen.add(`${s.feature || 'plain'}${region.twist === 'night' ? ' at night' : ''}`);
+    }
+  }
+  assert.ok(seen.has('ancientTower') && seen.has('plain') && seen.has('plain at night'), [...seen].join(', '));
+  // the reach decides which routes are under fire, and what the note says
+  const world = hexWorld([[0, 0], [6, 0], [3, 4]]);
+  const at = (extra) => I.routeExposure([site(1, 1, 'keep', 35), site(2, 2, 'tower', 10, extra)], world, world.tiles[0], PLAYER).get(1);
+  assert.equal(at({}).towers, 0, 'a plain tower four hexes off covers nothing');
+  assert.equal(at({ range: 4 }).towers, 1);
+  assert.ok(at({ range: 4, volleySec: 0.25, volleyKills: 2 }).troops > at({ range: 4 }).troops * 3.9, 'and at its own rate');
+  const note = (...towers) => I.buildNotes([site(1, 1, 'keep', 35), ...towers], world, world.tiles[0], new Map())[0];
+  assert.equal(note(site(2, 2, 'tower', 10)), 'A tower shoots within 2.6 hexes');
+  assert.equal(note(site(2, 2, 'tower', 10, { range: 4 })), 'A tower shoots within 4 hexes');
+  assert.equal(note(site(2, 2, 'tower', 10, { range: 1.3 }), site(3, 1, 'tower', 10, { range: 1.3 })), '2 towers shoot within 1.3 hexes');
+  assert.equal(note(site(2, 2, 'tower', 10, { range: 4 }), site(3, 1, 'tower', 10, { range: 2.6 })), '2 towers shoot up to 4 hexes');
+});
+
+test('an occupied region: the report has the Arrow Tower and the Walls its occupier took from you, as the battle has', () => {
+  const { world, state } = stateWithConquests(7, 6);
+  const id = state.owner.findIndex((o, r) => o === 0 && r !== world.startRegion && world.regions[r].neighbors.some((n) => state.owner[n] === 0));
+  state.forts = { [id]: [{ type: 'tower', level: 2 }, { type: 'walls', level: 1 }] };
+  occupy(state, world, id, 2, 0);
+  const player = playerBattleStats(state, world, id);
+  const enemy = enemyBattleStats(world, state, id);
+  const arena = buildArena(world, state.owner, id, player, enemy, attackArenaOpts(state, world, id));
+  const report = I.scoutReport(state, world, id);
+  assert.deepEqual(
+    report.sites.map((s) => [s.id, s.type, s.garrison, s.defMult]),
+    arena.sites.filter((s) => s.owner !== PLAYER_OWNER).map((s) => [s.id, s.type, s.troops, s.defMult ?? 1]),
+  );
+  const tower = report.sites.find((s) => s.fort === 'tower');
+  assert.deepEqual([tower.name, tower.range], ['Arrow Tower', FORTS.effects.tower.range[1]]);
+  assert.ok(report.groups.some((g) => g.label === 'Arrow Tower'));
+  assert.equal(report.notes[0], `Your old Walls: the keep defends at ${Math.round(SITE_TYPES.keep.def * FORTS.effects.walls.defMult[0] * 10) / 10}\u00d7`);
+  // the captured works change: the report follows them
+  state.occupation[id].forts = [];
+  const bare = I.scoutReport(state, world, id);
+  assert.ok(!bare.sites.some((s) => s.fort) && !/Walls/.test(bare.notes.join()));
+});
+
+test('a Boon that thins the keep (Kingslayer) shows in the report at once', () => {
+  const { world, state, rival } = stateAtRivalBorder(7);
+  const keepOf = () => I.scoutReport(state, world, rival).sites.find((s) => s.isKeep).garrison;
+  const before = keepOf();
+  ensureBoons2(state).owned.push('kingslayer');
+  const inBattle = buildArena(world, state.owner, rival, playerBattleStats(state, world, rival), enemyBattleStats(world, state, rival))
+    .sites.find((s) => s.type === 'keep' && s.owner !== PLAYER_OWNER).troops;
+  assert.ok(inBattle < before * 0.9);
+  assert.equal(keepOf(), inBattle);
+});
+
+test('weak point: veterans and captured Walls count (defence), not only the garrison', () => {
+  const world = hexWorld([[0, 0], [3, 0], [0, 3], [9, 9]]);
+  const first = (defMult) => I.chooseWeakPoint([site(1, 3, 'keep', 35), site(2, 1, 'bandit', 9, { defMult }), site(3, 2, 'village', 14)], world, world.tiles[0], PLAYER, ENEMY, 2).site.id;
+  assert.equal(first(1), 2, 'nine plain troops are softer than fourteen');
+  assert.equal(first(1.69), 3, 'nine veterans are not');
 });
 
 // --- weak point heuristic (synthetic geometry, hand-checkable) ------------------------------------------

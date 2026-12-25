@@ -32,7 +32,7 @@ import { createRealm } from './ui/realm.js';
 import { createRegionsPanel } from './ui/regionsPanel.js';
 import { createWelcome, mergeWelcome } from './ui/welcome.js';
 import { createDevPanel } from './ui/devpanel.js';
-import { createTooltip } from './ui/tooltip.js';
+import { createTooltip, createTapNote } from './ui/tooltip.js';
 import { createLeaderBanner } from './ui/leaderBanner.js';
 import { addHelpButton } from './ui/codexHelp.js';
 
@@ -67,6 +67,7 @@ import { createRelicClaim } from './ui/relicClaim.js';
 import { createBoons } from './app/boons.js';
 import { createChallengeMode } from './app/challengeMode.js';
 import { shortNumber } from './ui/format.js';
+import { theFaction } from './core/format.js';
 import { dynastyStarText } from './app/perkInfo.js';
 import { FEATURES as MAP_FEATURES } from './config/features.js';
 import { FEATURES } from './app/features.js';
@@ -393,7 +394,7 @@ function boot() {
     getState: () => cur().state, gapSec: () => (noPacing() ? 0 : PACING.introGapSec),
     hold: (name) => !noPacing() && name !== 'raids' && !container.inSandbox && firstRaidReserved(cur().state), // the first raid's slot (PLAN-PHASE11b)
   });
-  const tutorial = createTutorialController({ getState: () => cur().state, pacer, newHintGapSec: () => (noPacing() ? 0 : HINT_PACE.newHintGapSec) });
+  const tutorial = createTutorialController({ getState: () => cur().state, getRealm: () => container.main().state, pacer, newHintGapSec: () => (noPacing() ? 0 : HINT_PACE.newHintGapSec) });
 
   function closeSettings() {
     ui.settings.el.hidden = true;
@@ -401,6 +402,7 @@ function boot() {
   function openSettings() {
     const s = cur().state.settings;
     ui.settings.update({
+      opened: ui.settings.el.hidden,
       sound: s.sound, reduceMotion: s.reduceMotion, hints: s.hints, slowBattles: !!s.slowBattles, leaderVoices: s.leaderVoices !== false,
       music: s.music !== false, musicVolume: s.musicVolume ?? 0.4, sfxVolume: s.sfxVolume ?? 1,
       options, // Phase 14: Display, the audio extras, Controls
@@ -509,20 +511,20 @@ function boot() {
       onCrown: (i) => sfx.play('upgrade', { pitch: 1 + i * 0.16, volume: 0.6 }),
     }),
     settings: createSettings({
-      onToggleSound: (v) => { cur().state.settings.sound = v; applyHiddenMute(); autosave.save(); },
+      onToggleSound: (v) => { cur().state.settings.sound = v; applyHiddenMute(); autosave.saveSettings(); },
       onToggleReduceMotion: (v) => {
         cur().state.settings.reduceMotion = v;
         cur().state.settings.reduceMotionSet = true; // the player's own choice from now on
         applySettings(cur().state);
-        autosave.save();
+        autosave.saveSettings();
       },
-      onToggleHints: (v) => { cur().state.settings.hints = v; autosave.save(); },
+      onToggleHints: (v) => { cur().state.settings.hints = v; autosave.saveSettings(); },
       // Slow battles: the speed button also offers 0.5x. Turned off while the battle is at 0.5x, the next press goes to 1x (ui/battleHud.js cycle).
       onToggleSlowBattles: (v) => {
         const st = cur().state.settings;
         st.slowBattles = v;
         if (!v && st.speed === 0.5) st.speed = 1;
-        autosave.save();
+        autosave.saveSettings();
       },
       // "Replay tutorial": every step unseen again, hints on, back to the map with a word about it
       onReplayTutorial: () => {
@@ -532,21 +534,21 @@ function boot() {
         closeSettings();
         ui.toasts.update({ id: 'tutorial-replay', type: 'info', icon: 'star', message: 'Tutorial restarted. Hints will guide you again.' });
       },
-      onToggleMusic: (v) => { cur().state.settings.music = v; applyMusicSettings(cur().state); autosave.save(); },
+      onToggleMusic: (v) => { cur().state.settings.music = v; applyMusicSettings(cur().state); autosave.saveSettings(); },
       onMusicVolume: (v, final) => {
         cur().state.settings.musicVolume = v;
         applyMusicSettings(cur().state);
-        if (final) autosave.save();
+        if (final) autosave.saveSettings();
       },
       onSfxVolume: (v, final) => {
         cur().state.settings.sfxVolume = v;
         sfx.setEffectsLevel(v);
-        if (final) { sfx.play('click'); autosave.save(); } // let go of the slider: a sample, so the level can be heard
+        if (final) { sfx.play('click'); autosave.saveSettings(); } // let go of the slider: a sample, so the level can be heard
       },
       onToggleLeaderVoices: (v) => {
         cur().state.settings.leaderVoices = v;
         if (!v) ui.leaderBanner.hide();
-        autosave.save();
+        autosave.saveSettings();
       },
       onExport: () => exportCode(container.main().state),
       onImport: (code) => {
@@ -893,7 +895,7 @@ function boot() {
     }
     if (out.kind === 'duel') {
       const f = world.factions[out.attackerFaction];
-      try { recordChronicle(state, { kind: 'event', t: Date.now(), data: { text: out.won ? `Your champion won the duel at ${world.regions[out.regionId]?.name || 'the border'} against the ${f ? f.name : 'rivals'}.` : `The duel at ${world.regions[out.regionId]?.name || 'the border'} went to the ${f ? f.name : 'rivals'}.`, regionId: out.regionId } }); } catch (err) { console.warn('[chronicle] duel line skipped:', err); }
+      try { recordChronicle(state, { kind: 'event', t: Date.now(), data: { text: out.won ? `Your champion won the duel at ${world.regions[out.regionId]?.name || 'the border'} against ${theFaction(f, 'the rivals')}.` : `The duel at ${world.regions[out.regionId]?.name || 'the border'} went to ${theFaction(f, 'the rivals')}.`, regionId: out.regionId } }); } catch (err) { console.warn('[chronicle] duel line skipped:', err); }
     }
     if (sceneManager.name === 'world') worldScene.updateGenerals?.();
   }
@@ -1079,15 +1081,14 @@ function boot() {
 
   // --- the Codex (PLAN-PHASE8 §8B) ---------------------------------------------------------------------------------------------------------
   // Loaded on first use (import(): nothing of it is in the boot graph). Settings > Codex opens it at its first page, a panel's "?" at that panel's topic.
-  // "Revisit the tutorial hints" clears the seen hints (and remembers them, so turning it off again restores them).
+  // "Revisit the tutorial hints" clears the seen hints (and remembers them, so turning it off again restores them): app/tutorial.js.
   let codex = null;
   let codexLoading = null;
-  let revisitSnapshot = null; // { seen, done } before the hints were reset this session
   async function loadCodex() {
     if (codex) return codex;
     if (!codexLoading) {
       codexLoading = Promise.all([import('./ui/codex.js'), import('./app/codexTopics.js')]).then(([ui0, topics]) => {
-        codex = { ui: ui0.createCodex({ onClose: () => {}, onRevisitHints: (on) => revisitHints(on) }), topics };
+        codex = { ui: ui0.createCodex({ onClose: () => {}, onRevisitHints: (on) => { tutorial.revisit(on); ui.settings.update({ hints: cur().state.settings.hints }); autosave.save(); } }), topics };
         document.body.appendChild(codex.ui.el);
         return codex;
       }).catch((err) => { codexLoading = null; throw err; }); // (offline: the next press asks again)
@@ -1097,26 +1098,12 @@ function boot() {
   async function openCodex(topicId) {
     try {
       const c = await loadCodex();
-      c.ui.open(c.topics.codexData(container.main().state), topicId, { revisit: !!revisitSnapshot }); // the REALM's discoveries, even inside a challenge
+      c.ui.open(c.topics.codexData(container.main().state), topicId, { revisit: tutorial.revisiting() }); // the REALM's discoveries, even inside a challenge
       tutorial.notify('codexOpened');
     } catch (err) {
       console.warn('[codex] could not open:', err);
       ui.toasts.update({ type: 'warning', icon: 'scroll', message: 'The Codex could not be opened (offline?).', duration: 4000 });
     }
-  }
-  function revisitHints(on) {
-    const st = cur().state;
-    if (on) {
-      if (!revisitSnapshot) revisitSnapshot = { seen: { ...(st.tutorial.seen || {}) }, done: !!st.tutorial.done };
-      tutorial.replay();
-      ui.settings.update({ hints: true });
-    } else {
-      const snap = revisitSnapshot;
-      revisitSnapshot = null;
-      const seen = { ...(snap ? snap.seen : {}), ...(st.tutorial.seen || {}) };
-      st.tutorial = { seen, done: snap ? snap.done : st.tutorial.done };
-    }
-    autosave.save();
   }
   services.openCodex = openCodex;
   // the "?" in every panel's header
@@ -1336,15 +1323,20 @@ function boot() {
 
   autosave.attachLifecycleHooks();
   // A hidden tab stops the score's scheduler and mutes its bus (it resumes on the same bar grid).
-  // Touch has no hover: what lives only in a title tooltip (a scouted chip's garrison, a crown medal's rule, the prosperity bonus...) appears in a toast when it is tapped.
+  // Touch has no hover: what lives only in a title tooltip (a scouted chip's garrison, a crown medal's rule, the prosperity bonus...) appears in a toast when it is
+  // tapped; inside a dialog, where no toast may show, in a note at the finger.
   // Buttons keep doing what they do; only plain titled things (chips, labels, medals) explain themselves.
   uiRoot.addEventListener('click', (e) => {
     if (!isTouch() || !e.target || !e.target.closest) return;
     const t = e.target.closest('[title]');
     if (!t || t.closest('button, a, input, select, textarea, [role="button"], [role="switch"]')) return;
     const text = t.getAttribute('title');
-    if (text) ui.toasts.update({ id: 'title-info', type: 'info', icon: 'bell', message: text, duration: 4500 });
+    if (text && dialogCount()) tapNote.show(text, e.clientX, e.clientY);
+    else if (text) ui.toasts.update({ id: 'title-info', type: 'info', icon: 'bell', message: text, duration: 4500 });
   }, true);
+  const tapNote = createTapNote();
+  uiRoot.appendChild(tapNote.el);
+  onDialogChange(tapNote.hide);
 
   // A mouse or touch press must not leave focus on the button it pressed: Space is the pause key, and with focus still on "Speed" it pressed Speed again (the speed
   // cycled instead of pausing). Keyboard activation (click.detail is 0) keeps focus: a keyboard player's focus ring stays where they put it (:focus-visible).
@@ -1363,7 +1355,7 @@ function boot() {
     applyHiddenMute();
     ui.settings.update({ sound: st.sound });
     ui.toasts.update({ id: 'sound-toggle', type: 'info', icon: st.sound ? 'sound-on' : 'sound-off', message: st.sound ? 'Sound on' : 'Sound off: press M to turn it back on', duration: 2200 });
-    autosave.save();
+    autosave.saveSettings();
   });
   document.addEventListener('visibilitychange', () => { music.setPaused(document.hidden); applyHiddenMute(); });
   window.addEventListener('pagehide', () => music.setPaused(true));

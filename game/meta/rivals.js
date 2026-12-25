@@ -6,10 +6,11 @@
 //   rivalsInWorld(world)          -> factionId[]    rivals that hold land on this continent, in id order
 //   isRivalPresent(world, id)     -> boolean
 //   ashenOnFrontier(state, world) -> regionId|null  a frontier region held by an 'undying' faction (the tutorial hint's trigger)
-//   fallenLine(state, world, id)  -> string|null    the region card's line about The Fallen Rise
+//   fallenLine(state, world, id, late) -> string|null   the region card's line about The Fallen Rise (late: edicts.js lateRivals(state), which
+//                                 imports this file: the realm's own shares and timers)
 import { hash32 } from '../core/rng.js';
 import { RIVALS, ASHEN } from '../config/ashen.js';
-import { SEA_FACTION, SEA, FORD, LANE, TIDE } from '../config/sea.js';
+import { SEA_FACTION, SEA, FORD, TIDE } from '../config/sea.js';
 import { archipelagoFor, quayTile, regionHarbours } from '../world/archipelago.js';
 
 export { archipelagoFor }; // PLAN-PHASE12: the seeded 1-in-3 archipelago from dynasty 3 (world/archipelago.js)
@@ -93,21 +94,22 @@ export function ashenOnFrontier(state, world) {
 }
 
 /** The card's line about The Fallen Rise for a region held by an 'undying' faction (plus the Barrow Keep's on its capital); else null. */
-export function fallenLine(state, world, regionId) {
+export function fallenLine(state, world, regionId, late) {
   if (!world.regions[regionId] || state.owner[regionId] === 0 || !undyingHeld(state, world, regionId)) return null;
-  const line = ASHEN.copy.cardLine.replace('{pct}', `${Math.round(ASHEN.fallen.share * 100)}%`);
+  const line = ASHEN.copy.cardLine.replace('{pct}', `${Math.round(late.fallenShare * 100)}%`);
   if (!world.regions[regionId].isCapital) return line;
-  return `${line}. ${ASHEN.copy.capitalLine.replace('{sec}', String(ASHEN.rising.everySec))}`;
+  return `${line}. ${ASHEN.copy.capitalLine.replace('{sec}', String(Math.round(late.risingSec)))}`;
 }
 
 // --- PLAN-PHASE12: the sea on the region card -----------------------------------------------------------------------------------
 
 /**
  * The region card's sea lines for a region on an archipelago, in display order (empty on a land continent or for the player's own
- * region): the fords it has, its harbour ("holding it opens the sea lanes"), the Tide on a 'raider' capital, and the raider's habit.
+ * region): the fords it has, its harbour ("holding it opens the sea lanes"), the Tide on a 'raider' capital, and the raider's habit
+ * (`late.raids`: none in a Peace of the Crowns). `late`: edicts.js lateRivals(state).
  * @returns {string[]}
  */
-export function seaLines(state, world, regionId) {
+export function seaLines(state, world, regionId, late) {
   const region = world && world.archipelago ? world.regions[regionId] : null;
   if (!region || state.owner[regionId] === 0) return [];
   const out = [];
@@ -117,16 +119,16 @@ export function seaLines(state, world, regionId) {
   const f = world.factions[holder(state, world, regionId)];
   const raider = !!f && f.personality === 'raider';
   if (raider && region.isCapital) {
-    out.push(SEA.copy.cardTide.replace('{sec}', String(TIDE.everySec)).replace('{flood}', String(TIDE.floodSec))
+    out.push(SEA.copy.cardTide.replace('{sec}', String(Math.round(late.tideSec))).replace('{flood}', String(TIDE.floodSec))
       .replace('{pct}', `${Math.round(TIDE.loss * 100)}%`));
   }
-  if (raider) out.push(SEA.copy.cardRaider);
+  if (raider && late.raids) out.push(SEA.copy.cardRaider);
   return out;
 }
 
 /** The sea-lane line for the realm panel / codex ("Sea lanes: your harbours sail troops at x0.6 march cost"). */
-export function laneLine() {
-  return SEA.copy.cardLane.replace('{mult}', String(LANE.tileCost));
+export function laneLine(late) {
+  return SEA.copy.cardLane.replace('{mult}', String(+late.laneCost.toFixed(2)));
 }
 
 /** A frontier region on an archipelago with fords (the first-fords tutorial hint's trigger), lowest id; null when none. */

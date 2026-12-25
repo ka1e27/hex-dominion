@@ -243,6 +243,26 @@ test('panel: when the build lands the slot is no longer empty and the panel goes
   assert.equal(textOf(one(row, 'works-slot-name')), 'Market');
 });
 
+test('panel: "Build..." on the lower of two empty slots: the build goes to the first one, and the panel goes back to the list all the same', () => {
+  const env = realm({ prosperity: 2 });
+  const { panel, calls } = panelWith(env, {
+    onBuild: (id, slot, type) => { works.buildWork(env.state, env.world, id, type); panel.update(data(env)); },
+  });
+  const rows = find(panel.el, 'works-slot');
+  assert.deepEqual(rows.map((r) => r.dataset.state), ['empty', 'empty', 'locked']);
+  one(rows[1], 'works-build').click();
+  find(panel.el, 'works-choice').find((r) => r.dataset.type === 'stables').click();
+  assert.equal(calls.build.length, 1);
+  assert.deepEqual(find(panel.el, 'works-slot').map((r) => r.dataset.state), ['built', 'empty', 'locked']);
+  assert.equal(panel.view, 'slots', 'it stayed open here, and a second press bought a second building (PLAN-PHASE17 17L)');
+  // and again, with one empty slot left
+  one(find(panel.el, 'works-slot')[1], 'works-build').click();
+  assert.equal(panel.view, 'choose');
+  find(panel.el, 'works-choice').find((r) => r.dataset.type === 'market').click();
+  assert.equal(panel.view, 'slots');
+  assert.deepEqual(find(panel.el, 'works-slot').map((r) => r.dataset.state), ['built', 'built', 'locked']);
+});
+
 test('panel: switching to another region resets the view; a region you do not own hides the panel', () => {
   const env = realm({ prosperity: 0 });
   const { panel } = panelWith(env);

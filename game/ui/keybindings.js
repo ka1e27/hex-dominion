@@ -66,7 +66,7 @@ export function showKeybindings({ bindings, onChange }) {
   const reset = h('button.btn.btn-secondary.keybind-reset', { type: 'button', onClick: () => { map = defaultBindings(); capturing = null; render(); say('Every key is back to its default.'); onChange({ ...map }); } }, 'Reset to defaults');
   const body = h('div.keybind', {}, h('p.settings-note', {}, 'Keys are physical places on the keyboard. Choosing a key another action uses swaps the two.'), list, h('div.keybind-foot', {}, reset, status));
   const close = () => { window.removeEventListener('keydown', onKey, true); modal.destroy(); };
-  const modal = createModal({ title: 'Keyboard controls', body, actions: [{ label: 'Done', variant: 'primary', onClick: close }] }, { onDismiss: () => { if (!capturing) close(); } });
+  const modal = createModal({ title: 'Keyboard controls', body, actions: [{ label: 'Done', variant: 'primary', onClick: close }] }, { onDismiss: close });
   modal.el.classList.add('keybind-modal');
   render();
   document.body.appendChild(modal.el);

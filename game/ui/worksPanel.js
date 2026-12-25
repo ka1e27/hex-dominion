@@ -81,6 +81,7 @@ export function createWorksPanel({ onBuild, onUpgrade, onDemolish, onView, copy 
   let confirmTimer = 0;
   let view = 'slots';
   let chooseSlot = -1;
+  let landsIn = -1; // where a build goes: the first free slot, whichever "Build..." was pressed (meta/works.js, meta/forts.js)
   let lastRegionId = null;
 
   const chooser = createWorksChooser({
@@ -180,6 +181,7 @@ export function createWorksPanel({ onBuild, onUpgrade, onDemolish, onView, copy 
   }
   function openChooser(slot) {
     if (!data || !data.choices.length) return;
+    landsIn = data.freeSlot;
     setView('choose', slot);
   }
 
@@ -289,10 +291,11 @@ export function createWorksPanel({ onBuild, onUpgrade, onDemolish, onView, copy 
     }
 
     if (confirmSlot >= 0 && (!next.slots[confirmSlot] || next.slots[confirmSlot].state !== 'built')) cancelDemolish(false);
-    // A build that landed (the slot is no longer empty) or a region with no free slot left: back to the list.
+    // A build that landed (its slot is no longer empty) or a region with no free slot left: back to the list, at what was built. (PLAN-PHASE17 17L: it
+    // waited for the slot that was PRESSED. From the lower of two empty ones the chooser stayed open, and a second press bought a second building.)
     if (view === 'choose') {
-      const target = next.slots[chooseSlot];
-      if (!target || target.state !== 'empty') setView('slots');
+      const target = next.slots[landsIn];
+      if (!target || target.state !== 'empty') { chooseSlot = landsIn; setView('slots'); }
       else chooser.update({ choices: next.choices, intro: next.intro });
     }
     // Keep the chooser's rows fresh for tutorial pointers even while hidden; it is cheap and identical data is a no-op.

@@ -108,7 +108,7 @@ export function createSettings({
   const copyMsg = h('span.settings-import-msg', { role: 'status', 'aria-live': 'polite' }, '');
   let copyTimer = 0;
   async function copyCode() {
-    const text = exportArea.value || onExport?.() || '';
+    const text = onExport?.() || ''; // the realm as it is NOW (PLAN-PHASE17 17L: it copied an earlier code again, and said "Copied")
     exportArea.value = text;
     let done = false;
     try {
@@ -215,9 +215,10 @@ export function createSettings({
     document.body.appendChild(modal.el);
   }
 
-  /** @param {{ sound?: boolean, reduceMotion?: boolean, hints?: boolean, leaderVoices?: boolean, music?: boolean, musicVolume?: number }} data */
+  /** @param {{ opened?: boolean, sound?: boolean, reduceMotion?: boolean, hints?: boolean, leaderVoices?: boolean, music?: boolean, musicVolume?: number }} data */
   function update(data) {
     if (!data) return;
+    if (data.opened) { exportArea.value = ''; importMsg.textContent = ''; } // a code made at an earlier opening is an old save by now
     if (data.sound != null) soundRow.setToggle(data.sound);
     if (data.reduceMotion != null) motionRow.setToggle(data.reduceMotion);
     if (data.hints != null) hintsRow.setToggle(data.hints);

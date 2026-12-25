@@ -1,0 +1,330 @@
+// Real-browser checks for the map's panels and presses (PLAN-PHASE17 17L; run by tools/check.mjs, `--only=panels`): three pages side by side, seed 7.
+// Real clicks, taps and keys; dev hooks only set the stage and read state.
+//   desktop  1. settings changed on the title are there after a reload, and nothing else of the save moved
+//            2. M twice: the toast's icon goes with its words        3. Settings > Copy copies the realm of NOW
+//            4. "Press a key...": the x and the backdrop still close the dialog       5. the Codex's revisited hints put the Hints setting back
+//            6. "Build..." on the lower of two empty fortification slots builds one Tower and goes back to the list
+//            7. a region whose battle is being fought never offers a surrender (nor takes one)
+//            8. Accept Surrender by keyboard: focus goes to the map and the arrows work
+//            9. the whole continent: "Found a Dynasty" points at the Realm button; the commander picked for a region does not follow its number to the next one
+//   phone   10. a label tapped in a dialog explains itself there and then, over the dialog      11. a slow tap on a region opens its card
+import { makeOpen } from './robustChecks.mjs';
+
+async function begin(open, url, opts, sleep) {
+  const t = await open(url, opts);
+  const p = t.page;
+  t.seen = (sel) => p.eval((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length > 0 && !e.closest('[hidden]')), sel);
+  t.enter = async () => {
+    await t.atTitle();
+    await p.eval(() => { window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true; });
+    if (!await t.clickText('.title-btn', 'Continue')) await t.clickSel('.title-btn');
+    return t.waitFor(() => window.__hd.scene === 'world', 15000);
+  };
+  t.key = async (key, code) => {
+    const a = { key, code, windowsVirtualKeyCode: { Escape: 27, Tab: 9, Enter: 13, ArrowRight: 39, ArrowLeft: 37 }[key] || key.toUpperCase().charCodeAt(0) };
+    await p.send('Input.dispatchKeyEvent', { type: 'keyDown', ...a, text: key === 'Enter' ? '\r' : key.length === 1 ? key : undefined });
+    await sleep(40);
+    await p.send('Input.dispatchKeyEvent', { type: 'keyUp', ...a });
+    await sleep(120);
+  };
+  return t;
+}
+
+async function desktop(open, BASE, ok, sleep, allErrors) {
+  const URL0 = `${BASE}/index.html?dev=1&seed=7`;
+  const t = await begin(open, URL0, { width: 1280, height: 800 }, sleep);
+  const p = t.page;
+  const say = (s) => `panels desktop: ${s}`;
+  const settings = () => p.eval(() => { const s = window.__hd.state.settings; return { sound: s.sound, reduceMotion: s.reduceMotion, hints: s.hints }; });
+  const toggle = (label) => p.eval((l) => { const r = [...document.querySelectorAll('.settings .settings-row')].find((e) => e.querySelector('.settings-row-label')?.textContent === l); r.querySelector('.settings-toggle').dataset.check = 'on'; }, label)
+    .then(() => t.clickSel('.settings-toggle[data-check]')).then(() => p.eval(() => document.querySelectorAll('[data-check]').forEach((e) => delete e.dataset.check)));
+  try {
+    // --- 1. settings on the title
+    ok(await t.enter(), say('the game starts'));
+    await p.eval(() => { window.__hd.state.settings.hints = false; window.__hd.conquerRegions(1); window.__hd.services?.autosave?.save(); window.dispatchEvent(new Event('beforeunload')); });
+    const stored = () => p.eval(() => { const s = JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => /"owner"/.test(localStorage.getItem(k))))); const { settings: st, ...rest } = s; return { settings: st, rest: JSON.stringify(rest) }; });
+    await p.goto(URL0);
+    await t.atTitle();
+    const was = await stored();
+    ok(await t.clickText('.title-btn', 'Settings'), say('Settings opens on the title'));
+    await sleep(300);
+    await toggle('Sound');
+    await toggle('Reduce motion');
+    const now = await stored();
+    ok(now.settings.sound === false && now.settings.reduceMotion === true && now.rest === was.rest, say('a setting changed on the title goes into the save, and nothing else of the save moves'));
+    await p.goto(URL0);
+    await t.atTitle();
+    const after = await settings();
+    ok(after.sound === false && after.reduceMotion === true, say(`and is there after a reload (${JSON.stringify(after)})`));
+    await p.eval(() => { const s = window.__hd.state.settings; s.sound = true; });
+    ok(await t.enter(), say('Continue'));
+
+    // --- 2. M twice
+    const mute = () => p.eval(async (src) => {
+      const { icon } = await import(src);
+      const n = document.querySelector('.toast[data-id="sound-toggle"]');
+      const shape = (name) => icon(name, 18).innerHTML;
+      const got = n?.querySelector('.icon, svg')?.innerHTML;
+      return n && { words: n.querySelector('.toast-message').textContent, icon: got === shape('sound-off') ? 'off' : got === shape('sound-on') ? 'on' : '?' };
+    }, `${BASE}/game/ui/icons.js`);
+    await t.key('m', 'KeyM');
+    await sleep(350);
+    const m1 = await mute();
+    await t.key('m', 'KeyM');
+    await sleep(350);
+    const m2 = await mute();
+    ok(/^Sound off/.test(m1?.words) && m1.icon === 'off' && m2?.words === 'Sound on' && m2.icon === 'on', say(`M, then M again: the icon goes with the words (${JSON.stringify([m1, m2])})`));
+
+    // --- 3. Copy, play on, Copy
+    await p.eval(() => { window.__clip = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.__clip.push(x); } }, configurable: true }); });
+    const gear = async () => { await t.clickSel('.hud .btn-icon[aria-label="Settings"]'); await t.waitFor(() => !document.querySelector('.settings').hidden); await sleep(200); };
+    await gear();
+    await t.clickSel('.settings-copy');
+    await sleep(200);
+    await t.key('Escape', 'Escape');
+    await p.eval(() => { window.__hd.conquerRegions(2); window.__hd.grantGold(5000); });
+    await sleep(600);
+    await gear();
+    const emptied = await p.eval(() => [...document.querySelectorAll('.settings textarea')].every((e) => !e.value));
+    await t.clickSel('.settings-copy');
+    await sleep(200);
+    const copies = await p.eval(async (src) => {
+      const { importCode } = await import(src);
+      const owned = (s) => s.owner.filter((o) => o === 0).length;
+      return { made: window.__clip.map((c) => owned(importCode(c))), now: owned(window.__hd.state) };
+    }, `${BASE}/game/meta/save.js`);
+    ok(copies.made.length === 2 && copies.made[1] === copies.now && copies.made[0] < copies.now && emptied, say(`Copy copies the realm as it is now (regions in the codes: ${copies.made.join(', then ')}; now ${copies.now})`));
+
+    // --- 4. the key dialog while it waits for a key
+    const keyDialog = () => t.seen('.keybind-modal');
+    for (const how of ['the x', 'the backdrop']) {
+      await t.clickSel('.settings button', 'keyboard');
+      await t.waitFor(() => !!document.querySelector('.keybind-key'));
+      await t.clickSel('.keybind-key');
+      const waiting = await t.waitFor(() => !!document.querySelector('.keybind-key.is-waiting'), 3000);
+      if (how === 'the x') await t.clickSel('.keybind-modal .modal-close');
+      else { await p.mouse('mousePressed', 12, 400, 'left', 1); await p.mouse('mouseReleased', 12, 400, 'left', 0); }
+      await sleep(250);
+      const open1 = await keyDialog();
+      ok(waiting && !open1, say(`${how} closes the keyboard dialog while a key is awaited`));
+      if (open1) await t.clickSel('.keybind-modal .modal-actions button');
+    }
+
+    // --- 5. the Codex's revisited hints
+    await t.clickSel('.settings-codex');
+    await t.waitFor(() => !!document.querySelector('.codex-revisit')?.getClientRects().length);
+    await t.clickSel('.codex-revisit');
+    await sleep(150);
+    const on = await settings();
+    await t.clickSel('.codex-revisit');
+    await sleep(150);
+    const off = await settings();
+    ok(on.hints === true && off.hints === false, say(`hints revisited, then not: Hints is what it was (${on.hints}, then ${off.hints})`));
+    await t.key('Escape', 'Escape');
+    await t.key('Escape', 'Escape');
+    ok(await t.waitFor(() => !document.documentElement.hasAttribute('data-dialog'), 4000), say('every dialog is closed again'));
+    ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+  } finally {
+    allErrors.push(...t.unexpected());
+    await p.close();
+  }
+}
+
+async function realm(open, BASE, ok, sleep, allErrors) {
+  const t = await begin(open, `${BASE}/index.html?dev=1&seed=7`, { width: 1280, height: 800 }, sleep);
+  const p = t.page;
+  const say = (s) => `panels realm: ${s}`;
+  try {
+    ok(await t.enter(), say('the game starts'));
+    await p.eval(() => {
+      const hd = window.__hd;
+      hd.state.settings.hints = false;
+      hd.conquerRegions(3);
+      window.__army = (n) => { const up = hd.state.upgrades; for (const k of ['recruitment', 'steel', 'armour', 'muster']) up[k] = (up[k] || 0) + n; };
+    });
+    await sleep(600);
+
+    // --- 6. the lower of two empty fortification slots
+    const home = await p.eval(() => { const hd = window.__hd; hd.grantGold(9000); const own = hd.state.owner.flatMap((o, i) => (o === 0 ? [i] : [])); hd.selectRegion(own[1]); return own[1]; });
+    await sleep(500);
+    const lower = await p.eval(() => { const b = [...document.querySelectorAll('.region-card .works-build')].filter((x) => x.getClientRects().length); const f = b.slice(-2); if (f.length < 2) return 0; f[1].dataset.check = 'fort'; return f.length; });
+    await t.clickSel('[data-check="fort"]');
+    await sleep(250);
+    await t.clickSel('.works-choice', 'arrow tower');
+    await sleep(500);
+    const built = await p.eval((id) => ({ forts: (window.__hd.state.forts[id] || []).filter(Boolean).length, choosing: [...document.querySelectorAll('.works-back')].some((e) => e.getClientRects().length) }), home);
+    ok(lower === 2 && built.forts === 1 && !built.choosing, say(`"Build..." on the lower empty slot: ${built.forts} fortification, and back at the list`));
+
+    // --- 7. a surrender while its battle runs
+    const target = await p.eval(async (src) => {
+      const hd = window.__hd;
+      const P = await import(src);
+      window.__P = P;
+      const fr = P.frontier(hd.state, hd.world).filter((id) => P.attackable(hd.state, hd.world, id)).sort((a, b) => P.difficulty(hd.state, hd.world, b).rawRatio - P.difficulty(hd.state, hd.world, a).rawRatio);
+      hd.selectRegion(fr[0]);
+      return fr[0];
+    }, `${BASE}/game/meta/progression.js`);
+    await sleep(400);
+    await p.eval((id) => window.__hd.startBattle(id), target);
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 15000), say('a battle starts'));
+    await t.clickSel('.battle-hud button[aria-label*="map" i]');
+    await t.waitFor(() => window.__hd.scene === 'world', 8000);
+    const offer = await p.eval(async (id) => {
+      const hd = window.__hd;
+      window.__army(12);
+      hd.state.stats.battlesWon = Math.max(3, hd.state.stats.battlesWon);
+      const would = window.__P.difficulty(hd.state, hd.world, id).surrender;
+      hd.selectRegion(id);
+      await new Promise((r) => setTimeout(r, 300));
+      const words = document.querySelector('.region-card').innerText.replace(/\s+/g, ' ');
+      const owner = hd.state.owner[id];
+      const conquered = hd.state.stats.regionsConquered;
+      hd.surrender(id); // as from a card a moment old
+      await new Promise((r) => setTimeout(r, 300));
+      const res = { would, words, taken: hd.state.owner[id] !== owner || hd.state.stats.regionsConquered !== conquered, battles: (hd.state.battles || []).length, scene: hd.scene };
+      return res;
+    }, target);
+    ok(offer.would && !/surrender/i.test(offer.words) && /watch the battle/i.test(offer.words), say(`its people would surrender, but the card of a region under attack says "Watch the battle" ("${offer.words.slice(-90)}")`));
+    ok(!offer.taken && offer.battles === 1, say('and an old card\'s Accept Surrender takes nothing: the battle goes on'));
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 10000), say('it opens the battle instead'));
+    await p.eval(() => window.__hd.winBattle());
+    await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden; }, 30000);
+    await sleep(700);
+    await t.clickText('.results-action', 'Continue');
+    ok(await t.waitFor(() => window.__hd.scene === 'world' && !(window.__hd.state.battles || []).length, 15000), say('won, and back on the map'));
+
+    // --- 8. Accept Surrender by keyboard
+    const weak = await p.eval(async () => {
+      const hd = window.__hd;
+      const P = window.__P;
+      window.__army(6);
+      const id = P.frontier(hd.state, hd.world).find((i) => P.attackable(hd.state, hd.world, i) && P.difficulty(hd.state, hd.world, i).surrender);
+      if (id == null) return null;
+      hd.selectRegion(id);
+      await new Promise((r) => setTimeout(r, 700));
+      [...document.querySelectorAll('.region-card button')].find((b) => /accept surrender/i.test(b.textContent) && b.getClientRects().length)?.focus();
+      return { id, on: document.activeElement.textContent.trim() };
+    });
+    await t.key('Enter', 'Enter');
+    await t.waitFor((id) => window.__hd.state.owner[id] === 0, 4000, weak?.id);
+    const focus = await p.eval(() => document.activeElement.id || document.activeElement.tagName);
+    const c0 = await p.eval(() => window.__hd.mapCursor());
+    for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowRight']) await t.key(k, k);
+    const c1 = await p.eval(() => window.__hd.mapCursor());
+    ok(/surrender/i.test(weak?.on || '') && focus === 'world' && c1 != null, say(`Accept Surrender by keyboard: focus goes to the map (${focus}) and the arrows move its cursor (${c0} -> ${c1})`));
+
+    // --- 9. the whole continent, then the next one
+    const picked = await p.eval(async () => {
+      const hd = window.__hd;
+      const P = window.__P;
+      const ids = hd.world.regions.map((r) => r.id).filter((i) => hd.state.owner[i] !== 0 && P.attackable(hd.state, hd.world, i));
+      const chosen = [];
+      for (const id of ids) {
+        hd.selectRegion(id);
+        await new Promise((r) => setTimeout(r, 120));
+        const s = [...document.querySelectorAll('.region-card-commander-select')].find((x) => x.getClientRects().length);
+        if (!s || ![...s.options].some((o) => o.value)) continue;
+        s.value = '';
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+        chosen.push(id);
+      }
+      hd.selectRegion(null);
+      hd.state.settings.hints = true;
+      hd.state.tutorial.done = false;
+      hd.state.tutorial.seen = Object.fromEntries(['W0', 'W1', 'W2', 'W3', 'B1', 'B2', 'B3', 'M1', 'M2', 'M3', 'C1', 'V1', 'F4', 'R1', 'G2', 'Q1', 'H1', 'J1', 'L1', 'A1', 'D2'].map((k) => [k, true]));
+      hd.completeRealm();
+      return chosen;
+    });
+    const hint = await t.waitFor(() => { const c = document.querySelector('.coach-bubble'); return !!c && c.getClientRects().length > 0 && /Found a Dynasty/.test(c.textContent) && getComputedStyle(c).visibility !== 'hidden'; }, 15000);
+    ok(hint, say('the whole continent is yours: the "Found a Dynasty" hint shows'));
+    await p.eval(() => { window.__hd.state.settings.hints = false; window.__hd.foundDynasty(); });
+    await t.waitFor(() => window.__hd.state.dynasty.level === 2 && window.__hd.scene === 'world', 15000);
+    await sleep(1500);
+    const carried = await p.eval(async (ids) => {
+      const hd = window.__hd;
+      const out = [];
+      for (const id of window.__P.frontier(hd.state, hd.world)) {
+        hd.selectRegion(id);
+        await new Promise((r) => setTimeout(r, 120));
+        const s = [...document.querySelectorAll('.region-card-commander-select')].find((x) => x.getClientRects().length);
+        if (s && [...s.options].some((o) => o.value)) out.push({ id, same: ids.includes(id), general: !!s.value });
+      }
+      hd.selectRegion(null);
+      return out;
+    }, picked);
+    ok(picked.length > 0 && carried.some((c) => c.same) && carried.every((c) => c.general), say(`the next continent: every card offers a free General, also where the old region of that number had the Militia Captain (${carried.filter((c) => c.same).length} of ${carried.length})`));
+    ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+  } finally {
+    allErrors.push(...t.unexpected());
+    await p.close();
+  }
+}
+
+async function phone(open, BASE, ok, sleep, allErrors) {
+  const t = await begin(open, `${BASE}/index.html?dev=1&seed=7`, { width: 390, height: 844, mobile: true }, sleep);
+  const p = t.page;
+  const say = (s) => `panels phone: ${s}`;
+  const touch = async (x, y, hold = 70) => {
+    await p.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    await sleep(hold);
+    await p.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  try {
+    ok(await t.enter(), say('the game starts'));
+    await p.eval(() => { window.__hd.state.settings.hints = false; window.__hd.conquerRegions(3); window.__hd.grantGold(500); });
+    await sleep(1500);
+    // --- 10. "Best value" in the War Council
+    await t.clickSel('.hud-btn[aria-label="War Council"]');
+    await t.waitFor(() => !!document.querySelector('.upgrade-card-tag')?.getClientRects().length, 5000);
+    await sleep(400);
+    const note = () => p.eval(() => {
+      const e = document.querySelector('.tooltip.is-note');
+      if (!e || !e.getClientRects().length) return null;
+      const r = e.getBoundingClientRect();
+      const under = document.querySelector('.council').getBoundingClientRect();
+      return { text: e.textContent, x: r.left, y: r.top, w: r.width, h: r.height, inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, onCouncil: r.top < under.bottom && r.bottom > under.top, above: Number(getComputedStyle(e).zIndex) > 40 };
+    });
+    const tag = await p.eval(() => { const e = [...document.querySelectorAll('.upgrade-card-tag')].find((x) => x.getClientRects().length); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, title: e.title }; });
+    await touch(tag.x, tag.y);
+    await sleep(250);
+    const n1 = await note();
+    ok(n1 && n1.text === tag.title && n1.inView && n1.onCouncil && n1.above && Math.abs(n1.y + n1.h - tag.y) < 60, say(`a label tapped in a dialog says what it means at the finger ("${n1 && n1.text}")`));
+    const say1 = await p.eval(() => document.getElementById('a11y-live')?.textContent);
+    ok(say1 === tag.title, say('and a screen reader hears it'));
+    await touch(tag.x, tag.y + 160);
+    await sleep(200);
+    ok(!(await note()) || (await note()).text !== tag.title, say('the next tap puts it away'));
+    await touch(tag.x, tag.y);
+    await sleep(150);
+    await t.clickSel('.council-close');
+    await sleep(1200);
+    const late = await p.eval(() => [...document.querySelectorAll('.toast')].map((e) => e.textContent));
+    ok(!(await note()) && !late.some((x) => x.includes(tag.title)), say('and it does not come back as a toast when the dialog closes'));
+    // on the map a toast still does it
+    const chip = await p.eval(() => { const e = [...document.querySelectorAll('.hud [title]')].find((x) => x.getClientRects().length && x.title && !x.closest('button, a, [role="button"]')); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, title: e.title }; });
+    if (chip) {
+      await touch(chip.x, chip.y);
+      ok(await t.waitFor((w) => [...document.querySelectorAll('.toast-message')].some((e) => e.textContent.startsWith(w)), 3000, chip.title.slice(0, 20)), say(`on the map a toast says it ("${chip.title.slice(0, 20)}...")`)); // (a countdown in it may tick)
+    }
+    // --- 11. a slow tap
+    const id = await p.eval(async (src) => { const P = await import(src); const hd = window.__hd; const i = P.frontier(hd.state, hd.world)[0]; hd.flyToRegion(i, undefined, 200); return i; }, `${BASE}/game/meta/progression.js`);
+    await sleep(900);
+    for (const hold of [80, 700]) {
+      const at = await p.eval((i) => window.__hd.regionScreenPos(i), id);
+      await touch(at.x, at.y, hold);
+      ok(await t.waitFor(() => { const e = document.querySelector('.region-card'); return !!e && e.getClientRects().length > 0 && !e.closest('[hidden]'); }, 3000), say(`a finger held ${hold} ms on a region opens its card`));
+      await p.eval(() => window.__hd.selectRegion(null));
+      await sleep(400);
+    }
+    ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+  } finally {
+    allErrors.push(...t.unexpected());
+    await p.close();
+  }
+}
+
+export async function mapPanelChecks({ launch, BASE, ok, sleep, allErrors }) {
+  console.log('\n== panels: the map\'s panels and presses, desktop and phone ==');
+  const open = makeOpen(launch, sleep);
+  await Promise.all([desktop, realm, phone].map((part) => part(open, BASE, ok, sleep, allErrors)));
+}

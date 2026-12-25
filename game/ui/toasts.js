@@ -10,6 +10,8 @@ import { icon } from './icons.js';
 
 const DEFAULT_ICON = { info: 'bell', success: 'star', warning: 'flame' };
 const DEFAULT_DURATION_MS = 4200;
+const typeOf = (toast) => toast.type || 'info';
+const iconOf = (toast) => toast.icon || DEFAULT_ICON[typeOf(toast)] || 'bell';
 
 /**
  * @typedef {Object} ToastData
@@ -147,6 +149,13 @@ export function createToasts() {
       if (live) {
         if (toast.action) live._action = toast.action.onClick;
         if (toast.secondary) live._secondary = toast.secondary.onClick;
+        // its colour and icon follow the words, on screen and if it steps back into the queue ("Sound on" kept the crossed-out speaker; PLAN-PHASE17 17L)
+        const was = live._data;
+        live._data = { ...was, ...toast, action: toast.action || was.action, secondary: toast.secondary || was.secondary };
+        if (typeOf(was) !== typeOf(toast) || iconOf(was) !== iconOf(toast)) {
+          live.classList.replace(`toast-${typeOf(was)}`, `toast-${typeOf(toast)}`);
+          live.firstElementChild.replaceWith(icon(iconOf(toast), 18));
+        }
         say(live, toast.message);
         live.dataset.message = toast.message;
         if (live._held) { live._dueMs = toast.duration ?? DEFAULT_DURATION_MS; } else arm(live, toast.duration ?? DEFAULT_DURATION_MS);
@@ -163,7 +172,6 @@ export function createToasts() {
       clearTimeout(bump._toastTimer);
       bump.remove();
     }
-    const type = toast.type || 'info';
     const actionBtn = toast.action ? h('button.btn.btn-primary.toast-action', {
       type: 'button',
       'aria-label': toast.action.ariaLabel || toast.action.label,
@@ -174,8 +182,8 @@ export function createToasts() {
       'aria-label': toast.secondary.ariaLabel || toast.secondary.label,
       onClick: () => { const fn = node._secondary; dismiss(node); if (fn) fn(); },
     }, toast.secondary.label) : null;
-    const node = h(`div.toast.toast-${type}`, {},
-      icon(toast.icon || DEFAULT_ICON[type] || 'bell', 18),
+    const node = h(`div.toast.toast-${typeOf(toast)}`, {},
+      icon(iconOf(toast), 18),
       h('span.toast-message', { role: 'status', 'aria-live': 'polite' }, ''),
       secondaryBtn,
       actionBtn,

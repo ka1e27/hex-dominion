@@ -25,13 +25,13 @@ import { shortNumber } from './format.js';
 /**
  * @typedef {Object} IntelReport   (game/meta/intel.js ScoutReport; only the fields the panel reads)
  * @property {number} regionId
- * @property {{ type: string, label: string, count: number, garrison: number, neutral: boolean }[]} groups
+ * @property {{ type: string, label: string, count: number, garrison: number, neutral: boolean, plain: boolean, weak: boolean }[]} groups
  *   composition chips, most important first ("Tower 14 x2")
  * @property {{ name: string, color: string, emblem: string }} faction
  * @property {string} personalityLine   "Aggressive: attacks early and commits big"
- * @property {string} weakPointType     'village', 'fort', ...
+ * @property {string} weakPointName     what it is called: 'Village', 'Harbour', 'Bandit Camp' ...
  * @property {string} weakPointReason   one short sentence, shown as a tooltip
- * @property {number} weakPoint         site id (used to mark the matching chip)
+ * @property {number} weakPoint         site id (its chip is the group with `weak`)
  * @property {{ id: number, type: string }[]} sites
  * @property {string[]} notes           at most two short notes
  * @property {number} total
@@ -52,7 +52,6 @@ import { shortNumber } from './format.js';
  */
 
 const TYPE_ICONS = { keep: 'castle', fort: 'shield', tower: 'tower' };
-const TYPE_NAMES = { keep: 'keep', fort: 'fort', tower: 'tower', town: 'town', village: 'village', hamlet: 'hamlet' };
 
 const pct = (fraction) => Math.round(fraction * 100);
 const troops = (n) => (n >= 1000 ? shortNumber(n) : String(Math.round(n)));
@@ -125,12 +124,9 @@ export function createIntelPanel({ onScout, onSabotage } = {}) {
 
   function renderChips(report) {
     clear(chipsEl);
-    const weakType = report.weakPointType;
-    let weakMarked = false;
     for (const g of report.groups) {
-      const name = TYPE_NAMES[g.type] || g.type;
-      const weak = !weakMarked && g.type === weakType && !g.neutral && g.type !== 'keep';
-      if (weak) weakMarked = true;
+      const name = g.plain ? g.label.toLowerCase() : g.label; // "2 villages", but "1 Bandit Camp"
+      const { weak } = g;
       const bits = [];
       if (TYPE_ICONS[g.type]) bits.push(icon(TYPE_ICONS[g.type], 10));
       bits.push(h('span.intel-chip-label', {}, g.label));
@@ -159,7 +155,7 @@ export function createIntelPanel({ onScout, onSabotage } = {}) {
     weakEl.title = report.weakPointReason || '';
     weakEl.appendChild(h('span.intel-ring', { 'aria-hidden': 'true' }));
     weakEl.appendChild(h('span.intel-weak-label', {}, 'Weak point:'));
-    weakEl.appendChild(h('strong', {}, (report.weakPointType || '?').replace(/^./, (c) => c.toUpperCase())));
+    weakEl.appendChild(h('strong', {}, report.weakPointName));
     weakEl.appendChild(h('span.intel-gloss', {}, report.weakPointGloss || '')); // the words, explained in plain sight: touch has no hover
 
     clear(notesEl);

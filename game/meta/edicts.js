@@ -1,6 +1,6 @@
 // Edicts and Challenges (PLAN-PHASE5 §5A, §5C) and the ONE modifier source of Phase 5: `edictMods(state)` folds this dynasty's
-// Edict, its Challenges and the lifetime Legacy nodes into a flat object every existing code path reads. A LEAF (config, core/rng and
-// the legacy leaf only), so economy.js, progression.js, frontier.js, renownState.js and the rest can read it without a cycle.
+// Edict, its Challenges and the lifetime Legacy nodes into a flat object every existing code path reads. A LEAF (config, core/rng, the
+// legacy and the Boon leaf only), so economy.js, progression.js, frontier.js, renownState.js and the rest can read it without a cycle.
 // Pure: no DOM, no Date.now, no Math.random, no storage.
 //
 //   state.edict = { v:1, id: string|null, challenges: string[], scoutsUsed }      PER DYNASTY (set by foundDynasty)
@@ -11,6 +11,10 @@ import { hash32 } from '../core/rng.js';
 import { rivalsOf, classicRivals } from './rivals.js';
 import { legacyNodes, legacyNode, legacyTree, cleanChallenges } from './legacy.js';
 import { ascensionMods, ascensionLevel } from './ascension.js'; // PLAN-PHASE13: the Ascension ladder folds in here (a leaf)
+import { boonMods } from './boonsState.js';
+import { ASHEN } from '../config/ashen.js';
+import { TIDE, LANE } from '../config/sea.js';
+import { THRONE } from '../config/crown.js';
 
 const BY_ID = new Map(EDICT_LIST.map((e) => [e.id, e]));
 const CH_BY_ID = new Map(CHALLENGE_LIST.map((c) => [c.id, c]));
@@ -97,6 +101,25 @@ export function worldOptsFor(state) {
 // --- Copy ------------------------------------------------------------------------------------------------------------------------
 
 const SHARES = [[0.5, 'half'], [1 / 3, 'a third of'], [0.25, 'a quarter of']];
+
+/**
+ * The late rivals' numbers in THIS realm, as its battles count them; the region card and the Codex say these, not the plain config
+ * (PLAN-PHASE17 17M): the share of the fallen that rises (Gravebreaker halves it), the seconds between the Barrow Keep's Risings (the Seal
+ * of the Margrave), the Tide Fortress's Tides and the Usurper's borrowings (Ascension's Quickening hurries all three), a sea lane's march
+ * cost (the Astrolabe), and whether any rival raids (not in a Peace of the Crowns).
+ */
+export function lateRivals(state) {
+  const em = edictMods(state);
+  const bm = boonMods(state);
+  return {
+    fallenShare: ASHEN.fallen.share * bm.fallenMult,
+    risingSec: ASHEN.rising.everySec * bm.risingIntervalMult * em.hazardIntervalMult,
+    tideSec: TIDE.everySec * em.hazardIntervalMult,
+    borrowSec: THRONE.borrow.everySec * em.hazardIntervalMult,
+    laneCost: LANE.tileCost * bm.laneCostMult,
+    raids: em.raids,
+  };
+}
 
 /**
  * Fills a template (`{pct:k}`, `{x:k}`, `{n:k}`, `{more:k}`, `{share:k}`) from a mods object. `{more:k}` is the gain over the standard

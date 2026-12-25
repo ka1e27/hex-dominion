@@ -28,7 +28,8 @@ export const CROWN = Object.freeze({
     choiceText: 'The final continent: every rival, the Usurper on the Throne of Ages at its heart. Topple him to end the tale.',
     ceremony: 'The House of {house} sails for the Crown of Ages. The Usurper waits on the Throne.',
     cardThrone: 'The Throne of Ages: a Gate held by three Champions, then the Usurper himself',
-    cardUsurper: 'The Usurper: he borrows every rival\'s weapon',
+    cardBorrow: 'The Usurper: he borrows every rival\'s weapon in turn', // the Throne's battle only (battle/throne.js)
+    cardUsurper: 'The Usurper: he guards his keep and strikes in waves', // his other regions
     hint: 'The Throne of Ages: break the Gate, weather what he borrows, then bring down the Usurper himself.',
   }),
 });
@@ -136,7 +137,7 @@ export const ENDING = Object.freeze({
     vendetta1: 'Won a Vendetta',
     dragons: 'Slew the Dragon {n} times',
     dragon1: 'Slew the Dragon',
-    capitals: 'Toppled {n} rival capitals',
+    capitals: 'Toppled the capitals of {n} rivals', // the kinds of rival, however often each fell: only that is recorded (deeds.js)
     daily: 'Best Daily: {time}, {crowns} crowns',
     regions: 'Conquered {n} regions in all',
     battles: 'Won {n} battles',

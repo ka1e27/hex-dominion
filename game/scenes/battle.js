@@ -17,6 +17,7 @@ import {
   createBattle, issue, previewSend, canRoute, routeFor,
 } from '../battle/sim.js';
 import { tileAt } from '../battle/runtime.js';
+import { siteKindName } from '../battle/features.js';
 import { PLAYER_OWNER, FREE_FOLK_OWNER } from '../battle/owner.js';
 import { hexRadiusToWorld } from '../battle/geom.js';
 import {
@@ -53,6 +54,7 @@ import {
 import { stuckHintDue } from './stuckHint.js';
 import { showControls } from '../ui/controls.js';
 import { onDialogChange, dialogCount } from '../ui/dialogs.js';
+import { theFaction } from '../core/format.js';
 import { siteBox, unionBox, boxOfRect } from '../app/hintTargets.js';
 import { FEATURES } from '../app/features.js';
 import { createArenaOwnership } from './arenaOwnership.js';
@@ -162,8 +164,7 @@ export function createBattleScene(services) {
   const isDuel = () => !!run && run.kind === 'duel';
   /** "the Crimson Legion": the attacker of a defense, or the defender of an attack. */
   const theAttacker = () => {
-    const f = world.factions[run && run.attackerFaction != null ? run.attackerFaction : battle.arena.enemyFaction];
-    return f ? (/^the /i.test(f.name) ? f.name : `the ${f.name}`) : 'the enemy';
+    return theFaction(world.factions[run && run.attackerFaction != null ? run.attackerFaction : battle.arena.enemyFaction]);
   };
   /** The Retreat confirmation's warning while a conquest streak is alive (PLAN-PHASE4 §4B; app/goals.js), or ''. */
   const streakWarning = () => (services.goals ? services.goals.retreatWarning() : '');
@@ -990,12 +991,10 @@ export function createBattleScene(services) {
   }
 
   // --- the keyboard site cursor (DESIGN 7.5a B2): arrows move a ring between settlements, Enter selects one of yours or sends to another, the live region says what would happen ---
-  const SITE_WORDS = { keep: 'keep', fort: 'fort', tower: 'tower', town: 'town', village: 'village', hamlet: 'hamlet', camp: 'War Camp', bandit: 'Bandit Camp', gate: 'Gate', shrine: 'Shrine' };
-
   function describeSite(site) {
-    const who = site.owner === PLAYER_OWNER ? 'yours' : site.owner === FREE_FOLK_OWNER ? 'neutral' : `held by ${(world.factions[site.owner] || { name: 'the enemy' }).name}`;
+    const who = site.owner === PLAYER_OWNER ? 'yours' : site.owner === FREE_FOLK_OWNER ? 'neutral' : `held by ${theFaction(world.factions[site.owner])}`;
     const n = Math.round(site.troops);
-    return `${SITE_WORDS[site.type] || site.type}, ${who}, ${n} ${n === 1 ? 'troop' : 'troops'}`;
+    return `${siteKindName(site)}, ${who}, ${n} ${n === 1 ? 'troop' : 'troops'}`;
   }
 
   /** What Enter would do on this settlement, in words: the live region reads it as the cursor lands. */

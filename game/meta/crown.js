@@ -47,8 +47,8 @@ function holder(state, regionId) {
 export function throneLines(state, world, regionId) {
   if (!world || !world.regions[regionId] || state.owner[regionId] === PLAYER || holder(state, regionId) !== USURPER_FACTION) return [];
   const out = [];
-  if (isThrone(world, regionId)) out.push(CROWN.copy.cardThrone);
-  out.push(CROWN.copy.cardUsurper);
+  if (isThrone(world, regionId)) out.push(CROWN.copy.cardThrone, CROWN.copy.cardBorrow); // he borrows nothing anywhere else
+  else out.push(CROWN.copy.cardUsurper);
   return out;
 }
 
@@ -174,7 +174,7 @@ function clock(sec) {
 /**
  * The Chronicle-of-your-reign scroll (PLAN 13B), read from the lasting record and the Chronicle:
  *   { title, crowned: { year, dynasty, times } | null, dynasties, stars, edicts: [{ dynasty, id, name, icon }],
- *     generals: [{ id, name, kind, title, level }], relics: { found, total }, vendettasWon, dragonsSlain, capitalsToppled,
+ *     generals: [{ id, name, kind, title, level }], relics: { found, total }, vendettasWon, dragonsSlain, capitalsToppled (kinds of rival),
  *     bestDaily: { date, sec, crowns } | null, regionsConquered, battlesWon, crownsEarned, ascension: { level, highest },
  *     highlights: ChronicleEntry[] (the latest lifetime highlights; render with chronicleText), lines: string[], credits }
  * `opts.challengeRecord`: the app's challenge record (CHALLENGE_MODE.recordKey) for the best Daily; without it bestDaily is null.

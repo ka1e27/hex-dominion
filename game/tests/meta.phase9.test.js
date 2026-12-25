@@ -244,7 +244,7 @@ test('the hub: goal lines from config with the world names; the Challenges open 
   const cap = Array.from({ length: 20 }, (_, i) => dailySpec(addDays(20261004, i))).find((s) => s.goal.kind === 'capital');
   const w = challengeWorld(cap);
   const line = goalText(cap, w);
-  assert.match(line, /^Topple .+'s capital, .+$/);
+  assert.match(line, /^Topple the [A-Z].+'s capital, .+$/); // with its article, also under the Usurper (PLAN-PHASE17 17M)
   assert.ok(!line.includes('{') && !line.includes('the goal'));
   const g = createChallengeGame('daily', cap);
   assert.equal(goalText(cap, g.world, g.state), line, 'the hub card and the HUD agree');

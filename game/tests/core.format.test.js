@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatNum, formatRate, formatDuration, formatPct } from '../core/format.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { formatNum, formatRate, formatDuration, formatPct, theFaction, leaderOf } from '../core/format.js';
 
 test('formatNum: sub-1000 integers show no decimal', () => {
   assert.equal(formatNum(0), '0');
@@ -131,4 +132,21 @@ test('ui formatDurationWords: same guard (non-finite or non-numeric is a dash, s
   assert.equal(formatDurationWords(59.6), '1m 0s');
   assert.equal(formatDurationWords(-4), '0s');
   assert.equal(formatDurationWords(12 * 60 + 6), '12m 6s');
+});
+
+test('a faction in a sentence gets one article, also the one that brings its own; the Usurper-King is of no people (PLAN-PHASE17 17M)', () => {
+  assert.equal(theFaction({ name: 'Amber Horde' }), 'the Amber Horde');
+  assert.equal(theFaction({ name: 'The Usurper' }), 'the Usurper');
+  assert.equal(theFaction(undefined), 'the enemy');
+  assert.equal(theFaction(null, 'the rivals'), 'the rivals');
+  assert.equal(leaderOf('Khan Gashrok', { name: 'Amber Horde' }), 'Khan Gashrok of the Amber Horde');
+  assert.equal(leaderOf('Usurper-King Aurmont of the Stolen Crown', { name: 'The Usurper' }), 'Usurper-King Aurmont of the Stolen Crown');
+  // "the ${faction.name}" wrote "the The Usurper" in eight places: they all go through theFaction now
+  const root = new URL('../', import.meta.url);
+  for (const dir of ['app', 'meta', 'scenes', 'ui', 'battle', '.']) {
+    for (const f of readdirSync(new URL(`${dir}/`, root)).filter((x) => x.endsWith('.js'))) {
+      const hit = /\bthe \$\{[^}]*\b(factions?\b[^}]*\.name|fname|fac\.name)/.exec(readFileSync(new URL(`${dir}/${f}`, root), 'utf8'));
+      assert.equal(hit && hit[0], null, `${dir}/${f}`);
+    }
+  }
 });

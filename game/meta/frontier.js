@@ -18,11 +18,12 @@ import { GENERALS } from '../config/generals.js';
 import { ENEMY_SCALING } from '../config/battle.js';
 import { DYNASTY } from '../config/meta.js';
 import { hash32 } from '../core/rng.js';
+import { theFaction } from '../core/format.js';
 import { PLAYER_FACTION } from './state.js';
 import { bounty } from './economy.js';
 import { enemyDepth, playerBattleStats } from './progression.js';
 import {
-  ensureFrontier, occupationOf, occupy,
+  ensureFrontier, capturedForts, occupy,
 } from './frontierState.js';
 import { fortsOf, regionFortEffects } from './fortsEffects.js';
 import {
@@ -591,8 +592,8 @@ export function defenseReward(state, world, run, result, nowMs) {
  */
 export function attackArenaOpts(state, world, regionId, busy) {
   const out = { busy: busy ? normalizeBusy(busy) : busyFromState(state, world) };
-  const occ = occupationOf(state, regionId);
-  if (occ && Array.isArray(occ.forts) && occ.forts.length) out.forts = occ.forts;
+  const forts = capturedForts(state, regionId);
+  if (forts) out.forts = forts;
   return out;
 }
 
@@ -765,7 +766,7 @@ export function awayReportText(report, world) {
   const held = report.raids.filter((r) => r.result === 'repelled');
   if (held.length) parts.push(`${held.length} ${held.length === 1 ? 'attack' : 'attacks'} repelled at ${names(held.map((r) => r.toRegionId))}.`);
   for (const r of report.raids.filter((x) => x.result === 'occupied')) {
-    parts.push(`${world.regions[r.toRegionId]?.name} was occupied by the ${world.factions[r.faction]?.name}: retake it.`);
+    parts.push(`${world.regions[r.toRegionId]?.name} was occupied by ${theFaction(world.factions[r.faction])}: retake it.`);
   }
   return `While you were away: ${parts.join(' ')}`;
 }

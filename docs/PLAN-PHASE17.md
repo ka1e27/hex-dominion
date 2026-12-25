@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17K). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17M). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -432,6 +432,52 @@ old and new modules cannot link). Any connection under about 2.4 Mbit/s was expo
 - When a deploy brings this worker to a player who has the old one, the page of that visit is already guarded. The new worker
   takes over once the old one has finished its requests, usually within seconds.
 
+## 17L. The map's panels and presses (ninth round)
+Reproduced one by one in a real browser, on a phone and on a desktop, before anything was changed.
+- **"Found a Dynasty" never showed.** The hint looked for a button named "Realm"; it is "Realm stats". Picked but invisible, it
+  also kept every later calm hint waiting. A test now holds each hint to a button that is there.
+- **Settings > Copy copied an old save** and said "Copied": it took the code already in the box. It always makes a new one; the
+  box is empty when Settings opens.
+- **The second building nobody asked for.** From the lower of two empty slots the building goes into the first, and the chooser
+  waited for the lower one: it stayed open, and the next press bought another. It closes when the building lands.
+- **A surrender during its own battle.** The region was conquered and paid twice, or the battle was lost. While a battle for it
+  is fought, a region offers no surrender: its button says "Watch the battle".
+- **Settings changed on the title** (or in a challenge) were gone after a reload, because the realm may not be written there.
+  Only the settings go into the save now; nothing else in it moves, and a tab that is playing is not disturbed.
+- **Touch.** A label tapped inside a dialog says what it means at the finger, over the dialog (its toast came only after the
+  dialog closed). A finger held longer than 0.45 s on a region opens its card like any tap: only a battle has a long press.
+- **Keyboard.** After Accept Surrender or a Quick Conquest the focus goes back to the map, so the arrows go on working. The x and
+  the backdrop close "Keyboard controls" while it waits for a key (on a phone no key ever comes).
+- **Smaller.** M twice: the toast's icon goes with its words. The Codex's revisited hints put the player's Hints setting back, and
+  the switch forgets a realm that was replaced. "Replay tutorial" during a challenge restarts the realm's hints, not the
+  challenge's. A commander picked for a region no longer follows its number to the next continent.
+- Tests: 7 new (input, hints, works panel, robust, app), mutation-checked; `check.mjs --only=panels` (three pages side by side,
+  25 s): 18 of its checks fail on the code before.
+
+## 17M. What the cards say about the late game (ninth round)
+Three reviews (the world screen, the late game, effects against the code). Every finding below was reproduced first.
+- **The scout report is the battle's own field.** It described a field of its own. Measured on 182 regions of 6 worlds: 10 of
+  28 Siege regions promised "a straight fight" behind a Gate that bars the keep; gate, shrine, bandit and harbour stood there
+  as code words; 19 regions had towers whose reach is not the 2.6 hexes the notes said (the Ancient Tower 4, at night half).
+  - It is built with the fortifications the occupier captured from you, so "your old Walls" and "your old Arrow Tower" are in it.
+  - The notes say what decides the fight: the Gate first ("Champions first, then the Gate, then the keep" at the Throne), your
+    old Walls with their factor, towers on the way to the keep with their real reach. The weak point counts defence (veterans,
+    Walls), not only the garrison, and only the group that holds it is marked.
+  - It was remembered by level alone: an upgrade bought with the card open changed the odds but not the report.
+- **One name for one thing.** Scout report, spoken cursor and defeat card take a settlement's name from one place
+  (battle/features.js `siteKindName`): "Harbour", "the Barrow Knight's post", "your old Arrow Tower".
+- **Names inside sentences.** "Occupied by the The Usurper", "held by Crimson Legion": his name brings its own article, the
+  others need one. `theFaction` and `leaderOf` (core/format.js) make every such sentence; his fall has Chronicle lines.
+- **The late rivals' numbers.** The card and the Codex gave the plain ones: the Fallen's share without Gravebreaker, the
+  Rising without the Seal of the Margrave or the 9th Ascension's Quickening, the Tide, the borrowing, the lanes without the
+  Astrolabe, and raiders under Peace of the Crowns, who never come. Both ask one function now (meta/edicts.js `lateRivals`).
+  - The Usurper's other regions said he borrows every rival's weapon. He does that at the Throne only.
+- **The Drowned Crown at the Throne.** "The Tide never floods your squads", but the Tide the Usurper borrows did.
+- **The ending's scroll** gave the number of rivals who lost a capital as "Rival capitals toppled". More may have fallen; only
+  the rivals are recorded, so it says that.
+- Tests: 20 new or extended (core.format, meta.intel, ui.intel, app.defeatTip, app.codexTruth, phase12, phase13), each
+  mutation-checked; the new scout tests fail on the code before, each on its own assertion.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -443,4 +489,5 @@ old and new modules cannot link). Any connection under about 2.4 Mbit/s was expo
 - `node tools/check.mjs --only=robust`, `--only=challenges`, `--only=frontier`, `--only=goals` (17I)
 - `node tools/check.mjs --only=robust`, `--only=challenges`, `--only=frontier`, `--only=phase5` (17J)
 - `node tools/check.mjs --only=update` (17K)
+- `node tools/check.mjs --only=panels` (17L)
 - the full `node tools/check.mjs`

@@ -7,11 +7,13 @@ import { TUTORIAL_STEPS, HINT_PACE } from '../scenes/timing.js';
 import { RULES } from './tutorialRules.js';
 
 /**
- * @param {{ getState: () => import('../meta/state.js').GameState, pacer?: ReturnType<import('./pacer.js').createPacer> }} deps
+ * @param {{ getState: () => import('../meta/state.js').GameState, getRealm?: () => import('../meta/state.js').GameState,
+ *   pacer?: ReturnType<import('./pacer.js').createPacer> }} deps
+ *   getRealm: the REALM's state, also while a challenge is played (no hints there, so what restarts the hints is meant for the realm)
  *   pacer (Phase 10A): a step with an `intro` waits until its system may be introduced, and introduces it when it becomes current
  *   newHintGapSec (Phase 10A; a number or a function read live): play seconds between two NEW steps (0: no wait)
  */
-export function createTutorialController({ getState, pacer = null, newHintGapSec = 0 }) {
+export function createTutorialController({ getState, getRealm = getState, pacer = null, newHintGapSec = 0 }) {
   let current = null;
   let sinceShownSec = 0;
   // Phase 10A: a NEW step (never current before) waits newHintGapSec of play after the previous new one; urgent steps never wait
@@ -111,7 +113,7 @@ export function createTutorialController({ getState, pacer = null, newHintGapSec
 
   /** "Replay tutorial" in Settings: every step is unseen again and hints are on. */
   function replay() {
-    const state = getState();
+    const state = getRealm();
     state.tutorial = { seen: {}, done: false };
     state.settings.hints = true;
     started.clear();
@@ -119,8 +121,27 @@ export function createTutorialController({ getState, pacer = null, newHintGapSec
     sinceShownSec = 0;
   }
 
+  // "Revisit the tutorial hints" in the Codex: on, every step is unseen again; off, the record and the player's Hints setting are what they were (plus what
+  // was seen since). `of` is the record it made: a new realm, an import or "Replay tutorial" has another one, and there is nothing to put back.
+  let before = null; // { of, seen, done, hints }
+  const revisiting = () => !!before && before.of === getRealm().tutorial.seen;
+  /** @param {boolean} on */
+  function revisit(on) {
+    if (on === revisiting()) return;
+    const { tutorial, settings } = getRealm();
+    if (on) {
+      before = { seen: { ...tutorial.seen }, done: !!tutorial.done, hints: settings.hints };
+      replay();
+      before.of = getRealm().tutorial.seen;
+    } else {
+      getRealm().tutorial = { seen: { ...before.seen, ...tutorial.seen }, done: before.done };
+      settings.hints = before.hints;
+      before = null;
+    }
+  }
+
   return {
-    pick, update, notify, dismiss, replay, isSeen, markSeen, anyPending,
+    pick, update, notify, dismiss, replay, revisit, revisiting, isSeen, markSeen, anyPending,
     get current() { return current; },
     currentStepDef: () => current,
   };

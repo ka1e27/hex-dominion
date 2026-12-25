@@ -319,3 +319,50 @@ test('the Living Frontier steps (F1-F4): a raid toast with Go on the map or in a
   tut.notify('fortBuilt');
   assert.equal(tut.pick({ ...world, raids: 1 }), null);
 });
+
+test('the revisited hints put back what they changed: the record, and the Hints setting of a player who had them off (PLAN-PHASE17 17L)', () => {
+  const c = createStateContainer({ storage: memoryStorage(), now: () => 1 });
+  c.newRealm(7);
+  const tut = createTutorialController({ getState: () => c.get().state, getRealm: () => c.main().state });
+  const st = c.get().state;
+  st.tutorial = { seen: { W0: true, W1: true }, done: true };
+  st.settings.hints = false;
+  tut.revisit(true);
+  assert.equal(tut.revisiting(), true);
+  assert.deepEqual(st.tutorial, { seen: {}, done: false });
+  assert.equal(st.settings.hints, true, 'they show');
+  tut.notify('regionSelected'); // W2 is seen meanwhile
+  tut.revisit(false);
+  assert.equal(tut.revisiting(), false);
+  assert.equal(st.settings.hints, false, 'they stayed on');
+  assert.deepEqual({ seen: Object.keys(st.tutorial.seen).filter((k) => /^W[012]$/.test(k)).sort(), done: st.tutorial.done }, { seen: ['W0', 'W1', 'W2'], done: true });
+  // the switch is off for a realm it did not restart: a new one, and one whose tutorial was replayed since
+  tut.revisit(true);
+  c.newRealm(8);
+  assert.equal(tut.revisiting(), false, 'a new realm has its own record');
+  tut.revisit(false);
+  assert.deepEqual(c.get().state.tutorial, { seen: {}, done: false }, 'its hints were all marked seen');
+  tut.revisit(true);
+  tut.replay();
+  assert.equal(tut.revisiting(), false);
+  // a founding carries the record over, so the switch still knows it
+  c.get().state.tutorial.seen.W0 = true;
+  tut.revisit(true);
+  c.get().state.tutorial = { ...c.get().state.tutorial, done: true };
+  assert.equal(tut.revisiting(), true);
+});
+
+test('hints restarted while a challenge is played are the realm\'s: a challenge shows none, and its state is thrown away (PLAN-PHASE17 17L)', () => {
+  const c = createStateContainer({ storage: memoryStorage(), now: () => 1 });
+  c.newRealm(7);
+  const realm = c.get();
+  realm.state.tutorial = { seen: { W0: true }, done: true };
+  const other = createStateContainer({ storage: memoryStorage(), now: () => 1 }).newRealm(9);
+  other.state.tutorial = { seen: {}, done: true };
+  const tut = createTutorialController({ getState: () => c.get().state, getRealm: () => c.main().state });
+  c.enterSandbox(other);
+  tut.replay();
+  assert.deepEqual(other.state.tutorial, { seen: {}, done: true }, 'no hints in the challenge');
+  c.leaveSandbox();
+  assert.deepEqual(realm.state.tutorial, { seen: {}, done: false }, 'the realm\'s start again');
+});
