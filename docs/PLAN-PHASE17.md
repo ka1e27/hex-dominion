@@ -332,11 +332,13 @@ restored and compared byte for byte).
   - **Pause, then Map, froze the realm.** The player's pause held every battle, the raids, Unrest, world events and a
     challenge's clock, on a map that neither shows the pause nor can lift it. Leaving the battle view lifts it.
   - **A retreat confirmed while paused** waited, unannounced, for the resume. It goes at once.
+  - **Under the Rearguard Boon the confirmation said the streak would end,** though Rearguard keeps it through a retreat. It no
+    longer says so (found while checking this round's confirmation copy).
   - Tests: meta.retreatIsLoss; robust 5 (a real Retreat under Pause, Retry, then Pause and Map, after a reload); the challenges
     check (a Retry counts in a Daily).
 - **Cards say what is paid.** Each now reads the payout's own function.
-  - **The Defended card under Iron Frontier** ("Defenses won pay ×2 gold and Renown") showed half: "+394 reward", 787 paid. It reads
-    `defenseGold`; frontier check d compares the card with the toast.
+  - **The Defended card under Iron Frontier** ("Defenses won pay ×2 gold and Renown") showed half: "+394 reward", 787 paid.
+    It reads `defenseGold`; frontier check d compares the card with the toast.
   - **The Duel's offer and its card said 3 Renown.** The Duellist deed adds to the prize, and Peace of the Crowns halves Renown
     (fractions carried). Both show `duelRenown`, from `renownPreview`: it pays nothing and is always what `earnRenown` pays next.
   - **The Merchant's "3 Renown" under Peace of the Crowns** took the full price and gave 1 or 2 (the Edict's ×0.5 on Renown

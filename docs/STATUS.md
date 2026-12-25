@@ -895,9 +895,9 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     anything changed, and each fix has a regression test that fails with the fix undone (mutation-checked; the files restored
     and compared byte for byte).
   - A retreat is a lost battle, as the rules already had it. The card no longer says "No harm done.", and the confirmation
-    names the General's wound and the streak. Retry applies the lost battle first: it dropped it, so a player who always
-    retried kept the streak, an unwounded General and the Daily's "at most 1 lost". Retry keeps the run's own General, Pause
-    then Map no longer freezes the realm, and a retreat confirmed under Pause goes at once.
+    names the General's wound and the streak (not under Rearguard, which keeps it). Retry applies the lost battle first: it
+    dropped it, so a player who always retried kept the streak, an unwounded General and the Daily's "at most 1 lost". Retry
+    keeps the run's own General, Pause then Map no longer freezes the realm, and a retreat confirmed under Pause goes at once.
   - Cards show what is paid: the Defended card under Iron Frontier (it showed half), the Duel's Renown (the Duellist deed,
     Peace of the Crowns), the Merchant's Renown under Peace (it gave 1 or 2 for 3), Trophies with Oathkeeper, the Legacy note
     under Ascension, the victory card's income (the perk, a retake's Prosperity), and a retake of a crowned region (it

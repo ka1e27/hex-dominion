@@ -20,6 +20,7 @@ import { renownPoints } from '../meta/renownState.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { recordChronicle } from '../meta/chronicle.js';
 import { edictMods } from '../meta/edicts.js';
+import { boonMods } from '../meta/boonsState.js';
 import { STREAK } from '../config/streak.js';
 import { DEED_COPY } from '../config/deeds.js';
 import { BOUNTIES } from '../config/bounties.js';
@@ -85,9 +86,12 @@ export function createGoals({ getState, getWorld, ui, services }) {
     return { count: s.count, mult: s.mult, remainingSec: s.remainingSec, windowSec: s.windowSec };
   }
 
-  /** The words the Retreat confirmation adds while a streak is alive (PLAN-PHASE4 §4B), or ''. */
+  /**
+   * The words the Retreat confirmation adds while a streak is alive (PLAN-PHASE4 §4B), or ''. None under Rearguard, which keeps the streak through
+   * a retreat (streak.js onStreakBroken): the confirmation said it would end (PLAN-PHASE17 17J).
+   */
   function retreatWarning() {
-    if (edictMods(getState()).streak === false) return '';
+    if (edictMods(getState()).streak === false || boonMods(getState()).rearguard) return '';
     const s = streakInfo(getState());
     if (!(s.count >= 1)) return '';
     return s.count >= 2 ? `${STREAK.copy.retreatWarning} (${s.count} in a row, bounty ×${s.mult.toFixed(1)})` : STREAK.copy.retreatWarning;

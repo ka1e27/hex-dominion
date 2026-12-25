@@ -9,6 +9,8 @@ import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { recordChallengeBattle } from '../meta/challenges.js';
 import { GOAL_TEXT } from '../config/challenges.js';
+import { onStreakConquest, onStreakBroken, streakInfo } from '../meta/streak.js';
+import { createGoals } from '../app/goals.js';
 
 test('Fortune Favours takes its share on a retreat, and its text says so', () => {
   const b = BOON_BY_ID.get('fortuneFavours');
@@ -34,4 +36,17 @@ test('a retreat is logged as lost in a challenge, and the "wins" goal says it co
   recordChallengeBattle(state, null, { kind: 'attack', regionId: 0, battle: { arena: { sites: [] }, sites: [] } }, 'retreat');
   assert.deepEqual(state.challenge.log.map((e) => e.r), ['l']);
   assert.match(GOAL_TEXT.wins, /at most \{max\} lost \(a retreat counts\)/);
+});
+
+test('under Rearguard a retreat keeps the streak, so the Retreat confirmation does not say it ends it', () => {
+  const world = generateWorld(5);
+  const state = createGame(5, world, 0);
+  onStreakConquest(state);
+  onStreakConquest(state);
+  const goals = createGoals({ getState: () => state, getWorld: () => world, ui: {}, services: {} });
+  assert.match(goals.retreatWarning(), /ends your conquest streak\. \(2 in a row/, 'without Rearguard: the streak would end, and the confirmation says so');
+  state.boons2 = { ...(state.boons2 || {}), owned: ['rearguard'] };
+  assert.equal(goals.retreatWarning(), '', 'with Rearguard: no such line (it said the streak would end)');
+  assert.equal(onStreakBroken(state, 'retreat').kept, true, 'as the retreat keeps it');
+  assert.equal(streakInfo(state).count, 2);
 });
