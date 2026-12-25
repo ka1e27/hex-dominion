@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17M). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17N). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -478,6 +478,33 @@ Three reviews (the world screen, the late game, effects against the code). Every
 - Tests: 20 new or extended (core.format, meta.intel, ui.intel, app.defeatTip, app.codexTruth, phase12, phase13), each
   mutation-checked; the new scout tests fail on the code before, each on its own assertion.
 
+## 17N. The forecast plays the battle (ninth round)
+What a held drag says about its send ("Send 30 → capture, 12 left", the green or red arrow) and the chip under a settlement of
+yours that is attacked ("−14 · holds", "falls, 6 short") were two formulas beside the rules, and knew few of them. Measured
+against what then happened when nobody gave another order:
+
+| | Wrong before | Wrong now | "N short": that many more were enough |
+|---|---|---|---|
+| A send | 3 to 26% by Boon | 0 of about 9,200 | 27% before, 98% now |
+| An attack on your settlement | 29% of 14,995 | 0 of about 47,000 | 937 of 939 now (garrisons under their cap) |
+
+- **Both play the battle on** with its own `step()`, on a scratch copy (`trialOf`, battle/sim.js), until the settlement falls or
+  the last squad bound for it is gone, for at most `FORECAST.maxSec`. So Boons, an ability, veterans, Champions, the dead who
+  rise, arrows and squads on the road, orders given under Pause, supply lines and help already marching count as they will.
+  Only new orders are left out, yours and the enemy's.
+- **"N short" counts marching troops,** the unit of "Send 30", and is played too: the bigger send's longer fight lets the
+  garrison regrow. It was the number of defenders left. A settlement that falls with its keep says "falls": no garrison saves it.
+- **It follows the battle under a resting pointer** (every `FORECAST.refreshMs`). It stayed as it was at the last pointer move.
+- **Night.** The badge hides a garrison behind "?", but the tooltip, the arrow's colour and the spoken cursor gave its size away.
+  They say "garrison unknown", and the arrow stays gold.
+- **The Throne's ward.** His keep cannot fall before he has borrowed 3 weapons, whatever you send, and nothing said so: the
+  arrow was green, or asked for more troops. It says "Warded until he has borrowed every weapon"; the Codex has a line too.
+- **No battle changed.** The sim and the bots never ask a forecast: 43 whole battles end in the same state, byte for byte.
+  Its cost: about 0.5 ms for a send, 0.2 ms (at most 0.7) for all chips, asked four or five times a second.
+- Tests: battle.forecast (every rule in a close fight, against the real send or attack on a copy), ui.forecast, app.codexTruth;
+  mutation-checked. The old formulas fail 14 of its 18 sends and 11 of its 12 attacks. Two browser checks (desktop: a resting
+  pointer; Night: the spoken cursor) fail on the code before.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -490,4 +517,5 @@ Three reviews (the world screen, the late game, effects against the code). Every
 - `node tools/check.mjs --only=robust`, `--only=challenges`, `--only=frontier`, `--only=phase5` (17J)
 - `node tools/check.mjs --only=update` (17K)
 - `node tools/check.mjs --only=panels` (17L)
+- `node tools/check.mjs --only=desktop`, `VARIETY_ONLY=desktop node tools/check.mjs --only=variety` (17N)
 - the full `node tools/check.mjs`

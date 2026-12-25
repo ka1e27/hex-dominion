@@ -70,6 +70,20 @@ function checkWin(battle, capturedSite, t) {
   endBattle(battle, 'win', t);
 }
 
+/**
+ * What one troop is worth on each side of an assault on `site` at time `t`: the fight itself, and the forecast of what is still missing (sim.js).
+ * `atkTotal`: the attackers' troops x power, which a Phalanx counts.
+ */
+export function assaultStrengths(battle, site, attackerOwner, atkTotal, t) {
+  const { player, enemy, arena } = battle;
+  const boons = boonsOf(battle); // PLAN-PHASE7: Phalanx / Martyr's Crown on the assault, Siegecraft on a Gate (1 without Boons)
+  const atkPerTroop = squadPerTroopStrength(attackerOwner, player, arena.enemyFaction, enemy) * assaultStrengthMult(battle, attackerOwner, atkTotal, t);
+  const gateCut = site.type === 'gate' && attackerOwner === PLAYER_OWNER && boons.gateDefMult ? boons.gateDefMult : 1;
+  const defPerTroop = garrisonPerTroopStrength(site, site.owner, player, arena.enemyFaction, enemy, t) * gateCut * garrisonBoonMult(battle, site, t) // Last Stand (PLAN-PHASE8)
+    * (battle.throne ? throneDefMult(battle, site, t) : 1); // the Throne (PLAN-PHASE13): the Champions harden the Gate, the borrowed Plague weakens your sites
+  return { atkPerTroop, defPerTroop };
+}
+
 /** Resolves every squad-vs-squad fight and site assault in progress this tick. */
 export function resolveCombat(battle, dt, t) {
   const { player, enemy, arena } = battle;
@@ -126,11 +140,8 @@ export function resolveCombat(battle, dt, t) {
     const attackerOwner = site.assault.owner;
     // Charge squads (DESIGN §10.11) count `power` x their troops; with none, power is 1 and this is the plain troop sum
     const atkTotal = squads.reduce((sum, s) => sum + s.count * (s.power ?? 1), 0);
-    const boons = boonsOf(battle); // PLAN-PHASE7: Phalanx / Martyr's Crown on the assault, Siegecraft on a Gate (1 without Boons)
-    const atkPerTroop = squadPerTroopStrength(attackerOwner, player, arena.enemyFaction, enemy) * assaultStrengthMult(battle, attackerOwner, atkTotal, t);
-    const gateCut = site.type === 'gate' && attackerOwner === PLAYER_OWNER && boons.gateDefMult ? boons.gateDefMult : 1;
-    const defPerTroop = garrisonPerTroopStrength(site, site.owner, player, arena.enemyFaction, enemy, t) * gateCut * garrisonBoonMult(battle, site, t) // Last Stand (PLAN-PHASE8)
-      * (battle.throne ? throneDefMult(battle, site, t) : 1); // the Throne (PLAN-PHASE13): the Champions harden the Gate, the borrowed Plague weakens your sites
+    const boons = boonsOf(battle);
+    const { atkPerTroop, defPerTroop } = assaultStrengths(battle, site, attackerOwner, atkTotal, t);
     const beforeDef = site.troops;
     const traded = applyStrengthTrade({
       atkTroops: atkTotal, atkPerTroop, defTroops: site.troops, defPerTroop, dt,

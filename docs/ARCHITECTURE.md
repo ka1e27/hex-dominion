@@ -37,7 +37,8 @@ and if you must change one, say so loudly in your final report.
 
 This is the tree as it exists; one line per module. The contracts in §4 to §9 are unchanged.
 `(pure)` marks the directories the purity rule in §1 covers. Two files outside them are pure too and say so
-(`scenes/arenaOwnership.js`, `scenes/battleThreat.js`, `scenes/stuckHint.js`), as is the conductor half of `audio/`.
+(`scenes/arenaOwnership.js`, `scenes/battleForecast.js`, `scenes/battleThreat.js`, `scenes/stuckHint.js`), as is the conductor
+half of `audio/`.
 
 ```
 index.html                  shell: fonts, <canvas id="world">, <div id="ui">, boot splash, boots game/main.js; the boot guard
@@ -90,7 +91,8 @@ game/
             title.js world.js battle.js the three scenes
             worldLayers.js              shared title/world helpers: y-sorted settlements, tile picking, framing
             arenaOwnership.js           what the player SEES owned inside an arena (capture ripple, flood) - pure
-            battleThreat.js             predicts which of the player's sites hold against marching squads - pure
+            battleForecast.js           what the drag and the spoken cursor say about a send, and how often they ask (previewSend) - pure
+            battleThreat.js             which of the player's sites hold against the squads marching on them (plays the battle on, too) - pure
             stuckHint.js                when the "Stuck?" coach hint is due (60 s, hints on, ready power, never in tutorial battle steps) - pure
   app/      (browser glue, no rendering)
             stateContainer.js autosave.js idle.js income.js     live {state, world}, autosave, idle ticker, income numbers
@@ -303,8 +305,9 @@ Arena = {
   - `{ type: 'power', owner, power: 'rally'|'firestorm'|'bulwark'|'march'|'levy',
        target: siteId | { q, r } | null }`
 - `squadPosition(battle, squad, alpha?) → { x, y }` world units (for rendering/interp).
-- `previewSend(battle, from[], to, fraction)` → predicted arrival counts & outcome if
-  nothing else changes (used for the drag tooltip).
+- `previewSend(battle, from[], to, fraction, opts?)` → `{ sending, arriveSec, outcome, remaining, short, warded, routable,
+  unroutable }`: how a send ends if nobody gives another order (the drag's tooltip and arrow, the spoken cursor). It plays
+  the battle on with `step()`, on the scratch copy `trialOf(battle)` keeps, so it knows every rule the sim knows. Read-only.
 - `estimateDifficulty(arena, player, enemy) → { power, strength, ratio }` (fast, no sim).
 
 ```js

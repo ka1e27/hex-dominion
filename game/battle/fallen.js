@@ -93,8 +93,9 @@ export function onAssaultTrade(battle, site, attackerOwner, squads, atkLoss, def
     return;
   }
   // An undying war band grows by a share of the defenders it kills (the risers join the assaulting squads)
-  if (attackerOwner === foe && site.owner === PLAYER_OWNER && defLoss > 0 && isUndying(battle) && squads.length) {
-    const risers = defLoss * ASHEN.warBandShare;
+  const joins = defLoss > 0 && squads.length ? warBandShare(battle, site, attackerOwner) : 0;
+  if (joins > 0) {
+    const risers = defLoss * joins;
     squads[0].count += risers / (squads[0].power ?? 1);
     gather(battle, site, 'rose', risers, (count) => ({ type: 'fallenRose', site: site.id, count, owner: foe, kind: 'warBand' }));
     return;
@@ -105,6 +106,11 @@ export function onAssaultTrade(battle, site, attackerOwner, squads, atkLoss, def
     site.troops += atkLoss * reclaim;
     gather(battle, site, 'rose', atkLoss * reclaim, (count) => ({ type: 'fallenRose', site: site.id, count, owner: PLAYER_OWNER, kind: 'gravewarden' }));
   }
+}
+
+/** The share of the defenders of `site` killed by `attackerOwner` that joins its squads: an undying war band against your settlements, or 0. */
+export function warBandShare(battle, site, attackerOwner) {
+  return attackerOwner === battle.arena.enemyFaction && site.owner === PLAYER_OWNER && isUndying(battle) ? ASHEN.warBandShare : 0;
 }
 
 /** The Gravewarden's Lantern Relic (PLAN-PHASE7): no Fallen rise at a settlement within lanternRadius hexes of the player's War Camp. */

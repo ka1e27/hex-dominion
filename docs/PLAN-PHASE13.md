@@ -26,7 +26,7 @@ Phase 13 adds a **final continent with a final enemy**, a real **ending** that h
 
 **The Throne of Ages** is the final capital, a multi-phase boss battle:
 - **Phase 1:** a Siege Gate defended by **three Champions**: Barrow Knight, Reaver Captain, and a classic Champion.
-- **Phase 2**, once the Gate falls: the Usurper borrows each rival's signature in turn, every 30 s. The Ashen's Rising, a Tide on the approach routes, then a Plague-like weakness on your sites (−15% defence for 10 s). Each is telegraphed.
+- **Phase 2**, once the Gate falls: the Usurper borrows each rival's signature in turn, every 30 s. The Ashen's Rising, a Tide on the approach routes, then a Plague-like weakness on your sites (−15% defence for 10 s). Each is telegraphed. His keep is warded until all three have struck: it holds at 40% of its garrison (`THRONE.wardBorrows`), and the drag and the Codex say so (PLAN-PHASE17 17M).
 - **Phase 3**, when the keep drops below 40%: the Usurper takes the field as a hero squad with a health bar, as the Dragon did.
 - **Win:** take the keep with the Usurper defeated.
 

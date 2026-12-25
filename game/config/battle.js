@@ -106,6 +106,13 @@ export const SUPPLY = Object.freeze({
   fraction: 0.5,
 });
 
+// The forecast of a send and of an attack on your settlements (battle/sim.js previewSend, scenes/battleThreat.js) plays the battle on.
+export const FORECAST = Object.freeze({
+  maxSec: 120,        // ... for at most this many battle seconds
+  shortTries: 2,      // a send that fails is played again with the troops it lacks, at most this often: "12 short" must be enough
+  refreshMs: 200,     // and is asked again at most this often (real time) while the pointer stays over one settlement: it costs about 0.5 ms
+});
+
 // Enemy scaling by DEPTH (progression.js enemyDepth: every region but the start is a rung on one evenly spaced
 // ladder from 1 to the table's last entry, so each conquest is one small step up, in worlds of any size).
 // Troops, settlement caps and per-troop attack/defence all follow depth. Measured with tools/campaign.mjs.

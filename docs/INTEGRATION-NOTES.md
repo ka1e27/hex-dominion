@@ -308,9 +308,8 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   after a real battle the flood/cascade already happened on the arena, so `Continue` calls `conquer()`
   and enters the world with `{cameFromBattle, conquered}`: pull back, mists part (staggered), coins to the
   HUD counter (bounty credited when the first coin lands), newly attackable regions pulse extra bright.
-- **Battle scene**: `battleThreat.js` (pure) predicts each threatened player site's fate like
-  `previewSend` — APPROXIMATION: every incoming squad is assumed to arrive with the first; garrison growth
-  and Bulwark ARE projected; `−14 · holds` / `falls, 6 short` chips under the badge, recomputed at ~4 Hz.
+- **Battle scene**: `battleThreat.js` (pure) says what becomes of each threatened player site, like `previewSend`: both play
+  the battle on, on a scratch copy (PLAN-PHASE17 17N); `−14 · holds` / `falls, 6 short` chips under the badge, at ~4 Hz.
   `arenaOwnership.js` (pure): nearest-site Voronoi owner per tile, capture ripple, surrender cascade, victory flood.
   `render/arenaLayer.js`: live territory + a soft hex-outline dim mask baked once per battle.
   Enemy squads draw a dashed route to their target (`units.drawIntent`).

@@ -388,12 +388,7 @@ test('retreat ends the battle immediately and further steps are no-ops', () => {
 });
 
 test('previewSend predicts the actual outcome when nothing else changes', () => {
-  // Deliberately tinyArena (no towers) and zero growth: previewSend is a fast, no-simulation
-  // estimate of the arrival strength check ("assuming nothing else changes"). It does not
-  // model en-route hazards like tower fire or interception, and it projects the defender's
-  // growth up to ARRIVAL but not through the fight's own (multi-tick, progressive)
-  // duration — both documented limitations (see the final report), not bugs. Growth is
-  // zeroed here so this test isolates the part previewSend actually claims to predict.
+  // The plain case: no towers, no growth. Every rule that can decide a send: battle.forecast.test.js.
   const arena = tinyArena({ campTroops: 30, enemyType: 'village', enemyTroops: 20 });
   const battle = createBattle(arena, PLAYER_ZG, ENEMY_ZG);
   const village = battle.sites[1];

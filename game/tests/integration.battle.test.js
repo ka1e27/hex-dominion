@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle, step, issue, canRoute } from '../battle/sim.js';
 import { buildArena } from '../battle/arena.js';
-import { computeThreats, squadEtaSec, projectGarrison } from '../scenes/battleThreat.js';
+import { computeThreats } from '../scenes/battleThreat.js';
 import { createArenaOwnership } from '../scenes/arenaOwnership.js';
 import { buildTestWorld, TARGET_REGION, DEFAULT_OWNERS } from './fixtures/battle-world.js';
 
@@ -59,7 +59,6 @@ test('threat readout: a big squad on a small garrison says "falls, N short"; a s
   assert.ok(threat.short >= 1);
   assert.match(threat.text, /^falls, \d+ short$/);
   assert.ok(threat.incoming >= 30);
-  assert.ok(threat.etaSec > 0);
 
   // A tiny squad against a strong garrison: holds, with a predicted loss.
   const b2 = freshBattle().battle;
@@ -81,22 +80,6 @@ test('threat readout ignores squads that are not heading for a player site', () 
   issue(battle, { type: 'send', owner: 2, from: enemyKeep.id, to: foe.id, fraction: 0.5 }); // reinforcement
   step(battle, 0.05);
   assert.equal(computeThreats(battle).size, 0);
-});
-
-test('squad ETA shrinks as it marches; garrison projection grows then caps', () => {
-  const { battle } = freshBattle();
-  const mine = frontSite(battle);
-  launchEnemySquad(battle, mine.id, 20);
-  const sq = battle.squads.find((s) => s.owner === 2);
-  const e0 = squadEtaSec(battle, sq);
-  for (let i = 0; i < 20; i++) step(battle, 0.05);
-  const e1 = squadEtaSec(battle, sq);
-  assert.ok(e1 < e0, `eta ${e0.toFixed(2)} -> ${e1.toFixed(2)}`);
-  mine.troops = mine.cap - 1;
-  assert.equal(projectGarrison(mine, 100), mine.cap);
-  mine.troops = mine.cap + 20;
-  assert.ok(projectGarrison(mine, 5) < mine.cap + 20);
-  assert.ok(projectGarrison(mine, 1000) >= mine.cap);
 });
 
 test('arena ownership: nearest-site Voronoi covers every land tile of the region', () => {

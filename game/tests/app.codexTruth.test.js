@@ -101,6 +101,11 @@ test('Codex Renown: a merchant sells it, so the page does not say it cannot be b
   assert.match(text, /merchant/);
 });
 
+test("the Crown of Ages page explains the ward on the Usurper's keep (PLAN-PHASE17 17N)", () => {
+  const text = topic('crownOfAges').lines.join(' ');
+  assert.ok(text.includes(`warded until he has borrowed ${THRONE.wardBorrows} weapons`) && text.includes(`holds at ${THRONE.fieldAt * 100}% of its garrison`), text);
+});
+
 test('Codex Generals: a retreat wounds like a loss, and the page says so', () => {
   assert.match(topic('generals').lines.join(' '), /loses or retreats is wounded/);
 });

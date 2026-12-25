@@ -297,6 +297,18 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     if (night != null) {
       const hidden = await q(() => window.__hd.featureInfo().hidden.length);
       ok(hidden > 0, tag(`Night: unscouted garrisons read "?" (${hidden})`));
+      if (!mobile) {
+        // the keyboard's cursor speaks each settlement: a hidden garrison stays hidden there too (PLAN-PHASE17 17N)
+        await q(() => document.querySelector('canvas').focus());
+        const heard = [];
+        for (const key of ['ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp']) {
+          for (const type of ['keyDown', 'keyUp']) await t.page.send('Input.dispatchKeyEvent', { type, key, code: key });
+          await sleep(200);
+          heard.push(await q(() => { const id = window.__hd.siteCursor(); const s = window.__hd.battle.sites[id]; return { hidden: window.__hd.featureInfo().hidden.includes(id), n: s ? Math.floor(s.troops) : -1, said: [...document.querySelectorAll('[aria-live]')].map((e) => e.textContent).join(' ') }; }));
+        }
+        const dark = heard.filter((h) => h.hidden && !/No settlement that way/.test(h.said));
+        ok(dark.length > 0 && dark.every((h) => /garrison unknown/.test(h.said) && !h.said.includes(`${h.n} troops`)), tag(`Night: the spoken cursor says "garrison unknown" for them (${dark.length} heard${dark.length ? `: "${dark[0].said.slice(-120)}"` : ''})`));
+      }
       await q((rid) => { const s = window.__hd.state; s.intel = s.intel || {}; s.intel[rid] = { ...(s.intel[rid] || {}), scouted: true }; }, night);
       await sleep(500);
       ok(await q(() => window.__hd.featureInfo().hidden.length === 0), tag('Night: scouted, they read their numbers'));

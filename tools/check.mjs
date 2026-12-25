@@ -536,6 +536,14 @@ async function variant(name, { width, height, mobile }) {
       let heldFail = null;
       await dragTo({ x: drag.camp.x, y: drag.camp.y + 4 }, { x: failFoe.x, y: failFoe.y + 4 }, async () => {
         heldFail = await page.eval(() => ({ info: window.__hd.dragInfo(), tip: document.querySelector('.tooltip')?.textContent || '' }));
+        // the pointer rests while the battle goes on: the forecast follows it (PLAN-PHASE17 17N: it stayed as it was when the pointer last moved)
+        const more = (n) => page.eval((id, d) => { window.__hd.battle.sites[id].troops += d; }, drag.camp.id, n);
+        const sends = (tip) => Number(/^Send (\d+)/.exec(tip)?.[1]);
+        await more(40);
+        await sleep(600);
+        const later = await page.eval(() => document.querySelector('.tooltip')?.textContent || '');
+        await more(-40);
+        ok(sends(later) >= sends(heldFail.tip) + 19, `under a resting pointer the forecast follows the battle ("${heldFail.tip}", then with 40 more in the War Camp "${later}")`);
       }, { x: drag.camp.x, y: drag.camp.y + 4 });
       ok(!!heldFail && !!heldFail.info && heldFail.info.outcome === 'fail' && heldFail.info.color === DRAG_ARROW.fail, 'the drag arrow is RED while held over a site the send cannot take');
       ok(!!heldFail && /not enough/.test(heldFail.tip), `the tooltip says so ("${heldFail && heldFail.tip}")`);

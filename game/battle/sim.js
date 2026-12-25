@@ -7,25 +7,22 @@
 // either one. This keeps mechanics fully testable in isolation (a test can construct a
 // battle and step() it without any AI ever deciding to do something unplanned) and keeps
 // ai.js/bot.js symmetric.
-import { BATTLE, SITE_TYPES, POWERS, SUPPLY } from '../config/battle.js';
+import { SITE_TYPES, SUPPLY, FORECAST, TICK_SEC } from '../config/battle.js';
 import {
-  effectiveCap, effectiveGrowth, squadPerTroopStrength, garrisonPerTroopStrength,
-  ownerStats, resolveTowerVolleys, resolveEngagements, PLAYER_OWNER,
+  effectiveCap, effectiveGrowth, resolveTowerVolleys, resolveEngagements, PLAYER_OWNER,
 } from './combat.js';
 import { applyPower, processPending } from './powers.js';
 import { applyAbility, abilityState, abilityAdvice } from './abilities.js';
-import { marchSpeedMult } from './features.js';
 import { processDragon, initialDragon } from './dragon.js';
 import { initialChampion, championSquadRef, processChampion } from './champion.js';
 import { processRising } from './fallen.js';
 import { processSea } from './sea.js';
 import { initialThrone, processThrone, afterThrone, usurperSquadRef } from './throne.js';
-import { winNow } from './resolve.js';
 import { processBoons } from './boons.js';
 import { FEATURES } from '../config/features.js';
 import { sendFromSite } from './squads.js';
 import { advanceMovement, mergeSquads } from './movement.js';
-import { resolveCombat, applyGrowth, checkEndConditions } from './resolve.js';
+import { resolveCombat, applyGrowth, checkEndConditions, assaultStrengths, winNow } from './resolve.js';
 import { getRuntime } from './runtime.js';
 import { canRoute, routeFor, routeCost } from './routing.js';
 import { computeTerritory, tileOwner, territoryVersion } from './territory.js';
@@ -269,93 +266,105 @@ export function step(battle, dt) {
   return battle;
 }
 
+const trials = new WeakMap(); // battle -> its scratch copy, kept: tile lookups and routes are then built once, not for every forecast
+
 /**
- * Predicts the outcome of a send assuming nothing else changes (ARCHITECTURE §6): used for
- * the drag tooltip. Read-only — never mutates `battle`.
- *
- * Front lines (DESIGN §4.4): the march times use the real route. `routable` is true when at least one source has a
- * legal route; `unroutable` lists the source site ids that have none (a real send drops them). When no source can
- * route, `outcome` is `'noRoute'` and nothing is sent.
+ * A scratch copy of the battle as it stands, to play on with step() without the battle knowing (previewSend, scenes/battleThreat.js). Orders
+ * already queued go with it. A battle is plain JSON, so all of it is copied, but for the arena and the player's stats, which no rule changes.
  */
-export function previewSend(battle, from, to, fraction) {
-  const froms = Array.isArray(from) ? from : [from];
-  const toSite = battle.sites[to];
-  const contributions = [];
-  const unroutable = [];
-  let routable = false;
+export function trialOf(battle) {
+  let trial = trials.get(battle);
+  if (!trial) { trial = {}; trials.set(battle, trial); }
+  const { arena, player, events: _, ...live } = battle;
+  for (const key of Object.keys(trial)) if (!(key in battle)) delete trial[key];
+  return Object.assign(trial, JSON.parse(JSON.stringify(live)), { arena, player, events: [] });
+}
 
-  for (const fromId of froms) {
-    const site = battle.sites[fromId];
-    if (!site || !toSite || fromId === to) continue;
-    const route = routeFor(battle, site.owner, fromId, to);
-    if (!route) { unroutable.push(fromId); continue; }
-    routable = true;
-    const count = Math.floor(site.troops * fraction);
-    if (count < 1) continue;
-    contributions.push({ count, owner: site.owner, seconds: pathDurationSec(battle, site.owner, route.tiles) });
+/** One play of a send on a scratch copy (previewSend), its first squad `extra` troops stronger; `each`: the defenders one more troop is worth. */
+function playSend(battle, owner, froms, to, fraction, opts, extra) {
+  const trial = trialOf(battle);
+  const queued = trial.commands;
+  trial.commands = [];
+  for (const cmd of queued) applyCommand(trial, cmd, trial.t); // given under Pause: they go out before this one
+  const target = trial.sites[to];
+  const out = { sending: 0, arriveSec: 0, outcome: 'fail', remaining: target.troops, short: null, warded: false, routable: false, unroutable: [] };
+  const first = trial.nextId;
+  for (const id of froms) {
+    const site = trial.sites[id];
+    if (!site || site.owner !== owner || id === to) continue;
+    if (!canRoute(trial, owner, id, to)) { out.unroutable.push(id); continue; }
+    out.routable = true;
+    sendFromSite(trial, id, to, fraction, opts);
+  }
+  const sent = trial.squads.filter((q) => q.id >= first);
+  if (!sent.length) {
+    if (!out.routable && out.unroutable.length) out.outcome = 'noRoute';
+    return { out, each: 0 };
+  }
+  sent[0].count += extra;
+  out.sending = sent.reduce((n, q) => n + q.count, 0);
+  const power = sent.reduce((n, q) => n + q.count * (q.power ?? 1), 0) / out.sending;
+
+  const hostile = target.owner !== owner;
+  const bound = new Set(trial.squads.filter((q) => q.owner === owner && q.to === to).map((q) => q.id));
+  const coming = () => trial.squads.filter((q) => bound.has(q.id));
+  const until = trial.t + FORECAST.maxSec;
+  let arrived = false;
+  while (trial.t < until && !trial.result && coming().length && !(hostile && target.owner === owner)) {
+    step(trial, TICK_SEC);
+    if (!arrived) { out.arriveSec = trial.t - battle.t; arrived = sent.some((q) => q.seg >= q.path.length); }
   }
 
-  const sending = contributions.reduce((sum, c) => sum + c.count, 0);
-  if (sending === 0 || !toSite) {
-    return {
-      sending: 0,
-      arriveSec: 0,
-      defenderAtArrival: toSite ? toSite.troops : 0,
-      outcome: toSite && !routable && unroutable.length > 0 ? 'noRoute' : 'fail',
-      remaining: toSite ? toSite.troops : 0,
-      routable,
-      unroutable,
-    };
-  }
-
-  const arriveSec = Math.max(...contributions.map((c) => c.seconds));
-  const firstArriveSec = Math.min(...contributions.map((c) => c.seconds));
-  const defenderAtArrival = projectTroops(toSite, firstArriveSec);
-  const attackerOwner = contributions[0].owner;
-  const atkPerTroop = squadPerTroopStrength(attackerOwner, battle.player, battle.arena.enemyFaction, battle.enemy);
-
-  let outcome;
-  let remaining;
-  if (toSite.owner === attackerOwner) {
-    outcome = 'reinforce';
-    remaining = defenderAtArrival + sending;
+  out.remaining = target.troops;
+  let each = 0;
+  if (!hostile) out.outcome = 'reinforce';
+  else if (target.owner === owner) {
+    out.outcome = 'capture';
+    out.remaining += coming().reduce((n, q) => n + q.count, 0);
   } else {
-    const defPerTroop = garrisonPerTroopStrength(
-      toSite, toSite.owner, battle.player, battle.arena.enemyFaction, battle.enemy, battle.t + arriveSec,
-    );
-    const atkStrength = sending * atkPerTroop;
-    const defStrength = defenderAtArrival * defPerTroop;
-    if (atkStrength > defStrength) {
-      outcome = 'capture';
-      remaining = (atkStrength - defStrength) / atkPerTroop;
-    } else {
-      outcome = 'fail';
-      remaining = (defStrength - atkStrength) / defPerTroop;
-    }
+    out.warded = !!(trial.throne && trial.throne.warded && to === trial.arena.throne.keep);
+    const { atkPerTroop, defPerTroop } = assaultStrengths(trial, target, owner, (out.sending + target.troops) * power, trial.t);
+    each = (atkPerTroop * power) / defPerTroop;
   }
-
-  return { sending, arriveSec, defenderAtArrival, outcome, remaining, routable, unroutable };
+  return { out, each };
 }
 
-function pathDurationSec(battle, owner, path) {
-  const runtime = getRuntime(battle);
-  const stats = ownerStats(owner, battle.player, battle.arena.enemyFaction, battle.enemy);
-  const marchActive = owner === PLAYER_OWNER && battle.t < battle.effects.marchUntil;
-  const speed = BATTLE.baseSpeed * stats.speed * (marchActive ? POWERS.march.mult : 1) * marchSpeedMult(battle);
-  let seconds = 0;
-  for (const tileIndex of path) {
-    const tile = runtime.byIndex.get(tileIndex);
-    seconds += tile.cost / speed;
+/**
+ * What a send would do if nobody gave another order (ARCHITECTURE §6): the drag's tooltip and arrow, the spoken site cursor. It plays the battle
+ * on, on a scratch copy, until the settlement falls or the last squad now bound for it is gone. So every rule counts as it will in the fight:
+ * Boons, an ability, veterans, Champions, the dead who rise, arrows and squads on the road, troops already on their way. It used to be a formula
+ * beside the rules, which knew none of these (PLAN-PHASE17 17N). Read-only.
+ *
+ * Front lines (DESIGN §4.4): `routable` is true when at least one source has a legal route; `unroutable` lists the source site ids that have none
+ * (a real send drops them). When no source can route, `outcome` is `'noRoute'` and nothing is sent.
+ * @param {{auto?: boolean}} [opts] `auto`: as a supply line sends it
+ * @returns {{ sending: number, arriveSec: number, outcome: 'capture'|'fail'|'reinforce'|'noRoute', remaining: number, short: number|null,
+ *   warded: boolean, routable: boolean, unroutable: number[] }}
+ *   sending: the troops that march (a Vanguard's extra ones included); arriveSec: until the first of them arrive; remaining: your troops there and on
+ *   their way when it falls, or the defenders left; short (a 'fail'): how many more marching troops would take it (null: it is warded, or nothing marches);
+ *   warded (a 'fail'): it is the Throne's keep, which cannot fall yet, so waiting helps and more troops do not.
+ */
+export function previewSend(battle, from, to, fraction, opts = null) {
+  const froms = Array.isArray(from) ? from : [from];
+  const sources = froms.map((id) => battle.sites[id]).filter(Boolean);
+  if (!battle.sites[to] || !sources.length) return { sending: 0, arriveSec: 0, outcome: 'fail', remaining: 0, short: null, warded: false, routable: false, unroutable: [] };
+  const owner = sources.some((s) => s.owner === PLAYER_OWNER) ? PLAYER_OWNER : sources[0].owner;
+  const { out, each } = playSend(battle, owner, froms, to, fraction, opts, 0);
+  if (out.outcome !== 'fail' || out.warded || !out.sending) return out;
+  // the bigger send is played too: its longer fight lets the garrison regrow a little, and arrows on the road take their share. What the troops
+  // added to it were really worth says how many more it needs
+  let added = 0;
+  let left = out.remaining;
+  let worth = each;
+  out.short = 0;
+  for (let k = 0; k <= FORECAST.shortTries; k++) {
+    out.short += Math.ceil(left / worth) + 1;
+    if (k === FORECAST.shortTries) break;
+    const more = playSend(battle, owner, froms, to, fraction, opts, out.short).out;
+    if (more.outcome !== 'fail') break;
+    if (more.remaining < left) worth = (left - more.remaining) / (out.short - added);
+    added = out.short;
+    left = more.remaining;
   }
-  return seconds;
-}
-
-function projectTroops(site, seconds) {
-  if (site.troops < site.cap) return Math.min(site.cap, site.troops + site.growth * seconds);
-  if (site.troops > site.cap) {
-    const excess = site.troops - site.cap;
-    const bleed = Math.max(BATTLE.minBleed, BATTLE.overCapBleed * excess);
-    return Math.max(site.cap, site.troops - bleed * seconds);
-  }
-  return site.troops;
+  return out;
 }

@@ -261,6 +261,7 @@ export const CODEX_TOPICS = [
   { id: 'crownOfAges', group: 'crown', title: 'The Crown of Ages', icon: 'crownChains', seen: (s) => dynastyLevel(s) >= CROWN.fromDynasty || crowned(s) || !!s.crownOfAges,
     lines: [`From the founding of Dynasty ${roman(CROWN.fromDynasty)} the ceremony offers a final choice: seek the Crown of Ages. It is optional: you can keep founding ordinary dynasties.`,
       'The final continent holds every rival kind, and the Usurper at its heart. His capital, the Throne of Ages, is the last battle: a Gate held by three Champions, then he borrows each rival’s weapon in turn, then takes the field himself.',
+      `His keep is warded until he has borrowed ${THRONE.wardBorrows} weapons: until then it holds at ${pct(THRONE.fieldAt)} of its garrison, however many troops you send.`,
       'Topple the Throne to see the ending and unlock Ascension.'],
     numbers: (s, late) => [['Regions', `about ${CROWN.regionCount}`], ['Champions at the Gate', String(THRONE.champions.length)], ['Gate, per Champion standing', `+${pct(THRONE.championGateDef)} defence`],
       ['He borrows a weapon every', secs(late.borrowSec)], ['Warning before each', secs(THRONE.borrow.telegraphSec)], ['The Plague', `${pctDown(THRONE.borrow.plagueDefMult)} defence for ${secs(THRONE.borrow.plagueSec)}`],

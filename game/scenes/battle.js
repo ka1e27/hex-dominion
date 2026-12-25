@@ -37,7 +37,7 @@ import { costliestSite } from '../battle/casualties.js';
 import { sabotageBattleNote, sabotageLevel } from '../meta/intel.js';
 import { calmUnrest } from '../meta/unrest.js';
 import { battleIntensity, battleAssault } from '../audio/musicIntensity.js';
-import { POWERS, SUPPLY, AFTER_ACTION } from '../config/battle.js';
+import { POWERS, SUPPLY, FORECAST, AFTER_ACTION } from '../config/battle.js';
 import { attackArenaOpts, defenseGold } from '../meta/frontier.js';
 import { duelRenown } from '../meta/events.js';
 import { bestFreeGeneral, freeGenerals, generalById, abilityText } from '../meta/generals.js';
@@ -66,6 +66,7 @@ import { drawSeaLane } from '../render/seaMarks.js';
 import { createBattleBoons } from './battleBoons.js';
 import { championTitle } from '../meta/leaders.js';
 import { computeThreats } from './battleThreat.js';
+import { createForecast, forecastText, shownOutcome, cutText } from './battleForecast.js';
 import { matches, bindingOf, actionFor } from '../ui/keymap.js';
 import {
   frameInRect, openCameraLimits, pickLandTile,
@@ -140,6 +141,7 @@ export function createBattleScene(services) {
   let lastOwnerSnapshot = null; // per-site owner just before the tick that just ran
   let threats = new Map();
   let lastThreatMs = -1e9;
+  let arrowPick = { battle: null, atMs: -1e9, pick: null }; // the tutorial arrow's settlement
   let lastHudMs = -1e9;
   const siteFlash = new Map(); // site id -> ms until which its badge flashes red (just lost)
   const assaultSpark = new Map(); // site id -> last ms a gate spark was spawned
@@ -902,44 +904,35 @@ export function createBattleScene(services) {
     }
   }
 
-  /** What the tooltip says while a send is held over a target. */
-  function previewText(p) {
-    if (p.outcome === 'noRoute') return NO_ROUTE_TEXT;
-    const cut = p.unroutable && p.unroutable.length ? ` (${p.unroutable.length} cannot reach)` : '';
-    return previewBody(p) + cut;
-  }
+  const forecast = createForecast(() => performance.now());
 
-  /** ... and while a supply line is being drawn. */
+  /** What the tooltip says while a supply line is being drawn. */
   function supplyPreviewText(p, from, target) {
     if (p.outcome === 'noRoute') return NO_ROUTE_TEXT;
     const mine = (battle.supply || []).filter((l) => l.owner === PLAYER_OWNER && l.to === target);
     if (from.length && from.every((f) => mine.some((l) => l.from === f))) return 'Remove supply line';
-    const cut = p.unroutable && p.unroutable.length ? ` (${p.unroutable.length} cannot reach)` : '';
-    return `Supply line: ${Math.round(SUPPLY.fraction * 100)}% every ${supplySec()} s${cut}`;
+    return `Supply line: ${Math.round(SUPPLY.fraction * 100)}% every ${supplySec()} s${cutText(p)}`;
   }
 
-  function previewBody(p) {
-    if (p.sending === 0) return 'Nothing to send';
-    if (p.outcome === 'reinforce') return `Reinforce +${Math.round(p.sending)}`;
-    if (p.outcome === 'capture') return `Send ${Math.round(p.sending)} → capture, ${Math.round(p.remaining)} left`;
-    return `Send ${Math.round(p.sending)} … not enough, ${Math.round(p.remaining)} short`;
-  }
+  /** The night hides this settlement's garrison (its badge shows "?"): the forecast and the spoken cursor must not give it away. */
+  const garrisonHidden = (siteId) => feat.badgeLabel(battle.sites[siteId]) === '?';
 
   function onDragMove(kind, sx, sy, wx, wy) {
     if (!drag) return;
     if (kind === 'send') {
+      drag.movedMs = performance.now();
       drag.currentWorld = { x: wx, y: wy };
       drag.sx = sx; // the last pointer position: a size key pressed mid-drag redraws the preview from it
       drag.sy = sy;
       const target = hitTestSites(allSiteCandidates(), camera, sx, sy);
       drag.target = target;
       if (target != null && drag.from.length && !drag.from.includes(target)) {
-        const preview = previewSend(battle, drag.from, target, drag.supply ? SUPPLY.fraction : sendFraction);
-        drag.outcome = preview.outcome; // the arrow turns green (capture), red (not enough) or grey (no route), like the tooltip says
-        drag.unroutable = preview.unroutable || [];
+        const preview = forecast(battle, drag.from, target, drag.supply ? SUPPLY.fraction : sendFraction, drag.supply ? { auto: true } : null);
+        drag.outcome = shownOutcome(preview, garrisonHidden(target)); // the arrow turns green (capture), red (not enough) or grey (no route), like the tooltip says
+        drag.unroutable = preview.unroutable;
         // on a phone the words sit about 60 px above the finger, which would otherwise cover them
         const gateText = preview.outcome === 'noRoute' ? feat.noRouteText(target) : null; // Siege: the keep is shut until its Gate falls
-        ui.tooltip.update({ visible: true, x: sx, y: sy - (services.isTouch() ? 84 : 0), text: gateText || (drag.supply ? supplyPreviewText(preview, drag.from, target) : previewText(preview)) });
+        ui.tooltip.update({ visible: true, x: sx, y: sy - (services.isTouch() ? 84 : 0), text: gateText || (drag.supply ? supplyPreviewText(preview, drag.from, target) : forecastText(preview, garrisonHidden(target))) });
       } else {
         drag.outcome = null;
         drag.unroutable = [];
@@ -994,7 +987,7 @@ export function createBattleScene(services) {
   function describeSite(site) {
     const who = site.owner === PLAYER_OWNER ? 'yours' : site.owner === FREE_FOLK_OWNER ? 'neutral' : `held by ${theFaction(world.factions[site.owner])}`;
     const n = Math.round(site.troops);
-    return `${siteKindName(site)}, ${who}, ${n} ${n === 1 ? 'troop' : 'troops'}`;
+    return `${siteKindName(site)}, ${who}, ${garrisonHidden(site.id) ? 'garrison unknown' : `${n} ${n === 1 ? 'troop' : 'troops'}`}`;
   }
 
   /** What Enter would do on this settlement, in words: the live region reads it as the cursor lands. */
@@ -1003,8 +996,8 @@ export function createBattleScene(services) {
     if (site.owner === PLAYER_OWNER) return selection.has(site.id) ? 'Selected. Enter deselects it.' : 'Enter selects it.';
     const from = selection.size > 0 ? [...selection] : (campSite() ? [campSite().id] : []);
     if (!from.length) return '';
-    const pv = previewSend(battle, from, site.id, autoMode ? SUPPLY.fraction : sendFraction);
-    return `Enter sends from ${selection.size > 0 ? 'your selection' : 'the War Camp'}: ${autoMode ? supplyPreviewText(pv, from, site.id) : previewText(pv)}.`;
+    const pv = forecast(battle, from, site.id, autoMode ? SUPPLY.fraction : sendFraction, autoMode ? { auto: true } : null);
+    return `Enter sends from ${selection.size > 0 ? 'your selection' : 'the War Camp'}: ${autoMode ? supplyPreviewText(pv, from, site.id) : forecastText(pv, garrisonHidden(site.id))}.`;
   }
 
   function say(site) { announce(`${describeSite(site)}. ${describeAction(site)}`.trim()); }
@@ -1173,6 +1166,11 @@ export function createBattleScene(services) {
     tutorial.notify('sizeChanged');
     ui.battleHud.update({ sendFraction: f });
     // pressing 1-4 in the middle of a drag: the tooltip, the arrow colour and its shape follow at once, not at the next pointer move
+    redrawDrag();
+  }
+
+  /** The held drag asks again where it is: the size changed under it, or the battle moved on while the pointer rested. */
+  function redrawDrag() {
     if (drag && drag.from && drag.currentWorld && drag.sx != null) onDragMove('send', drag.sx, drag.sy, drag.currentWorld.x, drag.currentWorld.y);
   }
 
@@ -1589,6 +1587,12 @@ export function createBattleScene(services) {
    * village can be a 15-vs-17.9 win with one troop left), which ranks ahead of a fail; ties go to the soonest arrival.
    */
   function tutorialArrowTarget() {
+    const nowMs = performance.now();
+    if (arrowPick.battle !== battle || nowMs - arrowPick.atMs >= THREAT_HZ_MS) arrowPick = { battle, atMs: nowMs, pick: pickArrowTarget() }; // it is drawn every frame
+    return arrowPick.pick;
+  }
+
+  function pickArrowTarget() {
     const camp = battle && campSite();
     if (!camp) return null;
     let best = null;
@@ -1954,6 +1958,7 @@ export function createBattleScene(services) {
       lastThreatMs = nowMs;
       threats = computeThreats(battle);
     }
+    if (phase === 'live' && drag && drag.kind === 'send' && drag.target != null && nowMs - drag.movedMs >= FORECAST.refreshMs) redrawDrag();
 
     // --- draw ---
     const world0 = world;
@@ -2295,7 +2300,7 @@ export function createBattleScene(services) {
     },
     /** Dev/automation: the current threat readout (what the chips say). */
     threatInfo() {
-      return [...threats.values()].map((t) => ({ siteId: t.siteId, holds: t.holds, text: t.text, incoming: t.incoming, etaSec: t.etaSec }));
+      return [...threats.values()].map((t) => ({ siteId: t.siteId, holds: t.holds, text: t.text, incoming: t.incoming }));
     },
     /** Dev/automation: the ids of the settlements currently selected. */
     selection() {
@@ -2314,9 +2319,9 @@ export function createBattleScene(services) {
       const pick = tutorialArrowTarget();
       return pick ? { from: pick.camp.id, to: pick.target.id } : null;
     },
-    /** Dev/automation: the send drag in progress ({ outcome, color }: what its arrow shows), or null. */
     /** The keyboard cursor's settlement id (-1 before it is used): for the keyboard-only check. */
     siteCursorId() { return siteCursor; },
+    /** Dev/automation: the send drag in progress ({ outcome, color }: what its arrow shows), or null. */
     dragInfo() {
       return drag && drag.kind === 'send' ? { outcome: drag.outcome ?? null, color: dragColor(drag), supply: !!drag.supply, unroutable: [...(drag.unroutable || [])], ...dragShape(drag), wordDrawn: drag.wordDrawn ?? null, tooltip: !ui.tooltip.el.hidden } : null;
     },

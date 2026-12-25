@@ -60,7 +60,8 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
   reinforcement, **green when the send is predicted to capture, and red when it isn't**. A tooltip
   previews
   ("Send 24 → capture, 6 left" / "…not enough, 5 short" / "Reinforce +24"), using
-  `previewSend`. Release on a settlement = send; release elsewhere = cancel.
+  `previewSend`, and follows the battle while the pointer rests. A garrison the night hides stays
+  hidden ("garrison unknown", a gold arrow). Release on a settlement = send; release elsewhere = cancel.
 - **Selection:** tapped owned settlements show a pulsing ring; a tap on another settlement
   sends from all selected.
 - **Settlement badges** always visible; a badge pulses when its settlement is under assault.
