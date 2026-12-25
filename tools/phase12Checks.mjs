@@ -296,6 +296,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       ok(await pressSel('.battle-ability'), tag('a press on Broadside with no enemy settlement by the sea'));
       ok(await t.waitFor(() => [...document.querySelectorAll('.toast')].some((x) => /Broadside needs an enemy settlement by the sea/.test(x.textContent)), 3000), tag('it says what is missing'));
       ok(await q(() => window.__p12shook && !window.__hd.battle.abilityUsed && !document.querySelector('.battle-ability').disabled), tag('the button shakes and the use is kept'));
+      ok(await t.waitFor(() => !document.querySelector('.battle-ability').classList.contains('is-refused'), 2000), tag('and it stands still again')); // the shake moves it: a press on top of it trips the layout-shift guard
       await q(() => { for (const s of window.__p12coast) s.coastal = true; });
       ok(await pressSel('.battle-ability'), tag('a real press on Broadside'));
       ok(await t.waitFor(() => (window.__hd.seaInfo()?.broadsides || 0) > 0, 4000), tag('Broadside fires (the ability event)'));

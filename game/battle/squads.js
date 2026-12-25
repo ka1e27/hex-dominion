@@ -41,7 +41,7 @@ export function sendFromSite(battle, fromSiteId, toSiteId, fraction, opts = null
   const fx = battle.effects;
   if (from.squadPower) squad.power = from.squadPower; // a Bandit Camp's veterans hit harder wherever they march (DESIGN §10.13)
   if (squad.owner === PLAYER_OWNER && fx && fx.chargeLeft > 0) {
-    squad.power = fx.chargePower;
+    squad.power = (squad.power ?? 1) * fx.chargePower;
     squad.speedMult = fx.chargeSpeed;
     fx.chargeLeft -= 1;
   }

@@ -133,6 +133,19 @@ test('a Bandit Camp\'s veterans: its garrison defends and its squads hit at +30%
   assert.equal(c.sites[1].owner, 2);
 });
 
+test('a Charge makes a Bandit Camp\'s veterans hit harder still, on top of what they are (PLAN-PHASE17 17O)', () => {
+  const vet = FEATURES.bandit.vet ** 2;
+  const from = (type, more) => {
+    const b = createBattle(line([[0, type, 0, 60, more], [6, 'village', 2, 20], [11, 'keep', 2, 40]]), { ...P, ability: { id: 'charge', squads: 1, speed: 0.5, strength: 0.3 } }, E);
+    issue(b, { type: 'ability', owner: 0, ability: 'charge' });
+    const powers = [];
+    for (let i = 0; i < 2; i++) { issue(b, { type: 'send', owner: 0, from: [0], to: 1, fraction: 0.2 }); step(b, 0.05); powers.push(b.squads.at(-1).power ?? 1); }
+    return powers; // the Charge's one squad, then one after it
+  };
+  assert.deepEqual(from('camp'), [1.3, 1]);
+  assert.deepEqual(from('bandit', { defMult: vet, squadPower: vet }), [vet * 1.3, vet]);
+});
+
 test('real arenas carry their region\'s features: Gate, Shrines, Bandit Camp, Ancient Tower, the Dragon', () => {
   const seen = new Set();
   for (const seed of [1, 2, 3, 4, 5, 6]) {

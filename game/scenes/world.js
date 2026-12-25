@@ -18,7 +18,7 @@ import {
 } from '../meta/crowns.js';
 import { newContacts, markMet, seedContacts } from '../meta/leaders.js';
 import {
-  intelPanelData, intelOf, scoutReport, scout, sabotage, intelToast, sabotagePercent, clearRegionIntel, tutorialRegionId, isScoutedOrFree,
+  intelPanelData, intelOf, scoutReport, scout, sabotage, chanceAfterSabotage, intelToast, sabotagePercent, clearRegionIntel, tutorialRegionId, isScoutedOrFree,
 } from '../meta/intel.js';
 import {
   worksPanelData, worksMarksData, buildWork, upgradeWork, demolishWork, worksToast, workName, worksTutorialDue, worksTutorialRegion,
@@ -35,7 +35,7 @@ import { unrestInfo } from '../meta/unrest.js';
 import { GENERALS } from '../config/generals.js';
 import { chronicleOnConquest, chroniclePanelData } from '../meta/chronicle.js';
 import { saveText } from '../meta/keepsake.js';
-import { chanceWords } from '../app/chanceWords.js';
+import { chanceWords, chanceThen } from '../app/chanceWords.js';
 import { regionsListData } from '../app/regionsList.js';
 import { announce } from '../ui/live.js';
 import { createModal } from '../ui/modal.js';
@@ -285,7 +285,8 @@ export function createWorldScene(services) {
     }
     const battleRunning = underAttack(regionId);
     // the label and the chance with the card's commander credited (DESIGN 10.11; phase3-hookup §6), so they match the fight Attack starts
-    const d = difficulty(state, world, regionId, { commander: commanderFor(regionId) });
+    const commander = commanderFor(regionId);
+    const d = difficulty(state, world, regionId, { commander });
     return {
       id: regionId,
       name: region.name,
@@ -301,7 +302,7 @@ export function createWorldScene(services) {
       difficulty: battleRunning ? { ...d, surrender: false } : d,
       chanceText: chanceWords(d.winChance), // "about 1 in 5" (DESIGN 5.3)
       attackBlock: (() => { const r = attackBlocker(state, world, regionId); return r === 'no-passable-border' || r === 'unbuildable' ? r : null; })(), // no arena can be built: the card says why
-      intel: intelPanelData(state, world, regionId),
+      intel: { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d.winChance, chanceAfterSabotage(state, world, regionId, { commander })) },
       parSec: parFor(world, regionId, state),
       crownBonusPct: CROWN_BONUS_PCT,
       battleRunning,
@@ -309,7 +310,7 @@ export function createWorldScene(services) {
       unrest: unrestInfo(state, regionId), // PLAN-PHASE11b: the Unrest line (its text from config/unrest.js)
       commander: commanderData(regionId), // "Commander: [name]" (DESIGN 10.11)
       grudge: services.goals && edictMods(state).raids !== false ? services.goals.grudgeFor(regionId) : null, // the owner's Grudge (PLAN-PHASE4 §4D); none in a Peace of the Crowns
-      quick: services.quick ? services.quick.cardData(regionId, commanderFor(regionId)) : null, // Quick Conquest (PLAN-PHASE5 §5D)
+      quick: services.quick ? services.quick.cardData(regionId, commander) : null, // Quick Conquest (PLAN-PHASE5 §5D)
     };
   }
 

@@ -1,7 +1,7 @@
 // Pure parts of the fresh-eyes playtest fixes (the browser half is tools/playtestChecks.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chanceWords } from '../app/chanceWords.js';
+import { chanceWords, chanceThen } from '../app/chanceWords.js';
 import { regionHintBox, regionLabelBox, overlapArea } from '../app/hintTargets.js';
 import { RULES } from '../app/tutorialRules.js';
 import { swiftDeadlineSec, parFor } from '../meta/crowns.js';
@@ -22,6 +22,11 @@ test('5: the win chance is said in a few plain words', () => {
   let last = -1;
   for (let p = 0; p <= 1; p += 0.01) { const w = chanceWords(p); assert.equal(typeof w, 'string'); last = p; }
   assert.ok(last > 0.99);
+  // what a Sabotage would make of it, on its button's line (PLAN-PHASE17 17O): in the card's own words
+  assert.equal(chanceThen(0.65, 0.76), 'Chance to win then: about 3 in 4');
+  assert.equal(chanceThen(0.65, 0.69), 'Chance to win then: still about 2 in 3');
+  assert.equal(chanceThen(0.9, 0.96), 'Chance to win then: almost certain');
+  assert.equal(chanceThen(0.65, null), '', 'nothing to buy, nothing to say');
 });
 
 test('1: the box a region hint keeps clear is the region on screen, not its label; a bubble placed beside it never overlaps it', () => {

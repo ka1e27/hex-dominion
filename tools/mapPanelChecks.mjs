@@ -4,6 +4,7 @@
 //            2. M twice: the toast's icon goes with its words        3. Settings > Copy copies the realm of NOW
 //            4. "Press a key...": the x and the backdrop still close the dialog       5. the Codex's revisited hints put the Hints setting back
 //            6. "Build..." on the lower of two empty fortification slots builds one Tower and goes back to the list
+//            6b. what the Sabotage button says a step buys is what the card says once it is paid for, on a region where both steps move the words (17O)
 //            7. a region whose battle is being fought never offers a surrender (nor takes one)
 //            8. Accept Surrender by keyboard: focus goes to the map and the arrows work
 //            9. the whole continent: "Found a Dynasty" points at the Realm button; the commander picked for a region does not follow its number to the next one
@@ -154,6 +155,40 @@ async function realm(open, BASE, ok, sleep, allErrors) {
     await sleep(500);
     const built = await p.eval((id) => ({ forts: (window.__hd.state.forts[id] || []).filter(Boolean).length, choosing: [...document.querySelectorAll('.works-back')].some((e) => e.getClientRects().length) }), home);
     ok(lower === 2 && built.forts === 1 && !built.choosing, say(`"Build..." on the lower empty slot: ${built.forts} fortification, and back at the list`));
+
+    // --- 6b. two Sabotage steps, each kept (the desktop and phone sections do it on the first region: "almost certain" before and after)
+    const mark = await p.eval(async (base) => {
+      const hd = window.__hd;
+      const [P, G, W] = await Promise.all(['meta/progression.js', 'meta/generals.js', 'app/chanceWords.js'].map((f) => import(`${base}/game/${f}`)));
+      const says = (id, n) => {
+        const s = structuredClone(hd.state);
+        s.intel[id] = { ...s.intel[id], scouted: true, sabotage: n };
+        const commander = G.bestFreeGeneral(s, hd.world, id, 'attack', Date.now())?.id ?? null; // the card counts its commander
+        return W.chanceWords(P.difficulty(s, hd.world, id, { commander }).winChance);
+      };
+      for (let k = 0; k < 20; k++, window.__army(1)) {
+        const id = P.frontier(hd.state, hd.world).find((i) => P.attackable(hd.state, hd.world, i) && new Set([0, 1, 2].map((n) => says(i, n))).size === 3);
+        if (id == null) continue;
+        hd.state.intel[id] = { ...hd.state.intel[id], scouted: true, sabotage: 0 };
+        hd.grantGold(1e6);
+        hd.selectRegion(id);
+        return id;
+      }
+      return null;
+    }, BASE);
+    await sleep(700);
+    const card = () => p.eval(() => ({ now: document.querySelector('.matchup-chance')?.textContent.trim(), then: document.querySelector('.intel-sabotage-hint')?.textContent.trim() }));
+    const read = [await card()];
+    for (const n of [1, 2]) {
+      await t.waitFor(() => { const b = document.querySelector('.intel-sabotage-btn'); return !!b && !b.disabled; }, 4000);
+      await t.clickSel('.intel-sabotage-btn');
+      await t.waitFor(([i, k]) => window.__hd.state.intel[i]?.sabotage === k, 4000, [mark, n]);
+      await sleep(700);
+      read.push(await card());
+    }
+    const said = read.slice(0, 2).map((r) => (r.then || '').replace('Chance to win then:', 'Chance to win:'));
+    ok(mark != null && said[0] === read[1].now && said[1] === read[2].now && new Set(read.map((r) => r.now)).size === 3,
+      say(`Sabotage twice: the card says what the button promised (${read.map((r) => `"${r.now}"`).join(', ')}; promised ${said.map((r) => `"${r}"`).join(', ')})`));
 
     // --- 7. a surrender while its battle runs
     const target = await p.eval(async (src) => {

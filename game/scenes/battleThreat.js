@@ -56,8 +56,12 @@ export function computeThreats(battle) {
       if (!squads.some((q) => q.seg >= q.path.length - 1)) continue; // none of them is at the last tile yet: it cannot fall in this step
       const strength = squads.reduce((n, q) => n + q.count * (q.power ?? 1), 0);
       const { atkPerTroop, defPerTroop } = assaultStrengths(trial, site, squads[0].owner, strength, trial.t);
-      const each = defPerTroop - warBandShare(trial, site, squads[0].owner) * atkPerTroop; // one more defender, less what an Ashen war band gains when it dies
-      attack.short = each > 0 ? (strength * atkPerTroop + (DEATH_THRESHOLD - site.troops) * defPerTroop) / each : null; // what its garrison lacks, should it fall now
+      const share = warBandShare(trial, site, squads[0].owner);
+      const each = defPerTroop - share * atkPerTroop; // one more defender, less what an Ashen war band gains when it dies
+      const dying = (strength * atkPerTroop) / each; // the defenders it still takes to kill them all
+      const slain = squads.reduce((n, q) => n + q.count, 0) + (share * dying) / (squads[0].power ?? 1);
+      // what its garrison lacks, should it fall now: those, less what it has and what the slain bring it (the Gravewarden)
+      attack.short = each > 0 ? dying + DEATH_THRESHOLD - site.troops - (trial.player.reclaim || 0) * slain : null;
     }
     if (!open.size) break;
     step(trial, TICK_SEC);

@@ -177,6 +177,21 @@ export function intelToast(kind, { region = '', pct = 0 } = {}) {
   return String(INTEL.toasts[kind] || '').replace('{region}', region).replace('{pct}', String(pct));
 }
 
+/**
+ * The win chance the region's card would show once the next sabotage step is paid for, or null when none is left. Changes nothing.
+ * @param {import('./state.js').GameState} state
+ * @param {import('../world/generate.js').World} world
+ * @param {number} regionId
+ * @param {{ commander?: string|null }} [opts] as for `difficulty`: the card's commander
+ * @returns {number|null}
+ */
+export function chanceAfterSabotage(state, world, regionId, opts) {
+  const level = sabotageLevel(state, regionId);
+  if (level >= INTEL.sabotage.maxLevel) return null;
+  const paid = { ...state, intel: { ...state.intel, [regionId]: { scouted: true, sabotage: level + 1 } } };
+  return difficulty(paid, world, regionId, opts).winChance;
+}
+
 /** "Your agents weakened the garrisons (-15%)" for a battle start, or null when not sabotaged. */
 export function sabotageBattleNote(state, regionId) {
   const level = sabotageLevel(state, regionId);

@@ -19,10 +19,11 @@ export const INTEL = Object.freeze({
   //                               incomeSeconds[level] x incomePerSec).
   //
   // Why these numbers (see docs/briefs/intel-hookup.md for the worked example):
-  //  * One sabotage step removes 15 % of the region's starting garrisons. Because a garrison
-  //    also regrows during the fight and troops above a site's cap bleed off, that moves the
-  //    difficulty ratio by roughly +6..12 % (one to two Steel levels' worth) for ONE region,
-  //    once. A Steel level is +5 % attack for every region, forever.
+  //  * One sabotage step removes 15 % of the region's starting garrisons. For ONE region, once,
+  //    that is worth about +7 points of win chance where they start within their caps (the first
+  //    two rings) and on Holy Ground, and +3 to +5 on the deeper regions, where most of what is
+  //    cut would have bled off by itself (DIFFICULTY.cutCredit, measured: PLAN-PHASE17 17O).
+  //    A Steel level is +5 % attack for every region, forever.
   //  * Tying the price to the next Steel level makes it follow the upgrade curve (it gets
   //    2.15x dearer with every Steel level you buy), so the deeper you are the more a
   //    finisher costs. Steel-only pricing alone could be gamed by never buying Steel, so

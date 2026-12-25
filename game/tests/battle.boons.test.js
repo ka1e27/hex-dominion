@@ -159,6 +159,79 @@ test("Blood Price bleeds your sites on a capture; Martyr's Crown surges when the
   assert.ok(take({ phalanxMin: 40, phalanxDmgMult: 0.8 }) > take(null) + 3);
 });
 
+/** A defense on the same road: site 0 is the raiders' camp, `keep` the one you defend (PLAN-PHASE17 17O). */
+const defense = (sites, keep) => ({ ...line(sites, { length: 16 }), mode: 'defense', campSite: 0, keepSite: keep, siegeSec: 120 });
+
+test("Martyr's Crown waits for the fall of YOUR War Camp: in a defense the camp on the field is the raiders'", () => {
+  const CROWN = { martyrSurge: 0.3, martyrAtkMult: 1.25, martyrSec: 15 };
+  const sites = [[14, 'camp', 2, 20], [2, 'keep', 0, 40], [6, 'village', 0, 40], [15, 'village', 2, 60]];
+  const mk = (boons) => createBattle(defense(sites, 1), boons ? withBoons(boons) : BASE, ENEMY);
+  const crowned = mk(CROWN);
+  const plain = mk(null);
+  // the raiders' camp stands, falls to you and is lost to them again: nothing of yours has fallen
+  const crowns = [];
+  for (const b of [crowned, plain]) {
+    const see = (ev) => { if (b === crowned) crowns.push(...ev.filter((e) => e.boon === 'martyrsCrown')); };
+    run(b, 1, see);
+    assert.deepEqual([crowns.length, b.sites[1].troops], [0, plain.sites[1].troops], 'no surge while the raiders hold their own camp');
+    send(b, 2, 0, 1);
+    run(b, 14, see);
+    assert.equal(b.sites[0].owner, 0, 'you took it');
+    issue(b, { type: 'send', owner: 2, from: 3, to: 0, fraction: 1 });
+    run(b, 6, see);
+    assert.equal(b.sites[0].owner, 2, 'and they took it back');
+  }
+  assert.equal(crowns.length, 0);
+  assert.deepEqual(crowned.sites.map((s) => s.troops), plain.sites.map((s) => s.troops));
+});
+
+test("the Gravewarden's Lantern shines around YOUR War Camp, also once it has fallen, and never around the raiders'", () => {
+  const ASH = { ...ENEMY, personality: 'undying' };
+  const rose = (arena, from, to, prepare = () => {}) => {
+    const b = createBattle(arena, withBoons({ lanternRadius: 5 }), ASH);
+    prepare(b);
+    let n = 0;
+    send(b, from, to);
+    run(b, 14, (ev) => { for (const e of ev) if (e.type === 'fallenRose' && e.kind === 'fallen') n += e.count; });
+    return n;
+  };
+  const attack = (tile) => line([[0, 'camp', 0, 60], [tile, 'village', 2, 90], [11, 'keep', 2, 200], [2, 'village', 0, 60]]);
+  assert.equal(rose(attack(5), 0, 1), 0, 'five hexes away: none rise');
+  assert.ok(rose(attack(6), 0, 1) >= 5, 'six hexes away: they do');
+  assert.equal(rose(attack(5), 3, 1, (b) => { b.sites[0].owner = 2; }), 0, 'the ground around your fallen camp stays quiet');
+  assert.ok(rose(defense([[10, 'camp', 2, 90], [2, 'keep', 0, 40], [5, 'village', 0, 60]], 1), 2, 0) >= 5, "at the raiders' camp the dead rise");
+});
+
+test('what has no place of its own shows at your headquarters: the War Camp, your keep in a defense, else a settlement you hold', () => {
+  const ability = { id: 'bonus', share: 0.5 };
+  const boons = { drumsSec: 6, drumsMult: 1.15, abilityRechargeSec: 1 };
+  /** Casts March and pays the Bonus: [the tile War Drums shows at, the tile Banner Bearer shows at, who was paid]; null = shown nowhere. */
+  const shown = (b) => {
+    issue(b, { type: 'power', owner: 0, power: 'march' });
+    issue(b, { type: 'ability', owner: 0, ability: 'bonus' });
+    const ev = [];
+    run(b, 1.5, (e) => ev.push(...e));
+    const of = (boon) => { const e = ev.find((x) => x.boon === boon); return !e ? 'no event' : e.x == null ? null : Math.round(e.x / SQ3); };
+    return [of('warDrums'), of('bannerBearer'), (ev.find((e) => e.type === 'ability') || {}).target];
+  };
+  const mk = (arena, prepare = () => {}) => { const b = createBattle(arena, withBoons(boons, { ability }), ENEMY); prepare(b); return b; };
+  const attack = line([[1, 'camp', 0, 60], [4, 'village', 0, 20], [11, 'keep', 2, 200]]);
+  assert.deepEqual(shown(mk(attack)), [1, 1, 0], 'an attack: your War Camp');
+  const lost = mk(attack);
+  issue(lost, { type: 'ability', owner: 0, ability: 'bonus' });
+  step(lost, 0.05);
+  lost.sites[0].owner = 2;
+  assert.deepEqual(shown(lost).slice(0, 2), [4, 4], 'your War Camp has fallen: a settlement you hold');
+  const raid = defense([[14, 'camp', 2, 60], [3, 'village', 0, 20], [6, 'keep', 0, 60], [15, 'village', 2, 60]], 2);
+  assert.deepEqual(shown(mk(raid)), [6, 6, 2], 'a defense: your keep');
+  assert.deepEqual(shown(mk(raid, (b) => { b.sites[0].owner = 0; })), [6, 6, 2], "the raiders' camp, once taken, is not your headquarters");
+  const homeless = mk(attack);
+  send(homeless, 0, 2, 0.5);
+  step(homeless, 0.05);
+  for (const s of homeless.sites) s.owner = 2;
+  assert.equal(shown(homeless)[0], null, 'nothing left but a squad on the road: nowhere, not in the corner of the map');
+});
+
 test('every Boon at once: a battle runs, survives a JSON round trip mid-fight and replays identically', () => {
   const state = { boons2: { owned: BOON_LIST.map((x) => x.id) }, relics: { owned: ['emberHeart', 'hornOfAges', 'sundial', 'gravewardensLantern'] } };
   const boons = boonSimStats(state);

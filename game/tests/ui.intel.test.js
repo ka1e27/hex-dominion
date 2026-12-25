@@ -218,6 +218,26 @@ test('scouted but short of gold: sabotage is disabled with a reason line', async
   assert.deepEqual(calls, []);
 });
 
+test('the Sabotage button says what your chance would become while a step can be bought, on its line and to a screen reader (PLAN-PHASE17 17O)', async () => {
+  const panel = await makePanel({});
+  const { world, state, id } = scenario();
+  state.gold = 1e9;
+  intel.scout(state, world, id);
+  const say = 'Chance to win then: about 3 in 4';
+  const shown = () => [text(one(panel.el, 'intel-sabotage-hint')), one(panel.el, 'intel-sabotage-btn').getAttribute('aria-label').includes(say)];
+  const data = () => ({ ...intel.intelPanelData(state, world, id), chanceThen: say });
+  panel.update(data());
+  assert.deepEqual(shown(), [say, true]);
+  state.gold = 10;
+  panel.update(data());
+  assert.deepEqual(shown(), [`Need ${shortNumber(data().sabotageCost - 10)} more gold`, false], 'short of gold, the reason has the line');
+  state.gold = 1e9;
+  intel.sabotage(state, world, id);
+  intel.sabotage(state, world, id);
+  panel.update({ ...intel.intelPanelData(state, world, id), chanceThen: '' });
+  assert.deepEqual(shown(), ['', false], 'and nothing once both steps are bought');
+});
+
 test('pips light 0, 1, 2 and the maxed state explains itself', async () => {
   const panel = await makePanel({});
   const { world, state, id } = scenario();

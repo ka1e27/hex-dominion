@@ -461,13 +461,21 @@ async function variant(name, { width, height, mobile }) {
     ok(await waitFor((id) => window.__hd.state.intel[id]?.scouted === true, 4000, target.id), 'a real click on Scout records the scouting');
     ok(await waitFor(() => document.querySelectorAll('.intel-chip').length >= 2, 4000), 'the scouted card reveals the garrison chips');
     await sleep(700);
+    // the button's line says what the step would make of the chance to win; the card must then say just that (PLAN-PHASE17 17O)
+    const promised = () => page.eval(() => (/^Chance to win then: (?:still )?(.+)$/.exec((document.querySelector('.intel-sabotage-hint')?.textContent || '').trim()) || [])[1] || '');
+    const kept = (odds) => waitFor((want) => (document.querySelector('.matchup-chance')?.textContent || '').trim() === `Chance to win: ${want}`, 3000, odds);
     await scrollTo('.intel-sabotage-btn');
+    const odds1 = await promised();
+    ok(!!odds1, `the Sabotage button says what the step would make of the chance to win (${odds1 || 'nothing'})`);
     await clickReal('.intel-sabotage-btn', null, 'Sabotage (1st)', { stable: true });
     ok(await waitFor((id) => window.__hd.state.intel[id]?.sabotage === 1, 4000, target.id), 'the first Sabotage step lands (level 1)');
+    ok(await kept(odds1), `and the card says so once it is paid for: "${await page.eval(() => document.querySelector('.matchup-chance')?.textContent)}"`);
     await sleep(900);
     await scrollTo('.intel-sabotage-btn');
+    const odds2 = await promised();
     await clickReal('.intel-sabotage-btn', null, 'Sabotage (2nd)', { stable: true });
     ok(await waitFor((id) => window.__hd.state.intel[id]?.sabotage === 2, 4000, target.id), 'the second Sabotage step lands (maxed at level 2)');
+    ok(!!odds2 && await kept(odds2), `the second step keeps its word too (${odds2})`);
     ok(await waitFor(() => { const b = document.querySelector('.intel-sabotage-btn'); return !!b && b.disabled && /already weakened/i.test(b.textContent); }, 3000),
       'the Sabotage button is disabled and says the garrisons are already weakened');
     // the card never outgrows the screen: a phone's sheet is capped at 62% (76% while the tutorial's Attack bubble has opened room above the button), the desktop column at the screen minus the HUD; its body scrolls inside

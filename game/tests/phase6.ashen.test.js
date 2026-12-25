@@ -168,15 +168,26 @@ test('Raise the Fallen: recent losses rise at your strongest site, capped by the
   assert.ok(b.sites[0].troops >= before + ev.count - 1e-6);
 });
 
-test('the Gravewarden passive: attackers dying at your settlement join it', () => {
-  const mk = (reclaim) => {
-    const b = createBattle(line([[0, 'camp', 0, 10], [6, 'keep', 0, 40], [11, 'village', 2, 30]]), { ...BASE, reclaim }, { ...enemy('aggressive'), factionId: 2 });
-    b.arena.enemyFaction = 2;
-    issue(b, { type: 'send', owner: 2, from: [2], to: 1, fraction: 1 });
-    run(b, 15);
-    return b.sites[1].troops;
+test('the Gravewarden passive: attackers dying at your settlement join it, those of an Ashen war band too, while the band grows by its own share (PLAN-PHASE17 17O)', () => {
+  const RECLAIM = 0.1;
+  const attack = (personality, reclaim, garrison) => {
+    const b = createBattle(line([[0, 'camp', 0, 10], [6, 'keep', 0, garrison], [11, 'village', 5, 80]]), { ...BASE, reclaim }, enemy(personality));
+    issue(b, { type: 'send', owner: 5, from: [2], to: 1, fraction: 1 });
+    const joined = { gravewarden: 0, warBand: 0 };
+    run(b, 25, (events) => { for (const e of events) if (e.type === 'fallenRose') joined[e.kind] += e.count; });
+    return { troops: b.sites[1].troops, owner: b.sites[1].owner, slain: b.stats.killed, lost: b.stats.lost, joined };
   };
-  assert.ok(mk(0.1) > mk(0) + 1);
+  for (const personality of ['aggressive', 'undying']) {
+    const without = attack(personality, 0, 120);
+    const led = attack(personality, RECLAIM, 120);
+    assert.deepEqual([without.owner, led.owner], [0, 0], `${personality}: the keep holds`);
+    assert.equal(without.joined.gravewarden, 0);
+    assert.ok(led.troops > without.troops + 0.9 * RECLAIM * led.slain, `${personality}: ${led.troops.toFixed(1)} troops left, ${without.troops.toFixed(1)} without the Gravewarden`);
+    // the counts the battle shows are each side's own
+    assert.ok(Math.abs(led.joined.gravewarden - RECLAIM * led.slain) <= 1, `${personality}: "+${led.joined.gravewarden} risen" for ${led.slain.toFixed(1)} slain attackers`);
+    const theirs = personality === 'undying' ? ASHEN.warBandShare * led.lost : 0;
+    assert.ok(Math.abs(led.joined.warBand - theirs) <= 1, `${personality}: "+${led.joined.warBand} join the Host" for ${led.lost.toFixed(1)} fallen defenders`);
+  }
 });
 
 test('the undying AI is patient: it does not attack a full-strength player, it strikes once the player has spent troops', () => {

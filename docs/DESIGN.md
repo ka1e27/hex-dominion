@@ -348,6 +348,11 @@ always happens.
 - **The bar shows your chance of winning**, not a raw power ratio. It's derived from the same
   calibration as the labels (e.g. "about 1 in 5"), so a Deadly region never looks like a close
   fight. Your Army Power and their Strength stay as small numbers beside it.
+- **The chance is measured, not guessed.** It's fitted to about 108,000 fights from simulated campaigns on
+  72 worlds, by a hasty and by a patient player, and checked on worlds the fit had never seen
+  (`tools/labelAudit.mjs`, `tools/labelFit.mjs`). Every kind of region can read Easy once your army
+  is strong enough, Holy Ground included. What only some regions have counts too: the Risings of
+  the Fallen's capital, and Shrines that rivals take back and the Free Folk don't (PLAN-PHASE17 17P).
 
 ### 5.4 Dynasty (prestige)
 When the whole continent is yours: **Found a Dynasty**. You keep dynasty stars, lifetime stats
@@ -404,6 +409,13 @@ react with a line (trigger `scouted`).
 **Sabotage** (only after scouting; at most 2 times per region).
 - Pay gold to cut that region's starting garrisons by 15% each time (−30% at most). Growth
   and stats are unaffected.
+- **What a cut is worth.** All of it while a garrison starts within its cap. On the deeper regions garrisons
+  start above their cap and bleed down to it in the first seconds, so there a cut is worth about 40% of its
+  size (measured over 3,404 fights). The card counts it that way, whatever cut the garrison: Sabotage, a
+  Plague, a fallen capital or Kingslayer. On Holy Ground, where a garrison starts at twice its cap at most, a
+  cut comes off that start and counts in full.
+- **The button says what you pay for:** "Chance to win then: about 3 in 4", or "still about 2 in 3" when a
+  step does not move the odds by a whole notch. Once it is paid for, the card says just that.
 - The cost scales with the region's strength and is tuned so that sabotage never beats
   upgrading as a general strategy. It is a finisher for a region sitting just past Fair.
 - The difficulty label and surrender check update immediately.
@@ -898,7 +910,7 @@ commit, and revealed in full by Scouting.
 | **Night** | tower range −50% (both sides); enemy garrisons show "?" until scouted or adjacent to your land |
 | **Blizzard** | march speed −30% (both sides); Firestorm +50% |
 | **Flooded** | river crossings are impassable except on road bridges |
-| **Holy Ground** | powers can't be used (General abilities still can) |
+| **Holy Ground** | powers can't be used (General abilities still can); its garrisons start smaller, and at no more than twice their cap |
 | **Siege** | a **Gate** site stands before the keep; the keep can't be assaulted until the Gate falls. The Gate is a wall: it holds with its own garrison and is never reinforced from the keep. **All rival capitals have Siege** (this also gives capital fights a second phase, from the backlog) |
 | **Raid** | 3 Shrine sites appear; take and hold all 3 at once for 10 s to win, or take the keep as usual |
 

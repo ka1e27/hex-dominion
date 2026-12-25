@@ -7,13 +7,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle } from '../battle/sim.js';
 import { decide } from '../battle/bot.js';
-import { patienceFor, PATIENCE_SEC, PATIENCE_MAX_SEC, SITE_TYPES } from '../config/battle.js';
+import { BATTLE, ENEMY_SCALING, patienceFor, PATIENCE_SEC, PATIENCE_MAX_SEC, SITE_TYPES } from '../config/battle.js';
 import { THRONE } from '../config/crown.js';
 import { FEATURES } from '../config/features.js';
 import { DIFFICULTY } from '../config/meta.js';
+import { INTEL } from '../config/intel.js';
+import { EVENTS } from '../config/events.js';
+import { BOON_LIST } from '../config/boons.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { enemyBattleStats, playerBattleStats } from '../meta/progression.js';
+import { difficulty, enemyBattleStats, playerBattleStats } from '../meta/progression.js';
 import { buildArena } from '../battle/arena.js';
 
 function lineArena(length, specs) {
@@ -68,20 +71,25 @@ test('patience grows with the dynasty up to PATIENCE_MAX_SEC; dynasty 1 and the 
   assert.equal(PATIENCE_MAX_SEC, 600);
 });
 
+/** A late campaign at the border of a rival's Holy Ground (no feature of its own, the rival's capital elsewhere): its garrisons are far over their caps. */
+function lateHolyGround() {
+  for (let seed = 1; seed <= 40; seed++) {
+    const world = generateWorld(seed);
+    const holy = world.regions.find((r) => r.twist === 'holy' && r.tier >= 3 && !r.type && r.faction > 1 && !r.isCapital
+      && !r.neighbors.includes(world.factions[r.faction].capitalRegion));
+    if (!holy) continue;
+    const state = createGame(seed, world, 0);
+    state.dynasty.level = 5;
+    for (const r of world.regions) if (r.id !== holy.id && r.faction !== holy.faction) state.owner[r.id] = 0;
+    for (const n of holy.neighbors) state.owner[n] = 0;
+    return { world, state, holy };
+  }
+  return assert.fail('some seed has such a region');
+}
+
 test('a Holy Ground garrison starts at no more than startCap x its cap (the card\'s over-cap credit); other regions are untouched', () => {
   assert.equal(FEATURES.holy.startCap, DIFFICULTY.overCapCredit, 'the card counts exactly this much, so it reads the same');
-  let found = null;
-  for (let seed = 1; seed <= 40 && !found; seed++) {
-    const world = generateWorld(seed);
-    const holy = world.regions.find((r) => r.twist === 'holy' && r.tier >= 3);
-    if (holy) found = { seed, world, holy };
-  }
-  assert.ok(found, 'some seed has a Holy Ground region beyond the first rings');
-  const { seed, world, holy } = found;
-  const state = createGame(seed, world, 0);
-  state.dynasty.level = 5; // big late garrisons, far over their caps
-  for (const r of world.regions) if (r.id !== holy.id && r.faction !== holy.faction) state.owner[r.id] = 0;
-  for (const n of holy.neighbors) state.owner[n] = 0;
+  const { world, state, holy } = lateHolyGround();
   const enemy = enemyBattleStats(world, state, holy.id);
   assert.equal(enemy.startCapCredit, FEATURES.holy.startCap);
   const plain = world.regions.find((r) => !r.twist && r.tier >= 3 && r.faction > 1);
@@ -90,6 +98,36 @@ test('a Holy Ground garrison starts at no more than startCap x its cap (the card
   const foes = arena.sites.filter((s) => s.owner !== 0 && s.owner !== 1 && SITE_TYPES[s.type]);
   assert.ok(foes.length > 0);
   for (const s of foes) assert.ok(s.troops <= FEATURES.holy.startCap * SITE_TYPES[s.type].cap * s.capMult + 1e-9, `${s.type} starts at ${s.troops}`);
+});
+
+test('what you cut from a Holy Ground garrison comes off the one it starts with, and off the card, however far over its cap it was (PLAN-PHASE17 17O)', () => {
+  const { world, state, holy } = lateHolyGround();
+  /** The region as it stands: its own garrisons by site, and its strength on the card against what those garrisons are worth in it. */
+  const look = (change = () => {}) => {
+    const s = structuredClone(state);
+    change(s);
+    const enemy = enemyBattleStats(world, s, holy.id);
+    const sites = buildArena(world, s.owner, holy.id, playerBattleStats(s, world, holy.id), enemy).sites.filter((x) => x.owner !== 0);
+    const own = (x) => x.owner === holy.faction;
+    const worth = sites.reduce((n, x) => n + (x.troops + SITE_TYPES[x.type].growth * (own(x) ? enemy.growth : BATTLE.freeFolkGrowthMult) * DIFFICULTY.horizonSec)
+      * SITE_TYPES[x.type].def * (own(x) ? enemy.atk * enemy.def : 1), 0);
+    return { garrisons: sites.filter(own), worth, card: difficulty(s, world, holy.id).rawStrength };
+  };
+  const whole = look();
+  assert.ok(whole.garrisons.every((x) => Math.abs(x.troops - FEATURES.holy.startCap * SITE_TYPES[x.type].cap * x.capMult) < 1e-9), 'every one of them starts at the clip');
+  const sabotage = (level) => (s) => { s.intel = { [holy.id]: { scouted: true, sabotage: level } }; };
+  for (const [what, change, left] of [
+    ['Sabotage', sabotage(1), () => 1 - INTEL.sabotage.step],
+    ['Sabotage, twice', sabotage(2), () => 1 - 2 * INTEL.sabotage.step],
+    ['a Plague', (s) => { s.worldEvents.plague = { faction: holy.faction, until: s.worldEvents.activeSec + 60 }; }, () => EVENTS.plague.strength],
+    ['its fallen capital', (s) => { s.owner[world.factions[holy.faction].capitalRegion] = 0; }, () => ENEMY_SCALING.decapitationMult],
+    ['Kingslayer', (s) => { s.boons2.owned.push('kingslayer'); }, (type) => (type === 'keep' ? BOON_LIST.find((b) => b.id === 'kingslayer').mods.enemyKeepTroopMult : 1)],
+  ]) {
+    const cut = look(change);
+    cut.garrisons.forEach((x, i) => assert.ok(Math.abs(x.troops - whole.garrisons[i].troops * left(x.type)) < 1e-9,
+      `${what}: the ${x.type} starts with ${x.troops.toFixed(1)} of ${whole.garrisons[i].troops.toFixed(1)}`));
+    assert.ok(Math.abs(cut.card / whole.card - cut.worth / whole.worth) < 1e-9, `${what}: the card's strength x${(cut.card / whole.card).toFixed(3)}, the garrisons' x${(cut.worth / whole.worth).toFixed(3)}`);
+  }
 });
 
 test('the Throne card factor is the Phase 14 measurement', () => {

@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17O). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17P). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -530,6 +530,70 @@ test that fails on the code before:
   count them too, with Nemesis against a Vendetta: before, the odds did not move with that deed though the battle did.
 - **Kingslayer, "in every battle", left out defenses.** A raider's keep that stands beside the region starts 20% lower as well
   (about one defense in four has one).
+- **In a defense or a Duel the raiders' camp was taken for yours.** Martyr's Crown ("when your camp falls": +30% troops and
+  +25% strength for 15 s) went off in the first second of every one. The Lantern kept the dead down around the raiders' camp
+  instead of yours, Pay the Bonus paid a captured raiders' camp rather than your keep, and two small pops showed in the corner
+  of the map. One place says now which camp is yours, what your headquarters is, and where to show something that has no place
+  of its own (`warCamp`, `headquarters`, `homeSite` in battle/owner.js).
+- **The Gravewarden slept against the Ashen Host.** Their share of the slain attackers never joined you when the attackers were
+  an Ashen war band, the enemy whose dead they are meant for. Both rules apply now, one after the other.
+- **Charge replaced the veterans' strength instead of adding to it.** A squad from a captured Bandit Hold hits 1.69 times as
+  hard; under Charge it hit 1.3 times as hard, less than without it. It is 1.69 × 1.3 now.
+- **On Holy Ground a cut changed nothing.** Its garrisons start at no more than twice their cap, and a Sabotage, a Plague, a
+  fallen capital or Kingslayer was taken off before that limit, so a deep garrison started just as large: up to 13.5 Steel
+  prices for nothing. What is cut comes off the start now, in the battle and on the card.
+- **A paid Sabotage left the card where it was.** On deep regions garrisons start far above their cap, and the card counts them
+  to twice the cap, so cutting 15% off six times the cap showed no difference. On middling ones it promised twice what the cut
+  brought. Measured over 3,404 regions of 48 campaigns, each fought with and without a 30% cut, by the bot and by a patient
+  player: +14 points of win chance while a garrison starts within its cap, +6 beyond it, however far. One rule for every cut
+  now (`DIFFICULTY.cutCredit`, `cutCreditFrom`; the misfit over nine sizes fell from 148 to 13).
+- **The Sabotage button says what it buys.** "Chance to win then: about 3 in 4", or "still about 2 in 3", in the card's own
+  words and spoken with the button; when gold is short the line says how much is missing, as before.
+
+## 17P. Odds that hold on every world (ninth round)
+The label audit that belongs to 17O was run on worlds nobody had tuned the card on. It was off there, in the live version as well: 17
+of 157 kinds of region on worlds 13-36, against 1 of 153 on worlds 1-12, the ones Phase 15 had fitted it to. A Fair Usurper region
+was won 47% of the time where the card said 74%, a Fair Flooded one 52% for 75%.
+
+- **Holy Ground never read Easy, however strong the army.** Phase 15 had set a limit there ("its fights top out near 70-75% won"). Over
+  8,928 fights that is not so: at two to three times its strength it's won 91% of the time, and close to its strength 61%. The card
+  said 71% to both. The limit is gone, and Holy Ground has a line of its own: with no powers in the fight, the dynasty makes hardly
+  any difference, the depth does.
+- **The limit had hidden part of the evidence.** The simulated player waits after a loss until the card reads a quarter better. On Holy
+  Ground it never could, so whole campaigns stopped there (world 20 in its first dynasty) and their later dynasties were missing from
+  the audit, which said nothing about it. Now it names every campaign that did not finish, and fails.
+- **The Free Folk were read like a rival.** At the same strength they're the easier fight up to the fourth dynasty (the second: won 73%,
+  read 62%) and not from the fifth on (the seventh: 54% for 69%). On Holy Ground they were won 83% of the time and read 49%. The few that
+  sit beyond the second ring start at 4.6 times their caps, more than the card counts: won 45%, read 74%.
+- **Two traits together.** The audit looked at one trait at a time, so two rules that pull opposite ways cancelled out: "capital" read
+  right. Looking at every pair, on worlds 13-72, 45 of 340 were off by 8 points and more. Behind the widest:
+  - **The Fallen's capitals** were won 58% of the time in the fifth ring and 50% beyond it, where the card said 76% and 80%. Every
+    Rising is a share of the keep's whole starting garrison, several times its cap that deep, and the card counted that garrison only up
+    to a limit. Everybody else's capitals were a little easier than said.
+  - **A Raid** is won by holding its three Shrines. The Free Folk never march, so nobody takes one back: won 79%, read 57%. Rivals do:
+    68% for 77%.
+  - **The first dynasty's deepest rings** were won 66% of the time and read 80%: depth counts for more there than later.
+- **A calibration of the same size with other numbers in it,** 45 as before. The factors for each other twist, the Crown, Ascension, Gold
+  Mines, Monasteries, Ruins and the steepness of each tier are gone, as they brought nothing on worlds the fit had not seen. A test makes
+  sure that every number left is read.
+- **How it was chosen.** 108,026 fights on 72 worlds, by the hasty bot and the patient player. Each shape was fitted on five sixths of
+  the worlds and judged on the last sixth, in turn. `tools/labelFit.mjs` does it in seconds from the audit's rows (it replaces the Phase
+  15 script), and the audit reports the pairs (`pairsOff`).
+- **On twelve worlds that no fit has seen** (73-84, 18,588 fights) 4 of 154 kinds of region are off, where the card before had 22 of 155.
+  Over all 84 worlds (126,614 fights) none of 158 is, where it had 11, and 2 of 350 pairs are, where it had 48: Ruins from the fifth
+  dynasty on (9 points easier than said) and an aggressive rival's second ring (12 harder).
+
+  | On 84 worlds | Easy | Fair | Hard | Deadly |
+  |---|---|---|---|---|
+  | Won | 95% | 75% | 48% | 15% |
+  | The card said | 95% | 74% | 48% | 16% |
+
+- **What a player sees:** one card in four changes its word (those that read easier now were won 76%, those that read harder 55%), on
+  Holy Ground two in three (86% and 40%), and every second capital of the Fallen reads harder. About as many cards read Easy, Fair, Hard
+  and Deadly as before.
+- **What it does to play** (12 worlds, a patient simulated player who picks fights by the card): 13 minutes of a seventh dynasty go into
+  lost battles instead of 26, 7 instead of 23 under the Crown, and the longest wait for a conquest is 24 minutes, not 41. Quick Conquest
+  wins 98.5% of its battles with a General and 97.8% without (the guard wants 95%). Boons at the end of the first dynasty as before.
 
 ## QA
 - `npm test`
@@ -545,4 +609,6 @@ test that fails on the code before:
 - `node tools/check.mjs --only=panels` (17L)
 - `node tools/check.mjs --only=desktop`, `VARIETY_ONLY=desktop node tools/check.mjs --only=variety` (17N)
 - `node tools/check.mjs --only=phase12`, `TEXTAUDIT_ONLY=cards node tools/check.mjs --only=textaudit`, `node tools/gallery/works-check.mjs` (17O)
+- `node tools/check.mjs --only=desktop,phone,panels` (17O: the odds the Sabotage button promises are the odds the card shows once it is paid for; `panels` does it on a region where both steps change the words)
+- `node tools/labelAudit.mjs --seeds=73-84 --jobs=3 --probeEvery=3` (17P, about 8 minutes)
 - the full `node tools/check.mjs`

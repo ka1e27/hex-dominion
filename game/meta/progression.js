@@ -41,7 +41,7 @@ import { THRONE } from '../config/crown.js';
 import { onThroneToppled, clearAscension, crownOfAgesAvailable, noteReign } from './crown.js'; // PLAN-PHASE13
 import { crownRivals } from '../world/crown.js';
 import { usurperTroops } from '../battle/throneArena.js';
-import { cleanAscensionChoice, ascensionLevel } from './ascension.js';
+import { cleanAscensionChoice } from './ascension.js';
 
 /** The roster for a new dynasty: every General keeps level, XP and skills; where they last fought is forgotten. */
 function carryGenerals(state) {
@@ -227,10 +227,11 @@ export function enemyBattleStats(world, state, regionId) {
   let troopMult = ENEMY_SCALING.troopAtDepth1 * Math.pow(ENEMY_SCALING.troopPerTier, depth - 1) * dynastyMult;
   if (faction.personality === 'passive') troopMult *= ENEMY_SCALING.freeFolkTroopMult;
   if (region.isCapital) troopMult *= ENEMY_SCALING.capitalMult;
-  if (decapitated) troopMult *= ENEMY_SCALING.decapitationMult;
-  troopMult *= sabotageTroopMult(state, regionId); // DESIGN §5.7: 1, 0.85, 0.70 (garrisons only: growth, atk and def stay)
+  const cutMult = (decapitated ? ENEMY_SCALING.decapitationMult : 1)
+    * sabotageTroopMult(state, regionId) // DESIGN §5.7: 1, 0.85, 0.70 (garrisons only: growth, atk and def stay)
+    * plagueMult(state, factionId); // a Plague on the faction (DESIGN §10.13): -20% for a while
+  troopMult *= cutMult;
   troopMult *= unrestTroopMult(state, regionId); // Unrest (PLAN-PHASE11b): a walled frontier region thins, down to -30%
-  troopMult *= plagueMult(state, factionId); // a Plague on the faction (DESIGN §10.13): -20% for a while
   const holy = region.twist === 'holy' ? holyGarrisonMult(state) : 1; // Holy Ground: no powers, garrisons smaller in proportion
   troopMult *= holy;
   const em = edictMods(state);
@@ -272,6 +273,7 @@ export function enemyBattleStats(world, state, regionId) {
     growth,
     speed: em.enemySpeedMult, // The Last Age (Ascension 10): +10%
     troopMult,
+    cutMult, // the part of troopMult that was cut from its garrisons and not from their caps: read wherever a garrison is clipped to its cap
     capMult,
     thinkSec,
     graceSec,
@@ -534,12 +536,17 @@ function estimatePower(state, world, region, player) {
 }
 
 /**
- * Region Strength: what its garrisons are worth in a real fight. Troops above a site's cap bleed
- * off within seconds, so only DIFFICULTY.overCapCredit x cap counts; a garrison also regrows
- * while you fight, worth DIFFICULTY.horizonSec seconds of production; and each faction's AI
- * plays a little differently (DIFFICULTY.personality). Neutral Free Folk hamlets inside a rival
- * region are base-stat troops, exactly as buildArena places them.
+ * The troops the card counts of a garrison that starts with `troops` at a site of `cap`: at most DIFFICULTY.overCapCredit x its cap, as the rest
+ * bleeds off within seconds. What was cut from it (`cut` < 1, in `troops` already) counts in full while the garrison is within its cap, and
+ * DIFFICULTY.cutCredit of it from cutCreditFrom x the cap on: much of what is cut there would have bled off by itself. `clipped`: Holy
+ * Ground's garrisons start at no more than the card counts (arena.js), so there every cut is a real one.
  */
+function countedTroops(troops, cap, cut, clipped = false) {
+  const whole = troops / cut;
+  const beyond = clipped ? 0 : Math.min(1, Math.max(0, whole / cap - 1) / (DIFFICULTY.cutCreditFrom - 1));
+  return Math.min(whole, DIFFICULTY.overCapCredit * cap) * (1 - (1 - (1 - DIFFICULTY.cutCredit) * beyond) * (1 - cut));
+}
+
 /** What a region's feature sites add to its strength (the arena places them: arena.js addFeatureSites). */
 function featureStrength(region, enemy, siteValue, world = null) {
   const tm = enemy.troopMult;
@@ -547,7 +554,7 @@ function featureStrength(region, enemy, siteValue, world = null) {
   const capped = (type, troops) => {
     const cfg = SITE_TYPES[type];
     const cap = cfg.cap * (enemy.capMult ?? 1) * (region.throne ? THRONE.capMult : 1); // the Throne's sites hold more (PLAN-PHASE13)
-    return (Math.min(troops, DIFFICULTY.overCapCredit * cap) + cfg.growth * enemy.growth * DIFFICULTY.horizonSec) * cfg.def * unit;
+    return (countedTroops(troops, cap, enemy.cutMult ?? 1) + cfg.growth * enemy.growth * DIFFICULTY.horizonSec) * cfg.def * unit;
   };
   let sum = 0;
   if (region.type === 'bandit') sum += capped('bandit', FEATURES.bandit.troops * tm) * FEATURES.bandit.vet * FEATURES.bandit.vet;
@@ -584,6 +591,13 @@ function featureFactor(region, scouted) {
   return k;
 }
 
+/**
+ * Region Strength: what its garrisons are worth in a real fight. Troops above a site's cap bleed
+ * off within seconds (countedTroops); a garrison also regrows while you fight, worth
+ * DIFFICULTY.horizonSec seconds of production; and each faction's AI plays a little differently
+ * (DIFFICULTY.personality). Neutral Free Folk hamlets inside a rival region are base-stat troops,
+ * exactly as buildArena places them.
+ */
 function estimateStrength(world, region, enemy, captured = null, scouted = false) {
   const rival = enemy.factionId !== FREE_FOLK_FACTION;
   let sum = 0;
@@ -594,9 +608,9 @@ function estimateStrength(world, region, enemy, captured = null, scouted = false
     const unit = neutral ? 1 : enemy.atk * enemy.def;
     const growth = cfg.growth * (neutral ? BATTLE.freeFolkGrowthMult : enemy.growth);
     const cap = cfg.cap * (neutral ? ENEMY_SCALING.freeFolkCapMult : (enemy.capMult ?? 1)) * capK;
-    const fortMult = !neutral && (type === 'tower' || type === 'fort') ? (enemy.fortTroopMult ?? 1)
-      : !neutral && type === 'keep' ? (enemy.keepTroopMult ?? 1) : 1; // Merchant Princes; Kingslayer (PLAN-PHASE7)
-    const start = Math.min((BATTLE.enemyStart[type] ?? 0) * mult * fortMult, DIFFICULTY.overCapCredit * cap);
+    const fortMult = !neutral && (type === 'tower' || type === 'fort') ? (enemy.fortTroopMult ?? 1) : 1; // Merchant Princes
+    const keepMult = !neutral && type === 'keep' ? (enemy.keepTroopMult ?? 1) : 1; // Kingslayer (PLAN-PHASE7)
+    const start = countedTroops((BATTLE.enemyStart[type] ?? 0) * mult * fortMult * keepMult, cap, neutral ? 1 : (enemy.cutMult ?? 1) * keepMult, !!enemy.startCapCredit);
     return (start + growth * DIFFICULTY.horizonSec) * cfg.def * defMult * unit;
   };
   for (const siteId of region.settlements) {
@@ -660,30 +674,34 @@ export function winChance(ratio) {
 }
 
 /**
- * PLAN-PHASE15 (Honest labels): the card's calibration. The raw ratio (power / strength) is what the fitted model above estimates;
- * tools/labelAudit.mjs fights every frontier region from real campaign states and found the real win rate climbs more slowly with
- * the ratio than the label curve does, and how fast differs by dynasty (the patience grows each dynasty), rival, twist and region type.
- * The calibrated ratio is factor x raw^exponent: per dynasty an [exponent, factor] pair, then one factor per Crown, Ascension level,
- * rival personality, twist, region type, capital, the Throne and tier (DIFFICULTY.calibration, each with its reason), and a ceiling
- * for a twist that is never won as often as the better labels promise. Above 1 reads easier. Monotonic in the raw ratio for one
- * region, so a stronger army never reads worse. `cal` overrides the config (the fit tool).
+ * PLAN-PHASE15 (Honest labels), refitted in PLAN-PHASE17 17P: the card's calibration. The raw ratio (power / strength) is what the fitted
+ * model above estimates; tools/labelAudit.mjs fights every frontier region from real campaign states and found the real win rate climbs more
+ * slowly with the ratio than the label curve does, and how fast differs by dynasty. The calibrated ratio is factor x raw^exponent: the
+ * dynasty's exponent and its factor for a rival or for the Free Folk, times one factor per rival personality, region type, capital, the
+ * Throne, tier and what only some of them have in common (DIFFICULTY.calibration, each with its reason). Holy Ground (a twist with no
+ * powers) has a line of its own instead of the dynasty, capital and tier numbers. Above 1 reads easier. Rises with the raw ratio for one region,
+ * so a stronger army never reads worse. `cal` overrides the config (the fit tool, tools/labelFit.mjs).
  * @param {number} raw power / strength
- * @param {{ dynasty?: number, crown?: boolean, ascension?: number, personality?: string, twist?: string|null, type?: string|null,
- *   capital?: boolean, throne?: boolean, tier?: number }} ctx
+ * @param {{ dynasty?: number, personality?: string, twist?: string|null, type?: string|null, capital?: boolean, throne?: boolean, tier?: number,
+ *   islands?: boolean }} ctx
  * @returns {number}
  */
 export function calibrateRatio(raw, ctx, cal = DIFFICULTY.calibration) {
   if (!cal || !(raw > 0) || raw === Infinity) return raw;
-  const rows = cal.dynasty;
   const tier = Math.min(ctx.tier, 6); // tiers 7+ are rare: they read as tier 6
-  const [exp, k] = rows[Math.max(0, Math.min(rows.length - 1, (ctx.dynasty || 1) - 1))];
-  const f = k * (ctx.crown ? cal.crown : 1) * Math.pow(cal.ascensionPerLevel, ctx.ascension || 0)
-    * (cal.personality[ctx.personality] ?? 1)
-    * (ctx.twist ? cal.twist[ctx.twist] ?? 1 : 1) * (ctx.type ? cal.type[ctx.type] ?? 1 : 1)
-    * (ctx.throne ? cal.throne : ctx.capital ? cal.capital : 1) * (cal.tier[tier] ?? 1);
-  const q = f * Math.pow(raw, exp * ((cal.tierExp && cal.tierExp[tier]) ?? 1)); // deep regions' win rate climbs faster with the ratio
-  const ceil = ctx.twist && cal.ceiling ? cal.ceiling[ctx.twist] : undefined; // a twist whose fights are never won as often as a label promises
-  return ceil ? Math.min(q, ceil) : q;
+  const dynasty = Math.max(1, Math.min(cal.dynasty.length, ctx.dynasty || 1));
+  const free = ctx.personality === 'passive'; // the Free Folk
+  let f = (cal.personality[ctx.personality] ?? 1) * (cal.type[ctx.type] ?? 1) * (ctx.islands ? cal.islands : 1);
+  if (dynasty === 1 && !free) f *= Math.pow(cal.firstDepth, tier - 3);
+  const line = cal.twistLine[ctx.twist];
+  if (line) return f * line[1] * Math.pow(line[2], tier - 3) * (free ? line[3] : 1) * Math.pow(raw, line[0]);
+  const [exp, rivals, freeFolk] = cal.dynasty[dynasty - 1];
+  f *= free ? freeFolk * (tier > 2 ? cal.freeFolkFar : 1) : rivals;
+  const twist = cal.twist[ctx.twist];
+  if (twist) f *= twist[free ? 1 : 0];
+  if (ctx.throne) f *= cal.throne;
+  else if (ctx.capital) f *= cal.capital * (ctx.personality === 'undying' ? cal.barrow[0] * Math.pow(cal.barrow[1], tier - 4) : 1);
+  return f * (cal.tier[tier] ?? 1) * Math.pow(raw, exp);
 }
 
 function labelFor(ratio) {
@@ -724,8 +742,8 @@ export function difficulty(state, world, regionId, opts = {}) {
   // PLAN-PHASE15: the label, the chance and the strength bar read the calibrated ratio; surrender stays on the raw one (a proven army).
   // A challenge's small continent (world.ladderSpan, PLAN-PHASE9) keeps the raw card: its short ladder was tuned on it, not audited here.
   const ratio = Number.isFinite(world.ladderSpan) ? rawRatio : calibrateRatio(rawRatio, {
-    dynasty: state.dynasty.level, crown: !!state.crownOfAges, ascension: ascensionLevel(state), personality: enemy.personality,
-    twist: region.twist || null, type: region.type || null, capital: !!region.isCapital, throne: !!region.throne, tier: region.tier,
+    dynasty: state.dynasty.level, personality: enemy.personality, twist: region.twist, type: region.type,
+    capital: region.isCapital, throne: region.throne, tier: region.tier, islands: !!world.archipelago,
   });
 
   // Surrender is a reward for a proven army: never offered before the first battle is won, so the

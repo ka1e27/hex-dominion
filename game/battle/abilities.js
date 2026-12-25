@@ -11,7 +11,7 @@
 //   raiseFallen the troops you lost in the last `windowSec` s join your strongest site, at most `cap` x the camp's starting troops
 //   broadside   every coastal enemy site loses `perSec` of its troops a second for `duration` s (battle/sea.js; PLAN-PHASE12)
 // Events: `ability { owner, ability, x, y, target, sites? }` for fx, and the ordinary `send` events of a Raid's squads.
-import { PLAYER_OWNER } from './owner.js';
+import { PLAYER_OWNER, headquarters, homeSite } from './owner.js';
 import { tileAt } from './runtime.js';
 import { routeFor, canRoute } from './routing.js';
 import { recentLosses } from './fallen.js';
@@ -39,12 +39,6 @@ function usedCount(battle) {
   return Number.isInteger(battle.abilityCount) ? battle.abilityCount : battle.abilityUsed ? 1 : 0;
 }
 
-/** Your War Camp, or your keep in a defense; null when it has fallen. Pay the Bonus pays it. */
-function headquarters(battle) {
-  const keep = battle.arena.keepSite != null ? battle.sites[battle.arena.keepSite] : null;
-  return battle.sites.find((s) => s.owner === PLAYER_OWNER && s.type === 'camp') || (keep && keep.owner === PLAYER_OWNER ? keep : null);
-}
-
 /** The whole troops Raise the Fallen would raise at time `t`. */
 function fallenToRaise(battle, a, t) {
   return Math.floor(Math.min(recentLosses(battle, t, a.windowSec), a.cap * (battle.player.campTroops || 0)));
@@ -64,7 +58,7 @@ export function abilityBlocked(battle, t = battle.t) {
 }
 
 function anchor(battle) {
-  const site = headquarters(battle) || battle.sites.find((s) => s.owner === PLAYER_OWNER);
+  const site = homeSite(battle);
   if (site) return tileAt(battle, site.tile);
   const f = battle.arena.focus;
   return { x: (f.minX + f.maxX) / 2, y: (f.minY + f.maxY) / 2 };
@@ -138,10 +132,10 @@ export function applyAbility(battle, cmd, t) {
     ev.target = target.id;
     pos = tileAt(battle, target.tile);
   } else if (a.id === 'bonus') {
-    const camp = headquarters(battle);
-    camp.troops += camp.troops * a.share;
-    ev.target = camp.id;
-    pos = tileAt(battle, camp.tile);
+    const paid = headquarters(battle);
+    paid.troops += paid.troops * a.share;
+    ev.target = paid.id;
+    pos = tileAt(battle, paid.tile);
   } else if (a.id === 'raiseFallen') { // the Gravewarden (PLAN-PHASE6): the losses log is kept by battle/fallen.js
     const count = fallenToRaise(battle, a, t);
     const site = strongestSite(battle);

@@ -9,7 +9,7 @@
 // Event: boonTriggered { boon, x, y, site?, squad?, count?, until?, radius? } where the UI should show something small. `boon` is a
 // Boon, Duo or Relic id (config/boons.js, config/relics.js).
 import { BOONS } from '../config/boons.js';
-import { PLAYER_OWNER } from './owner.js';
+import { PLAYER_OWNER, warCamp, homeSite } from './owner.js';
 import { tileAt } from './runtime.js';
 import { squadPosition } from './position.js';
 import { worldDist, hexRadiusToWorld } from './geom.js';
@@ -36,7 +36,7 @@ export function boonFx(battle) {
 
 function at(battle, site) {
   const p = site ? tileAt(battle, site.tile) : null;
-  return p ? { x: p.x, y: p.y } : { x: 0, y: 0 };
+  return p ? { x: p.x, y: p.y } : {}; // no place: the scene shows nothing (0, 0 is a corner of the map)
 }
 
 /** Pushes a boonTriggered event; `gapKey` throttles a repeating one to once per BOONS.eventGapSec. */
@@ -101,8 +101,7 @@ export function onPowerCast(battle, owner, t) {
   if (b.drumVanguardMult > 1) boonFx(battle).drumCharge = true;
   if (b.drumsSec > 0 && b.drumsMult > 1) {
     battle.effects.drumsUntil = t + b.drumsSec;
-    const camp = battle.sites.find((s) => s.type === 'camp' && s.owner === PLAYER_OWNER);
-    trigger(battle, t, { boon: 'warDrums', until: battle.effects.drumsUntil, ...at(battle, camp) });
+    trigger(battle, t, { boon: 'warDrums', until: battle.effects.drumsUntil, ...at(battle, homeSite(battle)) });
   }
 }
 
@@ -347,7 +346,7 @@ export function processBoons(battle, dt, t) {
   }
   if (fx.scorch.length || battle.squads.some((q) => q.count < 0.5)) battle.squads = battle.squads.filter((q) => q.count >= 0.5);
   if (b.martyrSurge > 0 && !fx.martyrDone) {
-    const camp = battle.sites.find((s) => s.type === 'camp');
+    const camp = warCamp(battle);
     if (camp && camp.owner !== PLAYER_OWNER) {
       fx.martyrDone = true;
       fx.martyrUntil = t + (b.martyrSec || 0);
@@ -361,8 +360,7 @@ export function processBoons(battle, dt, t) {
     const used = Number.isInteger(battle.abilityCount) ? battle.abilityCount : battle.abilityUsed ? 1 : 0;
     if (abilityExtraUses(battle, uses, used) > 0 && used === uses) {
       fx.recharge = true;
-      const camp = battle.sites.find((s) => s.type === 'camp' && s.owner === PLAYER_OWNER);
-      trigger(battle, t, { boon: 'bannerBearer', ...at(battle, camp) });
+      trigger(battle, t, { boon: 'bannerBearer', ...at(battle, homeSite(battle)) });
     }
   }
 }

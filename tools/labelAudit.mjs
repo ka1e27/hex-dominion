@@ -118,7 +118,9 @@ export function auditJob({ seed, plan = 'dyn', policy = 'bot', probeEvery = 2, m
     if (k % probeEvery) return;
     rows.push(...probeState(state, world, (row.wallSec || 0) * 1000, human, { seed, policy, tag }));
   } : null;
-  const take = (rs, t) => { for (const r of rs) rows.push(...chosenRows(r, { seed, policy, tag: t })); };
+  /** Notes a dynasty that got stuck: the ones after it are never played (runJobs says so). */
+  const stuck = (rs, t, from = 1) => { const i = rs.findIndex((r) => r.stallReason); if (i >= 0) rows.push({ src: 'stalled', tag: t, d: from + i, why: rs[i].stallReason }); return i >= 0; };
+  const take = (rs, t, from) => { for (const r of rs) rows.push(...chosenRows(r, { seed, policy, tag: t })); stuck(rs, t, from); };
   try {
     if (plan === 'dyn') {
       tag = 'base';
@@ -129,12 +131,13 @@ export function auditJob({ seed, plan = 'dyn', policy = 'bot', probeEvery = 2, m
         for (const [t, ff] of [['D7', f], ['Crown', { ...f, crown: 7 }]]) {
           tag = t;
           const carry = foundNext(last, seed, 6, ff, structuredClone(last.endState));
-          take(runDynasties(seed, 7, ff, { carry, level: 7 }), t);
+          take(runDynasties(seed, 7, ff, { carry, level: 7 }), t, 7);
         }
       }
     } else {
       hooks.onConquest = null; // D1-D2 are the dyn plan's
       const base = runDynasties(seed, 2, f);
+      if (stuck(base, 'base')) return rows;
       for (const L of levels) {
         tag = `A${L}`;
         k = 0;
@@ -145,7 +148,7 @@ export function auditJob({ seed, plan = 'dyn', policy = 'bot', probeEvery = 2, m
         } : null;
         const ff = { ...f, ascensionForce: L };
         const carry = foundNext(base[1], seed, 2, ff, structuredClone(base[1].endState));
-        take(runDynasties(seed, ascTo, ff, { carry, level: 3 }), `A${L}`);
+        take(runDynasties(seed, ascTo, ff, { carry, level: 3 }), `A${L}`, 3);
       }
     }
   } finally { hooks.onConquest = null; }
@@ -214,15 +217,52 @@ export function printTable(rows, { min = 30, title = '' } = {}) {
   return cells;
 }
 
+const TRAITS = [ // for pairsOff: each region has at most one of a kind
+  (r) => r.personality, (r) => r.twist, (r) => r.type, (r) => `tier${r.tier >= 6 ? '6+' : r.tier}`, (r) => (r.d >= 5 ? 'D5+' : `D${r.d}`),
+  (r) => (r.throne ? 'Throne' : r.capital ? 'capital' : null), (r) => (r.arch ? 'archipelago' : 'land'),
+];
+
+/**
+ * Two traits together (PLAN-PHASE17 17P): the slices above look at one trait at a time, so two rules that pull opposite ways cancel out there.
+ * "capital" read right while the Fallen's were won 12 points less often than said and the Sea Kings' 12 points more. For every pair of traits
+ * with at least `min` fights: `gap`, the mean of won minus said, and `z`, how many times its own noise that is. The noise is counted per
+ * world: the fights of one world are alike, so a pair with few worlds needs a bigger gap. Returns { pairs: how many there are, off: those
+ * with a gap of `slack` and more and |z| >= 3, the widest first }; by luck alone about one pair in 400 has such a z.
+ */
+export function pairsOff(rows, { min = 200, slack = 0.08 } = {}) {
+  const groups = new Map();
+  for (const r of rows) {
+    const mine = TRAITS.map((t) => t(r));
+    for (let i = 0; i < mine.length; i++) for (let j = i + 1; j < mine.length; j++) {
+      if (!mine[i] || !mine[j]) continue;
+      const key = `${mine[i]} x ${mine[j]}`;
+      if (!groups.has(key)) groups.set(key, { pair: key, n: 0, sum: 0, worlds: new Map() });
+      const g = groups.get(key);
+      const e = (r.won ? 1 : 0) - r.promised;
+      g.n += 1; g.sum += e; g.worlds.set(r.seed, (g.worlds.get(r.seed) || 0) + e);
+    }
+  }
+  const all = [...groups.values()].filter((g) => g.n >= min)
+    .map((g) => ({ pair: g.pair, n: g.n, worlds: g.worlds.size, gap: g.sum / g.n, z: g.sum / Math.sqrt([...g.worlds.values()].reduce((s, e) => s + e * e, 0)) }));
+  return { pairs: all.length, off: all.filter((p) => Math.abs(p.gap) >= slack && Math.abs(p.z) >= 3).sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)) };
+}
+
+/** One line about pairsOff, for the report here and tools/labelFit.mjs. */
+export function pairsLine(rows) {
+  const { pairs, off } = pairsOff(rows);
+  return `two traits together: ${off.length} of ${pairs} pairs off by 8 points and more${off.length ? ': ' : ''}${off.map((p) => `${p.pair} ${p.gap > 0 ? '+' : ''}${Math.round(100 * p.gap)} (n ${p.n}, ${p.worlds} worlds, z ${p.z.toFixed(1)})`).join('; ')}`;
+}
+
 // --- CLI ---------------------------------------------------------------------------------------------------------------------------
 
 const range = (s) => String(s).split(',').flatMap((p) => (p.includes('-') ? (([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i))(p.split('-').map(Number)) : [Number(p)]));
 
 /**
  * Runs audit jobs ({ seed, policy, plan, maxD?, probeEvery? }) in parallel worker processes (at most `jobs` at once) and resolves with every
- * row. `log` gets one line per finished job. Used by the CLI and by the fast audit test (game/tests/_labelAuditFast.js).
+ * row. `log` gets one line per finished job, `fail` one per campaign that crashed or got stuck: the dynasties after that were never played, so
+ * their fights are missing. Used by the CLI and by the fast audit test (game/tests/_labelAuditFast.js).
  */
-export function runJobs(list, { jobs = 12, probeEvery = 2, log = null } = {}) {
+export function runJobs(list, { jobs = 12, probeEvery = 2, log = null, fail = () => {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'labelaudit-'));
   const self = fileURLToPath(import.meta.url);
   const all = [];
@@ -237,11 +277,17 @@ export function runJobs(list, { jobs = 12, probeEvery = 2, log = null } = {}) {
     return new Promise((res) => {
       const p = spawn(process.execPath, argv, { stdio: ['ignore', 'ignore', 'inherit'] });
       p.on('exit', (code) => {
+        const name = `${j.plan} ${j.policy} seed ${j.seed}`;
         try {
           const rows = JSON.parse(readFileSync(out, 'utf8'));
-          all.push(...rows);
-          if (log) log(`${j.plan} ${j.policy} seed ${j.seed}: ${rows.length} rows (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
-        } catch { if (log) log(`${j.plan} ${j.policy} seed ${j.seed}: FAILED (exit ${code})`); }
+          const fights = rows.filter((r) => r.src !== 'stalled');
+          all.push(...fights);
+          for (const r of rows) if (r.src === 'stalled') fail(`${name}, ${r.tag} D${r.d}: ${r.why}`);
+          if (log) log(`${name}: ${fights.length} rows (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+        } catch {
+          fail(`${name}: crashed (exit ${code})`);
+          if (log) log(`${name}: FAILED (exit ${code})`);
+        }
         res();
       });
     }).then(runOne);
@@ -262,14 +308,21 @@ async function main() {
   if (args.report) {
     const rows = argv.filter((a) => !a.startsWith('--')).flatMap((f) => JSON.parse(readFileSync(f, 'utf8')));
     printTable(pick(rows), { min, title: `(${args.src || 'probe'})` });
+    console.log(pairsLine(pick(rows)));
     return;
   }
   const seeds = range(args.seeds || '1-4');
   const list = [];
   for (const seed of seeds) for (const policy of ['bot', 'human']) for (const plan of String(args.plans || 'dyn,asc').split(',')) list.push({ seed, policy, plan });
-  const all = await runJobs(list, { jobs: Number(args.jobs || 12), probeEvery: Number(args.probeEvery ?? 2), log: (l) => console.log(l) });
+  const failed = [];
+  const all = await runJobs(list, { jobs: Number(args.jobs || 12), probeEvery: Number(args.probeEvery ?? 2), log: (l) => console.log(l), fail: (why) => failed.push(why) });
   if (args.out) writeFileSync(args.out, JSON.stringify(all));
   printTable(pick(all), { min, title: `(${args.src || 'probe'})` });
+  console.log(pairsLine(pick(all)));
+  if (failed.length) {
+    console.log(`INCOMPLETE: ${failed.length} campaigns did not finish, and what they had left to play is missing above:\n  ${failed.join('\n  ')}`);
+    process.exitCode = 1;
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

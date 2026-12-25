@@ -328,14 +328,16 @@ export function buildArena(world, owners, regionId, player, enemy, opts = {}) {
     // Enemy caps scale with depth, capitals get a bonus, Free Folk sites cap lower (DESIGN §4.6): one number per
     // site, fixed here. `enemy.capMult` already holds depth x capital x Free Folk for the region's own owner.
     const capMult = isNeutralHamlet ? ENEMY_SCALING.freeFolkCapMult : (enemy.capMult ?? 1);
+    const keepMult = !isNeutralHamlet && s.type === 'keep' ? (enemy.keepTroopMult ?? 1) : 1; // Kingslayer (PLAN-PHASE7)
     const site = {
       id: rest.length + 1, settlement: s.id, tile: s.tile, type: s.type, owner,
       troops: BATTLE.enemyStart[s.type] * troopMult * (!isNeutralHamlet && (s.type === 'tower' || s.type === 'fort') ? (enemy.fortTroopMult ?? 1) : 1) // Merchant Princes (PLAN-PHASE5)
-        * (!isNeutralHamlet && s.type === 'keep' ? (enemy.keepTroopMult ?? 1) : 1), // Kingslayer (PLAN-PHASE7)
+        * keepMult,
       capMult,
     };
-    // Holy Ground (PLAN-PHASE14): no powers to weather the opening rush of an over-cap garrison, so it starts no higher than the card counts it
-    if (!isNeutralHamlet && enemy.startCapCredit) site.troops = Math.min(site.troops, enemy.startCapCredit * (SITE_TYPES[s.type] ? SITE_TYPES[s.type].cap : 0) * capMult);
+    // Holy Ground (PLAN-PHASE14): no powers to weather the opening rush of an over-cap garrison, so it starts no higher than the card counts it,
+    // less what was cut from it (a Sabotage paid for, a Plague, a fallen capital, Kingslayer: PLAN-PHASE17 17O)
+    if (!isNeutralHamlet && enemy.startCapCredit) site.troops = Math.min(site.troops, enemy.startCapCredit * (SITE_TYPES[s.type] ? SITE_TYPES[s.type].cap : 0) * capMult * (enemy.cutMult ?? 1) * keepMult);
     if (captured && captured.wallsMult !== 1 && (s.type === 'keep' || s.type === 'fort')) site.defMult = captured.wallsMult;
     rest.push(site);
   }

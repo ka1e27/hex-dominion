@@ -20,12 +20,12 @@ const BASE = Object.freeze({ atk: 1, def: 1, growth: 0, speed: 1, campTroops: 10
 const ENEMY = Object.freeze({ atk: 1, def: 1, growth: 0, speed: 1, troopMult: 1, thinkSec: 1, graceSec: 999, personality: 'aggressive', factionId: 2 });
 
 /** A battle on one road: `sites` = [tile, type, owner, troops, more of the arena's site], the player's land at its near end. */
-function road(sites, { boons, enemy = {}, terrain = 'grass', cost = 1, length = 12, ...arena } = {}) {
+function road(sites, { boons, player = BASE, enemy = {}, terrain = 'grass', cost = 1, length = 12, ...arena } = {}) {
   const tiles = Array.from({ length }, (_, q) => ({ i: q, q, r: 0, x: q * SQ3, y: 0, cost, terrain, region: q < 2 ? 1 : 0, ...(q < 2 ? { own: 0 } : {}) }));
   return createBattle({
     regionId: 0, enemyFaction: 2, tiles, marches: [], focus: { minX: 0, maxX: (length - 1) * SQ3, minY: 0, maxY: 0 },
     sites: sites.map(([tile, type, owner, troops, more], id) => ({ id, settlement: id - 1, tile, type, owner, troops, ...more })), ...arena,
-  }, boons ? { ...BASE, boons } : BASE, { ...ENEMY, ...enemy });
+  }, boons ? { ...player, boons } : player, { ...ENEMY, ...enemy });
 }
 const KEEP = [11, 'keep', 2, 200];
 const copy = (battle) => JSON.parse(JSON.stringify(battle));
@@ -77,6 +77,7 @@ const SENDS = [
   ['Pathfinder', () => road([[0, 'camp', 0, 50], [6, 'village', 2, 40], KEEP], { boons: { pathfinder: true }, terrain: 'forest', cost: 1.6 }), 1, 'capture'],
   ['a Charge', () => { const b = road([[0, 'camp', 0, 40], [6, 'village', 2, 50], KEEP]); Object.assign(b.effects, { chargeLeft: 1, chargePower: 1.4, chargeSpeed: 1.3 }); return b; }, 1, 'capture'],
   ['veterans of a Bandit Camp', () => road([[0, 'bandit', 0, 40, { squadPower: 1.3 }], [6, 'village', 2, 46], KEEP]), 1, 'capture'],
+  ['a Charge of veterans', () => { const b = road([[0, 'bandit', 0, 40, { squadPower: 1.3 }], [6, 'village', 2, 62], KEEP]); Object.assign(b.effects, { chargeLeft: 1, chargePower: 1.4, chargeSpeed: 1.3 }); return b; }, 1, 'capture'],
   ['The Fallen Rise', () => road([[0, 'camp', 0, 60], [6, 'village', 2, 53], KEEP], { enemy: { personality: 'undying' } }), 1, 'fail'],
   ['Gravebreaker, by which half as many rise', () => road([[0, 'camp', 0, 60], [6, 'village', 2, 53], KEEP], { boons: { fallenMult: 0.5 }, enemy: { personality: 'undying' } }), 1, 'capture'],
   ['arrows on the road', () => road([[0, 'camp', 0, 40], [5, 'village', 2, 37], [6, 'tower', 2, 40], KEEP]), 1, 'fail'],
@@ -147,6 +148,7 @@ function realAttack(battle, siteId, extra = 0) {
 }
 const order = (battle, cmd) => { issue(battle, { owner: 0, ...cmd }); return steps(battle, TICK_SEC); };
 const MINE = (troops, type = 'village') => [4, type, 0, troops];
+const GRAVEWARDEN = Object.freeze({ ...BASE, reclaim: 0.2, capBonus: 200 }); // room for every troop, so none bleeds off before the fight
 
 // Every attack is close too: [what, the battle, does it hold]. The settlement is site 1.
 const ATTACKS = [
@@ -155,6 +157,9 @@ const ATTACKS = [
   ['a Champion', () => marching(road([[0, 'camp', 0, 60], MINE(30), KEEP]), 20, 1, 9, { power: 2 }), false],
   ['veterans', () => marching(road([[0, 'camp', 0, 60], MINE(35), KEEP]), 30, 1, 9, { power: 1.3 }), false],
   ['an Ashen war band, which grows as it kills', () => marching(road([[0, 'camp', 0, 60], MINE(32), KEEP], { enemy: { personality: 'undying' } }), 30, 1, 9), false],
+  ['the Gravewarden, whom the slain attackers join', () => marching(road([[0, 'camp', 0, 60], MINE(35), KEEP], { player: GRAVEWARDEN }), 100, 1, 9), false],
+  ['the Gravewarden against an Ashen war band: both sides grow', () => marching(road([[0, 'camp', 0, 60], MINE(35), KEEP], { player: GRAVEWARDEN, enemy: { personality: 'undying' } }), 100, 1, 9), false],
+  ['the Gravewarden, who holds what falls to an Ashen war band without one', () => marching(road([[0, 'camp', 0, 60], MINE(35), KEEP], { player: GRAVEWARDEN, enemy: { personality: 'undying' } }), 30, 1, 9), true],
   ['your own squad in its way', () => marching(order(road([[0, 'camp', 0, 60], MINE(20), [9, 'village', 2, 5], KEEP]), { type: 'send', from: 0, to: 2, fraction: 0.5 }), 30, 1, 8), true],
   ['help on the road', () => marching(order(road([[0, 'camp', 0, 60], MINE(20), KEEP]), { type: 'send', from: 0, to: 1, fraction: 0.5 }), 30, 1, 9), true],
   ['help ordered under Pause', () => issue(marching(road([[0, 'camp', 0, 60], MINE(20), KEEP]), 30, 1, 9), { type: 'send', owner: 0, from: 0, to: 1, fraction: 0.5 }), true],

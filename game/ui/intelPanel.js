@@ -49,6 +49,7 @@ import { shortNumber } from './format.js';
  * @property {number} sabotageMax          2
  * @property {number} sabotageStep         fraction cut per step, 0.15
  * @property {number|null} sabotageCost    gold for the next step; null when maxed
+ * @property {string} [chanceThen]         what the next step would make of the chance to win (scenes/world.js, app/chanceWords.js chanceThen)
  */
 
 const TYPE_ICONS = { keep: 'castle', fort: 'shield', tower: 'tower' };
@@ -210,12 +211,13 @@ export function createIntelPanel({ onScout, onSabotage } = {}) {
     sabLabelEl.textContent = `Sabotage −${step}%`;
     costNodes(sabCostEl, cost);
     sabBtn.disabled = poor;
-    sabHint.textContent = poor ? missing(cost) : '';
+    const then = poor ? '' : d.chanceThen || '';
+    sabHint.textContent = poor ? missing(cost) : then; // why not, or what it brings: the price alone does not say
     sabBtn.title = poor
       ? `${missing(cost)} to sabotage.`
       : `Cut this region's starting garrisons by ${step}% more, for ${shortNumber(cost)} gold.`;
     sabBtn.setAttribute('aria-label', `Sabotage: cut starting garrisons by ${step}% for ${shortNumber(cost)} gold`
-      + (poor ? `. ${missing(cost)}.` : ''));
+      + (poor ? `. ${missing(cost)}.` : then && `. ${then}.`));
     el.dataset.sabotage = poor ? 'poor' : 'ready';
   }
 

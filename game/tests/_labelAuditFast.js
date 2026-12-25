@@ -14,8 +14,9 @@ export const FAST = Object.freeze({ min: 25, bandSlack: 0.1, chanceSlack: 0.15 }
 export async function fastRows(seeds, { maxD = 2, probeEvery = 2, jobs = 4 } = {}) { // 4 workers: npm test runs the other files alongside (timing tests)
   const list = [];
   for (const seed of seeds) for (const policy of ['bot', 'human']) list.push({ seed, policy, plan: 'dyn', maxD, probeEvery });
-  const rows = await runJobs(list, { jobs });
-  assert.ok(rows.length > 0, 'the audit workers produced no rows');
+  const failed = [];
+  const rows = await runJobs(list, { jobs, fail: (why) => failed.push(why) });
+  assert.deepEqual(failed, [], 'every campaign of the audit is played to its end');
   return rows.filter((r) => r.src === 'probe');
 }
 

@@ -3,12 +3,12 @@
 // config/ashen.js (and config/generals.js for the Gravewarden). Called from inside step() (resolve.js, powers.js, sim.js), so a
 // command log replays it exactly; the UI only reads the events.
 //
-//   battle.fallen = { acc: { [siteId]: { rose, burned } }, burns: [{ x, y, r, until }], losses: [[sec, troops]], rising }
+//   battle.fallen = { acc: { [siteId]: { rose, burned, kept } }, burns: [{ x, y, r, until }], losses: [[sec, troops]], rising }
 //
 // Events: fallenRose { site, count, owner, x, y, kind: 'fallen'|'warBand'|'gravewarden' }, fallenBurned { site, count, x, y },
 //         rising { site, at, x, y, radius }, risingCancelled { site, x, y }, and a `send` with `rising: true` for the risen squad.
 import { ASHEN } from '../config/ashen.js';
-import { PLAYER_OWNER } from './owner.js';
+import { PLAYER_OWNER, warCamp } from './owner.js';
 import { tileAt } from './runtime.js';
 import { worldDist, hexRadiusToWorld } from './geom.js';
 import { routeFor, routeCost } from './routing.js';
@@ -42,8 +42,8 @@ export function isBurning(battle, site, t) {
 /** Accumulates fractional risers at a site and emits a whole-number event once ASHEN.fallen.eventMin has gathered. */
 function gather(battle, site, key, amount, make) {
   const f = fallenState(battle);
-  const acc = f.acc[site.id] || (f.acc[site.id] = { rose: 0, burned: 0 });
-  acc[key] += amount;
+  const acc = f.acc[site.id] || (f.acc[site.id] = {});
+  acc[key] = (acc[key] || 0) + amount;
   if (acc[key] + 1e-9 < ASHEN.fallen.eventMin) return;
   const count = Math.floor(acc[key] + 1e-9);
   acc[key] -= count;
@@ -98,13 +98,12 @@ export function onAssaultTrade(battle, site, attackerOwner, squads, atkLoss, def
     const risers = defLoss * joins;
     squads[0].count += risers / (squads[0].power ?? 1);
     gather(battle, site, 'rose', risers, (count) => ({ type: 'fallenRose', site: site.id, count, owner: foe, kind: 'warBand' }));
-    return;
   }
-  // The Gravewarden (config/generals.js): a share of the enemy troops killed attacking your settlement joins it
+  // The Gravewarden (config/generals.js): a share of the enemy troops killed attacking your settlement joins it, an Ashen war band's too
   const reclaim = battle.player && battle.player.reclaim;
   if (reclaim > 0 && attackerOwner !== PLAYER_OWNER && site.owner === PLAYER_OWNER && atkLoss > 0) {
     site.troops += atkLoss * reclaim;
-    gather(battle, site, 'rose', atkLoss * reclaim, (count) => ({ type: 'fallenRose', site: site.id, count, owner: PLAYER_OWNER, kind: 'gravewarden' }));
+    gather(battle, site, 'kept', atkLoss * reclaim, (count) => ({ type: 'fallenRose', site: site.id, count, owner: PLAYER_OWNER, kind: 'gravewarden' }));
   }
 }
 
@@ -113,11 +112,11 @@ export function warBandShare(battle, site, attackerOwner) {
   return attackerOwner === battle.arena.enemyFaction && site.owner === PLAYER_OWNER && isUndying(battle) ? ASHEN.warBandShare : 0;
 }
 
-/** The Gravewarden's Lantern Relic (PLAN-PHASE7): no Fallen rise at a settlement within lanternRadius hexes of the player's War Camp. */
+/** The Gravewarden's Lantern Relic (PLAN-PHASE7): no Fallen rise at a settlement within lanternRadius hexes of your War Camp, fallen or not. */
 function lanternGuards(battle, site) {
   const r = battle.player && battle.player.boons && battle.player.boons.lanternRadius;
   if (!(r > 0)) return false;
-  const camp = battle.sites.find((s) => s.type === 'camp' && s.owner === PLAYER_OWNER) || battle.sites.find((s) => s.type === 'camp');
+  const camp = warCamp(battle);
   const a = camp ? tileAt(battle, camp.tile) : null;
   const b = tileAt(battle, site.tile);
   return !!a && !!b && worldDist(a, b) <= hexRadiusToWorld(r);
