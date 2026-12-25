@@ -631,7 +631,8 @@ The map is the progress bar: you should *see* your empire grow and work.
   fallbacks.
 - Works on desktop (mouse + keyboard) and phones (touch: tap-select, drag-send, pinch-zoom,
   two-finger pan), portrait and landscape.
-- Installable PWA with an offline service worker (network-first so updates always land).
+- Installable PWA with an offline service worker. A visit runs the newest version; one that arrives incomplete never leaves
+  the player on the loading screen: the game loads again by itself once, then says what happened and offers "Try again".
 - Save in `localStorage` (new key, independent of v1), autosave every 5 s and on hide; the
   in-progress battle is saved too, so a reload resumes the fight. Export/import save string
   in settings.

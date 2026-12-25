@@ -8,6 +8,7 @@
 //   crown.title()              -> { line, pips } | null for ui/title.js
 //   crown.tick(nowMs, canPlay) the world scene, every frame: plays the ending once a toppled Throne is waiting and the map is calm
 //   crown.playEnding()         plays it now (dev / checks); resolves { skipped }
+//   crown.realmReplaced()      after a reset or an import: which endings count as seen
 import { crownOfAgesAvailable, ascensionInfo, endingRecord, crownLine } from '../meta/crown.js';
 import { ascensionHighest, isCrowned } from '../meta/ascension.js';
 import { chronicleText } from '../meta/chronicle.js';
@@ -31,9 +32,10 @@ export function ascensionLegacyText(level) {
  * @param {{ getState: () => object, getWorld: () => object, ui: object, services: object, camera: object, storage?: object,
  *   reduceMotion: () => boolean, sfx?: object }} deps
  */
-export function createCrown({ getState, getWorld, ui, services, camera, storage, reduceMotion, sfx }) {
+export function createCrown({ getState, getWorld, ui, services, camera, storage, reduceMotion, sfx, importEnding = () => import('../ui/ending.js') }) {
   let view = null; // the lazily loaded ending view
   let loading = null;
+  let askAgainAt = 0; // its module did not arrive: not asked for again before this moment (the world scene's clock)
   let playing = false;
   let calmSince = 0;
 
@@ -88,7 +90,7 @@ export function createCrown({ getState, getWorld, ui, services, camera, storage,
 
   // --- the ending ------------------------------------------------------------------------------------------------------------------------------
   function load() {
-    if (!loading) loading = import('../ui/ending.js').then((m) => {
+    if (!loading) loading = importEnding().then((m) => {
       view = m.createEnding({ camera, reduceMotion, sfx });
       document.body.appendChild(view.el);
       return view;
@@ -165,8 +167,13 @@ export function createCrown({ getState, getWorld, ui, services, camera, storage,
     const state = getState();
     const world = getWorld();
     playing = true;
+    let v;
+    try { v = await load(); } catch (err) {
+      console.warn('[ending] could not load:', err); // not seen, so still owed (PLAN-PHASE17 17K: one failed request used to lose it for good)
+      playing = false;
+      return { skipped: true, error: true };
+    }
     try {
-      const v = await load();
       services.onEndingStart?.();
       const res = await v.play(endingData(state, world));
       if (isCrowned(state)) write(state.generals.crowned.times || 1);
@@ -187,16 +194,28 @@ export function createCrown({ getState, getWorld, ui, services, camera, storage,
     return !!(state && !state.challenge && isCrowned(state) && (state.generals.crowned.times || 1) > read());
   }
 
-  /** Every world frame: once a Throne's ending is waiting and the map has been calm (no dialog, no choreography) for a moment, play it. */
+  /**
+   * Every world frame: once a Throne's ending is waiting and the map has been calm (no dialog, no choreography) for a moment, play it. Its module is
+   * fetched first: that may take a while, and the player may be in a battle by then. If it does not come (offline), it is asked for again later.
+   */
   function tick(nowMs, canPlay) {
     if (playing || !pending()) { calmSince = 0; return; }
     if (!canPlay) { calmSince = 0; return; }
     if (!calmSince) calmSince = nowMs;
-    if (nowMs - calmSince >= 1600) { calmSince = 0; playEnding(); }
+    if (nowMs - calmSince < 1600) return;
+    if (view) { calmSince = 0; playEnding(); } else if (!loading && nowMs >= askAgainAt) {
+      load().catch((err) => { console.warn('[ending] could not load:', err); askAgainAt = nowMs + ENDING.retrySec * 1000; });
+    }
+  }
+
+  /** The realm was replaced: a reset one has its endings ahead of it again, an imported one had them where it was played (PLAN-PHASE17 17K). */
+  function realmReplaced() {
+    const state = getState();
+    write(isCrowned(state) ? state.generals.crowned.times || 1 : 0);
   }
 
   return {
-    ceremony, realm, title, tick, playEnding, pending, endingData, load,
+    ceremony, realm, title, tick, playEnding, pending, endingData, load, realmReplaced,
     get playing() { return playing; },
     get view() { return view; },
     /** Dev: forget that the ending was seen (so it plays again). */

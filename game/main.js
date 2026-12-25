@@ -554,6 +554,7 @@ function boot() {
         if (!parsed) return false;
         if (container.inSandbox) services.challenge.leave({ silent: true }); // the import replaces the REALM: the challenge ends first
         if (!container.replaceState(parsed)) return false;
+        services.crown.realmReplaced();
         sessionStarted = true;
         applyWorld();
         autosave.save();
@@ -581,6 +582,7 @@ function boot() {
         try { storage.removeItem(SAVE_KEY); } catch { /* ignore */ }
         sessionStarted = false;
         container.newRealm(undefined, { keepGenerals: false }); // Reset wipes everything, the Generals too
+        services.crown.realmReplaced();
         applyWorld();
         closeSettings();
         goto.title({});
@@ -1088,7 +1090,7 @@ function boot() {
         codex = { ui: ui0.createCodex({ onClose: () => {}, onRevisitHints: (on) => revisitHints(on) }), topics };
         document.body.appendChild(codex.ui.el);
         return codex;
-      });
+      }).catch((err) => { codexLoading = null; throw err; }); // (offline: the next press asks again)
     }
     return codexLoading;
   }
@@ -1552,25 +1554,13 @@ function boot() {
   requestAnimationFrame(frame);
 }
 
+// The page's boot guard (index.html, PLAN-PHASE17 17K) owns what a player sees when the game cannot start: a boot crash must never leave them on the loading
+// screen. It loads the page again once, with fresh files, and then says what went wrong.
 try {
   boot();
+  window.hdBoot?.done();
 } catch (err) {
-  // A boot crash must never leave the player on a black page: fall back to
-  // plain text so it is at least diagnosable, matching index.html's own
-  // file:// guard philosophy.
   // eslint-disable-next-line no-console
   console.error('Hex Dominion failed to start', err);
-  const boot0 = document.getElementById('boot');
-  if (boot0) {
-    // textContent, never innerHTML: an error message is text, not markup
-    const box = document.createElement('div');
-    box.style.cssText = 'max-width:34rem;padding:2rem;font:16px/1.6 system-ui,sans-serif;color:#f3ead7';
-    const title = document.createElement('h1');
-    title.style.cssText = 'font-size:28px;color:#eb5757';
-    title.textContent = 'Something went wrong';
-    const msg = document.createElement('p');
-    msg.textContent = String((err && err.message) || err);
-    box.append(title, msg);
-    boot0.replaceChildren(box);
-  }
+  window.hdBoot?.failed(err);
 }

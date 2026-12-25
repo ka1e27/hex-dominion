@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17J). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17K). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -400,6 +400,38 @@ restored and compared byte for byte).
   - **Renown bought from the Merchant is not logged as a deed.** `renown.log` keeps crowns, defenses, retakes and capitals for
     tools/campaign.mjs, and a purchase is no deed.
 
+## 17K. A deploy never strands a returning player (ninth round)
+The game is about 290 modules. One that does not arrive, or that belongs to the version before a deploy, stops all of them
+before main.js runs a line, and "Charting the continent…" stayed on screen for ever. Reproduced with the version that is
+live: it is cached, this branch is deployed, and one file comes 5 s late or fails once. The late file was answered from the one
+cache there was, whatever version it held (`SyntaxError … does not provide an export named 'mergeWelcome'`; about 26 pairs of
+old and new modules cannot link). Any connection under about 2.4 Mbit/s was exposed after every deploy.
+- **One deploy, one cache** (sw.js). GitHub Pages puts one Last-Modified on every file of a deploy (measured: 57 of 57 files),
+  so a deploy's cache is named by it, and a page gets all its files from the deploy its HTML came from.
+  - The page is network-first with the 3.5 s limit, else it comes from the newest COMPLETE cache. Files come from the page's own
+    cache, else from the network with no limit; another version's file is never given instead.
+  - A cache is complete once a page of that deploy has started and every file it uses is stored, the stylesheets main.css
+    imports included. Other deploys' caches go at the next visit. A page that came too late brings its deploy for the next one.
+  - A return visit with nothing new asks the network for 1 file. It asked for about 290 and got "not modified". A first visit no
+    longer asks for the whole game twice.
+- **The boot guard** (index.html, inline and classic: it has to work when no module does).
+  - The first failure loads the page again by itself, once, with fresh files. The second says what happened ("The game did not
+    finish loading", "No connection", "Something went wrong (…)"), that the realm is safe, and offers "Try again" with the focus
+    on it. Offline, it starts the last complete version when there is one.
+  - After 1.5 s the bar fills with the files that have come. After 20 s: "Still charting the continent…", with the button.
+  - A crash while main.js starts goes the same way (it had a box of its own, without a button).
+- **Modules loaded later.** One failed request cost the feature for good, or until a reload.
+  - The ending was written down as seen when its module did not arrive, so it never played. It is still owed, and asked for again
+    after 30 s of calm map. Its module now comes before the ending starts: over a slow connection it could start over a battle.
+  - The Codex and Quick Conquest ask again (at the next press; with a card 15 s later).
+  - Settings > Reset kept the count of endings seen, so the first Throne of the new reign had none. An import counts the ones
+    that save has had: a crowned save on a new device played the ending at once, on whatever continent it was on.
+- Tests: sw (13, all fail on the old worker), bootGuard (8, the real inline script), app.lazyModules (5), all mutation-checked;
+  `check.mjs --only=update` (also in the `--base` gate) plays a deploy with a late, a failing and a missing file, and an update
+  cut short by the network, in a real browser. With the old page and worker it fails.
+- When a deploy brings this worker to a player who has the old one, the page of that visit is already guarded. The new worker
+  takes over once the old one has finished its requests, usually within seconds.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -410,4 +442,5 @@ restored and compared byte for byte).
 - `node tools/hints.mjs`, `node tools/a11ycheck.mjs`, `node tools/iconcheck.mjs` (17E)
 - `node tools/check.mjs --only=robust`, `--only=challenges`, `--only=frontier`, `--only=goals` (17I)
 - `node tools/check.mjs --only=robust`, `--only=challenges`, `--only=frontier`, `--only=phase5` (17J)
+- `node tools/check.mjs --only=update` (17K)
 - the full `node tools/check.mjs`

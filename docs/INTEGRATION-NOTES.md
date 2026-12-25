@@ -557,7 +557,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   resumed" on any throw); a battle for an already-owned region is dropped. Every field is sanitised on load (finite, clamped, integer levels within their maximum, known upgrade ids,
   owner ids below the number of factions, settings whitelisted, dynasty level capped); `importCode` refuses more than 256 KB. `ui/format.js`, `renderer.js` (no 2D context) and the boot
   fallback (`textContent`, never `innerHTML`) are guarded.
-- `sw.js` (cache `hexdominion-v2-5`): deletes only `hexdominion-*` caches (the origin is shared with the owner's other Pages projects), serves the cached copy for a 5xx, a slow network (3.5 s) or a
+- `sw.js` (since PLAN-PHASE17 17K one cache per deploy, `hexdominion-v2-6 <Last-Modified>`; this describes the one before it, `hexdominion-v2-5`): deletes only `hexdominion-*` caches (the origin is shared with the owner's other Pages projects), serves the cached copy for a 5xx, a slow network (3.5 s) or a
   captive portal's HTML (content type against destination), awaits and catches every cache write. `tools/serve.js --hooks` adds `?__respond=NNN` and `?__portal=1` for the real-browser check; the unit
   test (`tests/sw.test.js`) runs the worker in `vm` against a fake CacheStorage.
 
@@ -615,6 +615,7 @@ confirmation; phones get a two-column stats grid below 480 px. `tools/keepsakeCh
 - **sw.js**: network-first with a cache fallback, relative to its scope. A worker never controls the page that registered
   it, so nothing the FIRST load fetched was cached and an offline reload right after a first visit failed. Now the shell is
   cached at install and index.html posts the page's own resource list to the worker (a 'precache' message) once it is ready.
+  (PLAN-PHASE17 17K: the list goes once the GAME runs, and each deploy has a cache of its own, named by its Last-Modified.)
 - All shipped references are relative and case-exact (checked: 1106 relative references in js, css, html and the manifest;
   GitHub Pages is case-sensitive, Windows is not).
 

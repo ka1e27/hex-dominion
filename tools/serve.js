@@ -8,6 +8,9 @@
 //                                             # 200 text/html whatever was asked for (a captive portal), so the service worker's fallbacks can be exercised for real
 //   env: PORT, BASE_PATH, ROOT_DIR (flags win)
 //
+// With --base every file carries the same Last-Modified, like a deploy on GitHub Pages (sw.js tells deploys apart by it): the time the server started, or
+// --stamp=<date>, so a restart is a new deploy.
+//
 // GitHub Pages serves this site from a project subpath (https://ka1e27.github.io/hex-dominion/), never from
 // "/". `--base` reproduces that exactly: every request must carry the prefix, "/" is a 404, and
 // "/hex-dominion" redirects to "/hex-dominion/" like Pages does. Anything that only works from "/" (an absolute
@@ -40,6 +43,7 @@ function normaliseBase(raw) {
 }
 const BASE = normaliseBase(flags.base ?? process.env.BASE_PATH);
 const HOOKS = flags.hooks === 'true';
+const STAMP = flags.stamp ? new Date(flags.stamp).toUTCString() : BASE ? new Date().toUTCString() : '';
 
 // `.js` MUST be text/javascript or the browser refuses to execute the module.
 const MIME = {
@@ -99,6 +103,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': MIME[extname(abs)] ?? 'application/octet-stream',
       'Cache-Control': 'no-store',
+      ...(STAMP ? { 'Last-Modified': STAMP } : {}),
     });
     res.end(body);
   } catch {

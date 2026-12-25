@@ -13,19 +13,26 @@ import { edictMods } from '../meta/edicts.js';
 const STEP_BUDGET = 600; // sim steps per frame (600 x TICK_SEC = 30 simulated seconds, a few ms; docs/briefs/phase5-hookup.md §6)
 const MIN_SHOW_MS = 1100; // the overlay is read, not flashed: the bar fills over at least this long
 const REDUCED_MIN_MS = 500;
+const RETRY_MS = 15000; // its rules did not arrive (offline): asked for again, with the next card, once this long has passed
 // one slice per animation frame; a hidden tab gets no frames, so it falls back to a timer (the job still finishes behind another tab)
 const nextSlice = (fn) => (typeof document !== 'undefined' && document.hidden ? setTimeout(fn, 16) : requestAnimationFrame(fn));
 
-export function createQuickConquest({ getState, getWorld, ui, services }) {
+export function createQuickConquest({ getState, getWorld, ui, services, importRules = () => import('../meta/quick.js') }) {
   let mod = null;
-  import('../meta/quick.js').then((m) => { mod = m; services.onQuickReady?.(); }).catch(() => { mod = null; });
+  let asked = false;
+  function load() {
+    if (mod || asked) return;
+    asked = true;
+    importRules().then((m) => { mod = m; services.onQuickReady?.(); }, () => { setTimeout(() => { asked = false; }, RETRY_MS); });
+  }
+  load();
   let running = null;
 
   const busySet = () => { try { return services.battles.busy().regions; } catch { return new Set(); } };
 
   /** The card's button: null when Quick Conquest is not unlocked or the region is not an Easy one; else whether it can go now. */
   function cardData(regionId, commander = null) {
-    if (!mod) return null;
+    if (!mod) { load(); return null; }
     const state = getState();
     if (!edictMods(state).quickConquest) return null;
     let res;

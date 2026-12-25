@@ -123,6 +123,7 @@ export const ENDING = Object.freeze({
   crownLine: 'Crowned in Year {year}',             // the title screen's lasting Crown ({year}, {dynasty} available)
   crownLineFull: 'Crowned in Year {year} of the {ordinal} dynasty',
   scrollTitle: 'The Chronicle of Your Reign',
+  retrySec: 30,          // the ending's files did not arrive (offline): they are asked for again this long after
   cinematicStops: 5,     // the cinematic's camera visits at most this many regions (the conquered capitals first)
   highlights: 8,         // the scroll shows at most this many lifetime Chronicle highlights (the latest)
   // the scroll's ready-made lines (endingRecord().lines), in order; a line whose number is 0 or unknown is left out
