@@ -912,3 +912,33 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   Gate (on 4fbf0d5): npm 1314, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED
   (2842 ok, no console errors), `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED (451 ok, offline reload included). Still on
   claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
+- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17P; branch only):
+  - A deploy never strands a returning player: one late or failed file left "Charting the continent…" on screen for ever
+    (reproduced with the live version cached and this branch deployed). One cache per deploy, a boot guard, late modules asked
+    for again (17K).
+  - The map's panels and presses, on a phone and a desktop (17L); the scout report is the battle's own field, and the cards
+    give the late rivals' numbers of this realm (17M).
+  - The forecast of a send and of an attack plays the battle on: 0 wrong in about 9,200 sends and 47,000 attacks (a send was
+    foretold wrong in 3 to 26% of cases by Boon, an attack in 29%). No battle changed (17N).
+  - Every Boon, Relic, ability, Edict, Work and fortification played against its own words (17O): Broadside on land, abilities
+    with nothing to do, Dragonscale's last upgrade, Kingbreaker and Trophies in defenses, Martyr's Crown at the start of every
+    defense, the Gravewarden against the Ashen, Charge on veterans, and every cut (Sabotage, Plague, a fallen capital,
+    Kingslayer) on Holy Ground and on the card. The Sabotage button says what the chance would become.
+  - The card's odds hold on worlds nobody tuned them on (17P). The live card was fitted to 12 worlds and off on others: Holy
+    Ground could never read Easy, the Fallen's capitals were won 58% where it said 76%, and a Raid read too hard on the Free
+    Folk and too easy on a rival. Fitted again on 72 worlds (108,026 simulated fights) and checked on 12 fresh ones: 4 of 154
+    kinds of region off, where the card before had 22 of 155. Over 84 worlds: Easy won 95% (said 95), Fair 75 (74), Hard 48 (48),
+    Deadly 15 (16). One card in four changes its word. A patient simulated player loses half the time to lost battles in a late
+    dynasty, and waits at most 24 minutes for a conquest, not 41.
+  - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
+    traits; `tools/labelFit.mjs` fits the card in seconds.
+  - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.
+  - A long session in fast forward (45 battles, every panel and card again and again, 11 worlds): page elements, listeners and
+    memory stay level.
+  - Left for the user: squads at 0 troops (needs a balance pass), Training's XP reset, the desktop region card's slide, and
+    whether Sabotage should be worth more on deep regions (about +3 to 4 points a step there).
+  Gate (on ee3f0e0): npm 1393, checkpure ok, modulepreload up to date (289), every section of the full check.mjs exit 0, ALL
+  CHECKS PASSED (3014 ok, no console errors), `--base=/hex-dominion/` exit 0 (481 ok, offline reload and update included),
+  a11ycheck 152 ok, works-check 48 ok. The sections ran on frozen copies, three at a time; phase12 failed once, on the check's own
+  timing (it pressed Broadside again while the button still shook from the refusal), and passed three times once it waits.
+  Still on claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
