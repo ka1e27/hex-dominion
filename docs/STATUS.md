@@ -909,3 +909,6 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - Left as it is, with reasons in 17J: squads at 0 troops march on without a battle Boon (removing them broke three balance
     guards: it waits for a balance pass), Training's XP reset (a design call), the realm parked during a challenge, the
     Merchant's Renown not logged as a deed.
+  Gate (on 4fbf0d5): npm 1314, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED
+  (2842 ok, no console errors), `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED (451 ok, offline reload included). Still on
+  claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
