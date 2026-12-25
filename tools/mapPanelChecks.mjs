@@ -2,13 +2,16 @@
 // Real clicks, taps and keys; dev hooks only set the stage and read state.
 //   desktop  1. settings changed on the title are there after a reload, and nothing else of the save moved
 //            2. M twice: the toast's icon goes with its words        3. Settings > Copy copies the realm of NOW
+//            3b. Copy held while the "Copied" note beside it goes away: the press counts
 //            4. "Press a key...": the x and the backdrop still close the dialog       5. the Codex's revisited hints put the Hints setting back
 //            6. "Build..." on the lower of two empty fortification slots builds one Tower and goes back to the list
+//            6a. Demolish held while its question would take itself back: the press counts
 //            6b. what the Sabotage button says a step buys is what the card says once it is paid for, on a region where both steps move the words (17O)
 //            7. a region whose battle is being fought never offers a surrender (nor takes one)
 //            8. Accept Surrender by keyboard: focus goes to the map and the arrows work
 //            9. the whole continent: "Found a Dynasty" points at the Realm button; the commander picked for a region does not follow its number to the next one
 //   phone   10. a label tapped in a dialog explains itself there and then, over the dialog      11. a slow tap on a region opens its card
+//           12. a scouted region's card is whole on a 390 x 844 screen, and as tall with the gold for a Sabotage as without it (17O)
 import { makeOpen } from './robustChecks.mjs';
 
 async function begin(open, url, opts, sleep) {
@@ -20,6 +23,15 @@ async function begin(open, url, opts, sleep) {
     await p.eval(() => { window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true; });
     if (!await t.clickText('.title-btn', 'Continue')) await t.clickSel('.title-btn');
     return t.waitFor(() => window.__hd.scene === 'world', 15000);
+  };
+  /** A press near the left edge of `sel` held for `ms`, as when a timer changes the panel under it. */
+  t.holdEdge = async (sel, ms) => {
+    const at = await p.eval((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); const r = e.getBoundingClientRect(); return { x: r.left + 6, y: r.top + r.height / 2 }; }, sel);
+    await p.mouse('mouseMoved', at.x, at.y, 'none', 0);
+    await p.mouse('mousePressed', at.x, at.y, 'left', 1);
+    await sleep(ms);
+    await p.mouse('mouseReleased', at.x, at.y, 'left', 0);
+    await sleep(150);
   };
   t.key = async (key, code) => {
     const a = { key, code, windowsVirtualKeyCode: { Escape: 27, Tab: 9, Enter: 13, ArrowRight: 39, ArrowLeft: 37 }[key] || key.toUpperCase().charCodeAt(0) };
@@ -96,6 +108,17 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
     }, `${BASE}/game/meta/save.js`);
     ok(copies.made.length === 2 && copies.made[1] === copies.now && copies.made[0] < copies.now && emptied, say(`Copy copies the realm as it is now (regions in the codes: ${copies.made.join(', then ')}; now ${copies.now})`));
 
+    // --- 3b. the note goes after 2.5 s and the buttons beside it widen: not under a press
+    const note = () => p.eval(() => [...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent === 'Copied'));
+    await t.waitFor(() => ![...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent), 4000);
+    await t.clickSel('.settings-copy');
+    await t.waitFor(() => [...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent === 'Copied'), 3000);
+    await sleep(1800);
+    const noted = await note();
+    await t.holdEdge('.settings-copy', 1200);
+    const held = await p.eval(() => window.__clip.length);
+    ok(noted && held === 4, say(`Copy held while its note was due to go: the press counts (${held - 2} copies for 2 presses)`));
+
     // --- 4. the key dialog while it waits for a key
     const keyDialog = () => t.seen('.keybind-modal');
     for (const how of ['the x', 'the backdrop']) {
@@ -156,6 +179,14 @@ async function realm(open, BASE, ok, sleep, allErrors) {
     const built = await p.eval((id) => ({ forts: (window.__hd.state.forts[id] || []).filter(Boolean).length, choosing: [...document.querySelectorAll('.works-back')].some((e) => e.getClientRects().length) }), home);
     ok(lower === 2 && built.forts === 1 && !built.choosing, say(`"Build..." on the lower empty slot: ${built.forts} fortification, and back at the list`));
 
+    // --- 6a. "Demolish?" takes itself back after 6 s: not under a press on its button
+    await t.clickSel('.works-more');
+    await sleep(5300);
+    const asked = await t.seen('.works-demolish');
+    await t.holdEdge('.works-demolish', 1200);
+    const left = await p.eval((id) => (window.__hd.state.forts[id] || []).filter(Boolean).length, home);
+    ok(asked && left === 0, say(`Demolish held while its question was due to go: the press counts (${left} fortifications left)`));
+
     // --- 6b. two Sabotage steps, each kept (the desktop and phone sections do it on the first region: "almost certain" before and after)
     const mark = await p.eval(async (base) => {
       const hd = window.__hd;
@@ -186,7 +217,7 @@ async function realm(open, BASE, ok, sleep, allErrors) {
       await sleep(700);
       read.push(await card());
     }
-    const said = read.slice(0, 2).map((r) => (r.then || '').replace('Chance to win then:', 'Chance to win:'));
+    const said = read.slice(0, 2).map((r) => (r.then || '').replace('Chance then:', 'Chance to win:'));
     ok(mark != null && said[0] === read[1].now && said[1] === read[2].now && new Set(read.map((r) => r.now)).size === 3,
       say(`Sabotage twice: the card says what the button promised (${read.map((r) => `"${r.now}"`).join(', ')}; promised ${said.map((r) => `"${r}"`).join(', ')})`));
 
@@ -351,6 +382,22 @@ async function phone(open, BASE, ok, sleep, allErrors) {
       await p.eval(() => window.__hd.selectRegion(null));
       await sleep(400);
     }
+    // --- 12. a scouted region's card is whole on this screen, and as tall with the gold for a Sabotage as without: its line is in the button
+    const scouted = [];
+    for (const gold of [1e6, 1]) {
+      scouted.push(await p.eval(async ([i, g]) => {
+        const hd = window.__hd;
+        hd.selectRegion(null);
+        hd.state.gold = g;
+        hd.state.intel[i] = { scouted: true, sabotage: 0 };
+        hd.selectRegion(i);
+        await new Promise((r) => setTimeout(r, 600));
+        const body = document.querySelector('.region-card-body');
+        return { line: document.querySelector('.intel-sabotage-btn').textContent, tall: body.scrollHeight, hidden: body.scrollHeight - body.clientHeight };
+      }, [id, gold]));
+    }
+    ok(/Chance then: /.test(scouted[0].line) && /Need .+ more gold/.test(scouted[1].line) && scouted[0].tall === scouted[1].tall && scouted.every((c) => c.hidden <= 1),
+      say(`a scouted region's card fits, with the gold for a Sabotage or without (${scouted.map((c) => `"${c.line}": ${c.tall} px, ${c.hidden} to scroll`).join('; ')})`));
     ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
   } finally {
     allErrors.push(...t.unexpected());

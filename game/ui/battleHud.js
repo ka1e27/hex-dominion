@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { formatClock } from './format.js';
 import { createModal } from './modal.js';
 import { matches, labelOf, bindingOf, onBindingsChange } from './keymap.js';
+import { renewed } from './press.js';
 
 // The HUD refreshes ~15 times a second. Anything a player presses must NOT be rebuilt by a refresh: a press
 // is a pointerdown ... pointerup pair, and if the element under the finger (the icon inside a button counts)
@@ -130,7 +131,8 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
   const abilityLabel = h('span.battle-ability-label', {}, '');
   const abilityIcon = h('span.battle-ability-icon', { 'aria-hidden': 'true' }, icon('star', 16));
   let abilityKind = null;
-  const abilityBtn = h('button.btn.btn-primary.battle-ability', { type: 'button', onClick: () => onAbility?.(), 'aria-keyshortcuts': 'G' },
+  // What a power's button or the ability's does next (it calls the power off, it spends the second use) is for the next press, not for the second one of a double click
+  const abilityBtn = h('button.btn.btn-primary.battle-ability', { type: 'button', onClick: () => { onAbility?.(); renewed(abilityBtn); }, 'aria-keyshortcuts': 'G' },
     abilityIcon, abilityLabel, h('span.battle-ability-key', { 'aria-hidden': 'true' }, 'G'));
   abilityBtn.hidden = true;
   const sendRowEl = h('div.battle-sendrow', {}, abilityBtn, autoBtn, fractionEl);
@@ -209,13 +211,13 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
   const SEND_ACTIONS = ['send25', 'send50', 'send75', 'send100'];
   const POWER_ACTIONS = ['power1', 'power2', 'power3', 'power4', 'power5'];
   function onKeydown(e) {
-    if (e.metaKey || e.ctrlKey || e.altKey || el.hidden) return;
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || el.hidden) return; // (a held key acts once: it armed a power and called it off fifteen times a second)
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
     if (document.documentElement.hasAttribute('data-dialog')) return;
     if (matches('auto', e)) { onAuto?.(); return; }
     if (matches('ability', e)) { if (!abilityBtn.hidden && !abilityBtn.disabled) onAbility?.(); return; }
-    if (matches('speed', e)) { if (!e.repeat) cycleSpeed(); return; }
+    if (matches('speed', e)) { cycleSpeed(); return; }
     const fi = SEND_ACTIONS.findIndex((a) => matches(a, e));
     if (fi !== -1) {
       onSendFraction?.(SEND_FRACTIONS[fi]);
@@ -266,7 +268,7 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
     const cdNumEl = h('span.power-cooldown-num.nums', {}, '');
     const pip = h('span.power-level-pip', {}, '');
     const hotkeyEl = h('span.power-hotkey', {}, hotkey || '');
-    const btn = h('button.power-btn', { onClick: () => onPower?.(data.id), 'aria-keyshortcuts': hotkey || '' },
+    const btn = h('button.power-btn', { onClick: () => { onPower?.(data.id); renewed(btn); }, 'aria-keyshortcuts': hotkey || '' },
       ring, iconSlot, cdNumEl, hotkeyEl, pip);
     hotkeyEl.setAttribute('aria-hidden', 'true');
     const nameEl = h('span.power-name', { 'aria-hidden': 'true' }, h('span.power-name-full', {}, data.name || data.id), h('span.power-name-short', {}, data.shortName || data.name || data.id));

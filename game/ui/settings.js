@@ -7,6 +7,7 @@ import { createModal } from './modal.js';
 import { showControls } from './controls.js';
 import { watchDialog } from './dialogs.js';
 import { createOptionsSection } from './optionsPanel.js';
+import { pressSafeTimeout } from './press.js';
 
 let toggleSeq = 0;
 
@@ -106,7 +107,7 @@ export function createSettings({
 
   // Copy: the code is long and a phone cannot select all of it by hand; "Copied" confirms it (said aloud as well, polite status)
   const copyMsg = h('span.settings-import-msg', { role: 'status', 'aria-live': 'polite' }, '');
-  let copyTimer = 0;
+  let keepNote = () => {}; // calls off the note's going away
   async function copyCode() {
     const text = onExport?.() || ''; // the realm as it is NOW (PLAN-PHASE17 17L: it copied an earlier code again, and said "Copied")
     exportArea.value = text;
@@ -120,8 +121,8 @@ export function createSettings({
     }
     copyMsg.textContent = done ? 'Copied' : 'Select the code and copy it';
     copyMsg.classList.toggle('is-error', !done);
-    clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => { copyMsg.textContent = ''; }, 2500);
+    keepNote();
+    keepNote = pressSafeTimeout(() => { copyMsg.textContent = ''; }, 2500); // the buttons beside it widen as it goes
   }
 
   const resetBtn = h('button.btn.btn-danger.btn-block.settings-reset', { onClick: () => confirmReset() }, icon('flame', 16), 'Reset Save');

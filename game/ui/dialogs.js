@@ -7,10 +7,13 @@
 //     where the map's own input is switched off;
 //   * it carries `role="dialog"`, `aria-modal` and `aria-labelledby` (its heading);
 //   * while ANY dialog is open `<html data-dialog>` is set, so shortcuts (input/pointer.js, ui/battleHud.js) stand down, and subscribers (the battle scene)
-//     hear the count: a battle pauses itself while a dialog is open and resumes when the last one closes.
+//     hear the count: a battle pauses itself while a dialog is open and resumes when the last one closes;
+//   * it takes no press that was on its way when it opened (ui/press.js `cameUp`): the last tap of a battle never presses "Retry" on the card after it.
 //
 // Panels that the scenes show and hide with `el.hidden` register once with `watchDialog(el, opts)`; popups that are built and destroyed (createModal) call
 // `openDialog` / `closeDialog`. Elements marked `data-keep-live` (the toasts) are never made inert, so they are still announced.
+
+import { cameUp } from './press.js';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -91,6 +94,7 @@ export function openDialog(el, opts = {}) {
   const active = document.activeElement;
   const entry = { el, opts, opener: active && active !== document.body ? /** @type {HTMLElement} */ (active) : null };
   stack.push(entry);
+  cameUp(el);
   describe(entry);
   sync();
   focusInitial(entry);

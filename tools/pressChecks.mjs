@@ -1,0 +1,405 @@
+// Real-browser checks for the rules of a press (game/ui/press.js, PLAN-PHASE17 17L; run by tools/check.mjs, `--only=presses`): three pages side by side, seed 7.
+// Real clicks, taps and keys; dev hooks only set the stage and read state. "Double" is two presses at one place about a tenth of a second apart.
+//   map      1. a double click on Festival, Hire, Train, a Boon's Reroll and a contract's Reroll pays once; a click of its own pays again
+//            2. on the founding's Next it turns one page       3. on the map it opens a card and attacks nobody
+//            4. a button of the region's card, and a battle's chip in the tray, held while a war band's line or a battle's end would move them: the press counts
+//   battle   5. a held key acts once (Space, a power, Enter's send)       6. a double click arms a power, and spends one use of an ability that has two
+//            7. taps that go on after the last blow do not skip the victory; the Enter that comes as the result card opens does not press Continue
+//            8. a double click on Continue: the Relic's moment plays, a key skips it, and the draft after it takes neither that key nor a click on its way
+//   phone    9. one tap low on the map opens the card under the finger and presses nothing on it; two taps leave it open
+//           10. a double tap on Scout pays for the scout alone        11. on Continue it leaves the Boon to choose; so it does on a page that is busy between
+//               the two taps, and so does a second tap for want of an answer (a slow phone)
+import { makeOpen, settledCentre } from './robustChecks.mjs';
+
+async function begin(open, url, opts, sleep) {
+  const t = await open(url, opts);
+  const p = t.page;
+  const { mobile = false } = opts;
+  const down = (x, y) => (mobile ? p.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] }) : p.mouse('mousePressed', x, y, 'left', 1));
+  const up = (x, y) => (mobile ? p.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) : p.mouse('mouseReleased', x, y, 'left', 0));
+  // A finger does not wait for the page: every event goes out at its own time, however busy that is.
+  const presses = async (at, gaps) => {
+    if (!mobile) await p.mouse('mouseMoved', at.x, at.y, 'none', 0);
+    const sent = [];
+    for (const gap of [...gaps, 0]) {
+      sent.push(down(at.x, at.y));
+      await sleep(40);
+      sent.push(up(at.x, at.y));
+      await sleep(gap);
+    }
+    await Promise.all(sent);
+  };
+  const ignored = (list) => p.eval((l) => { window.__shiftSkip = l; }, list); // what such a press lands on may still be sliding in or out: the shift guard looks away
+  t.press = (at) => presses(at, []);
+  /** A press the game must ignore. */
+  t.stale = async (at) => { await ignored([true]); await presses(at, []); };
+  /** Two presses, `gap` ms from one to the next. */
+  t.double = async (at, gap = 150) => { await ignored([false, true]); await presses(at, [gap - 40]); await sleep(250); };
+  /** The middle of the first visible `sel` (with this text), scrolled into view and at rest. */
+  t.at = (sel, text = '') => settledCentre(() => p.eval((s, x) => {
+    const e = [...document.querySelectorAll(s)].find((b) => b.getClientRects().length && !b.closest('[hidden]') && b.textContent.toLowerCase().includes(x));
+    if (!e) return null;
+    e.scrollIntoView({ block: 'nearest' });
+    const r = e.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, sel, text.toLowerCase()), sleep);
+  t.doubleOn = async (sel, text, gap) => { const at = await t.at(sel, text); if (at) await t.double(at, gap); return !!at; };
+  t.pressOn = async (sel, text) => { const at = await t.at(sel, text); if (at) { await t.press(at); await sleep(250); } return !!at; };
+  /** A key that goes down `n` times (the first press and its repeats, 33 ms apart) before it comes up. */
+  t.hold = async (key, code, vk, n = 1) => {
+    const a = { key, code, windowsVirtualKeyCode: vk, text: key === 'Enter' ? '\r' : key.length === 1 ? key : undefined };
+    for (let i = 0; i < n; i++) { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', ...a, autoRepeat: i > 0 }); await sleep(i ? 33 : 120); }
+    await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk });
+    await sleep(150);
+  };
+  t.enter = async (moments = false) => {
+    await t.atTitle();
+    await p.eval((m) => { window.__HD_TEST_NO_BOON_MOMENTS = !m; window.__HD_TEST_NO_PACING = true; }, moments);
+    if (!await t.clickText('.title-btn', 'Continue')) await t.clickSel('.title-btn');
+    const there = await t.waitFor(() => window.__hd.scene === 'world', 15000);
+    await p.eval(async () => {
+      const hd = window.__hd;
+      hd.state.settings.hints = false;
+      window.__P = await import(new URL('game/meta/progression.js', document.baseURI).href);
+      window.__R = await import(new URL('game/meta/renownState.js', document.baseURI).href);
+      window.__front = () => window.__P.frontier(hd.state, hd.world).filter((i) => window.__P.attackable(hd.state, hd.world, i));
+      window.__own = () => hd.state.owner.flatMap((o, i) => (o === 0 ? [i] : []));
+      window.__open = (sel) => { const e = document.querySelector(sel); return !!e && !e.closest('[hidden]') && e.getClientRects().length > 0; };
+      /** The hardest frontier region that is no capital: a win there drafts a Boon (an Easy one does not). */
+      window.__hard = () => window.__front().filter((i) => !hd.world.regions[i].isCapital).sort((a, b) => window.__P.difficulty(hd.state, hd.world, a).ratio - window.__P.difficulty(hd.state, hd.world, b).ratio)[0];
+    });
+    return there;
+  };
+  t.battle = async (id) => {
+    await p.eval((i) => { window.__hd.selectRegion(i); window.__hd.startBattle(i); }, id);
+    return t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000);
+  };
+  t.isOpen = (sel) => p.eval((s) => window.__open(s), sel);
+  t.opens = (sel, ms = 15000) => t.waitFor((s) => window.__open(s), ms, sel);
+  return t;
+}
+
+async function map(open, BASE, ok, sleep, allErrors) {
+  const t = await begin(open, `${BASE}/index.html?dev=1&seed=7`, { width: 1280, height: 800 }, sleep);
+  const p = t.page;
+  const say = (s) => `presses map: ${s}`;
+  const spent = () => p.eval(() => window.__hd.state.renown.spent);
+  try {
+    ok(await t.enter(), say('the game starts'));
+    await p.eval(() => { const hd = window.__hd; hd.conquerRegions(6); hd.grantGold(1e6); window.__R.earnRenown(hd.state, 90, 'deed'); });
+    await sleep(900);
+
+    // --- 1. what costs Renown is paid once
+    await p.eval(() => window.__hd.selectRegion(window.__own()[1]));
+    await sleep(500);
+    const s0 = await spent();
+    await t.doubleOn('.region-card-festival');
+    const s1 = await spent();
+    await sleep(800);
+    await t.pressOn('.region-card-festival');
+    const s2 = await spent();
+    ok(s1 - s0 === 3 && s2 - s1 === 8, say(`a double click on Festival holds one, for 3 Renown, and a click of its own the next, for 8 (${s1 - s0}, ${s2 - s1})`));
+    await p.eval(() => { window.__hd.selectRegion(null); document.querySelector('.hud-generals').click(); });
+    await sleep(500);
+    const roster = () => p.eval(() => { const g = window.__hd.state.generals.roster; return { n: g.length, levels: g.reduce((a, x) => a + x.level, 0) }; });
+    const g0 = await roster();
+    await t.doubleOn('.generals-hire');
+    const g1 = await roster();
+    ok(g1.n === g0.n + 1, say(`a double click on Hire hires one General (${g0.n} -> ${g1.n})`));
+    await sleep(500);
+    const s3 = await spent();
+    await t.doubleOn('.general-train');
+    const g2 = await roster();
+    ok(g2.levels === g1.levels + 1 && await spent() - s3 === 2, say(`a double click on Train trains one level (${g1.levels} -> ${g2.levels}, ${await spent() - s3} Renown)`));
+    await p.eval(() => { document.querySelector('.generals-close').click(); window.__hd.offerBoons(['engineers', 'veterans', 'oathkeeper']); window.__hd.services.boons.openPending(); });
+    await sleep(700);
+    const offer = () => p.eval(() => { const b = window.__hd.state.boons2; return { choices: b.pending ? b.pending.choices.map((c) => c.id || c).join() : '', owned: b.owned.length }; });
+    const s4 = await spent();
+    const o0 = await offer();
+    const at = await t.at('.boon-reroll');
+    await t.double(at);
+    const o1 = await offer();
+    ok(o1.choices !== o0.choices && o1.owned === o0.owned && await spent() - s4 === 1, say(`a double click on Reroll pays 1 Renown and shows its offer (${o0.choices} -> ${o1.choices})`));
+    await sleep(800);
+    await t.press(at);
+    await sleep(250);
+    ok((await offer()).choices !== o1.choices, say('and a click of its own deals the next'));
+    await p.eval(() => { document.querySelector('.boon-later').click(); document.querySelector('.hud-regions').click(); });
+    await sleep(600);
+    const contracts = () => p.eval(() => window.__hd.state.bounties.slots.map((c) => (c ? c.id : '-')).join());
+    const c0 = await contracts();
+    const s5 = await spent();
+    ok(await t.doubleOn('.bounty-reroll') && await contracts() !== c0 && await spent() === s5, say(`a double click on a contract's free Reroll costs nothing (${await spent() - s5} Renown)`));
+    await p.eval(() => document.querySelector('.regions-close').click());
+
+    // --- 3. the map
+    const spot = await p.eval(async () => {
+      const hd = window.__hd;
+      const id = window.__front()[0];
+      hd.selectRegion(null);
+      hd.flyToRegion(id, 24, 1);
+      await new Promise((r) => setTimeout(r, 300));
+      // under the place where its card's Attack button will be
+      hd.selectRegion(id);
+      await new Promise((r) => setTimeout(r, 700));
+      const b = document.querySelector('.region-card-action:not([hidden])').getBoundingClientRect();
+      hd.selectRegion(null);
+      await new Promise((r) => setTimeout(r, 400));
+      const q = hd.regionScreenPos(id);
+      hd.camera.x += (q.x - (b.left + b.width / 2)) / hd.camera.zoom;
+      hd.camera.y += (q.y - (b.top + b.height / 2)) / hd.camera.zoom;
+      await new Promise((r) => setTimeout(r, 400));
+      const z = hd.regionScreenPos(id);
+      return { id, x: Math.min(innerWidth - 8, z.x), y: Math.min(innerHeight - 8, z.y), under: [Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2)] };
+    });
+    await t.double(spot);
+    await sleep(400);
+    const m = await p.eval(() => ({ scene: window.__hd.scene, card: window.__open('.region-card'), battles: (window.__hd.state.battles || []).length }));
+    ok(m.scene === 'world' && m.card && m.battles === 0, say(`a double click on the map at the place of Attack (${Math.round(spot.x)}, ${Math.round(spot.y)}; the button at ${spot.under}) opens the card, and no battle (${JSON.stringify(m)})`));
+
+    // --- 4. what comes and goes by itself waits for a press
+    const raided = await p.eval(async () => {
+      const hd = window.__hd;
+      const F = await import(new URL('game/meta/frontier.js', document.baseURI).href);
+      const own = [...new Set(F.borderingRivals(hd.state, hd.world).flatMap((r) => r.pairs.map((x) => x.to)))];
+      hd.selectRegion(own[0]);
+      return own.length ? own[0] : null;
+    });
+    await sleep(700);
+    const build = await t.at('.region-card .works-build');
+    await p.mouse('mouseMoved', build.x, build.y, 'none', 0);
+    await p.mouse('mousePressed', build.x, build.y, 'left', 1);
+    await sleep(100);
+    const came = await p.eval((id) => !!window.__hd.raid(id, { sec: 60 }), raided);
+    await sleep(1500);
+    const quiet = await p.eval(() => !window.__open('.region-card-threat'));
+    await p.mouse('mouseReleased', build.x, build.y, 'left', 0);
+    await sleep(200);
+    ok(came && quiet && await t.isOpen('.works-chooser'), say('"Build..." held while a war band is announced on its region: the card waits, and the press counts'));
+    ok(await t.waitFor(() => window.__open('.region-card-threat'), 4000), say('then the card says that they come'));
+    await p.eval(() => { const hd = window.__hd; hd.state.frontier.incoming.length = 0; hd.selectRegion(null); });
+
+    const [a, b] = await p.eval(() => window.__front().slice(0, 2));
+    for (const id of [a, b]) {
+      await t.battle(id);
+      await t.clickSel('.battle-hud button[aria-label*="map" i]');
+      await t.waitFor(() => window.__hd.scene === 'world', 8000);
+      await sleep(600);
+    }
+    const chips = await p.eval(() => { const c = [...document.querySelectorAll('.tray-chip')].filter((e) => e.getClientRects().length); const r = c[1] && c[1].getBoundingClientRect(); return { n: c.length, runs: window.__hd.battles.list().map((x) => x.id), at: r && { x: r.left + r.width / 2, y: r.top + r.height / 2 } }; });
+    ok(chips.n === 2, say(`two battles go on, two chips in the tray (${chips.n})`));
+    if (chips.at) {
+      await p.mouse('mouseMoved', chips.at.x, chips.at.y, 'none', 0);
+      await p.mouse('mousePressed', chips.at.x, chips.at.y, 'left', 1);
+      await p.eval((id) => { window.__hd.battles.get(id).battle.result = 'win'; }, chips.runs[0]);
+      await sleep(900);
+      const during = await p.eval(() => ({ left: window.__hd.battles.list().length, chips: [...document.querySelectorAll('.tray-chip')].filter((e) => e.getClientRects().length).length }));
+      await p.mouse('mouseReleased', chips.at.x, chips.at.y, 'left', 0);
+      const went = await t.waitFor((id) => window.__hd.scene === 'battle' && window.__hd.battles.focusedId === id, 8000, chips.runs[1]);
+      ok(during.left === 1 && during.chips === 2 && went, say(`the second chip held while the first battle ends: it stays under the finger (${during.chips} chips, ${during.left} battle), and the press leads to its battle`));
+      ok(await t.waitFor(() => [...document.querySelectorAll('.tray-chip')].length === 1, 4000), say('then the chip of the battle that ended goes'));
+    }
+    await p.eval(() => { const hd = window.__hd; for (const r of [...hd.battles.list()]) hd.battles.remove(r.id); hd.goto.world({}); });
+    await t.waitFor(() => window.__hd.scene === 'world', 8000);
+    await sleep(800);
+
+    // --- 2. the founding's pages (last: it needs the whole continent)
+    await p.eval(() => window.__hd.completeRealm());
+    await sleep(500);
+    await p.eval(async () => { window.__hd.selectRegion(null); document.querySelector('.hud-btn[aria-label^="Realm"]').click(); await new Promise((r) => setTimeout(r, 300)); [...document.querySelectorAll('.realm button')].find((x) => /Found a Dynasty/.test(x.textContent)).click(); });
+    await sleep(700);
+    const page = () => p.eval(() => document.querySelector('.ceremony').dataset.page);
+    const p0 = await page();
+    await t.doubleOn('.ceremony-next');
+    const p1 = await page();
+    await sleep(700);
+    await t.pressOn('.ceremony-next');
+    ok(p0 === 'summary' && p1 === 'legacy' && await page() === 'edict', say(`a double click on Next turns one page of the founding (${p0} -> ${p1}), a click of its own the next (${await page()})`));
+    ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+  } finally {
+    allErrors.push(...t.unexpected());
+    await p.close();
+  }
+}
+
+async function battle(open, BASE, ok, sleep, allErrors) {
+  const t = await begin(open, `${BASE}/index.html?dev=1&seed=7`, { width: 1280, height: 800 }, sleep);
+  const p = t.page;
+  const say = (s) => `presses battle: ${s}`;
+  const armed = () => p.eval(() => [...document.querySelectorAll('.power-btn.is-armed')].map((e) => e.getAttribute('aria-label').split(',')[0]).join());
+  try {
+    ok(await t.enter(true), say('the game starts'));
+    const id = await p.eval(() => {
+      const hd = window.__hd;
+      hd.conquerRegions(4);
+      for (const k of ['rally', 'firestorm', 'bulwark']) hd.state.upgrades[k] = Math.max(1, hd.state.upgrades[k] || 0);
+      const hard = window.__hard();
+      hd.placeRelic(hard, 'hornOfAges');
+      return hard;
+    });
+    ok(await t.battle(id), say('a battle starts'));
+    await sleep(500);
+
+    // --- 5. held keys
+    await p.eval(() => { document.querySelector('#world').focus({ preventScroll: true }); window.__flips = 0; new MutationObserver((l) => { window.__flips += l.length; }).observe(document.querySelector('.battle-pause'), { attributes: true, attributeFilter: ['aria-label'] }); });
+    await t.hold(' ', 'Space', 32, 12);
+    const flips = await p.eval(() => window.__flips);
+    ok(flips === 1, say(`Space held: the pause changes once (${flips})`));
+    await t.hold('w', 'KeyW', 87, 12);
+    ok(await armed() === 'Firestorm', say(`W held: Firestorm waits for its target ("${await armed()}")`));
+    await t.hold('Escape', 'Escape', 27);
+    // the send is only given while the battle stands still: the orders can be counted
+    await p.eval(() => { document.querySelector('#world').focus({ preventScroll: true }); });
+    let on = null;
+    for (let i = 0; i < 14; i++) {
+      await t.hold('ArrowRight', 'ArrowRight', 39);
+      on = await p.eval(() => { const hd = window.__hd; const c = hd.siteCursor(); return c >= 0 ? hd.battle.sites[c].owner : null; });
+      if (on !== 0 && on != null) break;
+      if (i % 4 === 3) await t.hold('ArrowUp', 'ArrowUp', 38);
+    }
+    const q0 = await p.eval(() => window.__hd.battle.commands.length);
+    await t.hold('Enter', 'Enter', 13, 12);
+    const q1 = await p.eval(() => window.__hd.battle.commands.length);
+    ok(on !== 0 && on != null && q1 - q0 === 1, say(`Enter held on a settlement of theirs gives one order (${q0} -> ${q1})`));
+    await t.hold(' ', 'Space', 32);
+
+    // --- 6. double clicks on what a battle has
+    await t.doubleOn('.power-btn[aria-label^="Firestorm"]');
+    ok(await armed() === 'Firestorm', say(`a double click on Firestorm arms it ("${await armed()}")`));
+    await sleep(500);
+    await t.pressOn('.power-btn[aria-label^="Firestorm"]');
+    ok(await armed() === '', say('and a click of its own calls it off'));
+    await p.eval(() => { const b = window.__hd.battle; b.player.ability = { ...(b.player.ability || {}), id: 'shieldWall', uses: 2 }; });
+    await sleep(300);
+    await t.doubleOn('.battle-ability');
+    const used = await p.eval(() => window.__hd.battle.abilityCount || 0);
+    ok(used === 1, say(`a double click on an ability with two uses spends one (${used})`));
+    const mine = await p.eval(() => { const s = window.__hd.siteInfo().find((x) => x.type === 'camp'); return { x: s.x, y: s.y }; });
+    await t.double(mine);
+    ok(await p.eval(() => window.__hd.selection().length === 1), say('a double click on a settlement of yours selects it'));
+
+    // --- 7. the end of the battle
+    await p.eval(() => { window.__card = 0; const f = () => { if (!window.__card && window.__open('.results-card')) window.__card = performance.now(); requestAnimationFrame(f); }; f(); window.__end = performance.now(); window.__hd.winBattle(); });
+    for (const wait of [120, 260]) { await sleep(wait); await t.press({ x: 60, y: 420 }); }
+    await t.opens('.results-card', 30000);
+    const scene = await p.eval(() => Math.round(window.__card - window.__end));
+    ok(scene >= 700, say(`taps that go on after the last blow leave the victory its scene (the card came after ${scene} ms)`));
+    await t.hold('Enter', 'Enter', 13);
+    ok(await t.isOpen('.results-card') && await p.eval(() => window.__hd.scene === 'battle' && !window.__open('.relic-claim')), say('Enter as the card opens does not press Continue'));
+
+    // --- 8. Continue, the Relic, the Boon
+    await sleep(900);
+    const boons = () => p.eval(() => { const b = window.__hd.state.boons2; return { owned: b.owned.join(), waits: !!b.pending }; });
+    const b0 = await boons();
+    await t.doubleOn('.results-action', 'Continue');
+    ok(await t.isOpen('.relic-claim'), say("a double click on Continue: the Relic's moment plays"));
+    await sleep(900);
+    await t.hold('Enter', 'Enter', 13, 12);
+    ok(!await t.isOpen('.relic-claim') && await t.isOpen('.boon-draft') && (await boons()).owned === b0.owned, say('Enter ends it, and held on it takes no Boon of the draft that follows'));
+    await p.eval(() => { document.querySelector('.boon-later').click(); });
+    await t.waitFor(() => window.__hd.scene === 'world', 15000);
+    await sleep(1500);
+    // the draft again, by itself: a click already on its way
+    await p.eval(() => { window.__hd.state.boons2.pending = null; window.__hd.offerBoons(['engineers', 'veterans', 'pathfinder']); window.__hd.services.boons.openPending(); });
+    await sleep(60);
+    const card = await p.eval(() => { const r = document.querySelector('.boon-card').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await t.stale(card);
+    await sleep(900);
+    const b1 = await boons();
+    ok(b1.owned === b0.owned && b1.waits, say('a click that was on its way as the draft opened takes no Boon'));
+    await t.press(card);
+    await sleep(900);
+    ok((await boons()).owned.split(',').includes('engineers'), say(`a click meant for it does (${(await boons()).owned})`));
+    ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+  } finally {
+    allErrors.push(...t.unexpected());
+    await p.close();
+  }
+}
+
+async function phone(open, BASE, ok, sleep, allErrors) {
+  const t = await begin(open, `${BASE}/index.html?dev=1&seed=7`, { width: 390, height: 844, mobile: true }, sleep);
+  const p = t.page;
+  const say = (s) => `presses phone: ${s}`;
+  try {
+    ok(await t.enter(true), say('the game starts'));
+    await p.eval(() => { window.__hd.conquerRegions(5); window.__hd.grantGold(5000); });
+    await sleep(1200);
+
+    // --- 9. taps low on the map, where the card's buttons will be
+    const shut = () => p.eval(async () => {
+      const hd = window.__hd;
+      const what = { scene: hd.scene, card: window.__open('.region-card'), hits: window.__hits.splice(0) };
+      hd.selectRegion(null);
+      await new Promise((r) => setTimeout(r, 250));
+      return what;
+    });
+    await p.eval(() => {
+      window.__hits = []; // the card's own controls that a click got through to
+      document.querySelector('.region-card').addEventListener('click', (e) => { const c = e.target.closest('button, select'); if (c) window.__hits.push((c.getAttribute('aria-label') || c.textContent).trim().slice(0, 30)); }, true);
+    });
+    for (const taps of [1, 2]) {
+      let opened = 0;
+      const bad = [];
+      for (let k = 0; k < 12; k++) {
+        const s = await p.eval(async (i) => {
+          const hd = window.__hd;
+          const ids = window.__front();
+          const id = ids[i % ids.length];
+          hd.flyToRegion(id, 16, 1);
+          await new Promise((r) => setTimeout(r, 280));
+          const q = hd.regionScreenPos(id);
+          hd.camera.y += (q.y - innerHeight * [0.93, 0.88, 0.8, 0.76][i % 4]) / hd.camera.zoom;
+          hd.camera.x += (q.x - innerWidth * [0.5, 0.25, 0.75][i % 3]) / hd.camera.zoom;
+          await new Promise((r) => setTimeout(r, 220));
+          const z = hd.regionScreenPos(id);
+          return { x: Math.max(8, Math.min(innerWidth - 8, z.x)), y: Math.max(200, Math.min(innerHeight - 8, z.y)) };
+        }, k);
+        if (taps === 2) await t.double(s); else await t.press(s);
+        await sleep(500);
+        const r = await shut();
+        if (r.card) opened++;
+        if (r.hits.length || r.scene !== 'world') bad.push(`"${r.hits.join('", "')}" at (${Math.round(s.x)}, ${Math.round(s.y)})`);
+        if (r.scene !== 'world') break;
+      }
+      ok(opened === 12 && !bad.length, say(`${taps === 1 ? 'one tap' : 'a double tap'} low on the map opens the card (${opened} of 12) and presses nothing on it${bad.length ? `: ${bad.join('; ')}` : ''}`));
+    }
+
+    // --- 10. Scout, and Sabotage in its place
+    const id = await p.eval(async () => { const i = window.__hard(); window.__hd.selectRegion(i); await new Promise((r) => setTimeout(r, 700)); return i; });
+    const spent = await p.eval(() => { window.__g = window.__hd.state.gold; const s = document.querySelector('.region-card .intel-scout, .intel-panel button'); return s ? s.textContent : ''; });
+    await t.doubleOn('.region-card button', 'Scout');
+    const intel = await p.eval((i) => ({ paid: Math.round(window.__g - window.__hd.state.gold), of: (window.__hd.state.intel || {})[i] || null, now: [...document.querySelectorAll('.region-card button')].filter((b) => b.getClientRects().length).map((b) => b.textContent.replace(/\s+/g, ' ').trim()).filter((x) => /sabotage/i.test(x)).join() }), id);
+    ok(!!intel.of && !(intel.of.sabotage > 0) && /sabotage/i.test(intel.now), say(`a double tap on "${spent.trim()}" pays for the scout alone (${intel.paid} gold, ${JSON.stringify(intel.of)}); "${intel.now}" waits`));
+
+    // --- 11. Continue, and the Boon in its place
+    for (const [gap, busy, words] of [[150, 0, 'a double tap on Continue'], [150, 600, 'the same with the page busy for 0.6 s'], [900, 1200, 'a second tap for want of an answer, the page busy for 1.2 s']]) {
+      const at = await p.eval(() => { window.__hd.state.boons2.pending = null; return window.__hard(); });
+      const live = await t.battle(at);
+      await p.eval(() => window.__hd.winBattle());
+      await t.opens('.results-card', 30000);
+      await sleep(1600);
+      const owned = await p.eval(() => window.__hd.state.boons2.owned.length);
+      if (busy) await p.eval((ms) => addEventListener('click', () => { const t0 = performance.now(); while (performance.now() - t0 < ms); }, { once: true }), busy);
+      await t.doubleOn('.results-action', 'Continue', gap);
+      await t.waitFor((n) => window.__open('.boon-draft') || window.__hd.state.boons2.owned.length > n, 8000, owned);
+      await sleep(400);
+      const b = await p.eval(() => ({ owned: window.__hd.state.boons2.owned.length, waits: !!window.__hd.state.boons2.pending, open: window.__open('.boon-draft') }));
+      ok(live && b.owned === owned && b.waits && b.open, say(`${words}: the Boon is left to choose (${JSON.stringify(b)})`));
+      await p.eval(() => { const later = document.querySelector('.boon-later'); if (window.__open('.boon-draft')) later.click(); });
+      await t.waitFor(() => window.__hd.scene === 'world', 15000);
+      await sleep(900);
+    }
+    ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+  } finally {
+    allErrors.push(...t.unexpected());
+    await p.close();
+  }
+}
+
+export async function pressChecks({ launch, BASE, ok, sleep, allErrors }) {
+  console.log('\n== presses (PLAN-PHASE17 17L): a press acts only on what was there when it began ==');
+  const open = makeOpen(launch, sleep);
+  const run = (name, fn) => fn(open, BASE, ok, sleep, allErrors).catch((err) => ok(false, `presses ${name}: ran to the end (${String(err && err.stack ? err.stack : err).slice(0, 300)})`));
+  await Promise.all([run('map', map), run('battle', battle), run('phone', phone)]);
+}

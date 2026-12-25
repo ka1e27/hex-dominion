@@ -6,6 +6,7 @@ import { icon } from './icons.js';
 import { watchDialog } from './dialogs.js';
 import { shortNumber } from './format.js';
 import { createGrudgeMeter } from './grudgeMeter.js';
+import { renewed } from './press.js';
 
 /**
  * @typedef {Object} BountyRowData
@@ -99,7 +100,7 @@ export function createRegionsPanel({ onSelect, onClose, onReroll } = {}) {
       if (r.btn.getAttribute('aria-label') !== aria) r.btn.setAttribute('aria-label', aria);
       const sr = `${c.text}. ${prog} of ${goal}. Reward ${shortNumber(c.reward.gold || 0)} gold${c.reward.renown > 0 ? `, ${c.reward.renown} Renown` : ''}${c.reward.xp > 0 ? `, ${c.reward.xp} XP for the commander` : ''}.`;
       if (r.li.getAttribute('aria-label') !== sr) r.li.setAttribute('aria-label', sr);
-      r.id = c.id;
+      if (r.id !== c.id) { r.id = c.id; renewed(r.btn); } // it throws away another contract now, and for Renown: not for a double click
       r.slot = c.slot ?? i;
     }
     for (let i = list.length; i < slotEls.length; i++) if (slotEls[i] && slotEls[i].li.parentNode) slotEls[i].li.remove();

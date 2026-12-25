@@ -11,6 +11,7 @@ import { icon } from './icons.js';
 import { watchDialog } from './dialogs.js';
 import { createLegacyTree } from './legacyTree.js';
 import { createSaveMapButton } from './saveMapButton.js';
+import { renewed } from './press.js';
 
 /**
  * @typedef {Object} EdictView
@@ -186,6 +187,8 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
     const p = Math.max(0, Math.min(PAGES.length - 1, i));
     page = p;
     render();
+    renewed(nextBtn); // a double click turns one page
+    renewed(backBtn);
     bodyEl.scrollTop = 0;
     onPage?.(PAGES[p].id);
     // focus follows the page for a keyboard (the panel heading is announced; the Next button keeps the rhythm)

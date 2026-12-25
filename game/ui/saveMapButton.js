@@ -11,6 +11,7 @@
 // swallowed. While `busy` the button is disabled (aria-busy) and shows `busyLabel`; a second press cannot start a second render.
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { pressSafeTimeout } from './press.js';
 
 const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 
@@ -27,13 +28,13 @@ export function createSaveMapButton({ onSave, variant = 'secondary' } = {}) {
 
   // The result of a save is said beside the button that was pressed (it lives in a dialog: a toast would sit over it). The caller mounts `statusEl` after `el`.
   const statusEl = h('p.keepsake-save-status', { role: 'status', 'aria-live': 'polite' }, '');
-  let statusTimer = 0;
+  let keepStatus = () => {}; // calls off the line's going away
   function setStatus(message, kind = 'success') {
-    clearTimeout(statusTimer);
+    keepStatus();
     statusEl.textContent = message || '';
     statusEl.dataset.kind = kind;
     statusEl.hidden = !message;
-    if (message) statusTimer = setTimeout(() => { statusEl.textContent = ''; statusEl.hidden = true; }, 6000);
+    if (message) keepStatus = pressSafeTimeout(() => { statusEl.textContent = ''; statusEl.hidden = true; }, 6000); // what is under it moves up
   }
   statusEl.hidden = true;
 

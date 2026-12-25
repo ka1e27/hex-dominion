@@ -414,8 +414,9 @@ react with a line (trigger `scouted`).
   size (measured over 3,404 fights). The card counts it that way, whatever cut the garrison: Sabotage, a
   Plague, a fallen capital or Kingslayer. On Holy Ground, where a garrison starts at twice its cap at most, a
   cut comes off that start and counts in full.
-- **The button says what you pay for:** "Chance to win then: about 3 in 4", or "still about 2 in 3" when a
-  step does not move the odds by a whole notch. Once it is paid for, the card says just that.
+- **The button says what you pay for:** "Chance then: about 3 in 4", or "still about 2 in 3" when a step
+  does not move the odds by a whole notch. Once it is paid for, the card says just that. When gold is short
+  the same line says how much is missing. It sits inside the button, so a phone's card is no taller for it.
 - The cost scales with the region's strength and is tuned so that sabotage never beats
   upgrading as a general strategy. It is a finisher for a region sitting just past Fair.
 - The difficulty label and surrender check update immediately.

@@ -68,6 +68,7 @@ import { championTitle } from '../meta/leaders.js';
 import { computeThreats } from './battleThreat.js';
 import { createForecast, forecastText, shownOutcome, cutText } from './battleForecast.js';
 import { matches, bindingOf, actionFor } from '../ui/keymap.js';
+import { cameUp, isDoublePress } from '../ui/press.js';
 import {
   frameInRect, openCameraLimits, pickLandTile,
 } from './worldLayers.js';
@@ -480,7 +481,7 @@ export function createBattleScene(services) {
     const prevOwner = (id) => (lastOwnerSnapshot ? lastOwnerSnapshot[id] : battle.arena.enemyFaction);
     const flood = own.startFlood(nowMs, floodStart, rm ? 8 : VICTORY.floodMsPerHex, keepTile, prevOwner);
     victory = {
-      slots, nextSlot: 0, flood, nextFlood: 0, endMs: flood.endMs + (rm ? 0 : VICTORY.floodShimmerMs), fanfared: false,
+      atMs: nowMs, slots, nextSlot: 0, flood, nextFlood: 0, endMs: flood.endMs + (rm ? 0 : VICTORY.floodShimmerMs), fanfared: false,
     };
     // The score resolves exactly on the fanfare below (finishVictory plays `victory` at endMs).
     music.stinger('victory', { resolveInSec: Math.max(0.3, (victory.endMs - nowMs) / 1000) });
@@ -523,6 +524,7 @@ export function createBattleScene(services) {
       document.getElementById('ui').appendChild(skipBtn);
     }
     skipBtn.hidden = !on;
+    if (on) cameUp(skipBtn);
   }
 
   // a tip never names a power the player cannot use here (Iron Will, Holy Ground, not unlocked): "soften them with Firestorm" read as a cruel joke
@@ -760,7 +762,7 @@ export function createBattleScene(services) {
 
   function onTap(sx, sy, wx, wy, meta) {
     armedSupply = null;
-    if (phase === 'victory') { finishVictory(); return; }
+    if (phase === 'victory') { if (performance.now() - victory.atMs >= VICTORY.skipAfterMs) finishVictory(); return; }
     if (phase !== 'live') return;
     if (targeting) { handleTargetTap(sx, sy, wx, wy, meta); return; }
     const siteId = hitTestSites(allSiteCandidates(), camera, sx, sy);
@@ -772,6 +774,7 @@ export function createBattleScene(services) {
   function activateSite(siteId, { fromCampIfNone = false } = {}) {
     const site = battle.sites[siteId];
     if (site.owner === PLAYER_OWNER) {
+      if (isDoublePress()) return; // a double tap selects it, or lets it go, once
       if (selection.has(siteId)) selection.delete(siteId); else selection.add(siteId);
       sfx.play('click', { volume: 0.4 });
       return;
@@ -1082,6 +1085,7 @@ export function createBattleScene(services) {
     const code = event ? event.code : '';
     if (key === 'Escape') { onCancel(); return; }
     if (key === 'Tab' && event && !event.ctrlKey && !event.metaKey && !event.altKey && cycleBattle(event.shiftKey ? -1 : 1)) { event.preventDefault(); return; }
+    if (event && event.repeat && !key.startsWith('Arrow')) return; // a held key acts once (Space flipped the pause on and off, Enter sent again and again); only the cursor's arrows go on
     if (event && (matches('pause', event) || (!code && (key === ' ' || key === 'Spacebar') && bindingOf('pause') === 'Space'))) { togglePause(); return; }
     const bound = event ? actionFor(event) : null;
     if (bound && bound !== 'selectAll') return; // a key the player bound to a HUD action does nothing else here

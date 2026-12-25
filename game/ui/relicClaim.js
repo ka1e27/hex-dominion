@@ -3,6 +3,7 @@
 // Not a dialog (no focus taken): a polite live region says it. Browser only; plain data in.
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { cameUp, isStaleKey } from './press.js';
 
 /**
  * @typedef {Object} RelicClaimView
@@ -38,7 +39,7 @@ export function createRelicClaim({ onDone } = {}) {
     current = null;
     onDone?.(d);
   };
-  const onKey = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); done(); } };
+  const onKey = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!isStaleKey(el)) done(); } };
   el.addEventListener('click', () => done());
 
   /** @param {RelicClaimView} d */
@@ -52,6 +53,7 @@ export function createRelicClaim({ onDone } = {}) {
     noteEl.textContent = d.isNew ? 'New to your Reliquary. It serves you for the rest of this dynasty.' : 'It serves you for the rest of this dynasty.';
     el.classList.remove('is-playing');
     el.hidden = false;
+    cameUp(el);
     void el.offsetWidth;
     el.classList.add('is-playing');
     statusEl.textContent = '';

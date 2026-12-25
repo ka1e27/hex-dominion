@@ -1,0 +1,180 @@
+// Presses: the two rules every panel relies on. Browser only.
+//
+//   THE CLICK RULE       nothing moves or goes from under a press: a change that a TIMER or a refresh makes to a panel (a note that leaves, a question that
+//                        takes itself back, the chip of a battle that has ended) waits for the press that is on (`pressSafeTimeout`, `pressing`). Under a
+//                        finger it would slide or hide the very button being pressed, and the click is lost (tools/hintMonitor.js measures it).
+//   A PRESS ACTS ONLY ON WHAT WAS THERE WHEN IT BEGAN   "Continue" uncovers the Boon draft, "Scout" gives way to "Sabotage", and a tap on the map opens a
+//                        region's card under the very finger (a phone sends the tap's click only after that). So the second click of a double click, a
+//                        held Enter or that one tap used to choose something its player had never seen: a Boon for the whole dynasty, an attack.
+//                        A button that stays but now means something else (Reroll's next offer, the next Festival at a higher price) says so: `renewed`.
+//                        And what comes up by itself (the card after a battle, the draft after a Relic's moment) takes no press that was on its way: `cameUp`.
+//                        All of it goes by when the finger pressed and when the picture changed, not by when a busy page got round to them: on a slow phone
+//                        a tap gets no answer while a battle is built, and the player taps again (`when`, `onceShown`).
+//
+// The toast column has a click rule of its own, for presses on a toast (ui/toasts.js).
+const SETTLE_MS = 250;  // a touch's click comes after the finger lifts
+const LOOK_MS = 60;
+const BURST_MS = 400;   // presses this close together, at one place, are one gesture: a double click, a double tap
+const BURST_PX = 24;
+const NEW_MS = 700;     // what came under the finger meanwhile counts once it has been there this long: somebody who taps on and on is answered
+const REACT_MS = 400;   // nobody answers what they see sooner than this (to see it, and to stop a finger on its way): an earlier press was meant for what was there before
+const CONTROL = 'button, a[href], input, select, textarea, summary, label, [role="button"], [role="tab"], [role="switch"], [role="radio"]';
+
+const held = new Map(); // what is down -> what it is on: a pointer's id, or 'key' while Space or Enter is (a held key confirms like a finger: ui/holdConfirm.js)
+let upAt = -Infinity;
+let upFrom = null;
+
+// --- what was there ------------------------------------------------------------------------------------------------------------------------------------
+/** @typedef {{ x: number, y: number, from: number, at: number, heard: number, shown: number, n: number, there: Set<Element>, first: Element|null, since: Map<Element, number>, owed: number, again: boolean, turn: object|null }} Burst */
+/** @type {Burst|null} */
+let burst = null; // the pointer's: the last press and the ones it follows on from
+/** @type {Burst|null} */
+let keys = null;  // the same for Space and Enter
+let keyAt = -Infinity; // when one of them last went down or up: the click it makes comes with it
+/** @type {{ el: Element, at: number }|null} */
+let came = null;  // what last came up over the rest: a dialog, a moment
+
+/** Calls `fn` when what the page has just done is on the screen: when the frame after the next one begins. */
+function onceShown(fn) {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(fn));
+  else fn();
+}
+
+/** A press of `b` did something, maybe: until that is to be seen, another one at the same place is still about the old picture. */
+function acted(b) {
+  if (!b) return;
+  const turn = b.turn = {};
+  b.shown = Infinity;
+  onceShown(() => { if (b.turn === turn) b.shown = Date.now(); });
+}
+
+const newBurst = (x, y, at, there, first) => ({ x, y, from: at, at, heard: 0, shown: 0, n: 0, there, first, since: new Map(), owed: 0, again: false, turn: null });
+
+/** When the finger (or the key) did it, by Date.now(): a page that was busy hears of it late. */
+function when(e) {
+  const late = performance.now() - e.timeStamp;
+  return Date.now() - (late > 0 && late < 5000 ? late : 0); // (else it is on some other clock)
+}
+
+/** What a press on `t` is on: its control (a label's: the field it stands for), or itself where it is in none. */
+function thing(t) {
+  const c = t && t.closest ? t.closest(CONTROL) || t : null;
+  return (c && c.control) || c;
+}
+
+/** Everything that can be pressed at a place and a fingertip around it, now. */
+function around(x, y, target) {
+  const set = new Set([thing(target)]);
+  for (const r of [BURST_PX / 2, BURST_PX]) for (let a = 0; a < 8; a++) set.add(thing(document.elementFromPoint(x + r * Math.cos(a * Math.PI / 4), y + r * Math.sin(a * Math.PI / 4))));
+  return set;
+}
+
+/** True while `t` is too new for the press in hand (its latest event was `at`): it came under the finger after the press (or the burst it belongs to) had begun. */
+function isNew(t, b, at) {
+  if (!t || !b) return false;
+  let since = b.since.get(t);
+  if (came && b.from < came.at + REACT_MS && came.el.contains(t)) since = Math.max(came.at, since || 0);
+  if (since === undefined) {
+    if (b.there.has(t) || (b.first && t.contains(b.first)) || (came && came.el === t)) return false; // (what holds the pressed element was there with it)
+    b.since.set(t, since = Date.now());
+  }
+  return b.again || at - since < NEW_MS; // a held key never means what came after it
+}
+
+/** True for a press at `at` that is one gesture with the last one of `b`: right after it, or before the player could see what that one did. */
+const goesOn = (b, at) => !!b && (at - b.at < BURST_MS || at < b.shown);
+
+function onPointerDown(e) {
+  if (e.button) return; // the main button: a right click opens a menu, and its release may never come
+  held.set(e.pointerId, e.target);
+  const at = when(e);
+  if (!goesOn(burst, at) || Math.hypot(e.clientX - burst.x, e.clientY - burst.y) > BURST_PX) burst = newBurst(e.clientX, e.clientY, at, around(e.clientX, e.clientY, e.target), e.target);
+  burst.n += 1;
+  burst.at = at;
+  burst.heard = Date.now();
+  burst.owed += 1;
+  isNew(thing(e.target), burst, at); // its time starts with the first press that finds it
+}
+
+function onKeyDown(e) {
+  if (e.key !== ' ' && e.key !== 'Enter') { if (e.key !== 'Shift') keys = null; return; } // Tab and the arrows move on: the next Enter is meant for where they lead
+  const on = document.activeElement;
+  held.set('key', on);
+  const at = when(e);
+  if (!goesOn(keys, at) && !(keys && e.repeat)) keys = newBurst(0, 0, at, new Set([thing(on)]), null);
+  keys.at = at;
+  keys.again = !!e.repeat;
+  keyAt = Date.now();
+  acted(keys);
+}
+
+/** The click (or, before it, the mouse press a tap stands for: it opens a list) of a press on something that was not there yet goes nowhere. */
+function onClick(e) {
+  if (!e.isTrusted || e.button) return; // a script's own click passes (a hold button lets its click through: ui/holdConfirm.js)
+  let b = burst;
+  if (e.type === 'click') {
+    if (!e.detail) b = Date.now() - keyAt < LOOK_MS ? keys : null; // Enter clicks as it goes down, Space as it comes up (else it is an assistive click, or a field's by its label)
+    else if (b) { if (b.owed > 0) b.owed -= 1; else b = null; } // one click to a press (both presses of a double tap may be in before the first one's click is): any more are no press
+  }
+  if (b && isNew(thing(e.target), b, when(e))) { e.preventDefault(); e.stopImmediatePropagation(); }
+  else acted(b);
+}
+
+// --- what is down --------------------------------------------------------------------------------------------------------------------------------------
+function lift(what) {
+  if (!held.has(what)) return;
+  upFrom = held.get(what);
+  held.delete(what);
+  upAt = Date.now();
+}
+
+if (typeof window !== 'undefined') {
+  const on = (type, fn) => window.addEventListener(type, fn, true);
+  on('pointerdown', onPointerDown);
+  on('pointerup', (e) => { if (held.has(e.pointerId)) acted(burst); lift(e.pointerId); }); // (the map answers the release, a button the click after it)
+  on('pointercancel', (e) => { lift(e.pointerId); if (burst && burst.owed > 0) burst.owed -= 1; }); // it became a scroll: no click will come
+  on('pointermove', (e) => { if (!e.buttons) lift(e.pointerId); }); // a release that never came (a list that opened over the page took it)
+  on('keydown', onKeyDown);
+  on('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') keyAt = Date.now(); lift('key'); });
+  on('mousedown', onClick);
+  on('click', onClick);
+  window.addEventListener('blur', () => [...held.keys()].forEach(lift)); // the window's own blur (no capture): the release went to another window
+}
+
+/** A press is on, or has only just ended (its click may still come); with `within`, one that is on something inside it. */
+export function pressing(within = null) {
+  const inside = (t) => !within || (!!t && within.contains(t));
+  for (const t of held.values()) if (inside(t)) return true;
+  return Date.now() - upAt < SETTLE_MS && inside(upFrom);
+}
+
+/** The pointer's press in hand is the second (or a later one) of a double click. */
+export const isDoublePress = () => !!burst && burst.n > 1 && Date.now() - burst.heard < NEW_MS;
+
+/** `el` comes up over the rest, by itself or not (every dialog says so: ui/dialogs.js): a press that was on its way already does not mean anything in it. */
+export function cameUp(el) {
+  const c = came = { el, at: Infinity };
+  onceShown(() => { c.at = Date.now(); });
+}
+
+/** For a moment that listens for Space and Enter itself (`cameUp`): true for a key that went down before the player could have seen it. */
+export const isStaleKey = (el) => !!keys && isNew(el, keys, keys.at);
+
+/** `el` stays where it is but stands for something else from now on (the next price, another offer, the next page): a press that began before does not mean it. */
+export function renewed(el) {
+  for (const b of [burst, keys]) if (b) b.since.set(el, Date.now());
+}
+
+/**
+ * setTimeout for a change that moves or hides a control: due during a press, it waits until the press is over.
+ * @param {() => void} fn
+ * @param {number} ms
+ * @returns {() => void} calls it off
+ */
+export function pressSafeTimeout(fn, ms) {
+  let timer = setTimeout(function due() {
+    if (pressing()) timer = setTimeout(due, LOOK_MS);
+    else fn();
+  }, ms);
+  return () => clearTimeout(timer);
+}

@@ -530,12 +530,12 @@ function sourceOf(rel) {
 }
 const code = (src) => src.split('\n').filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l)).join('\n');
 
-test('UI purity: worksPanel, worksChooser and worksIcons import only dom, icons, format and each other', () => {
+test('UI purity: worksPanel, worksChooser and worksIcons import only dom, icons, format, press and each other', () => {
   for (const f of ['worksPanel', 'worksChooser', 'worksIcons']) {
     const src = sourceOf(`../ui/${f}.js`);
     const imports = [...src.matchAll(/^import .* from '(.+)';$/gm)].map((m) => m[1]);
     for (const spec of imports) {
-      assert.ok(['./dom.js', './icons.js', './format.js', './worksIcons.js', './worksChooser.js'].includes(spec), `${f} imports ${spec}`);
+      assert.ok(['./dom.js', './icons.js', './format.js', './press.js', './worksIcons.js', './worksChooser.js'].includes(spec), `${f} imports ${spec}`);
     }
   }
 });

@@ -6,6 +6,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { watchDialog } from './dialogs.js';
+import { renewed } from './press.js';
 
 /**
  * @typedef {Object} BoonCardView
@@ -149,6 +150,7 @@ export function createBoonDraft({ onPick, onReroll, onLater } = {}) {
     }
     put(laterBtn, d.laterLabel || 'Decide later');
     const sig = d.choices.map((c) => c.id).join(',');
+    if (sig !== sigBefore) for (const b of [rerollBtn, ...cards.map((c) => c.el)]) renewed(b); // another offer: a double click would throw it away, or take from it, unseen
     if (sig !== sigBefore && !el.hidden) {
       // a reroll: the new cards deal in again, and a screen reader hears what is now on offer
       el.classList.remove('is-dealt');

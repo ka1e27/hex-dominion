@@ -10,6 +10,7 @@
 // steady red rim instead). The small Delegate toggle beside it hands that battle to its commander even while you watch it (ARCHITECTURE 10.1 `setAuto`).
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { pressing } from './press.js';
 
 const pct = (x) => Math.round(Math.max(0, Math.min(1, x)) * 100);
 
@@ -56,12 +57,15 @@ export function createBattleTray({ onSelect, onAuto, onCommander } = {}) {
    */
   function update(data) {
     if (!data) return;
-    const runs = data.runs || [];
+    let runs = data.runs || [];
     const want = new Set(runs.map((r) => r.id));
-    for (const [id, e] of chips) if (!want.has(id)) { e.row.remove(); chips.delete(id); }
+    // A chip that comes or goes moves the others (a battle ends by itself), so during a press the tray stays as it is: the next update, a moment later, sees to it.
+    const hold = (runs.some((r) => !chips.has(r.id)) || chips.size !== want.size) && pressing();
+    if (hold) runs = runs.filter((r) => chips.has(r.id));
+    else for (const [id, e] of chips) if (!want.has(id)) { e.row.remove(); chips.delete(id); }
     runs.forEach((r, i) => {
       const e = chips.get(r.id) || build(r.id);
-      if (listEl.children[i] !== e.row) listEl.insertBefore(e.row, listEl.children[i] || null);
+      if (!hold && listEl.children[i] !== e.row) listEl.insertBefore(e.row, listEl.children[i] || null);
       const held = r.kind === 'defense' || r.kind === 'duel'; // a Duel (DESIGN 10.13) is held like a defense
       if (e.iconKind !== r.kind) { e.iconSlot.replaceChildren(icon(r.kind === 'duel' ? 'laurel' : held ? 'shield' : 'sword', 18)); e.iconKind = r.kind; }
       const kindWord = r.kind === 'duel' ? 'Duel' : held ? 'Defense' : 'Attack';
@@ -95,7 +99,7 @@ export function createBattleTray({ onSelect, onAuto, onCommander } = {}) {
       e.last = r;
     });
     const show = !!data.visible && runs.length > 0;
-    if (el.hidden === show) el.hidden = !show;
+    if (!hold && el.hidden === show) el.hidden = !show;
   }
 
   /** The chip of a battle (for hints and checks). */

@@ -363,6 +363,7 @@ export function installHintMonitor() {
  * a violation is reported through the CDP binding `__hdShift` (JSON) when present, and always kept in `window.__shiftLog`.
  * Measured at window capture phase, BEFORE any of the game's own handlers run (a pointerup handler that closes the panel is not a shift).
  * The centre, not the edges: a pressed `.btn` scales 0.98 and drops 1 px (base.css), a power button scales 0.94; both keep the centre within 2 px.
+ * `window.__shiftSkip`: of a check's next presses, which ones the game must ignore ([false, true]: the second; what came up under a double click may still move: game/ui/press.js).
  */
 export function installShiftGuard() {
   if (window.__shiftGuard) return;
@@ -386,7 +387,8 @@ export function installShiftGuard() {
   };
   addEventListener('pointerdown', (e) => {
     const el = e.target instanceof Element ? e.target.closest(INTERACTIVE) : null;
-    if (!el || el.disabled) return;
+    const ignored = window.__shiftSkip && window.__shiftSkip.shift();
+    if (!el || el.disabled || ignored) return;
     presses.set(e.pointerId, { el, c: centre(el), label: name(el), t: performance.now(), x: e.clientX, y: e.clientY, hold: el.classList.contains('is-hold') });
   }, true);
   addEventListener('pointerup', (e) => {

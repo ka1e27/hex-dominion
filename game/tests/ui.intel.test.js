@@ -218,13 +218,14 @@ test('scouted but short of gold: sabotage is disabled with a reason line', async
   assert.deepEqual(calls, []);
 });
 
-test('the Sabotage button says what your chance would become while a step can be bought, on its line and to a screen reader (PLAN-PHASE17 17O)', async () => {
+test('the Sabotage button says what your chance would become while a step can be bought, on its second line and to a screen reader (PLAN-PHASE17 17O)', async () => {
   const panel = await makePanel({});
   const { world, state, id } = scenario();
   state.gold = 1e9;
   intel.scout(state, world, id);
-  const say = 'Chance to win then: about 3 in 4';
-  const shown = () => [text(one(panel.el, 'intel-sabotage-hint')), one(panel.el, 'intel-sabotage-btn').getAttribute('aria-label').includes(say)];
+  const say = 'Chance then: about 3 in 4';
+  const btn = one(panel.el, 'intel-sabotage-btn');
+  const shown = () => [text(one(btn, 'intel-sabotage-hint')), btn.getAttribute('aria-label').includes(say)]; // inside the button: a line under it made a phone's card taller
   const data = () => ({ ...intel.intelPanelData(state, world, id), chanceThen: say });
   panel.update(data());
   assert.deepEqual(shown(), [say, true]);

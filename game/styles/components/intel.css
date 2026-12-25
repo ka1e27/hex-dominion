@@ -158,17 +158,23 @@
   background: var(--text-dim);
 }
 
-/* Sabotage: button, then the two torch pips with the total cut. A reason ("Need 438 more gold")
-   takes its own line only while it applies. */
+/* Sabotage: the button, then the two torch pips with the total cut. What a step brings ("Chance then: about 3 in 4") or what is
+   missing for it ("Need 438 more gold") is the button's second line: a phone's button is 44 px tall anyway, so the card is no taller. */
 .intel-sabotage {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   margin-top: 1px;
   padding-top: 7px;
   border-top: 1px solid var(--intel-line);
 }
-.intel-sabotage-btn { flex: 0 1 auto; }
+.intel-sabotage-btn { flex: 0 1 auto; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0; }
+.intel-btn-line { display: inline-flex; align-items: center; gap: 6px; line-height: 1.2; }
+.intel-sabotage-hint { flex: none; text-align: left; white-space: normal; }
+/* Disabled, only the first line and the frame fade: the reason stays easy to read. */
+.intel-sabotage-btn:disabled {
+  opacity: 1;
+  background: color-mix(in srgb, var(--btn-secondary-bg) 45%, transparent);
+  border-color: color-mix(in srgb, var(--btn-secondary-border) 45%, transparent);
+}
+.intel-sabotage-btn:disabled .intel-btn-line { opacity: var(--btn-disabled-opacity); }
 .intel-pips-group { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
 .intel-pips { display: inline-flex; align-items: center; gap: 2px; }
 .intel-pip {
@@ -198,10 +204,11 @@
 
 /* --- Phone bottom sheet: the map behind the card is the point of scouting, so the report stays lean:
    one note instead of two, and the card's perk line steps aside while a scouted report is showing
-   (it comes back the moment the card shows another region). ------------------------------------- */
+   (it comes back the moment the card shows another region). With these gaps the card is whole on a
+   390 x 844 screen, the commander row included. ------------------------------------------------- */
 @media (max-width: 640px) {
-  .intel-panel[data-state='scouted'] { padding: 7px 9px; }
-  .intel-report { gap: 4px; }
+  .intel-panel[data-state='scouted'] { padding: 6px 9px; }
+  .intel-report { gap: 3px; }
   .intel-note:nth-child(n + 2) { display: none; }
   .region-card:has(.intel-panel[data-state='scouted']) .region-card-perk { display: none; }
 }

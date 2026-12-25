@@ -89,13 +89,12 @@ export function createIntelPanel({ onScout, onSabotage } = {}) {
   const pipsGroup = h('span.intel-pips-group', {}, pipsEl, cutEl);
   const sabCostEl = h('span.intel-btn-cost', {});
   const sabLabelEl = h('span.intel-btn-label', {}, 'Sabotage');
+  const sabHint = h('span.intel-hint.intel-sabotage-hint', {});
   const sabBtn = h('button.btn.btn-secondary.intel-btn.intel-sabotage-btn', {
     type: 'button',
     onClick: () => { if (data && !sabBtn.disabled) onSabotage?.(data.regionId); },
-  }, icon('flame', 15), sabLabelEl, sabCostEl);
-  const sabHint = h('p.intel-hint.intel-sabotage-hint', {});
-  const sabRow = h('div.intel-row.intel-sabotage-row', {}, sabBtn, pipsGroup);
-  const sabBlock = h('div.intel-sabotage', {}, sabRow, sabHint);
+  }, h('span.intel-btn-line', {}, icon('flame', 15), sabLabelEl, sabCostEl), sabHint);
+  const sabBlock = h('div.intel-row.intel-sabotage', {}, sabBtn, pipsGroup);
 
   const reportEl = h('div.intel-report', {}, chipsEl, personalityEl, weakEl, notesEl, sabBlock);
 
@@ -212,7 +211,7 @@ export function createIntelPanel({ onScout, onSabotage } = {}) {
     costNodes(sabCostEl, cost);
     sabBtn.disabled = poor;
     const then = poor ? '' : d.chanceThen || '';
-    sabHint.textContent = poor ? missing(cost) : then; // why not, or what it brings: the price alone does not say
+    sabHint.textContent = poor ? missing(cost) : then; // why not, or what it brings: the price alone does not say. Always a line, so nothing moves when the gold passes the price
     sabBtn.title = poor
       ? `${missing(cost)} to sabotage.`
       : `Cut this region's starting garrisons by ${step}% more, for ${shortNumber(cost)} gold.`;

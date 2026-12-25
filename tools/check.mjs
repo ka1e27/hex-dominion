@@ -61,7 +61,8 @@ const { playtestChecks } = await import('./playtestChecks.mjs');
 const { frontierChecks } = await import('./frontierChecks.mjs');
 const { generalsChecks } = await import('./generalsChecks.mjs');
 const { varietyChecks } = await import('./varietyChecks.mjs');
-const { mapPanelChecks } = await import('./mapPanelChecks.mjs'); // PLAN-PHASE17 17L: the map's panels and presses
+const { mapPanelChecks } = await import('./mapPanelChecks.mjs'); // PLAN-PHASE17 17L: the map's panels
+const { pressChecks } = await import('./pressChecks.mjs'); // PLAN-PHASE17 17L: the rules of a press
 const { goalsChecks } = await import('./goalsChecks.mjs');
 const { phase5Checks } = await import('./phase5Checks.mjs');
 const { phase6Checks } = await import('./phase6Checks.mjs');
@@ -462,7 +463,7 @@ async function variant(name, { width, height, mobile }) {
     ok(await waitFor(() => document.querySelectorAll('.intel-chip').length >= 2, 4000), 'the scouted card reveals the garrison chips');
     await sleep(700);
     // the button's line says what the step would make of the chance to win; the card must then say just that (PLAN-PHASE17 17O)
-    const promised = () => page.eval(() => (/^Chance to win then: (?:still )?(.+)$/.exec((document.querySelector('.intel-sabotage-hint')?.textContent || '').trim()) || [])[1] || '');
+    const promised = () => page.eval(() => (/^Chance then: (?:still )?(.+)$/.exec((document.querySelector('.intel-sabotage-hint')?.textContent || '').trim()) || [])[1] || '');
     const kept = (odds) => waitFor((want) => (document.querySelector('.matchup-chance')?.textContent || '').trim() === `Chance to win: ${want}`, 3000, odds);
     await scrollTo('.intel-sabotage-btn');
     const odds1 = await promised();
@@ -1183,7 +1184,7 @@ const watchdog = setTimeout(() => {
 // layout-shift guard): it passed 32 min on a loaded machine and about 30 on the CI runner. A GitHub job may run 6 h; 60 leaves room without hiding a hang
 // (tools/cdp.js bounds Page.navigate at 45 s).
 
-// --only=desktop|phone|robust|keepsakes|playtest|frontier|generals|variety|panels|goals|phase5|phase6|phase7|phase12|phase13|codex|marks|toplane|challenges|options|textaudit|deploy|update runs one section (a,b runs several) (--shots=<dir> keeps the playtest screenshots). The robustness and keepsake scenarios (tools/robustChecks.mjs, tools/keepsakeChecks.mjs) run in the
+// --only=desktop|phone|robust|keepsakes|playtest|frontier|generals|variety|panels|presses|goals|phase5|phase6|phase7|phase12|phase13|codex|marks|toplane|challenges|options|textaudit|deploy|update runs one section (a,b runs several) (--shots=<dir> keeps the playtest screenshots). The robustness and keepsake scenarios (tools/robustChecks.mjs, tools/keepsakeChecks.mjs) run in the
 // plain mode only: they do not depend on the deployed shape, so --base=... runs the two variants and the deploy checks.
 const only = flags.only;
 const wants = (name) => !only || String(only).split(',').includes(name); // --only=a,b runs several
@@ -1213,6 +1214,7 @@ if (!SUBPATH && wants('frontier')) await section('frontier', () => frontierCheck
 if (!SUBPATH && wants('generals')) await section('generals', () => generalsChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('variety')) await section('variety', () => varietyChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('panels')) await section('panels', () => mapPanelChecks({ launch, BASE, ok, sleep, allErrors }));
+if (!SUBPATH && wants('presses')) await section('presses', () => pressChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('goals')) await section('goals', () => goalsChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('phase5')) await section('phase5', () => phase5Checks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('phase6')) await section('phase6', () => phase6Checks({ launch, BASE, ok, sleep, allErrors }));

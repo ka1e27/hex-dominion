@@ -547,8 +547,10 @@ test that fails on the code before:
   brought. Measured over 3,404 regions of 48 campaigns, each fought with and without a 30% cut, by the bot and by a patient
   player: +14 points of win chance while a garrison starts within its cap, +6 beyond it, however far. One rule for every cut
   now (`DIFFICULTY.cutCredit`, `cutCreditFrom`; the misfit over nine sizes fell from 148 to 13).
-- **The Sabotage button says what it buys.** "Chance to win then: about 3 in 4", or "still about 2 in 3", in the card's own
-  words and spoken with the button; when gold is short the line says how much is missing, as before.
+- **The Sabotage button says what it buys.** "Chance then: about 3 in 4", or "still about 2 in 3", in the card's own words and
+  spoken with the button; when gold is short the line says how much is missing, as before. It is the button's second line: under
+  it, it made a phone's card 20 px taller and pushed the commander out of sight. In the button it takes no room (a phone's button
+  is 44 px tall anyway), nothing moves any more when the gold passes the price, and the card is whole on a 390 x 844 screen.
 
 ## 17P. Odds that hold on every world (ninth round)
 The label audit that belongs to 17O was run on worlds nobody had tuned the card on. It was off there, in the live version as well: 17

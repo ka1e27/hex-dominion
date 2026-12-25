@@ -23,9 +23,9 @@ test('5: the win chance is said in a few plain words', () => {
   for (let p = 0; p <= 1; p += 0.01) { const w = chanceWords(p); assert.equal(typeof w, 'string'); last = p; }
   assert.ok(last > 0.99);
   // what a Sabotage would make of it, on its button's line (PLAN-PHASE17 17O): in the card's own words
-  assert.equal(chanceThen(0.65, 0.76), 'Chance to win then: about 3 in 4');
-  assert.equal(chanceThen(0.65, 0.69), 'Chance to win then: still about 2 in 3');
-  assert.equal(chanceThen(0.9, 0.96), 'Chance to win then: almost certain');
+  assert.equal(chanceThen(0.65, 0.76), 'Chance then: about 3 in 4');
+  assert.equal(chanceThen(0.65, 0.69), 'Chance then: still about 2 in 3');
+  assert.equal(chanceThen(0.9, 0.96), 'Chance then: almost certain');
   assert.equal(chanceThen(0.65, null), '', 'nothing to buy, nothing to say');
 });
 

@@ -19,6 +19,7 @@ import { icon as uiIcon } from './icons.js';
 import { drawTypeIcon, drawTwistGlyph } from '../render/featureGlyphs.js';
 import { drawEmblem } from '../render/sprites.js';
 import { makeHoldButton } from './holdConfirm.js';
+import { renewed } from './press.js';
 
 /** The Fortifications panel's words (DESIGN 10.3); the effect lines and prices come in the data (meta/forts.js fortsPanelData). */
 const FORTS_PANEL_COPY = Object.freeze({
@@ -371,7 +372,8 @@ export function createRegionCard({
   function patchRenownButton(btn, d, label, name) {
     btn.hidden = !d;
     if (!d) return;
-    setText(btn.querySelector('.renown-cost-label'), label(d));
+    const costEl = btn.querySelector('.renown-cost-label');
+    if (costEl.textContent !== label(d)) { costEl.textContent = label(d); renewed(btn); } // the next Festival has its own price: not for a double click
     if (btn.disabled !== !d.can) btn.disabled = !d.can;
     const n = d.can ? name(d) : `${name(d)}. ${d.reason || 'Not available'}`;
     if (btn.getAttribute('aria-label') !== n) btn.setAttribute('aria-label', n);

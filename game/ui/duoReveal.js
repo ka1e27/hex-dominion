@@ -3,6 +3,7 @@
 // Not a dialog (it takes no focus and blocks nothing for long): a polite live region says it. Browser only; plain data in.
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { cameUp, isStaleKey } from './press.js';
 
 /**
  * @typedef {Object} DuoView
@@ -43,7 +44,7 @@ export function createDuoReveal({ onDone } = {}) {
     current = null;
     onDone?.(d);
   };
-  const onKey = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); done(); } };
+  const onKey = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!isStaleKey(el)) done(); } };
   el.addEventListener('click', () => done());
 
   /** @param {DuoView} d */
@@ -61,6 +62,7 @@ export function createDuoReveal({ onDone } = {}) {
     el.classList.toggle('is-still', still);
     el.classList.remove('is-playing');
     el.hidden = false;
+    cameUp(el);
     void el.offsetWidth;
     el.classList.add('is-playing');
     statusEl.textContent = '';

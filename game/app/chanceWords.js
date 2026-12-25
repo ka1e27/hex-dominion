@@ -21,13 +21,14 @@ export function chanceWords(p) {
 }
 
 /**
- * What a step that can be bought would make of the chance, in the card's own words ("Chance to win: about 2 in 3"), so a player sees what they pay for.
+ * What a step that can be bought would make of the chance, in the card's own words ("Chance to win: about 2 in 3"), so a player sees what they pay
+ * for. Short: it is a line inside the step's button, which on a phone has room for about 30 letters.
  * @param {number} now the chance today, 0..1
  * @param {number|null} then the chance after the step; null when there is none to buy
- * @returns {string} e.g. "Chance to win then: about 3 in 4", "Chance to win then: still about 2 in 3"; '' for none
+ * @returns {string} e.g. "Chance then: about 3 in 4", "Chance then: still about 2 in 3"; '' for none
  */
 export function chanceThen(now, then) {
   if (then == null) return '';
   const words = chanceWords(then);
-  return `Chance to win then: ${words === chanceWords(now) ? 'still ' : ''}${words}`;
+  return `Chance then: ${words === chanceWords(now) ? 'still ' : ''}${words}`;
 }

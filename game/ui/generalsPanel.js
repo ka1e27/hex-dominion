@@ -11,6 +11,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { watchDialog } from './dialogs.js';
 import { formatDurationWords } from './format.js';
+import { renewed } from './press.js';
 
 const KIND_ICON = { marshal: 'shield', crimson: 'sword', violet: 'eye', amber: 'horse', gravewarden: 'skullCrown', admiral: 'admiral', mercenary: 'coin' };
 const setText = (n, t) => { if (n.textContent !== t) n.textContent = t; };
@@ -48,6 +49,7 @@ export function createGeneralsPanel({ onTrain, onHeal, onRespec, onPick, onHire,
 
   const cards = new Map(); // id -> entry
   let confirm = null; // { id, tier, choice }
+  let hireSlots = -1;
 
   function build(g) {
     const emblemSlot = h('span.general-emblem-slot');
@@ -113,7 +115,9 @@ export function createGeneralsPanel({ onTrain, onHeal, onRespec, onPick, onHire,
   }
 
   function patchButton(btn, label, a) {
-    setText(btn.querySelector('.renown-cost-label'), label.replace(/ Renown$/, ''));
+    const costEl = btn.querySelector('.renown-cost-label');
+    const cost = label.replace(/ Renown$/, '');
+    if (costEl.textContent !== cost) { costEl.textContent = cost; renewed(btn); } // the next level has its own price: not for a double click
     label = label.replace(/ · (\d+) Renown$/, ' for $1 Renown');
     if (btn.disabled !== !a.can) btn.disabled = !a.can;
     setAttr(btn, 'title', a.can ? label : a.reason || label);
@@ -162,6 +166,7 @@ export function createGeneralsPanel({ onTrain, onHeal, onRespec, onPick, onHire,
       setHidden(e.reasonEl, !reason);
     });
     const hire = data.hire || { slots: 0 };
+    if (hire.slots !== hireSlots) { hireSlots = hire.slots; renewed(hireBtn); } // it hires another one now
     setHidden(hireBtn.parentNode, !(hire.slots > 0));
     setText(hireCost, `· ${hire.cost}`);
     if (hireBtn.disabled !== !hire.can) hireBtn.disabled = !hire.can;

@@ -14,7 +14,7 @@
 // A built row also has a small "..." at the end of its name line. It leads to one thing: Demolish. Tapping it turns the row into
 // a confirm step ("Demolish Barracks? Refund 190 gold" with Keep / Demolish) in the same space, so the row never grows and
 // nothing is destroyed by a single tap. It cancels itself on Keep, Escape, a region change, the chooser opening, or after a few
-// seconds, so a stray prompt never lingers.
+// seconds (once no button is being pressed), so a stray prompt never lingers.
 //
 // BUILT ONCE and patched in place, like the region card around it (see regionCard.js): the card refreshes about once a
 // second, so a rebuilt button between a pointerdown and pointerup would swallow the tap. Slot rows are created once and
@@ -25,6 +25,7 @@ import { icon } from './icons.js';
 import { worksIcon } from './worksIcons.js';
 import { createWorksChooser } from './worksChooser.js';
 import { shortNumber, formatDurationWords } from './format.js';
+import { pressSafeTimeout } from './press.js';
 
 /**
  * @typedef {Object} WorkSlotView   (game/meta/works.js)
@@ -80,7 +81,7 @@ export const WORKS_PANEL_COPY = Object.freeze({
 export function createWorksPanel({ onBuild, onUpgrade, onDemolish, onView, copy = WORKS_PANEL_COPY, iconFor = worksIcon } = {}) {
   let data = null;
   let confirmSlot = -1;
-  let confirmTimer = 0;
+  let keepQuestion = () => {}; // calls off the question's taking itself back
   let view = 'slots';
   let chooseSlot = -1;
   let landsIn = -1; // where a build goes: the first free slot, whichever "Build..." was pressed (meta/works.js, meta/forts.js)
@@ -199,13 +200,12 @@ export function createWorksPanel({ onBuild, onUpgrade, onDemolish, onView, copy 
     confirmSlot = slot;
     slots[slot].row.style.minHeight = `${slots[slot].row.offsetHeight}px`; // the confirm step takes the row's own height: the list never jumps
     setData(slots[slot].row, 'confirm', '1');
-    clearTimeout(confirmTimer);
-    confirmTimer = setTimeout(() => cancelDemolish(false), CONFIRM_MS);
+    keepQuestion = pressSafeTimeout(() => cancelDemolish(false), CONFIRM_MS); // never from under a finger on "Demolish"
     slots[slot].keepBtn.focus?.({ preventScroll: true }); // the safe answer is the default one
   }
   /** @param {boolean} [refocus]  put focus back on the row's "..." (Keep, Escape); false when something else took over */
   function cancelDemolish(refocus = true) {
-    clearTimeout(confirmTimer);
+    keepQuestion();
     const slot = confirmSlot;
     if (slot < 0) return;
     confirmSlot = -1;
@@ -333,7 +333,7 @@ export function createWorksPanel({ onBuild, onUpgrade, onDemolish, onView, copy 
   }
 
   function destroy() {
-    clearTimeout(confirmTimer);
+    keepQuestion();
     chooser.destroy();
     el.replaceChildren();
     data = null;

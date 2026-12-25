@@ -38,7 +38,6 @@ export const WORLD_SCENE = Object.freeze({
   autosaveIntervalSec: 5,
   welcomeBackMinSec: 60,
   heldWelcomeDelayMs: 1400, // PLAN-PHASE17 17I: a Welcome-back card that waited out a battle shows no sooner than this after the map is back (the pull-back, VICTORY.pullBackMs, then a breath)
-  cardPressSettleMs: 250, // a hint's room in the region card never opens or closes while a press is on the card, nor this long after it lifts (world.js hintRoom)
 });
 
 // Phase 10A: when hints may speak (game/app/tutorial.js, game/app/tutorialRules.js; facts from game/scenes/world.js)
@@ -72,6 +71,7 @@ export const BATTLE_SCENE = Object.freeze({
 });
 
 export const VICTORY = Object.freeze({
+  skipAfterMs: 700, // a tap skips the scene, but not this soon after the last blow: it was still meant for the battle (PLAN-PHASE17 17L)
   captureHitstopMs: 250,
   surrenderStaggerMs: 120,
   floodMsPerHex: 45,

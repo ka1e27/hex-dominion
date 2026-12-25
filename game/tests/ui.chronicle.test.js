@@ -314,8 +314,8 @@ test('save button: busy disables it, shows the busy label, ignores presses; idle
   assert.equal(calls, 1);
 });
 
-test('save button: imports only dom and icons', () => {
+test('save button: imports only dom, icons and press', () => {
   const src = readFileSync(new URL('../ui/saveMapButton.js', import.meta.url), 'utf8');
   const imports = [...src.matchAll(/^import .* from '(.+)';$/gm)].map((m) => m[1]);
-  assert.deepEqual(imports.sort(), ['./dom.js', './icons.js']);
+  assert.deepEqual(imports.sort(), ['./dom.js', './icons.js', './press.js']);
 });
