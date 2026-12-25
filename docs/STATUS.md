@@ -871,3 +871,22 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - Playtests on desktop and phone: no console errors. Their only "friction" is the council hanging from the HUD (designed).
   Gate (on 0da1aff): npm 1269, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED (2638 ok),
   `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED. Still on claude/phase17-honest-casualties; main untouched.
+- **2026-12-03 PHASE 17, seventh round** at the user's "work more harder and make no mistakes" (PLAN-PHASE17 17I; branch only):
+  - Four independent audits (the live map, the save and the offline economy, progression, the challenge modes) and a browser
+    probe of rare flows. Every claim was reproduced before anything changed; 24 fixed and one explained on its card. Each fix
+    has a regression test that fails with the fix undone (mutation-checked; the files restored and compared byte for byte).
+  - The worst: New Realm or an Import from the title, over a save, stopped all saving (a reload brought the old realm back).
+    Any tab switch, however short, settled the raids on the march as repelled and called a Vendetta back. A battle won before
+    a reload sat in the tray at 0:00 holding a slot. The Welcome-back card was lost when Continue resumed a battle (or shown
+    much later, the counter below zero). Challenge gold kept coming while the clock stood still (Kingmaker scored the wait),
+    and Play from the hub mid-run threw the run away uncounted.
+  - Also: the region cards' income now matches what the HUD pays (Deeds, Edicts, the Royal Hoard); a Masons build-and-demolish
+    loop no longer pays; a capital retaken writes no second throne line; Kingbreaker counts every toppled faction; The Last
+    Age speeds the war bands; three Deeds' goals no longer read "Reach 1"; scenario and other-day Daily runs can be resumed;
+    two tabs no longer overwrite the challenge record; stars light by which condition held.
+  - Left as it is, with reasons in 17I: a Daily finished after midnight (the documented rule; the card now says why), the
+    Challenges entry after a New Realm, up to 2 s of income paid twice on a tab return, replaceState's missing repair.
+  Gate (on d556ae1): npm 1290, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED
+  (2719 ok; run twice: in the first the dev server hit its time limit at the marks section, and every later page failed to
+  load), `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED. Still on claude/phase17-honest-casualties; main untouched: waits
+  for "deploy Phase 17".
