@@ -52,7 +52,7 @@
   color: var(--text-muted);
 }
 
-.power-btn.is-refused { animation: power-refused 480ms ease-out; box-shadow: 0 0 0 3px var(--bad); }
+:is(.power-btn, .battle-ability).is-refused { animation: power-refused 480ms ease-out; box-shadow: 0 0 0 3px var(--bad); }
 @keyframes power-refused {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-5px); }
@@ -60,7 +60,7 @@
   60% { transform: translateX(-3px); }
   80% { transform: translateX(3px); }
 }
-.reduce-motion .power-btn.is-refused { animation: none; }
+.reduce-motion :is(.power-btn, .battle-ability).is-refused { animation: none; }
 .battle-swift { color: var(--gold-bright); white-space: nowrap; }
 .battle-swift.is-missed { color: var(--text-dim); opacity: 0.8; font-weight: 600; }
 

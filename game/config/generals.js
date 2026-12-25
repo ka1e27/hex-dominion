@@ -206,6 +206,12 @@ export const GENERALS = Object.freeze({
   copy: Object.freeze({
     abilityNames: Object.freeze({ shieldWall: 'Shield Wall', charge: 'Charge', foresight: 'Foresight', raid: 'Raid', bonus: 'Pay the Bonus', raiseFallen: 'Raise the Fallen', broadside: 'Broadside' }),
     styleNames: Object.freeze({ stalwart: 'Stalwart', bold: 'Bold', cunning: 'Cunning', swift: 'Swift' }),
+    // a press on an ability that has nothing to act on spends nothing and says this (battle/abilities.js abilityBlocked); {n}: how far back it looks, in s
+    refused: Object.freeze({
+      noCoast: 'Broadside needs an enemy settlement by the sea. There is none here.',
+      noFallen: 'Nobody to raise: you lost no troops in the last {n} s.',
+      noCamp: 'Nobody to pay: your War Camp has fallen.',
+    }),
     captainName: 'Militia Captain',
     // what a champion says when they join (the recruitment card, DESIGN 10.11); `other` for anyone else
     recruitLines: Object.freeze({

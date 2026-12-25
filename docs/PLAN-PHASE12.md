@@ -39,7 +39,7 @@ Pace (from the user): build until playable, one QA pass at the end (the full dep
 **Its General, recruited when you topple the Tide Fortress: the Admiral.**
 - Style: swift.
 - Passive: your squads using sea lanes take no tower fire.
-- Ability, **Broadside:** for 8 s, every coastal enemy site loses 2% of its troops per second.
+- Ability, **Broadside:** for 8 s, every coastal enemy site loses 2% of its troops per second (on any continent, and never spent where there is none: PLAN-PHASE17 17O).
 - A 1-of-2 skill tree like the others.
 
 **Everything else applies to them too:** grudges, Vendettas (the Queen's Champion is a **Reaver Captain**), Duels and Plague.

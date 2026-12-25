@@ -17,7 +17,7 @@ import { incomePerSec } from './economy.js';
 import { earnRenown, renownPreview } from './renownState.js';
 import { leaderFor } from './leaders.js';
 import { borderingRivals, raidDepth, raidEnemyStats, busyFromState } from './frontier.js';
-import { fortsOf, fortCost, fortMaxLevel, buildFort, upgradeFort, fortBuildRefusal } from './forts.js';
+import { fortsOf, fortCost, fortTopLevel, buildFort, upgradeFort, fortBuildRefusal } from './forts.js';
 import { buildDefenseArena, canBuildDefenseArena } from '../battle/defenseArena.js';
 import { createBattle } from '../battle/sim.js';
 import { militiaGarrisons, militiaCapMult, refillMilitia } from './militia.js';
@@ -149,7 +149,7 @@ export function pendingEvent(state) {
 export function merchantFortPrice(state, world, regionId, type) {
   const f = fortsOf(state, regionId).find((x) => x.type === type);
   const level = f ? f.level + 1 : 1;
-  if (f && f.level >= fortMaxLevel(type)) return Infinity;
+  if (f && f.level >= fortTopLevel(state, type)) return Infinity;
   return Math.round(fortCost(state, world, regionId, type, level) * EVENTS.merchant.fortPriceShare * boonMods(state).merchantPriceMult); // the Merchant's Scale
 }
 

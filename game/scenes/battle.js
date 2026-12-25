@@ -41,7 +41,7 @@ import { POWERS, SUPPLY, FORECAST, AFTER_ACTION } from '../config/battle.js';
 import { attackArenaOpts, defenseGold } from '../meta/frontier.js';
 import { duelRenown } from '../meta/events.js';
 import { bestFreeGeneral, freeGenerals, generalById, abilityText } from '../meta/generals.js';
-import { abilityState } from '../battle/sim.js';
+import { abilityState, abilityBlocked } from '../battle/sim.js';
 import { GENERALS } from '../config/generals.js';
 import { generalEmblem } from '../ui/generalsPanel.js';
 import { perkDisplay } from '../app/perkInfo.js';
@@ -1231,8 +1231,10 @@ export function createBattleScene(services) {
   function onAbility() {
     if (!active || !battle || phase !== 'live') return;
     const st = abilityState(battle);
-    if (!st || !st.ready) { if (st) refusedPower('Your commander has used their ability this battle.'); return; }
+    if (!st || !st.ready) { if (st) refusedPower('Your commander has used their ability this battle.', 'ability'); return; }
     if (targeting && targeting.power === 'ability') { targeting = null; updateBattleHud(performance.now(), true); return; }
+    const why = abilityBlocked(battle); // nothing for it to act on: it is not spent
+    if (why) { refusedPower(GENERALS.copy.refused[why].replace('{n}', battle.player.ability.windowSec), 'ability', 2800); return; }
     if (st.needsTarget) {
       targeting = { power: 'ability' };
       ui.toasts.update({ id: 'ability', message: 'Raid: pick the enemy settlement to strike', duration: 2400 });

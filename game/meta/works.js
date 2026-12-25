@@ -11,6 +11,7 @@
 import { WORKS, WORK_TYPES } from '../config/works.js';
 import { PROSPERITY } from '../config/prosperity.js';
 import { enemyDepth } from './progression.js';
+import { prosperityAt } from './prosperity.js';
 import { PLAYER_FACTION } from './state.js';
 import {
   ensureWorks, worksOf, totalWorks, workSlots, MAX_WORK_SLOTS,
@@ -316,7 +317,6 @@ export function worksPanelData(state, world, regionId, now) {
   const isOwned = state.owner[regionId] === PLAYER_FACTION;
   const unlocked = workSlots(state, regionId);
   const list = worksOf(state, regionId);
-  const at = state.conqueredAt ? state.conqueredAt[regionId] : null;
   const slots = [];
   let freeSlot = -1;
   for (let i = 0; i < MAX_WORK_SLOTS; i++) {
@@ -346,12 +346,11 @@ export function worksPanelData(state, world, regionId, now) {
     } else {
       // The prosperity level that opens this slot: slot 1 at extraAtProsperity[0], slot 2 at [1], ...
       const level = WORKS.slots.extraAtProsperity[i - WORKS.slots.onConquest];
-      const threshold = PROSPERITY.thresholdsMs[level - 1];
+      const opensAt = now != null ? prosperityAt(state, regionId, level) : null;
       slots.push({
         index: i, state: 'locked',
         unlockLabel: `${WORKS.copy.lockedLabel} ${PROSPERITY.labels[level]}`.trim(),
-        unlockInMs: now != null && at != null && Number.isFinite(at) && isOwned && threshold != null
-          ? Math.max(0, at + threshold - now) : null,
+        unlockInMs: opensAt == null ? null : Math.max(0, opensAt - now),
       });
     }
   }

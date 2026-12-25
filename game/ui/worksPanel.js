@@ -32,9 +32,11 @@ import { shortNumber, formatDurationWords } from './format.js';
  * @property {'built'|'empty'|'locked'} state
  * @property {string} [type]  @property {string} [name]
  * @property {number} [level] @property {number} [maxLevel]
+ * @property {number} [counts]            built: the level it counts as when that is not its own (a fortification under Dragonscale)
+ * @property {string|null} [countsNote]   built: why
  * @property {string} [effect]            built: what it does now
  * @property {string|null} [nextEffect]   built: what the next level does
- * @property {number|null} [upgradeCost]  built: gold for the next level, null when maxed
+ * @property {number|null} [upgradeCost]  built: gold for the next level, null when maxed (below maxLevel too, when the next level would change nothing)
  * @property {boolean} [affordable]       built: can pay the next level
  * @property {string|null} [reason]       built: why the upgrade is disabled
  * @property {boolean} [canBuild]         empty: something is affordable
@@ -234,8 +236,13 @@ export function createWorksPanel({ onBuild, onUpgrade, onDemolish, onView, copy 
 
   function patchBuilt(slot, s) {
     setText(slot.nameEl, s.name);
-    slot.pips.forEach((pip, i) => setData(pip, 'on', i < s.level ? '1' : '0'));
-    setAttr(slot.pipsEl, 'aria-label', `Level ${s.level} of ${s.maxLevel}`);
+    slot.pips.forEach((pip, i) => {
+      setData(pip, 'on', i < s.level ? '1' : i < s.counts ? 'boon' : '0');
+      const none = i >= s.maxLevel; // the Beacon has two levels
+      if (pip.hidden !== none) pip.hidden = none;
+    });
+    setAttr(slot.pipsEl, 'aria-label', `Level ${s.level} of ${s.maxLevel}${s.countsNote ? `. ${s.countsNote}` : ''}`);
+    setTitle(slot.pipsEl, s.countsNote || '');
     setText(slot.effectEl, s.effect);
     const maxed = s.upgradeCost == null;
     setData(slot.upgradeBtn, 'maxed', maxed ? '1' : '0');
@@ -244,14 +251,15 @@ export function createWorksPanel({ onBuild, onUpgrade, onDemolish, onView, copy 
     const disabled = maxed || !s.affordable;
     if (slot.upgradeBtn.disabled !== disabled) slot.upgradeBtn.disabled = disabled;
     setData(slot.upgradeBtn, 'poor', !maxed && !s.affordable ? '1' : '0');
-    const tip = maxed ? `${s.name} is fully upgraded.` : s.affordable
+    const early = maxed && s.level < s.maxLevel && s.reason; // nothing more to gain below the top level (a fortification under Dragonscale)
+    const tip = early ? `${s.reason}.` : maxed ? `${s.name} is fully upgraded.` : s.affordable
       ? `Upgrade to level ${s.level + 1}: ${s.nextEffect}`
       : `${s.reason || 'Cannot upgrade'}. Next level: ${s.nextEffect}`;
     setTitle(slot.upgradeBtn, tip);
     setText(slot.confirmText, s.demolishPrompt || `Demolish ${s.name}?`);
     setAttr(slot.moreBtn, 'aria-label', `Demolish ${s.name}, refund ${shortNumber(s.refund || 0)} gold`);
     setAttr(slot.demolishBtn, 'aria-label', `Confirm: demolish ${s.name}, refund ${shortNumber(s.refund || 0)} gold`);
-    const aria = maxed ? `${s.name}, fully upgraded`
+    const aria = early ? `${s.name}: ${s.reason}` : maxed ? `${s.name}, fully upgraded`
       : `Upgrade ${s.name} to level ${s.level + 1} for ${shortNumber(s.upgradeCost)} gold${s.affordable ? '' : `. ${s.reason}`}`;
     setAttr(slot.upgradeBtn, 'aria-label', aria);
   }

@@ -7,7 +7,7 @@ import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { foundDynasty, playerBattleStats, enemyBattleStats } from '../meta/progression.js';
 import { bounty, incomePerSec, regionIncome } from '../meta/economy.js';
-import { levelForTenure } from '../meta/prosperity.js';
+import { prosperityLevel } from '../meta/prosperity.js';
 import { xpToNext } from '../meta/generalsState.js';
 import { workScope } from '../meta/works.js';
 import { edictMods, lateRivals } from '../meta/edicts.js';
@@ -25,8 +25,9 @@ import { TIDE, LANE, SEA_FACTION } from '../config/sea.js';
 import { THRONE, USURPER_FACTION } from '../config/crown.js';
 
 const topic = (id) => CODEX_TOPICS.find((t) => t.id === id);
-const row = (id, label) => {
-  const r = topic(id).numbers.find(([k]) => k === label);
+const row = (id, label, state = {}) => {
+  const { numbers } = topic(id);
+  const r = (typeof numbers === 'function' ? numbers(state, lateRivals(state)) : numbers).find(([k]) => k === label);
   assert.ok(r, `the ${id} page has a "${label}" row`);
   return r[1];
 };
@@ -45,14 +46,22 @@ test('Codex bounty: the page reads the whole realm, as bounty() pays (a cheap an
   assert.match(row('income', 'Bounty'), new RegExp(`^${ECONOMY.bountySeconds} s of your whole realm`));
 });
 
-test('Codex Prosperity: "Grows after" names the very tenures at which the level rises (30 min read "1 h")', () => {
+test('Codex Prosperity: "Grows after" names the very times at which the level rises (30 min read "1 h"; Grand Festival halves the growth)', () => {
   const parse = (t) => { const m = /^(\d+) (min|h)$/.exec(t.trim()); return m ? Number(m[1]) * (m[2] === 'h' ? 3600000 : 60000) : NaN; };
-  const said = row('prosperity', 'Grows after').split('·').map(parse);
-  assert.deepEqual(said, [...PROSPERITY.thresholdsMs]);
-  said.forEach((ms, i) => {
-    assert.equal(levelForTenure(ms - 1000), i, `just before ${ms} ms`);
-    assert.equal(levelForTenure(ms), i + 1, `at ${ms} ms`);
-  });
+  const world = generateWorld(5);
+  for (const [edict, rate] of [[null, 1], ['grandFestival', 0.5]]) {
+    const state = createGame(5, world, 0);
+    if (edict) state.edict = { id: edict, challenges: [] };
+    const r = world.regions.find((x) => state.owner[x.id] !== 0);
+    state.owner[r.id] = 0;
+    state.conqueredAt[r.id] = 0;
+    const said = row('prosperity', 'Grows after', state).split('·').map(parse);
+    assert.deepEqual(said, PROSPERITY.thresholdsMs.map((ms) => ms / rate));
+    said.forEach((ms, i) => {
+      assert.equal(prosperityLevel(state, r.id, ms - 1000), i, `${edict}: just before ${ms} ms`);
+      assert.equal(prosperityLevel(state, r.id, ms), i + 1, `${edict}: at ${ms} ms`);
+    });
+  }
 });
 
 test('Codex Generals: the XP to the next level grows with the level, as xpToNext does', () => {

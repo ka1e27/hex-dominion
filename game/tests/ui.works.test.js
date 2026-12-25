@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PLAYER_FACTION } from '../meta/state.js';
 import * as works from '../meta/works.js';
+import { fortsPanelData } from '../meta/forts.js';
 import { WORK_TYPES } from '../config/works.js';
+import { FORTS } from '../config/frontier.js';
 import { makeWorld, makeGame } from './meta.fixtures.js';
 
 // --- minimal DOM ---------------------------------------------------------------------------------
@@ -183,6 +185,27 @@ test('panel: the Upgrade button is disabled when poor (price kept, reason in the
   assert.equal(mbtn.dataset.maxed, '1');
   assert.match(textOf(mbtn), /Maxed/);
   assert.deepEqual(find(find(b.el, 'works-slot')[0], 'works-pip').map((p) => p.dataset.on), ['1', '1', '1']);
+});
+
+test('panel: a fortification that already counts as its top level under Dragonscale says so; only a level III one is "fully upgraded" (PLAN-PHASE17 17O)', () => {
+  const env = realm();
+  env.state.boons = { ...env.state.boons, dragonscale: true };
+  env.state.forts = { 1: [{ type: 'tower', level: 2 }, { type: 'walls', level: 3 }] };
+  const panel = createWorksPanel({});
+  panel.update(fortsPanelData(env.state, env.world, 1, 0));
+  const [early, top] = find(panel.el, 'works-slot').map((row) => one(row, 'works-upgrade'));
+  for (const btn of [early, top]) assert.deepEqual([btn.disabled, btn.dataset.maxed, textOf(btn)], [true, '1', 'Maxed']);
+  const why = FORTS.copy.reasons.dragonscale;
+  assert.deepEqual([early.title, early.attributes['aria-label']], [`${why}.`, `Arrow Tower: ${why}`]);
+  assert.deepEqual([top.title, top.attributes['aria-label']], ['Walls is fully upgraded.', 'Walls, fully upgraded']);
+  // the level it counts as shows as a ring among the pips, and its words say why; a level III one has nothing above it
+  const pips = () => find(panel.el, 'works-slot').map((row) => { const p = one(row, 'works-pips'); return { on: find(p, 'works-pip').filter((x) => !x.hidden).map((x) => x.dataset.on).join(' '), says: p.attributes['aria-label'], title: p.title }; });
+  const note = FORTS.copy.counts.replace('{level}', 'III');
+  assert.deepEqual(pips().slice(0, 2), [{ on: '1 1 boon', says: `Level 2 of 3. ${note}`, title: note }, { on: '1 1 1', says: 'Level 3 of 3', title: '' }]);
+  env.state.boons.dragonscale = false;
+  env.state.forts = { 1: [{ type: 'tower', level: 2 }, { type: 'beacon', level: 2 }] };
+  panel.update(fortsPanelData(env.state, env.world, 1, 0));
+  assert.deepEqual(pips().slice(0, 2), [{ on: '1 1 0', says: 'Level 2 of 3', title: '' }, { on: '1 1', says: 'Level 2 of 2', title: '' }], 'without the boon, and the Beacon at its top of two');
 });
 
 test('panel: Upgrade reports (regionId, slot); a disabled one reports nothing', () => {

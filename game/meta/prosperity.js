@@ -143,6 +143,17 @@ export function prosperityIncomeMult(state, regionId) {
 }
 
 /**
+ * ms timestamp at which a region the player holds reaches `level`, or null when it is not owned, has no conquest timestamp or there is no such
+ * level: tenure at the Grand Festival's rate, with the Harvest Festivals' extra. The next level, and the slots that open with one (forts.js, works.js).
+ */
+export function prosperityAt(state, regionId, level) {
+  const at = owned(state, regionId) && state.conqueredAt ? state.conqueredAt[regionId] : null;
+  const threshold = PROSPERITY.thresholdsMs[level - 1];
+  if (at == null || !Number.isFinite(at) || threshold == null) return null;
+  return harvestReachAt(state, at, threshold / rate(state)); // = at + threshold / rate with no Harvest Festival
+}
+
+/**
  * ms timestamp at which the region reaches its next level, or null when it is not owned, has no
  * conquest timestamp, or is already at the top. With `now` it is the first FUTURE-or-current
  * threshold (robust when the stored level lags behind a long absence); without it, the level after
@@ -156,15 +167,13 @@ export function nextProsperityAt(state, regionId, now) {
   if (!owned(state, regionId)) return null;
   const at = state.conqueredAt ? state.conqueredAt[regionId] : null;
   if (at == null || !Number.isFinite(at)) return null;
-  const th = PROSPERITY.thresholdsMs;
   let level;
   if (now != null) {
     level = Math.max(levelForTenure(tenure(state, at, now)), heldLevel(state, regionId)); // never below what is already credited
   } else {
     level = Array.isArray(state.prosperity) ? sanitize(state.prosperity[regionId]) : 0;
   }
-  if (level >= PROSPERITY.maxLevel || level >= th.length) return null;
-  return harvestReachAt(state, at, th[level] / rate(state)); // = at + th / rate with no Harvest Festival
+  return level >= PROSPERITY.maxLevel ? null : prosperityAt(state, regionId, level + 1);
 }
 
 /**

@@ -16,8 +16,7 @@ import { tileAt } from './runtime.js';
 import { routeFor, canRoute } from './routing.js';
 import { recentLosses } from './fallen.js';
 import { abilityExtraUses } from './boons.js';
-import { startBroadside } from './sea.js';
-
+import { startBroadside, coastalFoes } from './sea.js';
 
 /** `{ id, ready, used }` for the HUD button, or null when nobody with an ability commands. */
 export function abilityState(battle) {
@@ -40,10 +39,32 @@ function usedCount(battle) {
   return Number.isInteger(battle.abilityCount) ? battle.abilityCount : battle.abilityUsed ? 1 : 0;
 }
 
-function anchor(battle) {
-  const camp = battle.sites.find((s) => s.owner === PLAYER_OWNER && s.type === 'camp');
+/** Your War Camp, or your keep in a defense; null when it has fallen. Pay the Bonus pays it. */
+function headquarters(battle) {
   const keep = battle.arena.keepSite != null ? battle.sites[battle.arena.keepSite] : null;
-  const site = camp || (keep && keep.owner === PLAYER_OWNER ? keep : null) || battle.sites.find((s) => s.owner === PLAYER_OWNER);
+  return battle.sites.find((s) => s.owner === PLAYER_OWNER && s.type === 'camp') || (keep && keep.owner === PLAYER_OWNER ? keep : null);
+}
+
+/** The whole troops Raise the Fallen would raise at time `t`. */
+function fallenToRaise(battle, a, t) {
+  return Math.floor(Math.min(recentLosses(battle, t, a.windowSec), a.cap * (battle.player.campTroops || 0)));
+}
+
+/**
+ * Why the ability could do nothing now, so that a press spends nothing: 'noCoast' (Broadside), 'noFallen' (Raise the Fallen) or 'noCamp' (Pay
+ * the Bonus); null when it can. The words: config/generals.js copy.refused. (A Raid's target is checked with its command.)
+ */
+export function abilityBlocked(battle, t = battle.t) {
+  const a = battle.player && battle.player.ability;
+  if (!a) return null;
+  if (a.id === 'broadside') return coastalFoes(battle).length ? null : 'noCoast';
+  if (a.id === 'raiseFallen') return fallenToRaise(battle, a, t) >= 1 && strongestSite(battle) ? null : 'noFallen';
+  if (a.id === 'bonus') return headquarters(battle) ? null : 'noCamp';
+  return null;
+}
+
+function anchor(battle) {
+  const site = headquarters(battle) || battle.sites.find((s) => s.owner === PLAYER_OWNER);
   if (site) return tileAt(battle, site.tile);
   const f = battle.arena.focus;
   return { x: (f.minX + f.maxX) / 2, y: (f.minY + f.maxY) / 2 };
@@ -69,11 +90,12 @@ function raidSource(battle, targetId) {
 
 /**
  * Applies an `ability` command at time `t` (sim.js applyCommand). A command that cannot apply (no ability, the wrong one, already
- * used, a Raid with no reachable target) does nothing and costs nothing, so replay stays deterministic.
+ * used, a Raid with no reachable target, nothing for it to act on: abilityBlocked) does nothing and costs nothing, so replay stays deterministic.
  */
 export function applyAbility(battle, cmd, t) {
   const a = battle.player && battle.player.ability;
   if (!a || usedCount(battle) >= abilityUses(battle) || cmd.owner !== PLAYER_OWNER || (cmd.ability && cmd.ability !== a.id)) return false;
+  if (abilityBlocked(battle, t)) return false;
   const ev = { type: 'ability', owner: PLAYER_OWNER, ability: a.id, target: null };
   let pos = anchor(battle);
   if (a.id === 'shieldWall') {
@@ -116,16 +138,13 @@ export function applyAbility(battle, cmd, t) {
     ev.target = target.id;
     pos = tileAt(battle, target.tile);
   } else if (a.id === 'bonus') {
-    const camp = battle.sites.find((s) => s.owner === PLAYER_OWNER && s.type === 'camp')
-      || (battle.arena.keepSite != null && battle.sites[battle.arena.keepSite]?.owner === PLAYER_OWNER ? battle.sites[battle.arena.keepSite] : null);
-    if (!camp) return false;
+    const camp = headquarters(battle);
     camp.troops += camp.troops * a.share;
     ev.target = camp.id;
     pos = tileAt(battle, camp.tile);
   } else if (a.id === 'raiseFallen') { // the Gravewarden (PLAN-PHASE6): the losses log is kept by battle/fallen.js
-    const count = Math.floor(Math.min(recentLosses(battle, t, a.windowSec), a.cap * (battle.player.campTroops || 0)));
+    const count = fallenToRaise(battle, a, t);
     const site = strongestSite(battle);
-    if (!site || count < 1) return false;
     site.troops += count;
     ev.target = site.id;
     ev.count = count;

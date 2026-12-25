@@ -12,7 +12,7 @@ import {
   effectiveCap, effectiveGrowth, resolveTowerVolleys, resolveEngagements, PLAYER_OWNER,
 } from './combat.js';
 import { applyPower, processPending } from './powers.js';
-import { applyAbility, abilityState, abilityAdvice } from './abilities.js';
+import { applyAbility, abilityState, abilityAdvice, abilityBlocked } from './abilities.js';
 import { processDragon, initialDragon } from './dragon.js';
 import { initialChampion, championSquadRef, processChampion } from './champion.js';
 import { processRising } from './fallen.js';
@@ -28,7 +28,7 @@ import { canRoute, routeFor, routeCost } from './routing.js';
 import { computeTerritory, tileOwner, territoryVersion } from './territory.js';
 import { squadPosition } from './position.js';
 
-export { squadPosition, canRoute, routeFor, routeCost, computeTerritory, tileOwner, territoryVersion, abilityState, abilityAdvice };
+export { squadPosition, canRoute, routeFor, routeCost, computeTerritory, tileOwner, territoryVersion, abilityState, abilityAdvice, abilityBlocked };
 
 /** @returns {object} a fresh BattleState (ARCHITECTURE §6) for an arena + stat blocks. */
 export function createBattle(arena, player, enemy, opts = {}) {

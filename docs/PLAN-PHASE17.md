@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17N). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17O). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -505,6 +505,26 @@ against what then happened when nobody gave another order:
   mutation-checked. The old formulas fail 14 of its 18 sends and 11 of its 12 attacks. Two browser checks (desktop: a resting
   pointer; Night: the spoken cursor) fail on the code before.
 
+## 17O. An effect does what its words say (ninth round)
+An audit played every Boon, Relic, ability, Edict, Work and fortification against its own words. What it found, each with a
+test that fails on the code before:
+
+- **Broadside did nothing on a land continent.** Settlements were marked coastal only on an archipelago (1 dynasty in 3), while
+  Generals stay with you for good. Every continent marks its coast now: 58% of regions have a settlement on it.
+- **An ability with nothing to do took its one use in silence**: Broadside with no enemy on the coast, Raise the Fallen with
+  nobody fallen, Fortify with no camp left. The press is refused, says why, and the use is kept (`abilityBlocked`).
+- **The Admiral came first for regions without a coast.** Every skill of theirs needs the sea, so there they come last.
+- **Dragonscale made the last upgrade worthless.** A level II fortification already fights as III, and there is no IV. The card
+  still sold III, showed the effects without the boon, and the bigger price drew bigger raids. Nobody sells that step now (the
+  card, the Merchant, the Fortify contract's count), and the card shows what the fortification really does: a ring among the
+  level pips for the level Dragonscale adds.
+- **Under Grand Festival the slots opened late.** "Unlocks at Prosperity II · in 59m" counted at the plain rate. The slots,
+  the region's Prosperity line and the Codex use one function now (`prosperityAt`), Harvest Festivals included.
+- **The region card's Works and Fortifications rows.** The words of the Stables and the Arrow Tower were cut off on every screen.
+  On phones the "..." of the Arrow Tower, the Militia Hall and the Watchtower lay under the Upgrade button: a tap meant to
+  demolish one bought its next level. The price stands under the word now, and no text is cut at any text size. No check had
+  ever looked at this card; the text audit does (desktop and two phones, three text sizes).
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -518,4 +538,5 @@ against what then happened when nobody gave another order:
 - `node tools/check.mjs --only=update` (17K)
 - `node tools/check.mjs --only=panels` (17L)
 - `node tools/check.mjs --only=desktop`, `VARIETY_ONLY=desktop node tools/check.mjs --only=variety` (17N)
+- `node tools/check.mjs --only=phase12`, `TEXTAUDIT_ONLY=cards node tools/check.mjs --only=textaudit`, `node tools/gallery/works-check.mjs` (17O)
 - the full `node tools/check.mjs`

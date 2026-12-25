@@ -8,6 +8,7 @@ import {
   ensureGenerals, generalById, isWounded, addXp, wound, passiveOf, abilityOf, pendingPicks, nextPickOptions, xpToNext, recordGeneralLevels,
 } from './generalsState.js';
 import { deedBonuses } from './deeds.js';
+import { hasSeafront } from '../world/archipelago.js';
 
 export * from './generalsState.js';
 
@@ -32,18 +33,20 @@ const SUIT = Object.freeze({
   defense: Object.freeze({ marshal: 0.6, gravewarden: 0.5, violet: 0.3, mercenary: 0.2, admiral: 0.15, amber: 0.1, crimson: 0 }),
 });
 
+/** Far from the sea an Admiral can do nothing (no lane to shield, no coast to shell: battle/sea.js), so anyone else is sent there first. */
+const isStranded = (g, world, regionId) => g.kind === 'admiral' && !hasSeafront(world, regionId);
+
 /**
  * The best free General for a battle (the region card's default, DESIGN §10.11): the highest level, ties broken by how well the
  * kind suits the battle, then by roster order. null when none is free (the Militia Captain commands).
  * @param {'attack'|'defense'} kind
  */
 export function bestFreeGeneral(state, world, regionId, kind, nowMs) {
-  void world; void regionId;
   const suit = SUIT[kind] || SUIT.attack;
   let best = null;
   let bestScore = -Infinity;
   for (const g of freeGenerals(state, nowMs)) {
-    const score = g.level + (suit[g.kind] ?? 0);
+    const score = isStranded(g, world, regionId) ? 0 : g.level + (suit[g.kind] ?? 0);
     if (score > bestScore) { best = g; bestScore = score; }
   }
   return best;
@@ -65,7 +68,7 @@ export function nearestFreeGeneral(state, world, regionId, nowMs) {
   let bestKey = null;
   for (const g of freeGenerals(state, nowMs)) {
     const from = g.regionId != null && world.regions[g.regionId] ? g.regionId : world.startRegion ?? 0;
-    const key = [centroidDist(world, from, regionId), -g.level];
+    const key = [isStranded(g, world, regionId) ? Infinity : centroidDist(world, from, regionId), -g.level];
     if (!bestKey || key[0] < bestKey[0] - 1e-9 || (Math.abs(key[0] - bestKey[0]) <= 1e-9 && key[1] < bestKey[1])) { best = g; bestKey = key; }
   }
   return best;

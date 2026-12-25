@@ -168,8 +168,10 @@ export const FORTS = Object.freeze({
     demolishPrompt: 'Demolish {fort}? Refund {n} gold',
     reasons: Object.freeze({
       gold: 'Need {n} more gold', duplicate: 'Already built here', maxed: 'Fully upgraded',
+      dragonscale: 'Full strength already, thanks to Dragonscale', // it counts as its top level (meta/forts.js fortTopLevel)
       noSlot: 'No free slot', notOwned: 'Hold this region first', underAttack: 'Under attack',
     }),
+    counts: 'Counts as level {level}, thanks to Dragonscale',
     intro: 'Fortifications defend this region when it is attacked. If it falls, they fight for the enemy.',
     lockedLabel: 'Unlocks at Prosperity',
   }),

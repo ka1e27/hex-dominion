@@ -21,7 +21,7 @@ import { attackableFrontier, difficulty } from './progression.js';
 import { borderingRivals } from './frontier.js';
 import { isScoutedOrFree } from './intel.js';
 import { fortsOf, fortSlots } from './fortsEffects.js';
-import { fortMaxLevel } from './forts.js';
+import { fortTopLevel } from './forts.js';
 import { generalById, ensureGenerals, addRawXp, recordGeneralLevels } from './generalsState.js';
 import { earnRenown, renownPoints, spendRenown } from './renownState.js';
 import { recordDeed, deedBonuses } from './deeds.js';
@@ -137,7 +137,7 @@ function options(state, world, kind, ctx) {
         if (state.owner[r.id] !== PLAYER_FACTION) continue;
         const built = fortsOf(state, r.id);
         room += Math.max(0, fortSlots(state, r.id) - built.length) * 2;
-        for (const f of built) room += Math.max(0, fortMaxLevel(f.type) - f.level);
+        for (const f of built) room += Math.max(0, fortTopLevel(state, f.type) - f.level);
       }
       const out = [];
       for (let n = k.n[0]; n <= k.n[1]; n++) if (room >= n) out.push({ params: {}, goal: n });

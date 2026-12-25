@@ -8,7 +8,8 @@
 //   4. the Tide Fortress: its card names the Tide; Attack (a real press); a lane send sails a longboat
 //   5. the Tide: the rising-water telegraph, the flood, squads caught lose troops (tideHit)
 //   6. win: the Admiral's recruitment card (a real press on Continue), the roster has kind 'admiral'
-//   7. the Admiral commands an attack: a real press on Broadside, coastal enemy sites lose troops (broadsideHit)
+//   7. the Admiral commands an attack: a press on Broadside with nothing by the sea is refused with words and not spent; then a real one,
+//      coastal enemy sites lose troops (broadsideHit)
 //   8. no console errors
 import { mkdir } from 'node:fs/promises';
 import { makeOpen, settledCentre } from './robustChecks.mjs';
@@ -284,6 +285,18 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
         return { coastal: b.sites.filter((s) => s.coastal && s.owner !== 0).length, ability: window.__hd.battle.commander };
       });
       ok(coast.coastal > 0, tag(`coastal enemy sites to shell: ${coast.coastal}`));
+      // with no enemy settlement by the sea the press says so and is not spent (PLAN-PHASE17 17O)
+      await q(() => {
+        window.__p12coast = window.__hd.battle.sites.filter((s) => s.coastal);
+        for (const s of window.__p12coast) s.coastal = false;
+        const btn = document.querySelector('.battle-ability');
+        window.__p12shook = false;
+        new MutationObserver(() => { if (btn.classList.contains('is-refused')) window.__p12shook = true; }).observe(btn, { attributes: true });
+      });
+      ok(await pressSel('.battle-ability'), tag('a press on Broadside with no enemy settlement by the sea'));
+      ok(await t.waitFor(() => [...document.querySelectorAll('.toast')].some((x) => /Broadside needs an enemy settlement by the sea/.test(x.textContent)), 3000), tag('it says what is missing'));
+      ok(await q(() => window.__p12shook && !window.__hd.battle.abilityUsed && !document.querySelector('.battle-ability').disabled), tag('the button shakes and the use is kept'));
+      await q(() => { for (const s of window.__p12coast) s.coastal = true; });
       ok(await pressSel('.battle-ability'), tag('a real press on Broadside'));
       ok(await t.waitFor(() => (window.__hd.seaInfo()?.broadsides || 0) > 0, 4000), tag('Broadside fires (the ability event)'));
       ok(await t.waitFor(() => (window.__hd.seaInfo()?.broadsideLost || 0) > 0, 8000), tag('coastal enemy sites lose troops (broadsideHit)'));

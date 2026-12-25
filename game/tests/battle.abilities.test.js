@@ -3,9 +3,10 @@
 // a General makes, by level.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBattle, step, issue, abilityState, abilityAdvice } from '../battle/sim.js';
+import { createBattle, step, issue, abilityState, abilityAdvice, abilityBlocked } from '../battle/sim.js';
 import { stewardDecide, stewardStyle } from '../battle/steward.js';
 import { think } from '../battle/ai.js';
+import { noteLoss } from '../battle/fallen.js';
 import { garrisonPerTroopStrength, squadPerTroopStrength } from '../battle/combat.js';
 import { STEWARD } from '../config/frontier.js';
 import { GENERALS } from '../config/generals.js';
@@ -47,6 +48,33 @@ test('ability state and once-per-battle: a second use and the wrong ability do n
   assert.ok(Math.abs(b.sites[0].troops - 48) < 1e-9, 'once per battle');
   assert.equal(abilityState(b).ready, false);
   assert.equal(JSON.parse(JSON.stringify(b)).abilityUsed, true, 'saved with the battle');
+});
+
+test('an ability with nothing to act on says why, and is not spent (PLAN-PHASE17 17O)', () => {
+  const press = (b) => { issue(b, { type: 'ability', owner: 0, ability: b.player.ability.id }); step(b, 0.05); return b.events.some((e) => e.type === 'ability'); };
+  const cases = [
+    ['noCoast', { id: 'broadside', duration: 8, perSec: 0.02 }, (b) => { b.sites[1].coastal = true; }, (b) => { b.sites[3].coastal = true; }], // a coast of your own is no target
+    ['noFallen', { id: 'raiseFallen', windowSec: 20, cap: 0.25 }, (b) => noteLoss(b, b.t, 9)],
+    ['noCamp', { id: 'bonus', share: 0.2 }, (b) => { b.sites[0].owner = 0; }, (b) => { b.sites[0].owner = 2; }],
+  ];
+  for (const [why, ability, mend, spoil] of cases) {
+    const b = createBattle(line([...SITES, [1, 'village', 0, 20]]), withAbility(ability), ENEMY);
+    if (spoil) spoil(b);
+    assert.equal(abilityBlocked(b), why);
+    assert.ok(GENERALS.copy.refused[why], `${why}: the press has words for it`);
+    assert.equal(press(b), false, `${ability.id}: nothing happens`);
+    assert.deepEqual([abilityState(b).left, abilityState(b).used, b.sea], [1, false, undefined], `${ability.id}: and nothing is spent`);
+    mend(b);
+    assert.equal(abilityBlocked(b), null);
+    assert.equal(press(b), true, `${ability.id}: now it has`);
+    assert.equal(abilityState(b).left, 0);
+  }
+  const defense = createBattle({ ...line([[0, 'village', 2, 40], [5, 'village', 0, 10], [11, 'keep', 0, 50]]), keepSite: 2 }, withAbility({ id: 'bonus', share: 0.2 }), ENEMY);
+  assert.equal(abilityBlocked(defense), null, 'in a defense your keep is paid');
+  assert.equal(press(defense), true);
+  assert.ok(Math.abs(defense.sites[2].troops - 60) < 1e-9);
+  for (const ability of [{ id: 'charge', squads: 3, speed: 0.5, strength: 0.3 }, { id: 'raid', share: 0.15, squads: 1 }]) assert.equal(abilityBlocked(createBattle(line(SITES), withAbility(ability), ENEMY)), null);
+  assert.equal(abilityBlocked(createBattle(line(SITES), BASE, ENEMY)), null, 'the Militia Captain has none');
 });
 
 test('Warrior Kings (PLAN-PHASE5): an ability with uses 2 fires twice, then never again', () => {

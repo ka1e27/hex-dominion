@@ -140,11 +140,16 @@ function processReinforce(battle, t) {
   battle.events.push({ type: 'seaReinforce', site: harbour.id, to: keep.id, count, ...pos(battle, harbour) });
 }
 
+/** The enemy sites by the sea: what Broadside reaches. */
+export function coastalFoes(battle) {
+  return battle.sites.filter((s) => s.coastal && s.owner !== PLAYER_OWNER).map((s) => s.id);
+}
+
 /** Starts Broadside (abilities.js): for `duration` s every coastal enemy site loses `perSec` of its troops a second. */
 export function startBroadside(battle, t, duration = BROADSIDE.duration, perSec = BROADSIDE.perSec) {
   const st = seaState(battle);
   st.broadside = { until: t + duration, perSec, acc: {} };
-  return battle.sites.filter((s) => s.coastal && s.owner !== PLAYER_OWNER).map((s) => s.id);
+  return coastalFoes(battle);
 }
 
 function processBroadside(battle, dt, t) {

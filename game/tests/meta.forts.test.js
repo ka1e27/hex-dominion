@@ -11,6 +11,10 @@ import {
   MAX_FORT_SLOTS, regionFortEffects, totalForts, resetForts, fortTowerTiles,
 } from '../meta/forts.js';
 import { occupy, retake } from '../meta/frontier.js';
+import { worksPanelData } from '../meta/works.js';
+import { updateProsperity } from '../meta/prosperity.js';
+import { merchantFortPrice } from '../meta/events.js';
+import { ensureBounties } from '../meta/bounties.js';
 import { FORTS, FORT_TYPES } from '../config/frontier.js';
 
 const world = generateWorld(5);
@@ -194,4 +198,98 @@ test('sanitizeForts: junk-proof; resetForts empties', () => {
   buildFort(state, world, owned(state)[0].id, 'walls');
   resetForts(state);
   assert.deepEqual(state.forts, {});
+});
+
+test('every upgrade that is sold changes the region\'s defenses, and the panel says what it does there, Dragonscale included (PLAN-PHASE17 17O)', () => {
+  for (const dragonscale of [false, true]) {
+    for (const type of FORT_TYPES) {
+      const state = realm();
+      state.boons.dragonscale = dragonscale;
+      const r = owned(state)[0];
+      const offered = fortsPanelData(state, world, r.id).choices.find((c) => c.type === type).effect;
+      buildFort(state, world, r.id, type);
+      assert.equal(offered, fortsPanelData(state, world, r.id).slots[0].effect, `${type}: the chooser promises what the panel then shows`);
+      const fights = () => { // the level it fights at: the one whose plain effects are the region's
+        const now = regionFortEffects(state, r.id);
+        return [1, 2, 3].filter((l) => l <= FORTS.maxLevel[type]).find((l) => JSON.stringify(regionFortEffects({ ...state, boons: { dragonscale: false }, forts: { [r.id]: [{ type, level: l }] } }, r.id)) === JSON.stringify(now));
+      };
+      for (;;) {
+        const slot = fortsPanelData(state, world, r.id).slots[0];
+        assert.equal(slot.effect, fortEffectText(type, fights()), `${type} ${slot.level}: what it says is what it does`);
+        assert.deepEqual([slot.counts, /Dragonscale/.test(slot.countsNote || '')], [fights(), fights() > slot.level]);
+        const price = merchantFortPrice(state, world, r.id, type);
+        const gold = state.gold;
+        const before = fights();
+        if (!upgradeFort(state, world, r.id, 0)) {
+          assert.deepEqual([slot.upgradeCost, slot.nextEffect, state.gold, price], [null, null, gold, Infinity], `${type} ${slot.level}: neither the panel nor the merchant sells it`);
+          assert.equal(before, FORTS.maxLevel[type], `${type}: as strong as it gets`);
+          assert.equal(slot.reason, FORTS.copy.reasons[slot.level === FORTS.maxLevel[type] ? 'maxed' : 'dragonscale']);
+          break;
+        }
+        assert.equal(fights(), before + 1, `${type} ${slot.level + 1}: the gold bought a level`);
+        assert.equal(slot.nextEffect, fortEffectText(type, fights()));
+        assert.ok(price > 0 && price < Infinity);
+      }
+      state.forts[r.id][0].level = FORTS.maxLevel[type]; // at its top before the Dragon fell: nothing above it to count as
+      const top = fortsPanelData(state, world, r.id).slots[0];
+      assert.deepEqual([top.effect, top.countsNote, top.upgradeCost, top.reason, fights()], [fortEffectText(type, FORTS.maxLevel[type]), null, null, FORTS.copy.reasons.maxed, FORTS.maxLevel[type]]);
+    }
+  }
+});
+
+test('the fortify contract never asks for more levels than are for sale, Dragonscale included (PLAN-PHASE17 17O)', () => {
+  for (const dragonscale of [false, true]) {
+    const forSale = (state) => { // what the player could really still buy: buy it all
+      const s = structuredClone(state);
+      let n = 0;
+      for (const r of world.regions) {
+        for (const type of FORT_TYPES) if (buildFort(s, world, r.id, type)) n += 1;
+        for (let slot = 0; slot < MAX_FORT_SLOTS; slot++) while (upgradeFort(s, world, r.id, slot)) n += 1;
+      }
+      return n;
+    };
+    for (const level of [1, 2, 3]) { // two regions, every slot built at this level
+      const state = realm();
+      const kept = owned(state).slice(0, 2).map((r) => r.id);
+      state.owner = state.owner.map((o, id) => (o !== 0 || kept.includes(id) ? o : 1));
+      state.boons.dragonscale = dragonscale;
+      for (const id of kept) state.forts[id] = ['tower', 'walls'].map((type) => ({ type, level }));
+      const most = forSale(state);
+      assert.equal(most, 4 * Math.max(0, (dragonscale ? 2 : 3) - level));
+      const goals = new Set();
+      for (let i = 0; i < 150; i++) {
+        if (state.bounties) state.bounties.slots = [];
+        for (const c of ensureBounties(state, world).slots) if (c && c.kind === 'fortify') goals.add(c.goal);
+      }
+      assert.equal(goals.size > 0, most >= 2, `level ${level}, Dragonscale ${dragonscale}: a contract is offered while there is something to build`);
+      assert.ok(Math.max(0, ...goals) <= most, `level ${level}, Dragonscale ${dragonscale}: asks for ${[...goals]}, only ${most} for sale`);
+    }
+  }
+});
+
+test('a locked slot opens when its countdown says, under Grand Festival and after a Harvest Festival too (PLAN-PHASE17 17O)', () => {
+  const HOUR = 3600 * 1000;
+  for (const [name, set] of [
+    ['a plain realm', () => {}],
+    ['Grand Festival', (s) => { s.edict = { id: 'grandFestival', challenges: [] }; }],
+    ['a Harvest Festival', (s) => { s.worldEvents.harvests = [{ from: HOUR / 2, until: 5 * HOUR, mult: 2 }]; }],
+  ]) {
+    const state = realm();
+    const r = owned(state)[0];
+    set(state);
+    state.prosperity = world.regions.map(() => 0);
+    const at = HOUR / 6;
+    const locked = [
+      ...fortsPanelData(state, world, r.id, at).slots.flatMap((x, i) => (x.state === 'locked' ? [{ panel: fortsPanelData, i, opensAt: at + x.unlockInMs }] : [])),
+      ...worksPanelData(state, world, r.id, at).slots.flatMap((x, i) => (x.state === 'locked' ? [{ panel: worksPanelData, i, opensAt: at + x.unlockInMs }] : [])),
+    ];
+    assert.equal(locked.length, 3, name);
+    for (const { panel, i, opensAt } of locked) {
+      state.prosperity = world.regions.map(() => 0); // a level never drops, so each slot starts afresh
+      updateProsperity(state, world, opensAt - 1000);
+      assert.equal(panel(state, world, r.id, opensAt - 1000).slots[i].state, 'locked', `${name}: slot ${i + 1} is still locked a second before`);
+      updateProsperity(state, world, opensAt);
+      assert.equal(panel(state, world, r.id, opensAt).slots[i].state, 'empty', `${name}: slot ${i + 1} opens on time`);
+    }
+  }
 });

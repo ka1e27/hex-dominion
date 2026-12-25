@@ -31,7 +31,7 @@ import { SEA, FORD, TIDE, BROADSIDE, ARCHIPELAGO } from '../config/sea.js';
 import { CROWN, THRONE } from '../config/crown.js';
 import { ASCENSION } from '../config/ascension.js';
 import { isCrowned } from '../meta/ascension.js';
-import { lateRivals } from '../meta/edicts.js';
+import { lateRivals, edictMods } from '../meta/edicts.js';
 
 // --- number words (from config values only) ---
 export const pct = (x) => `${Math.round(x * 100)}%`;
@@ -133,7 +133,7 @@ export const CODEX_TOPICS = [
   { id: 'prosperity', group: 'realm', title: 'Prosperity and Festivals', icon: 'wheat', seen: (s) => anyLevel(s.prosperity) || owned(s) > 2,
     lines: ['A region you hold grows over time: fields, then cottages and a windmill, then paved roads and a market. Each level raises its income.',
       'A Festival, paid in Renown, raises a region’s Prosperity at once.'],
-    numbers: [['Levels', PROSPERITY.labels.filter(Boolean).join(' · ')], ['Grows after', PROSPERITY.thresholdsMs.map(span).join(' · ')], ['Income per level', `+${pct(PROSPERITY.incomeBonusPerLevel)}`]] },
+    numbers: (s) => [['Levels', PROSPERITY.labels.filter(Boolean).join(' · ')], ['Grows after', PROSPERITY.thresholdsMs.map((ms) => span(ms / edictMods(s).prosperityRateMult)).join(' · ')], ['Income per level', `+${pct(PROSPERITY.incomeBonusPerLevel)}`]] },
   { id: 'works', group: 'realm', title: 'Region Works', icon: 'pick', seen: (s) => anyKeys(s.works) || seenHint(s, 'M3'),
     lines: ['Works are buildings in a region you hold. Most help battles in the regions next to it; a Market raises its own region’s income.', 'More slots open as the region prospers; a Work can be upgraded or pulled down for part of its price.'],
     numbers: [['Kinds', list(WORK_TYPES.map(nameOf))], ['Levels', String(WORKS.maxLevel)], ['Refund', pct(WORKS.demolishRefund)]] },
@@ -151,7 +151,7 @@ export const CODEX_TOPICS = [
     lines: ['A raid you lose leaves the region occupied: it stops paying and its border is drawn hatched in the occupier’s colour.', 'Attack it to take it back; a retake pays and earns Renown.'],
     numbers: [['Retake Renown', `+${RENOWN.earn.retake}`], ['Militia after a retake', pct(FRONTIER.retakeMilitiaFill)]] },
   { id: 'forts', group: 'defense', title: 'Fortifications', icon: 'tower', seen: (s) => anyKeys(s.forts) || seenHint(s, 'F4'),
-    lines: ['Fortifications are built in a region you hold and fight only when it is raided.', 'Arrow Towers shoot, Walls harden the settlements, a Militia Hall grows the garrison and a Beacon gives more warning.'],
+    lines: ['Fortifications are built in a region you hold and fight only when it is raided.', 'Arrow Towers shoot, Walls harden the keep and the forts, a Militia Hall grows the garrison and a Beacon gives more warning.'],
     numbers: [['Kinds', list(FORT_TYPES.map((t) => (FORTS.copy && FORTS.copy.names && FORTS.copy.names[t]) || nameOf(t)))], ['Slots', `${FORTS.slots.base}, more with Prosperity`], ['Walls', `×${FORTS.effects.walls.defMult[0]} defence`]] },
   { id: 'militia', group: 'defense', title: 'Militia', icon: 'shield', seen: (s) => anyKeys(s.militia) || raids(s),
     lines: ['Each region you hold keeps a militia that stands in its settlements when it is raided.', 'Losses refill slowly; Muster (Renown) fills a militia at once.'],
@@ -255,7 +255,8 @@ export const CODEX_TOPICS = [
     numbers: (s, late) => [['The Tide, every', secs(late.tideSec)], ['Floods for', secs(TIDE.floodSec)], ['Warning', secs(TIDE.telegraphSec)], ['Squads caught lose', pct(TIDE.loss)]] },
   { id: 'admiral', group: 'sea', title: 'The Admiral', icon: 'admiral', seen: (s) => roster(s).some((g) => g && g.kind === 'admiral'),
     lines: ['Topple the Tide Fortress to recruit the Admiral, a swift General. Your squads sailing sea lanes take no tower fire under the Admiral.',
-      'Broadside: for a few seconds every coastal enemy settlement loses troops each second.'],
+      'Broadside: for a few seconds every coastal enemy settlement loses troops each second, on any continent.',
+      'Far from the sea the Admiral can do nothing, so battles there go to another free General first.'],
     numbers: [['Broadside lasts', secs(BROADSIDE.duration)], ['Troops lost a second', pct(BROADSIDE.perSec)]] },
   // --- The Crown of Ages (Phase 13) ---
   { id: 'crownOfAges', group: 'crown', title: 'The Crown of Ages', icon: 'crownChains', seen: (s) => dynastyLevel(s) >= CROWN.fromDynasty || crowned(s) || !!s.crownOfAges,

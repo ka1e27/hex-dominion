@@ -100,7 +100,7 @@ export const FEATURES = Object.freeze({
       siege: 'A Gate stands before the keep',
       raid: 'Hold all 3 Shrines for 10 s to win',
     }),
-    dragonscale: 'Dragonscale: every fortification counts one level higher',
+    dragonscale: 'Dragonscale: every fortification counts one level higher, up to its top level',
     // by a battle site's `feature` (battle/features.js siteKindName); the Throne's three Champions have their own names in config/crown.js
     siteNames: Object.freeze({ bandit: 'Bandit Camp', ancientTower: 'Ancient Tower', gate: 'Gate', shrine: 'Shrine', harbour: 'Harbour', champion: 'Champion' }),
   }),

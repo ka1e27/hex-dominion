@@ -2,6 +2,7 @@
 // Large and at Larger, every panel and dialog the checks can reach is opened and audited by auditPanel below: no text clipped or cut by an ellipsis,
 // nothing off the screen that cannot be scrolled to, every control reachable and on top. The stage is set with dev hooks; the panels open by real presses
 // where a player opens them (the HUD buttons, Settings rows, the Boon chip, the ceremony's Next). Shots: screenshots/phase15/ unless PHASE15_SHOTS=0.
+// The region card is audited at every text size and on a desktop too (cards below): it was in nobody's list, and its Works were cut off (PLAN-PHASE17 17O).
 import { mkdir } from 'node:fs/promises';
 import { makeOpen } from './robustChecks.mjs';
 
@@ -314,9 +315,74 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height) {
   }
 }
 
+/** The region card: your own with every Work and fortification (plain, then under Dragonscale), both choosers, and one of each kind of region to take. */
+async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
+  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile });
+  const q = (fn, ...a) => t.page.eval(fn, ...a);
+  let size = 'normal';
+  const tag = (s) => `region card ${width}x${height} ${size}: ${s}`;
+  const audit = async (what) => {
+    await sleep(320);
+    const a = await q(auditPanel, '.region-card');
+    const bad = ['clipped', 'off', 'unreachable', 'covered'].flatMap((k) => a[k].slice(0, 3).map((x) => `${k} ${x}`));
+    return ok(a.found > 0 && !bad.length, tag(`${what}: all ${a.texts} texts whole, all ${a.controls} controls free${a.found ? '' : ' (no card)'}${bad.length ? `; ${bad.join(' | ')}` : ''}`));
+  };
+  const own = async (works, forts, dragonscale) => {
+    await q((w, f, d) => {
+      const s = window.__hd.state; const r = window.__hd.world.startRegion;
+      s.boons.dragonscale = d; s.prosperity[r] = 3;
+      s.works[r] = w.map(([type, level]) => ({ type, level })); s.forts[r] = f.map(([type, level]) => ({ type, level }));
+      window.__hd.selectRegion(null);
+    }, works, forts, dragonscale);
+    await sleep(120);
+    await q(() => window.__hd.selectRegion(window.__hd.world.startRegion));
+  };
+  try {
+    ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
+    await q(() => { const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.conquerRegions(4); hd.grantGold(5e6); });
+    await sleep(1200);
+    for (size of ['normal', 'large', 'larger']) {
+      await q((s) => window.__hd.setOption('textSize', s), size);
+      await sleep(300);
+      await own([['stables', 2], ['watchtower', 1], ['barracks', 2]], [['tower', 2], ['hall', 2], ['beacon', 1]], false);
+      await audit('your own region');
+      if (size === 'normal') { // a real press on the "..." of the Arrow Tower asks, and buys nothing (it lay under the Upgrade button)
+        const before = await q(() => JSON.stringify(window.__hd.state.forts[window.__hd.world.startRegion]));
+        await q(() => { const b = document.querySelector('.works-panel.is-forts .works-more'); b.scrollIntoView({ block: 'center' }); });
+        await sleep(200);
+        await t.clickSel('.works-panel.is-forts .works-more');
+        await sleep(250);
+        const seen = await q(() => ({ asks: document.querySelector('.works-panel.is-forts .works-slot').dataset.confirm === '1', forts: JSON.stringify(window.__hd.state.forts[window.__hd.world.startRegion]) }));
+        ok(seen.asks && seen.forts === before, tag(`"..." beside the Arrow Tower asks about demolishing it, and buys nothing (${seen.forts})`));
+      }
+      await own([['market', 2], ['shrine', 1]], [['walls', 1], ['tower', 1], ['hall', 1]], true);
+      await audit('your own region under Dragonscale');
+      for (const [what, sel] of [['Works', '.works-panel:not(.is-forts)'], ['Fortifications', '.works-panel.is-forts']]) {
+        await own([], [], false);
+        await sleep(200);
+        await q((s) => document.querySelector(`${s} .works-build`).click(), sel);
+        await audit(`the ${what} chooser`);
+      }
+      const others = await q(() => {
+        const { world: w, state: s } = window.__hd; const seen = new Set(); const ids = [];
+        for (const r of w.regions) for (const k of s.owner[r.id] === 0 ? [] : [`type ${r.type}`, `twist ${r.twist}`]) if (!seen.has(k)) { seen.add(k); if (!ids.includes(r.id)) ids.push(r.id); }
+        return ids;
+      });
+      for (const id of others) { await q((i) => { window.__hd.selectRegion(null); window.__hd.selectRegion(i); }, id); await audit(`region ${id}`); }
+    }
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs.slice(0, 2).join(' | ')}` : ''}`));
+    allErrors.push(...errs.map((e) => `[region card ${width}x${height}] ${e}`));
+  } catch (e) {
+    ok(false, tag(`unexpected error: ${e && e.stack}`));
+  } finally { await t.page.close(); }
+}
+
 export async function textAuditChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== text audit: Large and Larger text on a 360x740 and a 390x844 phone, every panel and dialog ==');
   await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
+  await Promise.all([[1440, 900, false], [390, 844, true], [360, 740, true]].map((v) => cards(open, BASE, ok, sleep, allErrors, ...v)));
+  if (process.env.TEXTAUDIT_ONLY === 'cards') return; // a quick look while working on the card
   for (const [w, h] of [[360, 740], [390, 844]]) await phone(open, BASE, ok, sleep, allErrors, w, h);
 }

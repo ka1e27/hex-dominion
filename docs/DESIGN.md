@@ -832,7 +832,8 @@ Each level adds +2% to the passive. At **levels 2, 4, 6, 8 and 10** you pick **1
 
 **Assignment:**
 - Each battle has a commander slot; a General commands one battle at a time.
-- **Attacks:** pick on the region card ("Commander: Marshal Edric ▾"); the default is the best free General.
+- **Attacks:** pick on the region card ("Commander: Marshal Edric ▾"); the default is the best free General (the Admiral,
+  whose skills need the sea, comes last for a region without a coast; so too for a defense).
 - **Defenses:** the free General nearest the region is assigned when the attack is announced; change it from the tray chip.
 - With no free General, the Militia Captain commands.
 - **You** command when you watch a battle, and the General's passive and active still apply.
@@ -882,7 +883,7 @@ commit, and revealed in full by Scouting.
 | **Monastery** | bell tower | +3 Renown on conquest; regions within 2 are scouted for free while you hold it |
 | **Bandit Hold** | skull banner | an elite fight: an extra Bandit Camp site with veteran troops (+30% attack and defence). Reward: bounty ×2, +2 Renown |
 | **Ruins** | broken arch | an Ancient Tower site (a strong tower) defends it; +5 Renown on first conquest |
-| **Dragon's Lair** | dragon | **one per continent, deep:** a boss battle (below), **optional**: a dynasty can be founded without it; +10 Renown and a dynasty-long boon, **Dragonscale** (every fortification you build counts as one level higher) |
+| **Dragon's Lair** | dragon | **one per continent, deep:** a boss battle (below), **optional**: a dynasty can be founded without it; +10 Renown and a dynasty-long boon, **Dragonscale** (every fortification you build counts as one level higher, up to its top level; an upgrade that would change nothing is not sold) |
 
 **The Dragon (boss mechanics in the sim):**
 - **Movement:** the dragon perches on an enemy site and flies between them.

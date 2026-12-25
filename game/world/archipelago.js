@@ -270,6 +270,12 @@ export function quayTile(world, regionId) {
   return out;
 }
 
+/** True when a battle for this region has a settlement by the open sea: one of its own (on any continent), or its quay. */
+export function hasSeafront(world, regionId) {
+  const region = world.regions[regionId];
+  return !!region && (region.settlements.some((id) => touchesOpenSea(world.tiles, world.settlements[id].tile, world.cols, world.rows)) || quayTile(world, regionId) != null);
+}
+
 /** The harbour settlement ids of a region (its own ports), [] on a land continent. */
 export function regionHarbours(world, regionId) {
   const region = world && world.archipelago ? world.regions[regionId] : null;

@@ -8,6 +8,8 @@
 import { edictMods } from './edicts.js'; // the leaf (PLAN-PHASE5): Masons
 import { FORTS, FORT_TYPES } from '../config/frontier.js';
 import { PROSPERITY } from '../config/prosperity.js';
+import { prosperityAt } from './prosperity.js';
+import { countedFortLevel } from './featuresState.js';
 import { enemyDepth } from './progression.js';
 import { deedBonuses, recordDeed } from './deeds.js';
 import { PLAYER_FACTION } from './state.js';
@@ -30,6 +32,12 @@ export function fortMaxLevel(type) {
   return FORTS.maxLevel[type] ?? 0;
 }
 
+/** The highest level worth paying for: under Dragonscale the last step would change nothing (one level lower already counts as the top one). */
+export function fortTopLevel(state, type) {
+  const max = fortMaxLevel(type);
+  return max > 1 && countedFortLevel(state, type, max - 1) === max ? max - 1 : max;
+}
+
 /**
  * What a fortification does at `level`, in words built from the config numbers (never typed).
  * @param {string} type
@@ -41,7 +49,7 @@ export function fortEffectText(type, level) {
   const i = level - 1;
   if (type === 'tower' && e.tower.range[i] != null) {
     const perSec = Math.round((1 / e.tower.volleySec[i]) * 10) / 10;
-    return `A tower that shoots ${perSec} arrows a second, ${e.tower.range[i]} hexes`;
+    return `Shoots ${perSec} arrows a second, up to ${e.tower.range[i]} hexes`;
   }
   if (type === 'walls' && e.walls.defMult[i] != null) return `Keep and forts defend x${e.walls.defMult[i]}`;
   if (type === 'hall' && e.hall.garrisonMult[i] != null) {
@@ -111,12 +119,13 @@ export function buildFort(state, world, regionId, type) {
   return { slot, cost, fort: { type, level: 1 } };
 }
 
-/** Why the fortification in `slotIdx` cannot be upgraded now, or null: 'notOwned' | 'maxed' | 'gold'. */
+/** Why the fortification in `slotIdx` cannot be upgraded now, or null: 'notOwned' | 'maxed' | 'dragonscale' (it already counts as its top level) | 'gold'. */
 export function fortUpgradeRefusal(state, world, regionId, slotIdx) {
   if (!world.regions[regionId] || state.owner[regionId] !== PLAYER_FACTION) return 'notOwned';
   const f = Array.isArray(state.forts && state.forts[regionId]) ? state.forts[regionId][slotIdx] : null;
   if (!f || !TYPES.has(f.type) || !Number.isInteger(f.level) || f.level < 1) return 'notOwned';
   if (f.level >= fortMaxLevel(f.type)) return 'maxed';
+  if (f.level >= fortTopLevel(state, f.type)) return 'dragonscale';
   if (state.gold < fortCost(state, world, regionId, f.type, f.level + 1)) return 'gold';
   return null;
 }
@@ -186,22 +195,24 @@ export function fortsPanelData(state, world, regionId, now) {
   const isOwned = state.owner[regionId] === PLAYER_FACTION;
   const unlocked = fortSlots(state, regionId);
   const list = fortsOf(state, regionId);
-  const at = state.conqueredAt ? state.conqueredAt[regionId] : null;
+  const effectOf = (type, level) => fortEffectText(type, countedFortLevel(state, type, level)); // what it does as it fights
   const slots = [];
   let freeSlot = -1;
   for (let i = 0; i < MAX_FORT_SLOTS; i++) {
     if (i < list.length) {
       const f = list[i];
-      const maxed = f.level >= fortMaxLevel(f.type);
+      const maxed = f.level >= fortTopLevel(state, f.type);
       const cost = maxed ? null : fortCost(state, world, regionId, f.type, f.level + 1);
       const refusal = fortUpgradeRefusal(state, world, regionId, i);
       const refund = fortDemolishRefund(state, world, regionId, i);
+      const counts = countedFortLevel(state, f.type, f.level);
       slots.push({
         index: i, state: 'built', type: f.type, name: fortName(f.type), icon: f.type, level: f.level, maxLevel: fortMaxLevel(f.type),
-        effect: fortEffectText(f.type, f.level), nextEffect: maxed ? null : fortEffectText(f.type, f.level + 1),
+        counts, countsNote: counts > f.level ? FORTS.copy.counts.replace('{level}', FORTS.copy.levels[counts]) : null,
+        effect: effectOf(f.type, f.level), nextEffect: maxed ? null : effectOf(f.type, f.level + 1),
         upgradeCost: cost, affordable: refusal === null, refund,
         demolishPrompt: FORTS.copy.demolishPrompt.replace('{fort}', fortName(f.type)).replace('{n}', String(refund)),
-        reason: refusal === 'gold' ? reasonGold(cost - state.gold) : refusal === 'maxed' ? FORTS.copy.reasons.maxed : null,
+        reason: refusal === 'gold' ? reasonGold(cost - state.gold) : refusal === 'maxed' || refusal === 'dragonscale' ? FORTS.copy.reasons[refusal] : null,
       });
     } else if (i < unlocked) {
       if (freeSlot < 0) freeSlot = i;
@@ -212,10 +223,10 @@ export function fortsPanelData(state, world, regionId, now) {
       });
     } else {
       const level = FORTS.slots.extraAtProsperity[i - FORTS.slots.base];
-      const threshold = PROSPERITY.thresholdsMs[level - 1];
+      const opensAt = now != null ? prosperityAt(state, regionId, level) : null;
       slots.push({
         index: i, state: 'locked', unlockLabel: `${FORTS.copy.lockedLabel} ${PROSPERITY.labels[level]}`.trim(),
-        unlockInMs: now != null && at != null && Number.isFinite(at) && isOwned && threshold != null ? Math.max(0, at + threshold - now) : null,
+        unlockInMs: opensAt == null ? null : Math.max(0, opensAt - now),
       });
     }
   }
@@ -223,7 +234,7 @@ export function fortsPanelData(state, world, regionId, now) {
     const cost = fortCost(state, world, regionId, type, 1);
     const refusal = fortBuildRefusal(state, world, regionId, type);
     return {
-      type, name: fortName(type), icon: type, effect: fortEffectText(type, 1), cost, affordable: refusal === null,
+      type, name: fortName(type), icon: type, effect: effectOf(type, 1), cost, affordable: refusal === null,
       reason: refusal === 'gold' ? reasonGold(cost - state.gold) : refusal ? FORTS.copy.reasons[refusal] : null,
       missing: refusal === 'gold' ? Math.max(1, Math.ceil(cost - state.gold)) : 0,
     };

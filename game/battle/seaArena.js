@@ -1,7 +1,7 @@
-// The sea in a battle arena (PLAN-PHASE12 §12A/§12B): on an archipelago, buildArena and buildDefenseArena call decorateSea last (before
-// the corridors). Pure: reads the world, mutates only the arena it is given. A land continent's arena is never touched.
+// The sea in a battle arena (PLAN-PHASE12 §12A/§12B): buildArena and buildDefenseArena call decorateSea last (before the corridors). Pure:
+// reads the world, mutates only the arena it is given. A land continent's arena gets the coastal marks and nothing else.
 //
-//   site.coastal   the site's tile touches open sea (a lane may start or end there)
+//   site.coastal   the site's tile touches open sea: the Admiral's Broadside reaches it, and a lane may start or end there
 //   site.port      a harbour: the region's harbour settlement, or its QUAY (type 'harbour', attack arenas only: world/archipelago.js quayTile)
 //   tile.ford      a ford tile (cost already FORD.baseCost x FORD.marchMult, from the world)
 //   arena.sea = { lanes: [{ a, b, tiles, cost }], seaTiles: [{ i, q, r, x, y, cost, terrain: 'sea', sea: true }], tide? }
@@ -108,19 +108,24 @@ function tideOf(world, arena, regionId) {
   return { site: keep.id, harbour: harbour ? harbour.id : null, tiles: tiles.sort((a, b) => a - b), keepTroops: keep.troops };
 }
 
+/** Marks the sites by the open sea, on any continent (PLAN-PHASE17 17O: Broadside found no coast on land, and spent its use). */
+function markCoast(world, arena) {
+  for (const s of arena.sites) if (touchesOpenSea(world.tiles, s.tile, world.cols, world.rows)) s.coastal = true;
+  return arena;
+}
+
 /**
- * Adds the sea to an arena on an archipelago (no-op on land). `opts`: { regionId, owner (the region's holder, attack arenas: the quay's
- * owner), enemy (EnemyStats), mode ('attack'|'defense') }. MUTATES the arena (sites, tiles, arena.sea).
+ * Marks an arena's coast and, on an archipelago, adds the sea to it. `opts`: { regionId, owner (the region's holder, attack arenas: the
+ * quay's owner), enemy (EnemyStats), mode ('attack'|'defense') }. MUTATES the arena (sites, tiles, arena.sea).
  */
 export function decorateSea(world, arena, opts = {}) {
-  if (!world || !world.archipelago) return arena;
+  if (!world) return arena;
+  if (!world.archipelago) return markCoast(world, arena);
   const { regionId, enemy = {}, mode = 'attack' } = opts;
   for (const t of arena.tiles) if (world.tiles[t.i] && world.tiles[t.i].ford) t.ford = true;
   if (mode === 'attack' && opts.owner != null && opts.owner !== PLAYER_OWNER) quaySites(world, arena, regionId, opts.owner, enemy);
-  for (const s of arena.sites) {
-    if (touchesOpenSea(world.tiles, s.tile, world.cols, world.rows)) s.coastal = true;
-    if (s.settlement >= 0 && world.settlements[s.settlement] && world.settlements[s.settlement].harbour) s.port = true;
-  }
+  markCoast(world, arena);
+  for (const s of arena.sites) if (s.settlement >= 0 && world.settlements[s.settlement] && world.settlements[s.settlement].harbour) s.port = true;
   arena.sea = buildLanes(world, arena);
   const region = world.regions[regionId];
   if (mode === 'attack' && region && region.isCapital && enemy.personality === 'raider') {

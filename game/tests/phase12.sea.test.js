@@ -23,6 +23,8 @@ import { acceptEvent, tickEvents, declineEvent } from '../meta/events.js';
 import { ensureWorldEvents } from '../meta/eventsState.js';
 import { SEA_FACTION, FORD, ARCHIPELAGO, LANE } from '../config/sea.js';
 import { neighborIndices } from '../world/terrain.js';
+import { createBattle, step, issue } from '../battle/sim.js';
+import { bestFreeGeneral, nearestFreeGeneral, recruitChampion } from '../meta/generals.js';
 
 const digest = (w) => createHash('sha1').update(JSON.stringify(w)).digest('hex').slice(0, 16);
 const archWorld = (seed, rivals = [2, SEA_FACTION, 4]) => generateWorld(seed, { dynasty: 3, archipelago: true, rivals });
@@ -256,4 +258,59 @@ test('the Tide floods the approach: tidal tiles on the routes to the Gate and th
     assert.ok(!Object.values(placeRelics(s, w)).includes('drownedCrown'), 'Shipwrecks only');
   }
   assert.ok(onPath >= 2, `the camp's road to the keep wades through the tide on ${onPath} of 4`);
+});
+
+/** A realm in the middle of generated land: every region but the rivals' is yours, and the Admiral is on the roster. */
+function withAdmiral(w, seed) {
+  const s = createGame(seed, w, 0);
+  s.owner = w.regions.map((r) => (r.faction > 1 ? r.faction : 0));
+  const admiral = recruitChampion(s, SEA_FACTION);
+  return { s, admiral };
+}
+const seaside = (w) => (site) => touchesOpenSea(w.tiles, site.tile, w.cols, w.rows);
+
+test('Broadside reaches every coast, a land continent\'s too, where the arena has no lanes, harbours or Tide (PLAN-PHASE17 17O)', () => {
+  let coasts = 0;
+  for (const w of [generateWorld(7, { dynasty: 3 }), archWorld(3)]) {
+    const { s, admiral } = withAdmiral(w, 7);
+    for (const r of w.regions.filter((x) => x.faction > 1 && x.neighbors.some((n) => s.owner[n] === 0))) {
+      const player = playerBattleStats(s, w, r.id, { commander: admiral.id });
+      const enemy = enemyBattleStats(w, s, r.id);
+      const arena = buildArena(w, s.owner, r.id, player, enemy);
+      assert.deepEqual(arena.sites.filter((x) => x.coastal), arena.sites.filter(seaside(w)), `region ${r.id}: the settlements by the open sea are marked`);
+      assert.equal(!!arena.sea, !!w.archipelago);
+      const after = (fire) => {
+        const b = createBattle(arena, player, enemy);
+        if (fire) issue(b, { type: 'ability', owner: 0, ability: 'broadside' });
+        for (let i = 0; i < 100; i++) step(b, 0.05);
+        return b.sites.map((x) => x.troops);
+      };
+      const quiet = after(false);
+      const hit = after(true).flatMap((n, id) => (n < quiet[id] - 1e-6 ? [id] : []));
+      assert.deepEqual(hit, arena.sites.filter((x) => x.owner !== 0 && seaside(w)(x)).map((x) => x.id), `region ${r.id}: they lose troops, and nobody else does`);
+      if (hit.length && !w.archipelago) coasts += 1;
+    }
+  }
+  assert.ok(coasts >= 2, `${coasts} coasts on land`);
+});
+
+test('the Admiral is nobody\'s first choice far from the sea (PLAN-PHASE17 17O)', () => {
+  for (const w of [generateWorld(7, { dynasty: 3 }), archWorld(3)]) {
+    const { s, admiral } = withAdmiral(w, 7);
+    admiral.level = 9; // by level alone the Admiral would command everywhere
+    recruitChampion(s, 2).level = 5;
+    const kinds = { coast: new Set(), inland: new Set() };
+    for (const r of w.regions) {
+      const shore = w.settlements.some((x) => x.region === r.id && seaside(w)(x)) || quayTile(w, r.id) != null;
+      const where = kinds[shore ? 'coast' : 'inland'];
+      where.add(bestFreeGeneral(s, w, r.id, 'attack', 0).kind).add(bestFreeGeneral(s, w, r.id, 'defense', 0).kind);
+      for (const g of s.generals.roster) g.regionId = w.regions.find((x) => x.id !== r.id).id;
+      admiral.regionId = r.id; // the nearest there is, and of the others the Champion has the higher level
+      where.add(nearestFreeGeneral(s, w, r.id, 0).kind);
+    }
+    assert.deepEqual([[...kinds.coast], [...kinds.inland]], [['admiral'], ['crimson']]);
+    const inland = w.regions.find((r) => !r.tiles.some((i) => touchesOpenSea(w.tiles, i, w.cols, w.rows))).id;
+    for (const g of s.generals.roster) if (g !== admiral) g.woundedUntil = 1e15;
+    assert.deepEqual([bestFreeGeneral(s, w, inland, 'attack', 0).kind, nearestFreeGeneral(s, w, inland, 0).kind], ['admiral', 'admiral'], 'with nobody else free the Admiral goes, and learns from it');
+  }
 });

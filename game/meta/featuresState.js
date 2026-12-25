@@ -60,9 +60,14 @@ export function monasteryScoutsFree(state, world, regionId) {
   return false;
 }
 
-/** Fortifications as they fight: with Dragonscale, every one counts one level higher (capped at its type's top). */
+/** The level a fortification of `type` at `level` fights at: with Dragonscale one higher, up to its type's top. */
+export function countedFortLevel(state, type, level) {
+  return state && state.boons && state.boons.dragonscale ? Math.min(FORTS.maxLevel[type] ?? level, level + 1) : level;
+}
+
+/** Fortifications as they fight (Dragonscale). */
 export function boostedForts(state, list) {
   if (!Array.isArray(list)) return [];
   if (!(state && state.boons && state.boons.dragonscale)) return list;
-  return list.map((f) => ({ type: f.type, level: Math.min(FORTS.maxLevel[f.type] ?? f.level, f.level + 1) }));
+  return list.map((f) => ({ type: f.type, level: countedFortLevel(state, f.type, f.level) }));
 }

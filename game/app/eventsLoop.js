@@ -12,7 +12,7 @@ import { MAX_BATTLES } from './battles.js';
 import { playerBattleStats } from '../meta/progression.js';
 import { nearestFreeGeneral } from '../meta/generals.js';
 import { commanderFor } from '../meta/edicts.js';
-import { fortName, fortsOf, fortMaxLevel } from '../meta/forts.js';
+import { fortName, fortsOf } from '../meta/forts.js';
 import { FORT_TYPES } from '../config/frontier.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { recordChronicle } from '../meta/chronicle.js';
@@ -253,7 +253,6 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
         const price = merchantFortPrice(state, world, regionId, type);
         if (!Number.isFinite(price)) continue;
         const f = fortsOf(state, regionId).find((x) => x.type === type);
-        if (f && f.level >= fortMaxLevel(type)) continue;
         out.push({ regionId, type, price, level: f ? f.level + 1 : 1 });
       }
     }

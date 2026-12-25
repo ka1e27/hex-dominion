@@ -427,12 +427,12 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
 
   /** A power pressed while it cannot fire: the button shakes and flashes red once (the error blip is nothing with the sound off). */
   function refuse(id) {
-    const entry = powerEntries.get(id);
-    if (!entry) return;
-    entry.btn.classList.remove('is-refused');
-    void entry.btn.offsetWidth;
-    entry.btn.classList.add('is-refused');
-    setTimeout(() => entry.btn.classList.remove('is-refused'), 520);
+    const btn = id === 'ability' ? abilityBtn : powerEntries.get(id)?.btn;
+    if (!btn) return;
+    btn.classList.remove('is-refused');
+    void btn.offsetWidth;
+    btn.classList.add('is-refused');
+    setTimeout(() => btn.classList.remove('is-refused'), 520);
   }
 
   /** A power's full name that does not fit its room is replaced by its short name, never cut off with an ellipsis. Measured once the bar is on screen, and again when the window changes. */

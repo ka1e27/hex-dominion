@@ -80,19 +80,10 @@
   min-width: 0;
 }
 .works-slot-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.works-slot-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.works-slot-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; } /* wraps at a larger text size, never under the button beside it */
 .works-slot-name { font-size: var(--fs-sm); font-weight: 800; white-space: nowrap; }
-/* one line when it fits, two when it must (the Watchtower's two jobs), never a cut-off word */
-.works-slot-effect {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--text-muted);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
+/* one line when it fits, two when it must (the Watchtower's two jobs), more at a larger text size, never cut off (PLAN-PHASE17 17O) */
+.works-slot-effect { font-size: var(--fs-xs); font-weight: 700; line-height: 1.25; color: var(--text-muted); }
 
 /* level pips: three small gems, lit up to the Work's level */
 .works-pips { display: inline-flex; gap: 3px; align-items: center; }
@@ -109,6 +100,7 @@
   border-color: rgba(120, 70, 8, 0.55);
   box-shadow: 0 0 6px rgba(245, 196, 81, 0.55);
 }
+.works-pip[data-on='boon'] { background: transparent; border: 2px solid var(--gold); } /* counted by Dragonscale, not built: a ring */
 
 /* the "..." at the end of a built row's name line: small and quiet, leads to Demolish. On touch screens its hit area grows to
    44 px with negative margins, so the row does not get taller. */
@@ -157,12 +149,13 @@
   font-size: var(--fs-xs);
   white-space: nowrap;
 }
+/* the price under the word: side by side they left the name line and the "..." no room, and the button lay over them */
+.works-upgrade { flex-direction: column; gap: 0; line-height: 1.25; }
 @media (pointer: coarse) {
   .works-upgrade, .works-build { min-height: var(--touch-target); }
   .works-slot { min-height: var(--touch-target); }
 }
 .works-btn-cost { display: inline-flex; align-items: center; gap: 4px; color: var(--gold-bright); font-weight: 800; }
-.works-btn-cost:not(:empty)::before { content: '\00b7'; margin-right: 1px; color: var(--text-dim); }
 .works-btn-cost .icon { color: var(--gold); }
 .works-upgrade:disabled .works-btn-cost { color: inherit; }
 .works-upgrade[data-poor='1'] .works-btn-cost { color: var(--warn); }
@@ -234,11 +227,6 @@
   font-weight: 700;
   line-height: 1.25;
   color: var(--text-muted);
-  /* two lines at most (Stables have three effects); never cut mid-word with an ellipsis on one line */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 .works-choice-reason { font-size: var(--fs-xs); font-weight: 800; line-height: 1.2; color: var(--warn); }
 .works-choice[data-state='built'] .works-choice-reason { color: var(--text-dim); }
