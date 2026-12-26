@@ -1,0 +1,158 @@
+/* A low, wide screen: a phone held sideways (the browser's own bars leave 310 to 340 px of its height, 230 to 280 on a small one) or a desktop window at
+   200 % zoom. What stands above and below the map elsewhere stands beside it here: the map and the battle keep the middle, the interface its edges
+   (DESIGN §7.5, docs/PLAN-PHASE17.md 17Q).
+   The bounds are LOW_SCREEN in ui/screen.js, for what JavaScript places (the battle's framing, the lane of notices); game/tests/ui.lowscreen.test.js compares them.
+   Last but for a11y.css, so it wins over each component's own phone rules. `#ui` and a doubled class stand where an attribute rule, a `:has()` or app.css
+   (linked after these files) has a say too. */
+@media (max-height: 480px) and (min-width: 540px) {
+  :root {
+    --low-hud: calc(16px + max(44px, 2.65rem)); /* where the gold bar ends, at every text size */
+    --low-side: min(300px, 46%); /* the region card's column, at the right */
+    --low-lane: min(380px, calc(100% - var(--low-side) - 24px)); /* the notices' column, at the left: the two never meet */
+  }
+
+  /* ---------------------------------------------------------------- the map */
+  .hud { top: 6px; left: var(--sp-2); right: var(--sp-2); padding: 4px var(--sp-3); }
+  .hud-gold-value { font-size: var(--fs-xl); }
+  .hd-dock.hd-dock {
+    top: calc(var(--low-hud) + 6px); right: var(--sp-2); bottom: auto; left: auto;
+    width: var(--low-side); max-height: calc(100% - var(--low-hud) - 12px); animation-name: hd-dock-in;
+  }
+
+  /* what is said without being asked (a rival's line, toasts, the running battles) runs down the left edge, clear of the region card and its Attack button.
+     main.js layoutLowLane sets how far down it starts, under whatever hangs there, and where it ends */
+  .hud-tabs { max-width: calc(100% - var(--low-side) - 16px); } /* clear of the region card */
+  .battle-tray { left: var(--sp-2); right: auto; max-width: min(20.5rem, var(--low-lane)); }
+  #ui .toasts, .leader-banner { left: var(--sp-2); width: var(--low-lane); transform: none; }
+  #ui[data-battle] .toasts { width: min(18.75rem, var(--low-lane)); } /* narrower still over a battle */
+  .leader-card { gap: var(--sp-2); padding: 6px var(--sp-3) 9px 8px; }
+  .leader-medal { width: 38px; height: 38px; }
+  .leader-line { font-size: var(--fs-sm); }
+
+  /* the War Council: tabs, Buy Max and the X share one row, the upgrades stand in two columns where they fit */
+  .council {
+    top: calc(var(--low-hud) + 6px); right: var(--sp-2); bottom: auto; left: auto;
+    width: min(720px, calc(100% - 16px)); max-width: none; max-height: calc(100% - var(--low-hud) - 12px);
+    display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+  }
+  .council-toolbar { grid-area: 1 / 1; padding: 6px 0 6px var(--sp-3); }
+  .council-header { grid-area: 1 / 2; padding: 6px var(--sp-3) 6px var(--sp-2); }
+  .council-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .council-list { grid-area: 2 / 1 / auto / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); align-content: start; padding: 0 var(--sp-3) var(--sp-3); }
+  .council-notice { grid-column: 1 / -1; }
+  .upgrade-card { gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+  .upgrade-card-desc { display: none; }
+  /* "Bought Steel II" has no room in that row: it floats over the list's lower edge for its four seconds, and a press goes through it */
+  .council-status { position: absolute; z-index: 1; left: 50%; bottom: var(--sp-2); transform: translateX(-50%); max-width: calc(100% - 24px); padding: 4px 14px;
+    border-radius: 999px; border: 1px solid var(--panel-border-light); background: var(--panel-bg-solid); box-shadow: var(--panel-shadow); pointer-events: none; }
+
+  /* ---------------------------------------------------------------- panels and dialogs: nearly the whole height, a wider column, flatter headers */
+  .settings, .realm, .regions, .generals { top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 16px)); max-height: calc(100% - 16px); }
+  .settings-header, .realm-header, .generals-header { padding-top: var(--sp-2); }
+  .codex, .ch-hub { height: calc(100% - 16px); }
+  .codex-header, .ch-header { padding-block: 6px; }
+  .codex-foot { padding-block: 2px; min-height: 46px; }
+  .chr { width: min(560px, calc(100% - 16px)); max-height: calc(100% - 16px); padding-block: var(--sp-3) 0; gap: var(--sp-2); scroll-padding-bottom: 72px; } /* 72px: Copy with the keyboard on it comes out from under the buttons */
+  .chr-icon { width: 44px; height: 44px; }
+  .chr-stats { grid-template-columns: auto 1fr auto 1fr; padding: var(--sp-2) var(--sp-3); }
+  .chr-share-text { padding: var(--sp-2) var(--sp-3); }
+  /* always in view, like the buttons of a battle's card: the rest scrolls away under them */
+  .chr-actions { position: sticky; bottom: 0; margin: -8px calc(-1 * var(--sp-4)) 0; padding: 8px var(--sp-4) var(--sp-3); background: linear-gradient(transparent, var(--panel-bg-solid) 8px); }
+  .modal-backdrop { padding: var(--sp-2) max(var(--sp-2), var(--safe-right)) max(var(--sp-2), var(--safe-bottom)) max(var(--sp-2), var(--safe-left)); }
+  .modal-panel, .keybind-modal .modal-panel { width: min(560px, 100%); padding: var(--sp-3) var(--sp-4); gap: var(--sp-2); }
+  .keybind-list, .hd-controls.hd-controls { max-height: none; } /* the dialog's body scrolls, not a box in it */
+  .welcome-card { width: min(520px, calc(100% - 32px)); padding-top: var(--sp-3); gap: var(--sp-2); }
+  .welcome-foot { padding-bottom: var(--sp-3); }
+
+  /* ---------------------------------------------------------------- the battle: its line at the top left, the powers down the right edge, the send row at the bottom */
+  .battle-top {
+    top: 6px; left: var(--sp-2); transform: none; min-width: 200px; max-width: calc(100% - 314px); padding: 5px var(--sp-3) 7px; border-radius: 14px;
+    display: grid; grid-template-columns: auto auto; align-items: center; justify-content: space-between; gap: 3px var(--sp-3);
+  }
+  .battle-region-name { grid-column: 1; font-size: var(--fs-sm); line-height: 1.2; text-align: left; }
+  .battle-timer { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
+  .territory-bar { grid-area: 2 / 1 / auto / -1; width: auto; max-width: none; height: 8px; }
+  .battle-feature { grid-area: 3 / 1 / auto / -1; white-space: normal; line-height: 1.2; }
+  .battle-topright { top: 6px; right: var(--sp-2); }
+  .battle-bottom { inset: 0; transform: none; max-width: none; display: block; pointer-events: none; }
+  .battle-sendrow { position: absolute; right: 64px; bottom: calc(6px + var(--safe-bottom)); left: 0; max-width: none; gap: var(--sp-2); pointer-events: none; }
+  .battle-auto { min-height: 46px; }
+  .send-fraction-selector { padding: 0; }
+  .battle-ability-label { white-space: nowrap; }
+  /* five powers down the edge under the buttons; a screen too low for five starts a second column beside the first */
+  .power-buttons.power-buttons {
+    position: absolute; top: 54px; right: var(--sp-2); bottom: calc(6px + var(--safe-bottom)); max-width: none; pointer-events: none;
+    flex-flow: column wrap-reverse; align-content: flex-start; justify-content: flex-start; gap: 5px;
+  }
+  .power-item { flex: none; width: auto; height: calc((100% - 20px) / 5); min-width: 44px; min-height: 44px; max-height: 56px; aspect-ratio: 1; }
+  .power-btn.power-btn { width: 100%; height: 100%; }
+  .power-rule { top: 0; bottom: 0; height: fit-content; max-width: none; margin: auto 0; padding: 12px 5px; transform: translateX(-50%); writing-mode: vertical-rl; white-space: normal; text-align: center; }
+  /* what is said about the battle: under the top row, the battle's line with its rule ("Siege: take the Gate first") included */
+  .battle-paused-tag, .battle-ability-banner, #ui[data-tray][data-tray] .battle-ability-banner { top: 72px; }
+  .battle-champion-banner { top: 72px; padding: 6px 16px; font-size: var(--fs-md); }
+  .hd-skip.hd-skip { left: auto; right: 72px; bottom: calc(66px + var(--safe-bottom)); transform: none; } /* beside the powers: the middle may hold the battles' rows */
+
+  /* ---------------------------------------------------------------- the moments after a battle: the picture beside the words */
+  .relic-claim-card, .duo-card { flex-direction: row; gap: var(--sp-5); padding: var(--sp-3) var(--sp-5); max-width: min(620px, calc(100% - 32px)); text-align: left; }
+  .relic-claim-art, .duo-stage { flex: none; }
+  .relic-claim-name, .duo-name { font-size: var(--fs-xl); }
+
+  /* the Boon draft: three cards side by side, the icon beside the name, and the two buttons always in view */
+  .boon-draft { grid-template-rows: minmax(0, 1fr); padding: var(--sp-2) max(var(--sp-2), var(--safe-right)) max(var(--sp-2), var(--safe-bottom)) max(var(--sp-2), var(--safe-left)); }
+  .boon-draft-panel { width: min(760px, 100%); max-height: 100%; padding: var(--sp-2) var(--sp-3) 0; gap: var(--sp-2); }
+  .boon-draft-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--sp-3); }
+  .boon-draft-title { margin: 0; font-size: var(--fs-lg); }
+  .boon-draft-sub { flex: 1 0 100%; margin: 0; }
+  .boon-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+  .boon-card { min-height: 0; padding: 10px; display: grid; grid-template: auto auto 1fr auto / 36px minmax(0, 1fr); gap: 0 var(--sp-2); text-align: left; }
+  .boon-card-icon { grid-area: 1 / 1 / 3; width: 36px; height: 36px; }
+  .boon-card-icon .icon { width: 22px; height: 22px; }
+  .boon-card-top { grid-area: 1 / 2; position: static; min-height: 0; }
+  .boon-card-words { display: contents; }
+  .boon-card-name { grid-area: 2 / 2; line-height: 1.2; }
+  .boon-card-text { grid-area: 3 / 1 / auto / -1; align-self: start; margin-top: 6px; }
+  .boon-card-duo { grid-area: 4 / 1 / auto / -1; }
+  .boon-draft-actions { position: sticky; z-index: 1; bottom: 0; margin: 0 calc(-1 * var(--sp-3)); padding: 4px var(--sp-3) var(--sp-2); background: var(--panel-bg-solid); }
+
+  /* ---------------------------------------------------------------- the founding ceremony: title, steps, "?" and X on one row */
+  .ceremony { grid-template-rows: minmax(0, 1fr); padding: var(--sp-2) max(var(--sp-2), var(--safe-right)) max(var(--sp-2), var(--safe-bottom)) max(var(--sp-2), var(--safe-left)); }
+  .ceremony-panel {
+    width: min(760px, 100%); height: 100%; max-height: none; border: 1px solid rgba(245, 196, 81, 0.55); border-radius: var(--panel-radius);
+    display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto auto auto; align-items: center;
+  }
+  .ceremony-header { display: contents; }
+  .ceremony-heading { grid-area: 1 / 1; padding: 6px 0 6px var(--sp-4); text-align: left; }
+  .ceremony-kicker { margin: 0; }
+  .ceremony-title { font-size: var(--fs-lg); }
+  .ceremony-steps { grid-area: 1 / 2; padding: 0 var(--sp-2); gap: 4px; }
+  .ceremony-step + .ceremony-step::before { width: 6px; }
+  .ceremony-step:not(.is-current) .ceremony-step-word { display: none; }
+  .ceremony .codex-help { grid-area: 1 / 3; margin: 0 var(--sp-2) 0 0; }
+  .ceremony-close { grid-area: 1 / 4; margin-right: 6px; }
+  .ceremony-body { grid-area: 2 / 1 / auto / -1; align-self: stretch; padding: 0 var(--sp-4) var(--sp-2); }
+  .ceremony-footer { grid-area: 3 / 1 / auto / -1; padding: 6px var(--sp-4); }
+
+  /* ---------------------------------------------------------------- the ending: the scroll beside Skip, the credits on one screen */
+  .ending { grid-template-rows: minmax(0, 1fr); padding: var(--sp-2) max(var(--sp-2), var(--safe-right)) max(var(--sp-2), var(--safe-bottom)) max(var(--sp-2), var(--safe-left)); }
+  .ending-scroll { width: min(600px, calc(100% - 200px)); height: 100%; padding: 0; gap: var(--sp-2); }
+  .ending-scroll-body { padding: var(--sp-3) var(--sp-4); }
+  .ending-credits { max-height: 100%; overflow-y: auto; gap: 6px; padding: 0 var(--sp-4); }
+  .ending-credits-title { font-size: 2rem; }
+}
+
+/* a small phone (592 to 640 px wide, 230 to 290 high) */
+@media (max-height: 299px) and (min-width: 540px) {
+  /* over a battle the running battles' rows only switch between them, or they took half its width: who commands each is set from the map's rows */
+  #ui[data-battle] .battle-tray { max-width: 12rem; }
+  #ui[data-battle] .tray-row > :not(.tray-chip) { display: none; }
+  /* the draft's cards a size smaller: every Boon's words fit between the title and the two buttons */
+  .boon-draft-panel { padding: 2px var(--sp-2) 0; gap: 3px; }
+  .boon-draft-actions { margin: 0 calc(-1 * var(--sp-2)); padding: 2px var(--sp-2) 5px; }
+  .boon-cards { gap: 6px; }
+  .boon-card { padding: 7px; grid-template-columns: 28px minmax(0, 1fr); column-gap: 6px; }
+  .boon-card-icon { width: 28px; height: 28px; }
+  .boon-card-icon .icon { width: 17px; height: 17px; }
+  .boon-card-rarity { letter-spacing: 0; }
+  .boon-card-name { font-size: var(--fs-sm); }
+  .boon-card-text { margin-top: 4px; line-height: 1.25; }
+}

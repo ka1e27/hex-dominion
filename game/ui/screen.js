@@ -1,0 +1,24 @@
+// What the interface has to work with on this screen. Browser only (nothing runs on import, so the pure helper is testable in Node).
+
+/**
+ * A low, wide screen: a phone held sideways, where the browser's own bars leave 310 to 340 px (280 on a small one), or a desktop window at 200 % zoom.
+ * The same bounds as `styles/components/lowscreen.css`; the unit test keeps the two together. Pure.
+ */
+export const LOW_SCREEN = Object.freeze({ maxHeight: 480, minWidth: 540, smallHeight: 299 });
+export const isLowScreen = (w, h) => h <= LOW_SCREEN.maxHeight && w >= LOW_SCREEN.minWidth;
+/** A small phone held sideways: too low for five powers in one column, or for two notices over a battle. */
+export const isSmallLowScreen = (w, h) => isLowScreen(w, h) && h <= LOW_SCREEN.smallHeight;
+
+/**
+ * The edges the interface keeps to, in viewport px: the whole screen, but for a notch and the corners of a phone held sideways at the left and right
+ * (styles/base.css #ui) and an iPhone's home bar at the bottom (styles/tokens.css --safe-bottom).
+ */
+export function uiEdges() {
+  const root = document.getElementById('ui');
+  const r = root ? root.getBoundingClientRect() : null;
+  const foot = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom')) || 0;
+  return { ...(r && r.width > 0 ? { left: r.left, right: r.right } : { left: 0, right: window.innerWidth }), bottom: window.innerHeight - foot };
+}
+
+/** One rem in px: 16, more with Settings > Text size. */
+export const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;

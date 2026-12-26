@@ -5,6 +5,7 @@ import { pixelToAxial, axialToOffset } from '../core/hex.js';
 import { elevOffset } from '../render/tiles.js';
 import { frontier } from '../meta/progression.js';
 import { PLAYER_FACTION } from '../meta/state.js';
+import { isLowScreen } from '../ui/screen.js';
 
 /**
  * Settlements sorted back-to-front (by tile y) once, then drawn each frame with
@@ -135,8 +136,12 @@ export function frameInRect(camera, bounds, rect, { padding = 24, maxZoom = 26 }
   };
 }
 
-/** Screen rect the UI leaves free for the map: below the HUD; beside the region card (desktop). */
-export function freeRect(viewW, viewH, { reserveCard = true } = {}) {
+/** Screen rect the UI leaves free for the map: below the HUD; beside the region card (desktop, a phone held sideways). `left`, `right`: the edges the UI keeps to (a notch). */
+export function freeRect(viewW, viewH, { reserveCard = true, left = 0, right = viewW } = {}) {
+  if (isLowScreen(viewW, viewH)) { // the card is at the side at every width there, and the HUD is flat (styles/components/lowscreen.css)
+    const card = reserveCard ? Math.min(300, (right - left) * 0.46) + 8 : 0;
+    return { x0: left + 16, y0: 66, x1: right - card - 16, y1: viewH - 12 };
+  }
   const hudBottom = viewW <= 640 ? 72 : 92;
   if (viewW <= 640) return { x0: 10, y0: hudBottom, x1: viewW - 10, y1: viewH - 16 };
   const cardW = viewH < 520 ? 300 : 360;
@@ -149,20 +154,18 @@ export function freeRect(viewW, viewH, { reserveCard = true } = {}) {
  * NEAREST frontier regions, added while the framing stays readable (>= `minReadable` px per hex);
  * always at least the nearest frontier region, so there is something to attack in view. Distant
  * frontier regions of a big realm are simply left for the player to pan to.
+ * `first`: a region that comes before the nearest one (the one a new realm's first hint points at: on a phone held sideways it lay under the HUD).
  * @returns {{minX:number,minY:number,maxX:number,maxY:number}}
  */
 export const HEX_MARGIN = 1.4; // world units: one hex plus the height of what stands on it
 
-export function realmFraming(state, world, camera, rect, { minReadable = 18, padding = 24, maxZoom = 26 } = {}) {
+export function realmFraming(state, world, camera, rect, { minReadable = 18, padding = 24, maxZoom = 26, first = -1 } = {}) {
   const owned = world.regions.filter((r) => state.owner[r.id] === PLAYER_FACTION);
   let b = unionBounds(owned.map((r) => r.bbox)) || world.regions[world.startRegion].bbox;
   const cx = (b.minX + b.maxX) / 2;
   const cy = (b.minY + b.maxY) / 2;
-  const ids = frontier(state, world).sort((p, q) => {
-    const rp = world.regions[p].centroid;
-    const rq = world.regions[q].centroid;
-    return Math.hypot(rp.x - cx, rp.y - cy) - Math.hypot(rq.x - cx, rq.y - cy);
-  });
+  const far = (id) => (id === first ? -1 : Math.hypot(world.regions[id].centroid.x - cx, world.regions[id].centroid.y - cy));
+  const ids = frontier(state, world).sort((p, q) => far(p) - far(q));
   const zoomFor = (bounds) => frameInRect(camera, bounds, rect, { padding, maxZoom: 1e9 }).zoom;
   ids.forEach((id, i) => {
     const cand = unionBounds([b, world.regions[id].bbox]);

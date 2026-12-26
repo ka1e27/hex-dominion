@@ -102,7 +102,7 @@ export function makeOpen(launch, sleep) {
       return true;
     };
     const unexpected = () => errors.filter((e) => !EXPECTED.test(String(e)));
-    return { page, errors, waitFor, clickText, clickSel, unexpected, atTitle: async () => {
+    return { page, errors, waitFor, press, clickText, clickSel, unexpected, atTitle: async () => {
         const there = await waitFor(() => !!window.__hd && window.__hd.scene === 'title', 30000);
         // the ?dev=1 panel sits over a phone's title buttons: real presses need the real layout
         if (there) await page.eval(() => window.__hd.hideDev(true)).catch(() => {});

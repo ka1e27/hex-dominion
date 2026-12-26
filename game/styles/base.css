@@ -52,10 +52,11 @@ svg { display: block; flex-shrink: 0; }
    opt back in with pointer-events: auto (ARCHITECTURE §8). */
 #ui {
   position: fixed;
-  inset: 0;
+  /* The map runs to the edges of the glass, the interface stays between a notch and the corners: on a phone held sideways the gold counter lay under the notch.
+     Nothing is cut at these edges (no overflow: hidden), or the panels' shadows would end in a line there. A `position: fixed` layer minds the notch itself. */
+  inset: 0 var(--safe-right) 0 var(--safe-left);
   pointer-events: none;
   font-size: var(--fs-md);
-  overflow: hidden;
 }
 /* :where() keeps this default at ZERO specificity: any component that declares its own
    `pointer-events: none` (.coach, .tooltip, ...) wins, so full-screen layers stay

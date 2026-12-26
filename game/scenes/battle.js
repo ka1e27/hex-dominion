@@ -69,6 +69,7 @@ import { computeThreats } from './battleThreat.js';
 import { createForecast, forecastText, shownOutcome, cutText } from './battleForecast.js';
 import { matches, bindingOf, actionFor } from '../ui/keymap.js';
 import { cameUp, isDoublePress } from '../ui/press.js';
+import { isLowScreen, isSmallLowScreen, remPx, uiEdges } from '../ui/screen.js';
 import {
   frameInRect, openCameraLimits, pickLandTile,
 } from './worldLayers.js';
@@ -1035,7 +1036,8 @@ export function createBattleScene(services) {
     if (best < 0) { announce('No settlement that way.'); return; }
     siteCursor = best;
     const p = siteScreenPos(battle.sites[best]);
-    if (p.x < 30 || p.y < 100 || p.x > renderer.cssWidth - 30 || p.y > renderer.cssHeight - 170) camera.flyTo({ x: siteWorldPos(battle.sites[best]).x, y: siteWorldPos(battle.sites[best]).y, zoom: camera.zoom }, 250);
+    const low = isLowScreen(renderer.cssWidth, renderer.cssHeight);
+    if (p.x < 30 || p.y < (low ? 60 : 100) || p.x > renderer.cssWidth - (low ? 72 : 30) || p.y > renderer.cssHeight - (low ? 64 : 170)) camera.flyTo({ x: siteWorldPos(battle.sites[best]).x, y: siteWorldPos(battle.sites[best]).y, zoom: camera.zoom }, 250);
     say(battle.sites[best]);
   }
 
@@ -2010,10 +2012,18 @@ export function createBattleScene(services) {
   }
 
   // --- lifecycle -----------------------------------------------------------------------
+  /** The part of the screen the battle's own controls leave free, in px. */
   function frameRect() {
     const W = renderer.cssWidth;
     const H = renderer.cssHeight;
-    // a landscape phone: the timer strip is ~70 px tall and the send bar plus power buttons ~125 px, so the band between is all there is
+    // a phone held sideways (styles/components/lowscreen.css): the powers stand at the right edge, so between the top row and the send row all the height is the battle's
+    if (isLowScreen(W, H)) {
+      const { left, right, bottom } = uiEdges();
+      const powers = bottom < 300 ? 122 : 72; // two columns of them on a very low screen
+      const rows = (isSmallLowScreen(W, H) ? 12 : 20.5) * remPx(); // the running battles' rows take the left edge
+      const others = manager.list().length > 1 ? Math.min(rows, (right - left) * 0.42) : 0;
+      return { x0: left + 16 + others, y0: 60, x1: right - powers, y1: bottom - 64 };
+    }
     if (H < 520) return { x0: 16, y0: 78, x1: W - 16, y1: H - 128 };
     return W <= 840
       ? { x0: 8, y0: 112, x1: W - 8, y1: H - 184 }

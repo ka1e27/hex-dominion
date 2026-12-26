@@ -8,8 +8,8 @@
   top: 76px;
   right: var(--sp-3);
   width: 480px; /* wide enough that most "current → next" lines and the toolbar (tabs, Best value pointer, Buy Max) each fit one line */
-  max-width: calc(100vw - 24px);
-  max-height: calc(100vh - 96px);
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 96px);
   display: flex;
   flex-direction: column;
   overflow: hidden;

@@ -410,15 +410,15 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - **Shared target boxes** live in `game/app/hintTargets.js` (`siteBox`, `regionLabelBox`, `unionBox`, `distPointBox`, `overlapArea`, `visibleFraction`); the game and the
   monitor import the same maths, but the monitor resolves WHAT a hint points at independently, from the hint's text (`tools/hintMonitor.js expectedFor`).
 - **One hint at a time, new hint waits >= 1.5 s** (`COACH_MIN_SHOW_MS`, unchanged main.js wrapper). `tutorial.pick` returns one step; the coach shows one bubble.
-- **The check** (`tools/hints.mjs`): plays a fresh profile at 1280x720, 1440x900, 1920x1080, 1339x863 (mouse), 390x844, 844x390, 768x1024 (touch) with REAL input
+- **The check** (`tools/hints.mjs`): plays a fresh profile at 1280x720, 1440x900, 1920x1080, 1339x863 (mouse), 390x844, 844x390, 740x310, 768x1024 (touch) with REAL input
   (pan, pinch/wheel zoom, region tap, Attack, War Camp drag, send size, multi-select, Rally aim, pause, Firestorm, council, scouting, selection clear, dynasty), and
   `tools/hintMonitor.js` measures after EVERY game frame (`__hd.afterFrame`): tip within 8 px of the target box, bubble not over its target, not over another
   control (> 25% of it), not over the B1 arrow destination, fully on screen, one coach, hidden while the target is off screen or covered. Any violation exits 1. A run prints
   one line per distinct hint with frames measured and the worst tip distance (about 4 px everywhere); screenshots `screenshots/game/hints-<tag>-<viewport>-NN-*.png`
   (`--tag=before` runs against an older build without failing). `tools/check.mjs` runs the same monitor over the desktop and phone tutorial and fails on a miss.
-- **Landscape phones (844x390)**: the battle camera band was 94 px tall, so the gold-arrow target could end up under the timer strip. `frameRect()` (scenes/battle.js) now
-  returns `y0 = 78, y1 = H - 128` when `H < 520` (the timer strip is ~70 px, the send bar + powers ~125 px); the region card's Attack row is sticky at the bottom of the
-  scrolling card (`.region-card-action`, regioncard.css) so W3 can always point at it.
+- **Landscape phones**: PLAN-PHASE17 17Q gave them a layout of their own (`styles/components/lowscreen.css`, `ui/screen.js` `LOW_SCREEN`): the powers stand at the right edge and
+  `frameRect()` (scenes/battle.js) frames the battle between the top row and the send row. A screen that is low but under 540 px wide keeps `y0 = 78, y1 = H - 128` (`H < 520`).
+  The region card's Attack row stands outside the part that scrolls, so W3 can always point at it; Scout and Build are scrolled into view for their hints (`revealHintTarget`).
 - **Tutorial state is a set** (`state.tutorial = { seen: { W0: true, ... }, done }`; `game/meta/state.js` typedef, `save.js` `migrateTutorial`): an old `{ step, done }`
   save migrates to "every old step before `step` seen" (`OLD_ORDER` in `migrateTutorial`: [W0, W1], [W2], [W3], [B1], [B3], [B5], [M1]; an old `done` marks all of them), so a veteran
   is shown only the NEW steps (B2, B4, C*, P*, M2-M4) when their moment comes, and `done` becomes false again. Unknown ids and non-true values are dropped on load. `Settings > Replay tutorial` clears `seen`, `done` and turns hints on (`tutorial.replay()`; main.js `onReplayTutorial`).

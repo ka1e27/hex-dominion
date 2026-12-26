@@ -4,6 +4,7 @@
 // createTapNote: what a tapped label means, beside the finger, over an open dialog.
 import { h } from './dom.js';
 import { announce } from './live.js';
+import { uiEdges } from './screen.js';
 
 const OFFSET_X = 16;
 const OFFSET_Y = 20;
@@ -16,13 +17,13 @@ export function createTooltip() {
   function update(data) {
     if (!data) return;
     if (data.text != null) textEl.textContent = data.text;
-    if (typeof data.x === 'number' && typeof data.y === 'number') {
-      const maxX = window.innerWidth - el.offsetWidth - OFFSET_X;
-      const x = Math.min(data.x + OFFSET_X, Math.max(OFFSET_X, maxX));
+    el.hidden = !data.visible; // shown first: a hidden one has no size to keep on the screen
+    if (data.visible && typeof data.x === 'number' && typeof data.y === 'number') {
+      const { left, right } = uiEdges();
+      const x = Math.max(left + 4, Math.min(data.x + OFFSET_X, right - el.offsetWidth - OFFSET_X));
       el.style.left = `${x}px`;
-      el.style.top = `${data.y + OFFSET_Y}px`;
+      el.style.top = `${Math.max(4, Math.min(data.y + OFFSET_Y, window.innerHeight - el.offsetHeight - 4))}px`; // a finger near the top held the words above the screen
     }
-    el.hidden = !data.visible;
   }
 
   function destroy() {}
@@ -45,7 +46,8 @@ export function createTapNote() {
     el.textContent = text;
     el.hidden = false;
     const w = el.offsetWidth, hgt = el.offsetHeight, m = 8;
-    el.style.left = `${Math.max(m, Math.min(x - w / 2, window.innerWidth - w - m))}px`;
+    const { left, right } = uiEdges();
+    el.style.left = `${Math.max(left + m, Math.min(x - w / 2, right - w - m))}px`;
     el.style.top = `${y - hgt - 18 >= m ? y - hgt - 18 : Math.min(y + 26, window.innerHeight - hgt - m)}px`;
     announce(text);
     timer = setTimeout(hide, ms);

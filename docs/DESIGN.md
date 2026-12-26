@@ -572,6 +572,15 @@ Everything is drawn procedurally on canvas: no image assets.
 - Icons: a small hand-made inline SVG set (coin, sword, shield, boot, horn, flame, bell,
   crown, star, clock, castle, tower, tent, gear, sound on/off).
 - Numbers are formatted short: 950, 1.2K, 34.5K, 1.20M, 3.4B, then letter pairs.
+- **A low, wide screen** (a phone held sideways, a desktop window at 200% zoom: 480 px high or less, 540 wide or more) has the map in
+  the middle and the interface at its sides:
+  - The region card stands at the right, its Attack button in view. What is said without being asked (a rival, notices, running
+    battles) runs down the left edge, and the two never meet.
+  - A battle has at least 55% of the height to itself, and every settlement stands clear of the controls when it begins.
+  - A card that comes up by itself is on the screen with its buttons, whatever there is to scroll.
+- **The edges of the glass:** the map runs to them. Words and buttons keep clear of a notch, round corners and the home bar, and
+  panels go by the height that is really visible (never `100vh`).
+- **Buttons that lie straight on the map** have a dark ground of their own: they read at 4.5:1 even over snow and cloud.
 
 ### 7.5a Accessibility (requirements, not nice-to-haves)
 - **Keyboard:** the whole core loop is playable without a pointer.

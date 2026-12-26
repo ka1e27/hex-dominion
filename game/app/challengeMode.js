@@ -74,7 +74,7 @@ export function createChallengeMode(deps) {
         addHelpButton(head, head.querySelector('.ch-close'), 'Challenges', () => services.openCodex?.('daily'));
         document.body.appendChild(views.hub.el);
         document.body.appendChild(views.result.el);
-        ui.hud.tabsEl.appendChild(views.tracker.el);
+        ui.hud.tabsEl.prepend(views.tracker.el);
         deps.onEntryChange?.();
         return kit;
       }).catch((err) => { kitLoading = null; throw err; });

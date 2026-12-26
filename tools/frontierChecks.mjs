@@ -104,11 +104,12 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     // 6. phone: the tray sits on screen, clear of the battle HUD's top cluster and pill, with 44 px targets
     if (mobile) {
       const lay = await q(() => {
-        const box = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
-        const tray = box('.battle-tray');
+        const rect = (e) => { if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+        const tray = rect(document.querySelector('.battle-tray'));
+        const hud = [...document.querySelectorAll('.battle-top, .battle-topright, .battle-sendrow > *, .power-item')].map(rect); // its parts: the box around the lower ones may cover the whole screen
         const hits = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
         const chips = [...document.querySelectorAll('.tray-chip, .tray-auto')].map((e) => e.getBoundingClientRect()).map((r) => Math.min(r.width, r.height));
-        return { tray, inView: !!tray && tray.l >= 0 && tray.r <= innerWidth && tray.t >= 0, overlap: hits(tray, box('.battle-top')) || hits(tray, box('.battle-topright')) || hits(tray, box('.battle-bottom')), minTarget: Math.min(...chips) };
+        return { tray, inView: !!tray && tray.l >= 0 && tray.r <= innerWidth && tray.t >= 0, overlap: hud.some((b) => hits(tray, b)), minTarget: Math.min(...chips) };
       });
       ok(lay.inView, `frontier ${name}: the tray is fully on a phone screen`);
       ok(!lay.overlap, `frontier ${name}: and clear of the battle HUD`);

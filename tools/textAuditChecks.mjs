@@ -1,14 +1,26 @@
-// Phase 15B: the Large and Larger text audit (PLAN-PHASE15 §15B.2), run by tools/check.mjs (`--only=textaudit`). On a 360x740 and a 390x844 phone (touch), at
-// Large and at Larger, every panel and dialog the checks can reach is opened and audited by auditPanel below: no text clipped or cut by an ellipsis,
-// nothing off the screen that cannot be scrolled to, every control reachable and on top. The stage is set with dev hooks; the panels open by real presses
-// where a player opens them (the HUD buttons, Settings rows, the Boon chip, the ceremony's Next). Shots: screenshots/phase15/ unless PHASE15_SHOTS=0.
-// The region card is audited at every text size and on a desktop too (cards below): it was in nobody's list, and its Works were cut off (PLAN-PHASE17 17O).
+// Phase 15B: the Large and Larger text audit (PLAN-PHASE15 §15B.2), run by tools/check.mjs (`--only=textaudit`). On a 360x740 and a 390x844 phone (touch) at
+// Large and at Larger, and on two phones held sideways (PLAN-PHASE17 17Q) at the usual size and at Larger, every panel and dialog the checks can reach is
+// opened and audited by auditPanel below: no text clipped or cut by an ellipsis, nothing off the screen that cannot be scrolled to, every control reachable and
+// on top. The stage is set with dev hooks; the panels open by real presses where a player opens them (the HUD buttons, Settings rows, the Boon chip, the
+// ceremony's Next). Shots: screenshots/phase15/ unless PHASE15_SHOTS=0.
+// The region card, a battle with every power, the list of running battles, a challenge's line and result and the away report are audited at every text size and on a
+// desktop too (cards below): the card was in nobody's list, and its Works were cut off (PLAN-PHASE17 17O); so were the powers' keys and levels and the regions' names
+// in the list (17Q).
 import { mkdir } from 'node:fs/promises';
 import { makeOpen } from './robustChecks.mjs';
+
+/** An absence with everything to tell, and a challenge's result with the longest of each part (tools/sidewaysChecks.mjs shows them too). */
+export const AWAY = { timeAwaySec: 86400 * 2 + 3600 * 7, goldEarned: 1234567, capped: true, capHours: 26.4, prospered: [{ name: 'Hollowmere Crossing' }, { name: 'a' }, { name: 'b' }], awayLoss: true,
+  away: 'War bands struck 4 times while you were away: 3 were beaten off, and Winterborough was lost to the Crimson Legion. Retake it from the map.' };
+export const CHALLENGE_END = { met: true, title: 'Daily #87: done!', sub: "Topple the Crimson Legion's capital, Hollowmere Crossing", time: '1:12:34', crowns: 14, crownRating: 3, attempts: 12, streak: 31, extra: [['Gold', '12345']],
+  stars: { n: 2, max: 3, marks: [{ text: 'Meet the goal', on: true }, { text: '85% of defenses unbroken', on: true }, { text: 'Fewer than 40 of your dead rise', on: false }] },
+  share: `Hex Dominion Daily #87 · 1:12:34 · 👑👑👑 · 1st try ${'🗡️'.repeat(9)}🛡️✖️🛡️`, notes: ['A new best time for this Daily.', '+25 Renown for your realm (today’s reward).', 'New banner style: Ashen Bone. Choose it in Settings.'] };
 
 // auditPanel(rootSel), in the page. For every panel root matching `rootSel` it reports:
 //   clipped:     a text run (measured by its own Range boxes, so a word that spills out of a narrow box counts) that is not wholly inside every ancestor
 //                that clips (overflow other than visible). An ellipsis counts too: the text is not whole. A scrolling ancestor does not clip (it scrolls).
+//                Round corners count: a badge at the rim of a round button that clips was cut in half (the powers' key letters and levels, 17Q).
+//   broken:      a word split over two lines (`overflow-wrap: anywhere` in a column narrower than the word: "Unbroke-n").
 //   off:         a text run outside the screen with no scrolling ancestor to bring it in, or a scroller / the panel itself sticking out of the screen.
 //   unreachable: a button (or link, input, tab, radio) that cannot be brought on screen by scrolling it into view.
 //   covered:     such a control on screen whose centre is covered by something else (elementFromPoint misses it).
@@ -24,9 +36,16 @@ export function auditPanel(rootSel) {
     return `${e.tagName.toLowerCase()}${cls ? `.${cls}` : ''}`;
   };
   const roots = [...document.querySelectorAll(rootSel)].filter(vis);
-  const out = { root: rootSel, found: roots.length, clipped: [], off: [], unreachable: [], covered: [], texts: 0, controls: 0 };
+  const out = { root: rootSel, found: roots.length, clipped: [], broken: [], off: [], unreachable: [], covered: [], texts: 0, controls: 0 };
   if (!roots.length) return out;
   const isScroller = (a) => { const s = getComputedStyle(a); return /(auto|scroll)/.test(s.overflowY) || /(auto|scroll)/.test(s.overflowX); };
+  /** Is the point outside the box's rounded corners (its padding box l..r, t..b)? */
+  const inCorner = (x, y, l, t, r, b, s) => {
+    const side = (x < (l + r) / 2 ? 'Left' : 'Right'); const end = (y < (t + b) / 2 ? 'Top' : 'Bottom'); const v = s[`border${end}${side}Radius`].split(' ')[0];
+    const R = Math.min(/%$/.test(v) ? (r - l) * parseFloat(v) / 100 : parseFloat(v) - parseFloat(s[`border${side}Width`]), (r - l) / 2, (b - t) / 2);
+    const dx = R - (side === 'Left' ? x - l : r - x); const dy = R - (end === 'Top' ? y - t : b - y);
+    return R > 0 && dx > 0 && dy > 0 && Math.hypot(dx, dy) > R + TOL;
+  };
   const saved = [];
   const save = (a) => { if (!saved.some((x) => x.a === a)) saved.push({ a, top: a.scrollTop, left: a.scrollLeft }); };
   for (const root of roots) {
@@ -62,8 +81,16 @@ export function auditPanel(rootSel) {
         if (sy) scrollerY = true;
         if (checkX && (box.l < cl - TOL || box.r > cr + TOL)) clip = clip || `${say} ${Math.round(box.r - box.l)} px wide in ${label(a)} ${Math.round(cr - cl)} px${s.textOverflow === 'ellipsis' ? ' (ellipsis)' : ''}`;
         if (checkY && (box.t < ct - TOL || box.b > cb + TOL)) clip = clip || `${say} ${Math.round(box.b - box.t)} px tall in ${label(a)} ${Math.round(cb - ct)} px${/-webkit-box/.test(s.display) ? ' (line clamp)' : ''}`;
+        // the ends of each line, a quarter of its height above and below its middle: where the letters are, not the empty corners of their box
+        if (checkX && checkY && rects.some((q) => [q.left + 1, q.right - 1].some((x) => [-0.25, 0.25].some((d) => inCorner(x, (q.top + q.bottom) / 2 + d * q.height, cl, ct, cr, cb, s))))) clip = clip || `${say} cut by the round corner of ${label(a)}`;
       }
       if (clip) out.clipped.push(clip);
+      if (box.b - box.t > 1.5 * rects[0].height) for (const w of n.textContent.matchAll(/[^\s\-/\u2010-\u2015]{2,}/g)) {
+        if (!/\p{L}/u.test(w[0])) continue; // a row of signs may go on in the next line (a share line's swords and shields)
+        range.setStart(n, w.index); range.setEnd(n, w.index + w[0].length);
+        const parts = [...range.getClientRects()].filter((q) => q.width > 0.5);
+        if (parts.some((q) => q.top > parts[0].top + parts[0].height / 2)) out.broken.push(`"${w[0]}" in ${say}`);
+      }
       if ((!scrollerX && (box.l < -TOL || box.r > W + TOL)) || (!scrollerY && (box.t < -TOL || box.b > H + TOL))) out.off.push(`${say} at ${Math.round(box.l)},${Math.round(box.t)}..${Math.round(box.r)},${Math.round(box.b)}`);
     }
     // scrollers inside the panel must themselves be on screen
@@ -101,14 +128,13 @@ export function auditPanel(rootSel) {
     }
   }
   for (const { a, top, left } of saved) { a.scrollTop = top; a.scrollLeft = left; }
-  for (const k of ['clipped', 'off', 'unreachable', 'covered']) out[k] = [...new Set(out[k])];
+  for (const k of ['clipped', 'broken', 'off', 'unreachable', 'covered']) out[k] = [...new Set(out[k])];
   return out;
 }
 
 const OUT = 'screenshots/phase15';
-const SIZES = ['large', 'larger'];
 
-async function phone(open, BASE, ok, sleep, allErrors, width, height) {
+async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes) {
   const name = `${width}x${height}`;
   const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile: true });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
@@ -123,7 +149,8 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height) {
     await sleep(350);
     const a = await q(auditPanel, rootSel);
     if (!ok(a.found > 0, tag(`${what} is open`))) return a;
-    ok(a.clipped.length === 0 && a.off.length === 0, tag(`${what}: all ${a.texts} texts whole and on screen${a.clipped.length ? `; clipped: ${a.clipped.slice(0, 4).join(' | ')}` : ''}${a.off.length ? `; off screen: ${a.off.slice(0, 4).join(' | ')}` : ''}`));
+    const cut = [['clipped', a.clipped], ['broken', a.broken], ['off screen', a.off]].filter(([, list]) => list.length).map(([why, list]) => `; ${why}: ${list.slice(0, 4).join(' | ')}`);
+    ok(!cut.length, tag(`${what}: all ${a.texts} texts whole and on screen${cut.join('')}`));
     ok(a.unreachable.length === 0 && a.covered.length === 0, tag(`${what}: all ${a.controls} controls reachable${a.unreachable.length ? `; unreachable: ${a.unreachable.slice(0, 4).join(' | ')}` : ''}${a.covered.length ? `; covered: ${a.covered.slice(0, 4).join(' | ')}` : ''}`));
     if (shotName) await shot(shotName);
     return a;
@@ -155,7 +182,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height) {
     });
     await t.waitFor(() => !!window.__hd.challenge.kit, 15000);
     await sleep(1200);
-    for (size of SIZES) {
+    for (size of sizes) {
       await q((s) => window.__hd.setOption('textSize', s), size);
       await sleep(500);
       await panel('Settings', SETTINGS, '.settings', '.settings-close', '01-settings');
@@ -186,6 +213,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height) {
       });
       await events();
       await boonsAndRelic();
+      await battle();
     }
     // the founding ceremony (every page) and the ending: the realm completed at Dynasty VII with the Throne once toppled, so the ceremony shows its
     // Ascension picker and the Crown choice too
@@ -200,7 +228,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height) {
     if (await t.waitFor(() => window.__hd.crown.playing && !!window.__hd.crown.view && window.__hd.crown.view.playing, 15000)) await q(() => window.__hd.crown.view.skip()); // (the ending's module loads on first use)
     await t.waitFor(() => !window.__hd.crown.playing, 4000);
     await sleep(800);
-    for (size of SIZES) {
+    for (size of sizes) {
       await q((s) => window.__hd.setOption('textSize', s), size);
       await sleep(500);
       await ceremony();
@@ -250,6 +278,46 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height) {
     }
   }
 
+  /** A battle with everything on screen (the ability, all five powers, a fresh power's level), the Retreat question, its victory card, then a defeat's. */
+  async function battle() {
+    const fight = async () => {
+      const id = await q(async () => {
+        const P = await import(new URL('game/meta/progression.js', document.baseURI).href);
+        const hd = window.__hd;
+        for (const k of ['rally', 'firestorm', 'bulwark', 'march', 'levy']) hd.state.upgrades[k] = 3;
+        const next = P.frontier(hd.state, hd.world).find((r) => P.attackable(hd.state, hd.world, r));
+        hd.selectRegion(next);
+        hd.startBattle(next);
+        return next;
+      });
+      const live = await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000);
+      await sleep(700);
+      return ok(id != null && live, tag('a region is fought for'));
+    };
+    if (!(await fight())) return;
+    await audit('the battle HUD', '.battle-hud', '18-battle-hud');
+    ok(await t.clickSel('.battle-hud .btn-danger, .battle-hud button[aria-label*="etreat"]'), tag('a press on Retreat'));
+    if (await waitShown('.modal-panel', 3000)) await audit('the Retreat question', '.modal-panel', '19-retreat');
+    else ok(false, tag('the Retreat question opens'));
+    await t.clickSel('.modal-actions .btn-secondary');
+    await sleep(400);
+    await q(() => window.__hd.winBattle());
+    if (await waitShown('.results-card', 20000)) { await sleep(1600); await audit('the victory card', '.results-card', '20-victory'); } else ok(false, tag('the victory card'));
+    await t.clickSel('.results-card .results-action');
+    if (await waitShown('.is-recruit .modal-panel', 1500)) { // a capital fell: its champion joins
+      await audit('the card of a General who joins', '.is-recruit .modal-panel', '22-recruit');
+      await t.clickSel('.is-recruit .modal-actions .btn');
+    }
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 15000), tag('back on the map'));
+    await sleep(1200);
+    if (!(await fight())) return;
+    await q(() => window.__hd.loseBattle());
+    if (await waitShown('.results-card', 20000)) { await sleep(1200); await audit('the defeat card', '.results-card', '21-defeat'); } else ok(false, tag('the defeat card'));
+    await t.clickSel('.results-card .btn-secondary');
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 15000), tag('back on the map after the defeat'));
+    await sleep(900);
+  }
+
   /** A Boon offer opened from the HUD chip (a real press), and a Relic's claim with the longest Relic text. */
   async function boonsAndRelic() {
     await q(() => window.__hd.offerBoons());
@@ -280,6 +348,8 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height) {
     const found = await t.clickSel('.dynasty-found-btn');
     ok(found, tag(`a press on Found a Dynasty${found ? '' : ` ${JSON.stringify(await q(() => ({ realm: !!document.querySelector('.realm:not([hidden])'), btn: !!document.querySelector('.dynasty-found-btn'), dialog: document.documentElement.hasAttribute('data-dialog'), modals: [...document.querySelectorAll('[aria-modal="true"]')].filter((d) => d.getClientRects().length).map((d) => String(d.className).slice(0, 40)) })))}`}`));
     if (!(await waitShown('.ceremony', 5000))) { ok(false, tag('the ceremony opens')); return; }
+    const share = await q(() => document.querySelector('.ceremony-body').clientHeight / innerHeight);
+    ok(share >= 0.5, tag(`the ceremony's page has ${Math.round(share * 100)} % of the screen's height (at least 50 %)`));
     for (let i = 0; i < 6; i++) {
       const page = await q(() => document.querySelector('.ceremony').dataset.page);
       await audit(`the ceremony (${page})`, '.ceremony', `15-ceremony-${page}`);
@@ -321,12 +391,12 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   let size = 'normal';
   const tag = (s) => `region card ${width}x${height} ${size}: ${s}`;
-  const audit = async (what) => {
+  const audit = async (what, root = '.region-card') => {
     await sleep(320);
     await q(() => Promise.all(document.querySelector('.hd-dock').getAnimations().map((a) => a.finished.catch(() => {})))); // slid in: on a busy machine its first frame alone may take longer
-    const a = await q(auditPanel, '.region-card');
-    const bad = ['clipped', 'off', 'unreachable', 'covered'].flatMap((k) => a[k].slice(0, 3).map((x) => `${k} ${x}`));
-    return ok(a.found > 0 && !bad.length, tag(`${what}: all ${a.texts} texts whole, all ${a.controls} controls free${a.found ? '' : ' (no card)'}${bad.length ? `; ${bad.join(' | ')}` : ''}`));
+    const a = await q(auditPanel, root);
+    const bad = ['clipped', 'broken', 'off', 'unreachable', 'covered'].flatMap((k) => a[k].slice(0, 3).map((x) => `${k} ${x}`));
+    return ok(a.found > 0 && !bad.length, tag(`${what}: all ${a.texts} texts whole, all ${a.controls} controls free${a.found ? '' : ' (not shown)'}${bad.length ? `; ${bad.join(' | ')}` : ''}`));
   };
   const own = async (works, forts, dragonscale) => {
     await q((w, f, d) => {
@@ -371,6 +441,37 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
       });
       for (const id of others) { await q((i) => { window.__hd.selectRegion(null); window.__hd.selectRegion(i); }, id); await audit(`region ${id}`); }
     }
+    const fight = await q(async () => { // the widest name a region can have, and powers with a level of two digits
+      const P = await import(new URL('game/meta/progression.js', document.baseURI).href);
+      const hd = window.__hd; const { state: s, world: w } = hd;
+      for (const k of ['rally', 'firestorm', 'bulwark', 'march', 'levy']) s.upgrades[k] = 10;
+      s.stats.battlesWon = 8; // enough for a battle to go on while you look at the map
+      const r = P.frontier(s, w).find((id) => P.attackable(s, w, id));
+      w.regions[r].name = 'Winterborough';
+      hd.selectRegion(null);
+      hd.startBattle(r);
+      return w.regions[r].name;
+    });
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag(`a battle for ${fight} with every power`));
+    const sizes = async (what, root) => { for (size of ['normal', 'large', 'larger']) { await q((s) => window.__hd.setOption('textSize', s), size); await audit(what, root); } };
+    await sizes('the battle', '.battle-hud');
+    ok(await t.clickSel('.battle-topright [aria-label*="ap"]') && await t.waitFor(() => window.__hd.scene === 'world', 15000), tag('back to the map'));
+    await sizes('the list of running battles', '.battle-tray');
+    // what a challenge hangs in the HUD, its result, and the away report, each with the most it can say (17Q: they were in nobody's list either)
+    await q(async (away, end) => {
+      const hd = window.__hd; const im = (path) => import(new URL(path, document.baseURI).href);
+      const [{ createChallengeResult }, { createGoalTracker }] = [await im('game/ui/challengeResult.js'), await im('game/ui/goalTracker.js')];
+      const tracker = createGoalTracker(); hd.services.ui.hud.tabsEl.prepend(tracker.el);
+      const card = createChallengeResult(); document.body.appendChild(card.el);
+      window.__audit = { tracker: (on) => tracker.update({ visible: on, name: 'The Fallen Rise', time: '59:59', sec: 3599, line: '12:34 / 20:00 · 123456 gold', goal: 'Earn as much gold as you can in 20 minutes' }),
+        away: (on) => { hd.services.ui.welcome.update(away); hd.services.ui.welcome.el.hidden = !on; }, end: (on) => (on ? card.open(end) : card.close()) };
+    }, AWAY, CHALLENGE_END);
+    for (const [what, root, show] of [["a challenge's line in the HUD", '.gt', 'tracker'], ['the away report', '.welcome-card', 'away'], ["a challenge's result", '.chr', 'end']]) {
+      await q((k) => window.__audit[k](true), show);
+      await sizes(what, root);
+      await q((k) => window.__audit[k](false), show);
+      await sleep(250);
+    }
     const errs = t.unexpected();
     ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs.slice(0, 2).join(' | ')}` : ''}`));
     allErrors.push(...errs.map((e) => `[region card ${width}x${height}] ${e}`));
@@ -379,11 +480,16 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
   } finally { await t.page.close(); }
 }
 
+/** Held upright at Large and Larger; held sideways (17Q) at the size most people have too: there it is the height that is short, whatever the text. */
+const PHONES = [[360, 740, ['large', 'larger']], [390, 844, ['large', 'larger']], [740, 310, ['normal', 'larger']], [844, 340, ['normal', 'larger']]];
+
 export async function textAuditChecks({ launch, BASE, ok, sleep, allErrors }) {
-  console.log('\n== text audit: Large and Larger text on a 360x740 and a 390x844 phone, every panel and dialog ==');
+  console.log('\n== text audit: Large and Larger text on a 360x740 and a 390x844 phone, and both held sideways: every panel and dialog ==');
   await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
-  await Promise.all([[1440, 900, false], [390, 844, true], [360, 740, true]].map((v) => cards(open, BASE, ok, sleep, allErrors, ...v)));
-  if (process.env.TEXTAUDIT_ONLY === 'cards') return; // a quick look while working on the card
-  for (const [w, h] of [[360, 740], [390, 844]]) await phone(open, BASE, ok, sleep, allErrors, w, h);
+  const only = process.env.TEXTAUDIT_ONLY; // a quick look while working on one of them: cards, upright, sideways
+  if (!only || only === 'cards') for (const views of [[[1440, 900, false], [390, 844, true]], [[360, 740, true], [740, 310, true]]]) await Promise.all(views.map((v) => cards(open, BASE, ok, sleep, allErrors, ...v)));
+  for (const [upright, name] of [[true, 'upright'], [false, 'sideways']]) {
+    if (!only || only === name) await Promise.all(PHONES.filter(([w, h]) => (h > w) === upright).map((v) => phone(open, BASE, ok, sleep, allErrors, ...v)));
+  }
 }

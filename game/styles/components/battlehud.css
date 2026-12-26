@@ -73,6 +73,11 @@
   align-items: center;
   gap: var(--sp-2);
 }
+/* These lie straight on the map: a dark ground of their own, like the rest of the battle's controls. The see-through white made for panels left "?", pause and
+   "1x" at 1.8:1 over sand and cloud. (Skip, after the victory, too.) */
+.battle-topright, .hd-skip { --btn-secondary-bg: var(--panel-bg); --btn-secondary-bg-hover: rgba(48, 54, 70, 0.94); }
+.battle-retreat { background: linear-gradient(rgba(235, 87, 87, 0.16), rgba(235, 87, 87, 0.16)), var(--panel-bg); }
+.battle-retreat:not(:disabled):hover { background: linear-gradient(rgba(235, 87, 87, 0.28), rgba(235, 87, 87, 0.28)), var(--panel-bg); }
 .battle-speed { min-width: 64px; }
 .battle-retreat-label { white-space: nowrap; }
 
@@ -149,6 +154,9 @@
 /* the active size's key badge: dark text on a translucent dark disc vanished where the badge leaves the gold chip (RC2: the "2" was unreadable at 50%) */
 .send-fraction-btn.is-active .send-fraction-key { color: var(--btn-primary-text); background: var(--gold); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.6); }
 
+/* no keys on a touch screen: no key letters on the send sizes, the powers and the ability */
+@media (pointer: coarse) { .send-fraction-key, .power-btn .power-hotkey, .battle-ability .battle-ability-key { display: none; } }
+
 /* 64px desktop / 56px phone (media query below), icon ~28px, a small-caps
    name below the circle, a hotkey badge (desktop only — Q/W/E/R/T), the
    level pip, and a centred numeral over the sweep while cooling. */
@@ -177,7 +185,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
   transition: transform var(--dur-fast) var(--ease-out);
 }
 .power-btn:active { transform: scale(0.94); }
@@ -188,10 +195,12 @@
   transition: opacity var(--dur-fast);
 }
 .power-btn.is-cooling .power-icon { opacity: 0.3; }
+/* the sweep is round by itself: clipping the whole button cut its two badges off at the circle's edge (the key letter was gone, the level half gone) */
 .power-cooldown-ring {
   position: absolute;
   inset: 0;
   z-index: 1;
+  border-radius: inherit;
   background: conic-gradient(rgba(0, 0, 0, 0.68) calc(var(--cd, 0) * 360deg), transparent 0);
   transition: background 120ms linear;
 }
@@ -212,8 +221,8 @@
 .power-hotkey {
   position: absolute;
   z-index: 3;
-  top: -6px;
-  left: -6px;
+  top: -1px;
+  left: -1px;
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
@@ -318,9 +327,7 @@
   .battle-speed span:last-child { display: inline; }
 }
 
-/* Landscape phones (844×390-ish): there's width to spare but very little
-   height — the top row and bottom controls need to not eat the whole
-   screen between them. */
+/* Very little height: no names under the powers. (A phone held sideways has a layout of its own: lowscreen.css.) */
 @media (max-height: 480px) {
   .battle-top { top: var(--sp-2); }
   .battle-topright { top: var(--sp-2); }
@@ -353,7 +360,7 @@
 @media (max-width: 840px) { .battle-paused-tag { top: 128px; } }
 @media (max-height: 480px) { .battle-paused-tag { top: 76px; } }
 
-/* A narrow AND short window (a desktop at 200% zoom: 720 x 450): the pill must keep its row UNDER the button cluster, not rise onto it */
+/* A narrow AND short window: the pill must keep its row UNDER the button cluster, not rise onto it */
 @media (max-height: 480px) and (max-width: 840px) {
   .battle-top { top: 60px; }
 }
@@ -376,5 +383,5 @@
 .battle-feature.is-flooded .battle-feature-text { color: #9fcbff; }
 .reduce-motion .battle-feature-fill { transition: none; }
 .power-btn.is-holy { filter: grayscale(0.85); opacity: 0.5; box-shadow: 0 0 0 2px rgba(255, 224, 138, 0.55); }
-.power-btn.is-boosted .power-level-pip { background: #dff3ff; color: #12304a; min-width: auto; padding: 0 4px; }
+.power-btn.is-boosted .power-level-pip { background: #dff3ff; color: #12304a; min-width: auto; padding: 0 4px; right: auto; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 @media (max-width: 640px) { .battle-feature-bar { width: 52px; } }

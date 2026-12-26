@@ -5,7 +5,7 @@
   z-index: var(--z-hud);
   left: var(--sp-3);
   top: 92px;
-  max-width: min(300px, calc(100vw - 24px));
+  max-width: min(20.5rem, calc(100vw - 24px)); /* the widest region name there is ("Winterborough") is whole at every text size: one in ten was cut to "Winter..." */
 }
 .battle-tray-list { display: flex; flex-direction: column; gap: 6px; }
 .tray-row { display: flex; align-items: stretch; gap: 4px; }
@@ -31,9 +31,10 @@
 .tray-chip-icon { display: flex; color: var(--gold); flex-shrink: 0; }
 .tray-row.is-defense .tray-chip-icon { color: #9cc4ff; }
 .tray-chip-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-.tray-chip-top, .tray-chip-bottom { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.tray-chip-name { font-weight: 800; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
-.tray-chip-clock { font-size: 0.75rem; font-weight: 800; color: var(--text-muted); }
+.tray-chip-top, .tray-chip-bottom { display: flex; align-items: center; gap: 0 8px; min-width: 0; }
+.tray-chip-top { flex-wrap: wrap; } /* a narrow phone and a long name: the clock goes under it */
+.tray-chip-name { font-weight: 800; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; flex: 1 0 auto; }
+.tray-chip-clock { min-width: 4.5ch; text-align: right; font-size: 0.75rem; font-weight: 800; color: var(--text-muted); } /* room for "10:00": the row never rewraps under a finger */
 .tray-chip-kind { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .tray-chip-bar { flex: 1; height: 5px; border-radius: 3px; background: rgba(235, 87, 87, 0.55); overflow: hidden; min-width: 40px; }
 .tray-chip-bar-fill { display: block; height: 100%; background: #3d7ef0; border-radius: 3px; }

@@ -98,6 +98,11 @@
 
   --touch-target: 44px;
 
+  /* --- The phone's own edges: the notch and the rounded corners of a phone held sideways, the home bar. 0 on every other screen (index.html: viewport-fit=cover) */
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
   /* the focus ring every control shows for keyboard use (DESIGN §7.5a): light blue, 3 px, 2 px off the control; 9:1 on the dark panels */
   --focus-ring: #8fd6ff;
 }

@@ -6,12 +6,11 @@
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: var(--z-modal);
-  width: min(420px, calc(100vw - 32px));
-  padding: var(--sp-6) var(--sp-5) var(--sp-5);
+  width: min(420px, calc(100% - 32px));
+  /* never taller than the screen: what does not fit scrolls, and the buttons under it stay (no Escape and no way round this card, so they must) */
+  max-height: calc(100% - 16px);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--sp-2);
   text-align: center;
   box-shadow: var(--panel-shadow-lg);
   /* The card only fades in: its buttons must not move under a tap made as it appears (the Phase 15B layout-shift guard caught Continue
@@ -27,6 +26,9 @@
   0% { transform: scale(0.85); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
+.results-scroll { min-height: 0; overflow-y: auto; padding: var(--sp-6) var(--sp-5) 0; }
+.results-head { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+.results-foot { flex: none; padding: var(--sp-4) var(--sp-5) var(--sp-5); }
 .results-banner {
   font-family: var(--font-title);
   font-weight: 700;
@@ -50,7 +52,7 @@
   font-family: var(--font-title);
   font-size: var(--fs-lg);
   color: var(--text);
-  margin-bottom: var(--sp-3);
+  margin-bottom: calc(var(--sp-3) + var(--sp-2));
 }
 
 .results-body { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-4); width: 100%; }
@@ -89,9 +91,8 @@
 }
 
 /* Crowns on the victory card (crownRow.js, size lg) and the first-victory explanation. */
-.results-crowns { display: flex; justify-content: center; }
+.results-crowns { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
 .results-crown-tip {
-  margin: calc(-1 * var(--sp-2)) 0 0;
   font-size: var(--fs-xs);
   color: var(--text-muted);
   text-align: center;
@@ -104,3 +105,20 @@
 
 /* Zero stats ("0 lost", "0 killed") are neutral and muted, never red. */
 .results-stat.is-zero, .results-stat.is-zero .icon { color: var(--text-dim); font-weight: 600; }
+
+/* A low screen (a phone held sideways: the browser's own bars leave 310 to 340 px): the card grows wide instead of tall. The outcome and the region share a
+   line and the crowns stand beside the numbers, so all of it is on screen at once with the button under it. */
+@media (max-height: 480px) {
+  .results-card { width: min(640px, calc(100% - 16px)); }
+  .results-scroll { padding: var(--sp-4) var(--sp-4) 3px; } /* 3px: the last line's letters hang out of its box, and that alone made the card scroll */
+  .results-head { flex-flow: row wrap; align-items: baseline; justify-content: center; gap: 0 var(--sp-3); margin-bottom: var(--sp-3); }
+  .results-banner { font-size: var(--fs-xl); }
+  .results-region { margin: 0; }
+  .results-body { gap: var(--sp-3) var(--sp-4); }
+  .results-foot { padding: var(--sp-3) var(--sp-4); }
+}
+@media (max-height: 480px) and (min-width: 540px) {
+  /* in rem: "Unbroken" stays in one piece at every text size */
+  .results-body.has-crowns { display: grid; grid-template-columns: minmax(13.25rem, 2fr) minmax(0, 3fr); align-items: center; }
+  .results-crowns .crown-row :is(.crown-label, .crown-bonus) { font-size: var(--fs-xs); }
+}

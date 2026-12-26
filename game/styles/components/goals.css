@@ -6,7 +6,9 @@
   position: absolute;
   top: calc(100% + 6px);
   left: var(--sp-2);
+  max-width: calc(100% - 2 * var(--sp-2)); /* what a narrow phone has no room for (a challenge's line, the flame, a Boon to choose) goes on a second row */
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   pointer-events: none;
@@ -223,7 +225,7 @@ html.reduce-motion .toast.is-sealed.is-in .toast-seal { animation: none; }
 .deed[data-tier='2'] { --tier-color: #cfd6df; }
 .deed[data-tier='3'] { --tier-color: var(--gold); border-color: rgba(245, 196, 81, 0.45); }
 .deed[data-tier='1'] .deed-medal, .deed[data-tier='2'] .deed-medal, .deed[data-tier='3'] .deed-medal { color: #1d160a; background: radial-gradient(circle at 36% 30%, #fff8, transparent 55%), var(--tier-color); }
-.deed-name { font-size: var(--fs-sm); font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deed-name { font-size: var(--fs-sm); font-weight: 800; color: var(--text); line-height: 1.2; } /* a long name ("Crown of Ages" at Larger text) takes a second line, never "..." */
 .deed-pips { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: middle; }
 .deed-pips i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
 .deed-pips i.on { background: var(--gold); }
@@ -279,12 +281,11 @@ html.reduce-motion .battle-champion-banner.is-in { animation-name: champion-bann
   .deed-medal .icon { width: 15px; height: 15px; }
 }
 
-/* ------------------------------------------------------------------ room for the hanging tabs: the map's tray and toast lane step down while they show */
+/* ------------------------------------------------------------------ room for the hanging tabs: the map's tray steps down while they show (main.js layoutTopLane:
+   further where they take two rows, and the notices always start under them) */
 #ui[data-tabs][data-tabs][data-tabs][data-tabs] .battle-tray { top: 132px; }
 @media (max-width: 640px) {
   #ui[data-tabs][data-tabs][data-tabs][data-tabs] .battle-tray { top: 116px; }
-  #ui[data-tabs][data-tabs][data-tabs][data-tabs] .toasts { top: 124px; }
-  #ui[data-tabs][data-tabs][data-tabs][data-tabs][data-tray][data-tray] .toasts { top: 230px; }
 }
 
 /* A 360-380 px phone: the bar's five 44 px buttons and the gold did not fit (the gear poked out of the bar); tighter gaps and a slightly smaller number make room */

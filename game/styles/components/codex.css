@@ -5,8 +5,8 @@
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
   z-index: calc(var(--z-modal) + 2);
-  width: min(760px, calc(100vw - 24px));
-  height: min(560px, calc(100vh - 48px));
+  width: min(760px, calc(100% - 24px));
+  height: min(560px, calc(100% - 48px));
   display: flex;
   flex-direction: column;
   box-shadow: var(--panel-shadow-lg);
@@ -55,7 +55,7 @@ html[data-input='keyboard'] .codex-page-title:focus-visible { outline: 2px solid
 .codex-help { margin-left: auto; margin-right: var(--sp-2); }
 
 @media (max-width: 639px) {
-  .codex { width: calc(100vw - 16px); height: calc(100vh - 16px); height: calc(100dvh - 16px); }
+  .codex { width: calc(100% - 16px); height: calc(100% - 16px); }
   .codex-main { grid-template-columns: 1fr; }
   .codex-list { border-right: none; }
   .codex.is-page .codex-list { display: none; }

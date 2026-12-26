@@ -28,6 +28,7 @@ import { onDialogChange, dialogCount } from './ui/dialogs.js';
 import { announce } from './ui/live.js';
 import { createSettings } from './ui/settings.js';
 import { createCoach } from './ui/coach.js';
+import { isLowScreen, isSmallLowScreen } from './ui/screen.js';
 import { createRealm } from './ui/realm.js';
 import { createRegionsPanel } from './ui/regionsPanel.js';
 import { createWelcome, mergeWelcome } from './ui/welcome.js';
@@ -89,6 +90,7 @@ import { loadOptions, saveOptions } from './app/options.js';
 import { setBindings, matches as keyMatches } from './ui/keymap.js';
 import { setPalette, paintWorld, setPatterns, setEffects } from './render/accessibility.js';
 import { setHoldToConfirm } from './ui/holdConfirm.js';
+import { pressing } from './ui/press.js';
 import { TEXT_SIZES } from './config/options.js';
 import { createVoiceSfx } from './app/voiceSfx.js';
 import { showKeybindings } from './ui/keybindings.js';
@@ -248,6 +250,8 @@ function boot() {
     camera.resize(renderer.cssWidth, renderer.cssHeight);
   }
   doResize();
+  const lowScreen = () => isLowScreen(renderer.cssWidth, renderer.cssHeight); // a phone held sideways (styles/components/lowscreen.css)
+  const smallLane = () => renderer.cssWidth < 768 || lowScreen(); // room for two notices at most, and a rival's line counts as one
 
   // --- shared state helpers ----------------------------------------------------
   const cur = () => container.get();
@@ -603,7 +607,8 @@ function boot() {
         ui.leaderBanner.isShowing() ? ui.leaderBanner.el : null,
         ui.battleHud.el.hidden ? null : ui.battleHud.el.querySelector('.battle-top'),
         ui.battleHud.el.hidden ? null : ui.battleHud.el.querySelector('.battle-topright'),
-        ui.battleHud.el.hidden ? null : ui.battleHud.el.querySelector('.battle-bottom'),
+        // on a low screen the send row and the powers stand apart (styles/components/lowscreen.css): two boxes, and the battle between them is free
+        ...(ui.battleHud.el.hidden ? [] : ui.battleHud.el.querySelectorAll(lowScreen() ? '.battle-sendrow, .power-buttons' : '.battle-bottom')),
       ],
     }),
     // every running battle as a chip (DESIGN 10.5): switch with a click or Tab; Auto per battle
@@ -630,16 +635,10 @@ function boot() {
     toasts: createToasts(),
     tooltip: createTooltip(),
     // Rival leaders (DESIGN 3.6): a click-through banner under whatever top chrome is on screen.
-    leaderBanner: createLeaderBanner({
-      below: () => [
-        ui.hud.el,
-        ui.hud.el.hidden || !ui.hud.tabsEl.getClientRects().length ? null : ui.hud.tabsEl,
-        ui.tray.el.hidden ? null : ui.tray.el,
-        ui.battleHud.el.hidden ? null : ui.battleHud.el.querySelector('.battle-top'),
-        ui.battleHud.el.hidden ? null : ui.battleHud.el.querySelector('.battle-topright'),
-      ],
-    }),
+    leaderBanner: createLeaderBanner({ below: () => topChrome() }),
   };
+  /** What hangs at the top of the screen: the gold bar and its tabs, the running battles, a battle's own line and buttons. A rival's words stand under all of it. */
+  const topChrome = () => [ui.hud.el, ui.hud.tabsEl, ui.tray.el, ...ui.battleHud.el.querySelectorAll('.battle-top, .battle-topright')].filter((n) => n.getClientRects().length > 0);
 
   // The region card has no positioning of its own in the UI kit: it lives in a
   // dock (right column on desktop, bottom sheet on phones — see app.css).
@@ -834,7 +833,7 @@ function boot() {
     // an update to a toast already on screen (a raid's countdown) changes it in place: it adds nothing, so it never waits for the banner
     const live = toast && toast.id != null && [...ui.toasts.el.children].some((n) => n.dataset.id === String(toast.id) && !n.classList.contains('is-out'));
     // `now`: the answer to a press (a power refused: "Iron Will...") never waits out a leader's line, or the press seems to do nothing for 3 s
-    if (!live && !(toast && toast.now) && renderer.cssWidth < 768 && ui.leaderBanner.isShowing()) {
+    if (!live && !(toast && toast.now) && smallLane() && ui.leaderBanner.isShowing()) {
       toastQueue.push({ toast, at: performance.now() });
       if (!toastTimer) toastTimer = setInterval(flushToasts, 200);
       return;
@@ -1416,7 +1415,7 @@ function boot() {
     const tabs = ui.hud.tabsEl;
     let tabOn = false;
     if (hudOn && tabs) for (const c of tabs.children) if (!c.hidden) { tabOn = true; break; }
-    setFlag('tabs', tabOn);
+    if (!pressing(ui.tray.el)) setFlag('tabs', tabOn); // the battles' rows step up when the last tab goes: not from under a finger
     const toasts = ui.toasts.el;
     const anyToast = !!toasts.querySelector(':scope > .toast');
     setFlag('toast', anyToast);
@@ -1428,19 +1427,67 @@ function boot() {
   // under the HUD / tabs / tray / battle top by its own `below` rule), then the toasts (event offers first: `.toast.is-event { order: -1 }`, then Deeds,
   // contracts, Trophies, streak and Vendetta toasts in arrival order). The toast column is pushed below the banner while the banner is on screen (fading
   // out included). A phone shows at most two notices: the banner counts as one, further toasts wait in the toasts' queue (ui/toasts.js setMaxVisible).
+  // On a phone held sideways the lane runs down the left edge (styles/components/lowscreen.css) and starts under whatever hangs there: the gold bar and
+  // its tabs, or the battle's line; then the running battles, then the notices. How far down that is changes with all of them, so it is measured here.
   let lanePush = 0;
-  // THE CLICK RULE for the lane: a button must not move under a pointer. When the banner leaves, the column does NOT close up while a pointer is down or
-  // while a toast with a button (an offer, a raid's or a Vendetta's Go) is on screen: the gap stays until it is safe (the press went to the hint bubble that
-  // slid into the Go's place: goals check, Vendetta). Moving DOWN for a new banner happens at once (or the two would overlap).
-  let lanePointerDown = false;
-  window.addEventListener('pointerdown', () => { lanePointerDown = true; }, { capture: true, passive: true });
-  for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { lanePointerDown = false; }, { capture: true, passive: true });
+  let trayPush = 0;
+  let laneTop = 0; // the toast column's own place on a low screen; 0 = the stylesheet's
+  let laneUnder = 0; // what it was placed under
+  let laneEnd = 0; // how far down the lane goes
+  let trayTop = 0;
+  const laneRooms = new Map(); // the battles' rows, or a long summary at Larger text, scroll when they are higher than the lane
+  const setLaneRoom = (node, room) => { if ((laneRooms.get(node) || '') !== room) { laneRooms.set(node, room); node.style.maxHeight = room; node.style.overflowY = room ? 'auto' : ''; } };
+  // THE CLICK RULE for the lane: a button must not move under a pointer. When the banner leaves, the column does NOT close up during a press (`pressing`: until
+  // its click has come) or while a toast with a button (an offer, a raid's or a Vendetta's Go) is on screen: the gap stays until it is safe (the press went to the
+  // hint bubble that slid into the Go's place: goals check, Vendetta). Moving DOWN for a new banner happens at once (or the two would overlap), but for a press
+  // on the column itself.
+  /** A low screen: the battles' rows and the notices, each under what hangs above it, never over the send row. */
+  function layoutLowLane(low) {
+    const { el: trayEl } = ui.tray;
+    const { el: toastsEl } = ui.toasts;
+    if (low ? trayEl.hidden && !toastsEl.firstElementChild : !laneTop && !trayTop) return;
+    let tray = 0;
+    let under = 0;
+    let top = 0;
+    laneEnd = 0;
+    if (low) {
+      const fighting = !ui.battleHud.el.hidden;
+      const bottoms = (fighting ? [ui.battleHud.el.querySelector('.battle-top')] : [ui.hud.el, ui.hud.tabsEl]).filter((n) => n.getClientRects().length).map((n) => n.getBoundingClientRect().bottom);
+      const sendRow = fighting ? ui.battleHud.el.querySelector('.battle-sendrow') : null;
+      laneEnd = Math.floor(sendRow && sendRow.offsetHeight ? sendRow.getBoundingClientRect().top - 6 : renderer.cssHeight - 8);
+      tray = Math.round(Math.max(0, ...bottoms) + 6);
+      for (const node of [trayEl, toastsEl]) setLaneRoom(node, node.scrollHeight > laneEnd - tray ? `${laneEnd - tray}px` : '');
+      under = trayEl.hidden ? tray : tray + trayEl.offsetHeight + 6;
+      top = Math.max(tray, Math.min(under, laneEnd - toastsEl.offsetHeight)); // too low for both: a notice lies over the battles' rows while it is up
+    } else for (const node of [trayEl, toastsEl]) setLaneRoom(node, '');
+    // THE CLICK RULE again: neither moves under a press, and while a notice with a button is up the notices move only if they must: something above them
+    // grew, or they would run past the end
+    if (tray !== trayTop && !pressing()) { trayTop = tray; trayEl.style.top = tray ? `${tray}px` : ''; }
+    const must = under > laneUnder || laneTop + toastsEl.offsetHeight > laneEnd + 6;
+    const stay = toastsEl.querySelector('.toast.is-in:not(.is-out)') && (pressing() || (!must && toastsEl.querySelector('.toast.is-in:not(.is-out) .toast-action')));
+    if (top !== laneTop && !stay) { laneTop = top; laneUnder = under; toastsEl.style.top = top ? `${top}px` : ''; }
+  }
+  /** How far under its own place in the stylesheet `node` must start so that it lies over none of `above` (two rows of tabs, the gold bar at Larger text...). */
+  function pushUnder(node, pushed, above) {
+    const box = node.getBoundingClientRect();
+    let push = 0;
+    for (const n of above) {
+      const r = n.getBoundingClientRect();
+      if (n !== node && r.left < box.right && r.right > box.left) push = Math.max(push, Math.ceil(r.bottom + 6 - (box.top - pushed)));
+    }
+    return push;
+  }
   function layoutTopLane() {
     const banner = ui.leaderBanner.el;
     const bannerUp = banner.dataset.state === 'in' || banner.dataset.state === 'out';
-    const phone = renderer.cssWidth < 768;
-    ui.toasts.setMaxVisible(phone ? (banner.dataset.state === 'in' ? 1 : 2) : Infinity);
-    let push = 0;
+    const low = lowScreen();
+    layoutLowLane(low);
+    const trayUnder = low || ui.tray.el.hidden ? 0 : pushUnder(ui.tray.el, trayPush, topChrome());
+    if (trayUnder !== trayPush && !pressing(ui.tray.el)) { trayPush = trayUnder; ui.tray.el.style.marginTop = trayPush ? `${trayPush}px` : ''; }
+    // one beside a rival's words, and one over a battle on a very low screen; on the map there two fit (an offer must not wait out its time behind a raid)
+    const one = banner.dataset.state === 'in' || (isSmallLowScreen(renderer.cssWidth, renderer.cssHeight) && !ui.battleHud.el.hidden);
+    ui.toasts.setMaxVisible(smallLane() ? (one ? 1 : 2) : Infinity);
+    let push = low || !ui.toasts.el.firstElementChild ? 0 : pushUnder(ui.toasts.el, lanePush, topChrome());
     if (bannerUp) {
       ui.leaderBanner.reflow();
       // layout boxes, not the card's slide-in transform (both are absolutely placed in #ui)
@@ -1448,10 +1495,11 @@ function boot() {
       if (card.offsetHeight > 0) {
         const bannerBottom = banner.offsetTop + card.offsetTop + card.offsetHeight;
         const toastsTop = ui.toasts.el.offsetTop - lanePush; // where the column sits on its own
-        push = Math.max(0, Math.ceil(bannerBottom + 8 - toastsTop));
+        push = Math.max(push, Math.ceil(bannerBottom + 8 - toastsTop));
+        if (low) push = Math.max(0, Math.min(push, laneEnd - ui.toasts.el.offsetHeight - toastsTop)); // over the banner rather than off the screen
       }
     }
-    if (push < lanePush && (lanePointerDown || ui.toasts.el.querySelector('.toast:not(.is-out) .toast-action'))) push = lanePush;
+    if (push < lanePush ? pressing() || ui.toasts.el.querySelector('.toast:not(.is-out) .toast-action') : pressing(ui.toasts.el)) push = lanePush;
     if (Math.abs(push - lanePush) > 0.5) {
       lanePush = push;
       ui.toasts.el.style.marginTop = push ? `${push}px` : '';

@@ -508,5 +508,14 @@ export function createRegionCard({
     },
     /** The footer's buttons (for the placement monitor and the coach). */
     footer: footerEl,
+    /** A card starts at its top, not where the last region's was left. */
+    toTop() { bodyEl.scrollTop = 0; },
+    /** Brings a control of the list into view (it scrolls on a short screen, or at Larger text). */
+    reveal(node, smooth) {
+      const list = bodyEl.getBoundingClientRect();
+      const at = node.getBoundingClientRect();
+      const by = Math.max(0, at.bottom - list.bottom + 12) || Math.min(0, at.top - list.top - 12);
+      if (by) bodyEl.scrollBy({ top: by, behavior: smooth ? 'smooth' : 'auto' });
+    },
   };
 }

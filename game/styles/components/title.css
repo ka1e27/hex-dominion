@@ -3,14 +3,15 @@
 
 .title-screen {
   position: absolute;
-  inset: 0;
+  inset: 0 calc(-1 * var(--safe-right)) 0 calc(-1 * var(--safe-left)); /* its shade (app.css) runs to the edges of the glass, its words and buttons do not */
   z-index: var(--z-panel);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--sp-6);
-  padding: var(--sp-5);
+  --title-pad: var(--sp-5);
+  padding: var(--title-pad) calc(var(--sp-5) + var(--safe-right)) var(--title-pad) calc(var(--sp-5) + var(--safe-left));
   text-align: center;
 }
 
@@ -65,13 +66,15 @@
   .title-screen { gap: var(--sp-5); }
 }
 
-/* A phone on its side (390 px high): the logo and the buttons sit side by side instead of stacked, and the version label goes to the corner, away from Settings. */
-@media (max-height: 520px) and (min-width: 600px) {
-  .title-screen { flex-direction: row; gap: 48px; padding: var(--sp-3) var(--sp-5); }
+/* A phone on its side: the logo and the buttons sit side by side instead of stacked, and the version label goes to the corner, away from Settings. */
+@media (max-height: 520px) and (min-width: 540px) {
+  .title-screen { flex-direction: row; gap: 48px; --title-pad: var(--sp-3); }
   .title-logo-wrap { align-items: flex-start; text-align: left; }
   .title-logo { font-size: clamp(2.2rem, 7vh, 3.6rem); }
   .title-tagline { max-width: 330px; font-size: var(--fs-sm); }
   .title-actions { width: min(300px, 40vw); gap: var(--sp-2); }
   .title-btn { min-height: 46px; }
-  .title-version { left: var(--sp-3); bottom: var(--sp-2); }
+  .title-version { left: calc(var(--sp-3) + var(--safe-left)); bottom: var(--sp-2); }
 }
+/* the lowest of them (568x232): the line under the logo gives way to the version label */
+@media (max-height: 265px) and (min-width: 540px) { .title-tagline { display: none; } }

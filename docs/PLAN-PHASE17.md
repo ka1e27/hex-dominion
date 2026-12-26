@@ -636,6 +636,62 @@ was won 47% of the time where the card said 74%, a Fair Flooded one 52% for 75%.
   lost battles instead of 26, 7 instead of 23 under the Crown, and the longest wait for a conquest is 24 minutes, not 41. Quick Conquest
   wins 98.5% of its battles with a General and 97.8% without (the guard wants 95%). Boons at the end of the first dynasty as before.
 
+## 17Q. A phone held sideways (ninth round)
+The checks knew one phone on its side: 844x390, the whole glass. With the browser's own bars it is 310 to 340 px high (280 on a small one),
+and an iPhone's notch takes a strip at the side. A desktop window at 200% zoom is 720x450. The game was hard to play there, and the live
+version is the same:
+
+| Before → now | 740x310 | 844x340, a notch | 592x280 | 720x450 |
+|---|---|---|---|---|
+| Height the battle has to itself | 80 → 193 px | 111 → 202 | 47 → 161 | 220 → 333 |
+| Of the War Council's first five upgrades, whole at once | 0 → 4 | 1 → 5 | 1 → 2 | 2 → 5 |
+
+- **What stands above and below the map elsewhere stands beside it** (`styles/components/lowscreen.css`; the bounds are `LOW_SCREEN` in
+  `ui/screen.js`): 540 px wide or more, 480 high or less. The region card is a column at the right; a rival's words, the notices and the running
+  battles run down the left edge (`layoutLowLane` in main.js: it is measured, as everything above it can grow). In a battle its line
+  is at the top left, the powers go down the right edge (two columns under 300 px), the send row is at the bottom, and the
+  camera frames the settlements between them. The War Council has two columns, a Boon draft its three cards side by side, the founding
+  ceremony one line of title, steps and X.
+- **What could not be done at all:**
+  - The victory card's Continue lay below the screen, and nothing scrolled to it. A result card's buttons now stand outside the part that
+    scrolls, on every screen; sideways the card is wide and there is nothing to scroll.
+  - A merchant's offer opened over the region card, its buttons off the screen.
+  - A challenge's result had Retry and Back below its fold, a long away report its Collect.
+- **The first minutes.** On 35 to 40 of 100 worlds the realm opened without the region that the first hint is about; it is now framed first
+  (0 of 100 miss it, at every size). A player who went on moving the map after "Drag to move the map" stopped the view on its way to that
+  region, and "Tap a glowing region" never came: now the view sets out once the hand has rested for half a second, and once more
+  if it is stopped. The hints at Scout and at Build never showed, as those buttons lay below the card's edge: the card scrolls to them.
+- **A phone turned in the middle of things.** The map kept its place and not its subject: with a region card open the chosen region ended up
+  under the gold bar or off the screen, and "Tap a glowing region" lost its region (and so the hint) in 5 of 24 turns. A turn now brings
+  the region out beside its card, and the hinted region into view (0 of 24).
+- **The notch, the round corners and the home bar.** The map runs to the edges of the glass; everything that is read or pressed keeps clear
+  (`viewport-fit=cover`, `--safe-*` in tokens.css, `uiEdges()` for what JavaScript places). Panels go by the height that is really
+  visible, not by `100vh`, which on a phone counts what the browser's bars cover.
+- **What hangs under the gold bar** (a challenge's line with its Leave button, the streak's flame, a Boon left for later, an offer that was closed):
+  - It had one row. On an upright phone two quick conquests in a challenge and a Boon left for later pushed the line and Leave off the
+    screen; at Larger text the flame alone did. What does not fit now goes on a second row, and the challenge's line comes first, so
+    Leave stays where it is when a tab comes or goes.
+  - A notice lay over the tabs on tablets and small windows, over the third battle's row on phones (44 px of it, 68 at Larger text),
+    and over the gold bar's edge at Larger text. The notices and the battles' rows now start under whatever hangs above them, measured
+    (`topChrome`, `pushUnder` in main.js).
+  - **The click rule:** when the flame went out under a finger on a running battle's row, the row slid up 40 px and the press was lost, on
+    every screen. The lane had a flag of its own for "a finger is down", over as the finger lifted, before the click had come. It asks
+    `pressing()` now, like every panel. The challenge's line waits for a press too: its words grow with the clock and the gold.
+- **Found on the way, on every screen:**
+  - The battle's "?", map, pause, speed and Retreat, and Skip, had no ground of their own. Over sand and cloud they read at 1.8:1. On the
+    live version the speed is under 4.5:1 in 6 of 20 battles on a phone and 10 of 20 on a desktop, Retreat in 12 and 15. Now 6.9:1 at
+    worst, over pure white.
+  - The powers' key letters and levels were cut by the button's round rim, names in the list of battles by an ellipsis, long Deed names,
+    and the challenge line in the HUD by a pixel.
+  - A region card and a result card opened where the last one had been left, scrolled down.
+  - Words beside a finger near the top edge stood off the screen.
+  - The away report ran on under its Collect button.
+- **The checks.** `--only=sideways` plays all of it on the four screens by real touches: where things are, that nothing lies over anything,
+  that every button can be pressed, at the usual and at Larger text, and a phone turned at seven moments and turned back. `--only=toplane`
+  has the tabs on three phones, a tablet and a small window. The text audit covers two phones held sideways too, the usual text size, words
+  split over two lines, and round corners. `tools/hints.mjs` plays the tutorial at 740x310 as well. Each of the low screen's rules was
+  undone in turn: a check fails for every one.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -652,4 +708,5 @@ was won 47% of the time where the card said 74%, a Fair Flooded one 52% for 75%.
 - `node tools/check.mjs --only=phase12`, `TEXTAUDIT_ONLY=cards node tools/check.mjs --only=textaudit`, `node tools/gallery/works-check.mjs` (17O)
 - `node tools/check.mjs --only=desktop,phone,panels` (17O: the odds the Sabotage button promises are the odds the card shows once it is paid for; `panels` does it on a region where both steps change the words)
 - `node tools/labelAudit.mjs --seeds=73-84 --jobs=3 --probeEvery=3` (17P, about 8 minutes)
+- `node tools/check.mjs --only=sideways,toplane,textaudit`, `node tools/hints.mjs --only=740x310,844x390` (17Q)
 - the full `node tools/check.mjs`

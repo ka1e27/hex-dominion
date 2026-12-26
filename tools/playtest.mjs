@@ -120,7 +120,7 @@ const INSTRUMENT = () => {
   const q = (window.__qa = { t0: performance.now(), timeline: [], overlaps: [], fresh: [], clipped: [], off: [], shown: new Map(), seen: new Set() });
   const SELS = {
     hint: '.coach-bubble', toast: '.toast', banner: '.leader-card', dock: '.hd-dock .region-card', hudBar: '.hud-bar, .hud',
-    pill: '.battle-top', battleTR: '.battle-topright', bottom: '.battle-bottom', results: '.results-card', council: '.council',
+    pill: '.battle-top', battleTR: '.battle-topright', send: '.battle-sendrow > *', powers: '.power-item', results: '.results-card', council: '.council',
     realm: '.realm', settings: '.settings', welcome: '.welcome', modal: '.modal-panel', help: '.hd-help-panel, .hd-controls', skip: '.hd-skip',
   };
   const vis = (el) => {
@@ -133,7 +133,7 @@ const INSTRUMENT = () => {
   };
   const inter = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 6 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 6;
   // pairs that are designed to sit together
-  const OK = new Set(['hudBar|dock', 'hudBar|hint', 'pill|battleTR', 'bottom|hint']);
+  const OK = new Set(['hudBar|dock', 'hudBar|hint', 'pill|battleTR', 'send|hint', 'powers|hint']);
   setInterval(() => {
     const now = ((performance.now() - q.t0) / 1000);
     const items = [];
@@ -161,7 +161,7 @@ const INSTRUMENT = () => {
     }
     // panels leaving the viewport
     for (const i of items) {
-      if (['hudBar', 'bottom', 'pill'].includes(i.k)) continue;
+      if (['hudBar', 'send', 'powers', 'pill'].includes(i.k)) continue;
       const sig = `${i.k} ${i.txt}`;
       const outside = i.r.left < -4 || i.r.right > innerWidth + 4 || i.r.top < -4 || i.r.bottom > innerHeight + 4;
       // Only count a panel that STAYS outside for two samples (slide-in animations pass through the edge).

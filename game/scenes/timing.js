@@ -45,6 +45,8 @@ export const HINT_PACE = Object.freeze({
   attackHintDelaySec: 2.5, // W3 "Attack!" only once the card has been open this long: a player who presses Attack on their own never needs it
   calmSec: 6,              // a `calm` step waits for this long on the map with no card, panel or dialog open (not on top of a return from battle)
   newHintGapSec: 10,       // a NEW step becomes current at most once per this many play seconds (urgent steps excepted): no hint storms
+  // W2 flies to its region once the map has stood still this long, no finger on it; a flight the player's own hand cut short is made once more, after a longer rest
+  frameRestSec: Object.freeze([0.5, 2.5]),
 });
 
 // Phase 10A: post-battle news posted with `digest: true` within this window is merged into one toast (main.js flushDigest)

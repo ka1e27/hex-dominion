@@ -1,14 +1,15 @@
 // The compact challenge tracker on the HUD (PLAN-PHASE9): the challenge's name, the active-play timer, the goal's short progress line and a
-// Leave button. It hangs in the HUD's tab row (main.js mounts it into ui.hud.tabsEl), so the leader banner and the toasts already make room.
+// Leave button. It hangs first in the HUD's tab row (app/challengeMode.js mounts it into ui.hud.tabsEl), so the leader banner and the toasts already make room.
 // Pure UI: data in (challengeKit.trackerData), callbacks out.
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { pressing } from './press.js';
 
 /** @param {{ onLeave?: () => void }} cb */
 export function createGoalTracker(cb = {}) {
   const nameEl = h('span.gt-name', {}, '');
   const timeEl = h('span.gt-time.nums', { 'aria-hidden': 'true' }, '0:00');
-  const lineEl = h('span.gt-line', { 'aria-hidden': 'true' }, '');
+  const lineEl = h('span.gt-line.nums', { 'aria-hidden': 'true' }, '');
   const srEl = h('span.visually-hidden', {}, '');
   const leaveBtn = h('button.gt-leave', { type: 'button', onClick: () => cb.onLeave?.(), 'aria-label': 'Leave the challenge', title: 'Leave the challenge' }, icon('flag', 15));
   const el = h('div.gt', { role: 'group', 'aria-label': 'Challenge' },
@@ -22,6 +23,7 @@ export function createGoalTracker(cb = {}) {
   function update(d) {
     if (!d || !d.visible) { if (!el.hidden) el.hidden = true; return; }
     if (el.hidden) el.hidden = false;
+    else if (pressing(el.parentElement)) return; // THE CLICK RULE: its words grow with the clock and the gold, and push Leave and the tabs after it along
     if (nameEl.textContent !== d.name) nameEl.textContent = d.name;
     if (timeEl.textContent !== d.time) timeEl.textContent = d.time;
     if (lineEl.textContent !== d.line) lineEl.textContent = d.line;

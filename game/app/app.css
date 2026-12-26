@@ -8,8 +8,8 @@
   z-index: var(--z-panel);
   top: 84px;
   right: var(--sp-3);
-  width: min(360px, calc(100vw - 24px));
-  max-height: calc(100vh - 96px);
+  width: min(360px, calc(100% - 24px));
+  max-height: calc(100% - 96px); /* % of #ui, the height that is really there: on an iPhone 100vh is the height without the browser's bars */
   display: flex; /* the card inside is a column: header, a body that scrolls, a footer that stays (the card never outgrows the screen) */
   flex-direction: column;
   overflow: hidden;
@@ -43,7 +43,7 @@
 }
 /* Landscape phones: a narrower column that fits under the HUD. */
 @media (max-height: 520px) and (min-width: 641px) {
-  .hd-dock { top: 84px; width: min(300px, 44vw); max-height: calc(100vh - 92px); }
+  .hd-dock { top: 84px; width: min(300px, 44%); max-height: calc(100% - 92px); }
 }
 
 /* --- Title screen: a soft scrim so the logo reads over the busy map --------- */
@@ -143,7 +143,7 @@
   justify-content: center;
   gap: var(--sp-3);
   flex-wrap: wrap;
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) calc(var(--sp-4) + var(--safe-right)) var(--sp-3) calc(var(--sp-4) + var(--safe-left));
   background: #3a1d12;
   border-bottom: 2px solid var(--warn);
   color: var(--text);

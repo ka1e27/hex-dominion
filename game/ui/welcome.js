@@ -63,7 +63,7 @@ export function createWelcome({ onCollect } = {}) {
     prosperedEl,
     awayEl,
     capEl,
-    collectBtn,
+    h('div.welcome-foot', {}, collectBtn),
   );
 
   // Escape collects (Collect is a celebration, not a gate); Collect takes focus

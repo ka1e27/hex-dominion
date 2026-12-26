@@ -11,20 +11,21 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { announce } from './live.js';
+import { uiEdges } from './screen.js';
 
 export const TAIL_LEN = 10; // px the tail sticks out of the bubble
 export const TAIL_HALF = 9; // half the tail's base
 export const TIP_GAP = 4; // px between the tail tip and the target box (contract: <= 8)
 const MARGIN = 8; // px the bubble keeps from the screen edge
 const ROUND = 14; // the bubble's corner radius the tail must stay clear of
-const WIDTHS = [280, 232, 190, 156]; // bubble max-widths to try, widest first
+const WIDTHS = [280, 232, 190, 172, 156]; // bubble max-widths to try, widest first
 const REACH_STEPS = [0, 14, 30, 48, 68]; // extra tail length (px) to try when something pressable sits between the bubble and its target
 
 /**
  * Where to put a bubble of size `b` for a target box `t` in a viewport `v`. Pure.
  * @param {{ w: number, h: number }} b bubble size
  * @param {{ x: number, y: number, w: number, h: number }} t target box
- * @param {{ w: number, h: number }} v viewport
+ * @param {{ w: number, h: number, l?: number, r?: number }} v viewport; `l`/`r`: the left and right edges to keep to (a notch), else 0 and `w`
  * @param {{ prefer?: 'below'|'above'|'left'|'right', obstacles?: Array<{ x: number, y: number, w: number, h: number }> }} [opts]
  * @returns {{ side: 'below'|'above'|'left'|'right', x: number, y: number, tail: { x: number, y: number, len: number, side: 'up'|'down'|'left'|'right', tipX: number, tipY: number }, overlap: number } | null}
  *   `x, y` is the bubble's top-left; `tail.x/y` its top-left; `tail.side` the direction it points; null when no side can work at this size.
@@ -32,6 +33,8 @@ const REACH_STEPS = [0, 14, 30, 48, 68]; // extra tail length (px) to try when s
 export function placeHint(b, t, v, opts = {}) {
   const obstacles = opts.obstacles || [];
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const left = v.l ?? 0;
+  const right = v.r ?? v.w;
   const tcx = t.x + t.w / 2;
   const tcy = t.y + t.h / 2;
   const auto = tcy < v.h * 0.55 ? ['below', 'above'] : ['above', 'below'];
@@ -48,11 +51,11 @@ export function placeHint(b, t, v, opts = {}) {
       // Positions along the target's edge to try: centred on it first, then slid as far either way as the tail can still reach the box
       // (so a bubble can step aside from a panel or toast that sits next to its target).
       const horizontal = side === 'below' || side === 'above';
-      const span = horizontal ? { lo: t.x, hi: t.x + t.w, size: b.w, max: v.w } : { lo: t.y, hi: t.y + t.h, size: b.h, max: v.h };
+      const span = horizontal ? { lo: t.x, hi: t.x + t.w, size: b.w, min: left, max: right } : { lo: t.y, hi: t.y + t.h, size: b.h, min: 0, max: v.h };
       const centre = horizontal ? tcx : tcy;
-      const fromLo = Math.max(MARGIN, span.lo - slack - span.size + ROUND);
+      const fromLo = Math.max(span.min + MARGIN, span.lo - slack - span.size + ROUND);
       const toHi = Math.min(span.max - span.size - MARGIN, span.hi + slack - ROUND);
-      const centred = clamp(centre - span.size / 2, MARGIN, span.max - span.size - MARGIN);
+      const centred = clamp(centre - span.size / 2, span.min + MARGIN, span.max - span.size - MARGIN);
       const along = [centred];
       if (fromLo <= toHi) for (const c of [fromLo, toHi]) { const q = clamp(c, fromLo, toHi); if (!along.some((a) => Math.abs(a - q) < 1)) along.push(q); }
       let clearHere = false;
@@ -67,7 +70,7 @@ export function placeHint(b, t, v, opts = {}) {
           x = side === 'right' ? t.x + t.w + reach : t.x - reach - b.w;
         }
         // hard rules: on screen, off the target, tail able to reach it
-        if (x < MARGIN - 0.5 || y < MARGIN - 0.5 || x + b.w > v.w - MARGIN + 0.5 || y + b.h > v.h - MARGIN + 0.5) return;
+        if (x < left + MARGIN - 0.5 || y < MARGIN - 0.5 || x + b.w > right - MARGIN + 0.5 || y + b.h > v.h - MARGIN + 0.5) return;
         const boxOverlap = (o, pad) => {
           const w = Math.min(x + b.w, o.x + o.w + pad) - Math.max(x, o.x - pad);
           const hh = Math.min(y + b.h, o.y + o.h + pad) - Math.max(y, o.y - pad);
@@ -229,7 +232,8 @@ export function createCoach({ onDismiss, selfTick = true, obstacles } = {}) {
     if (!data || !data.visible || (!data.target && !data.card)) { hide(); return; }
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    if (data.card) { placeCard(vw, vh); return; }
+    const edges = uiEdges();
+    if (data.card) { placeCard(edges, vh); return; }
     const box = readTarget();
     if (!box || targetHidden(box)) { hide(); return; }
     const obs = obstacleBoxes(box);
@@ -239,9 +243,9 @@ export function createCoach({ onDismiss, selfTick = true, obstacles } = {}) {
     let size = null;
     let pick = null;
     for (let i = 0; i < WIDTHS.length; i++) {
-      bubble.style.maxWidth = `${Math.min(WIDTHS[i], vw - 2 * MARGIN)}px`;
+      bubble.style.maxWidth = `${Math.min(WIDTHS[i], edges.right - edges.left - 2 * MARGIN)}px`;
       const sz = { w: bubble.offsetWidth, h: bubble.offsetHeight };
-      const p = placeHint(sz, box, { w: vw, h: vh }, { prefer: data.prefer, obstacles: obs });
+      const p = placeHint(sz, box, { w: vw, h: vh, l: edges.left, r: edges.right }, { prefer: data.prefer, obstacles: obs });
       if (!p) continue;
       if (!pick || p.overlap < pick.p.overlap) pick = { p, sz, i };
       if (p.overlap === 0) break;
@@ -250,7 +254,7 @@ export function createCoach({ onDismiss, selfTick = true, obstacles } = {}) {
       placed = pick.p;
       size = pick.sz;
       widthIdx = pick.i;
-      bubble.style.maxWidth = `${Math.min(WIDTHS[pick.i], vw - 2 * MARGIN)}px`; // the DOM must hold the width that was placed
+      bubble.style.maxWidth = `${Math.min(WIDTHS[pick.i], edges.right - edges.left - 2 * MARGIN)}px`; // the DOM must hold the width that was placed
     }
     void size;
     if (!placed) { hide(); return; } // nowhere legal at any width: no hint is better than a wrong one
@@ -277,13 +281,13 @@ export function createCoach({ onDismiss, selfTick = true, obstacles } = {}) {
   }
 
   /** A hint about the map itself ("drag to move it"): a small card over the middle of the free map, no pointer, no ring. */
-  function placeCard(vw, vh) {
+  function placeCard({ left, right }, vh) {
     prepareToMeasure();
-    bubble.style.maxWidth = `${Math.min(300, vw - 2 * MARGIN)}px`;
+    bubble.style.maxWidth = `${Math.min(300, right - left - 2 * MARGIN)}px`;
     const w = bubble.offsetWidth;
     const hh = bubble.offsetHeight;
-    const obs = obstacleBoxes({ x: vw / 2, y: vh / 2, w: 0, h: 0 }).concat([]);
-    const x = Math.max(MARGIN, Math.min(vw - w - MARGIN, (vw - w) / 2));
+    const obs = obstacleBoxes({ x: (left + right) / 2, y: vh / 2, w: 0, h: 0 }).concat([]);
+    const x = Math.max(left + MARGIN, Math.min(right - w - MARGIN, (left + right - w) / 2));
     let best = null;
     for (const fy of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74]) {
       const y = Math.max(MARGIN, Math.min(vh - hh - MARGIN, vh * fy - hh / 2));

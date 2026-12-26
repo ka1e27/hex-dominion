@@ -6,7 +6,7 @@
   display: flex; flex-direction: column;
   box-shadow: var(--panel-shadow-lg); pointer-events: auto;
 }
-.ch-hub { width: min(720px, calc(100vw - 24px)); height: min(620px, calc(100vh - 48px)); }
+.ch-hub { width: min(720px, calc(100% - 24px)); height: min(620px, calc(100% - 48px)); }
 .ch-hub, .chr { box-shadow: var(--panel-shadow-lg), 0 0 0 100vmax rgba(6, 9, 16, 0.55); } /* a veil over the map and the title behind */
 .ch-hub { background: var(--panel-bg-solid); }
 .ch-cost { color: var(--warn); }
@@ -74,7 +74,7 @@
 .ch-day.is-today .ch-day-btn { outline: 2px solid var(--gold); outline-offset: 1px; }
 
 /* the result */
-.chr { width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow-y: auto; padding: var(--sp-4); gap: var(--sp-3); z-index: calc(var(--z-modal) + 3); }
+.chr { width: min(460px, calc(100% - 24px)); max-height: calc(100% - 32px); overflow-y: auto; padding: var(--sp-4); gap: var(--sp-3); z-index: calc(var(--z-modal) + 3); }
 .chr-head { display: flex; align-items: center; gap: var(--sp-3); }
 .chr-icon { display: grid; place-items: center; width: 60px; height: 60px; flex-shrink: 0; border-radius: 50%; color: var(--gold-bright); background: radial-gradient(circle, rgba(245, 196, 81, 0.35), rgba(0, 0, 0, 0.2)); }
 .chr.is-missed .chr-icon { color: var(--text-muted); background: rgba(255, 255, 255, 0.06); }
@@ -103,21 +103,22 @@
 .chr-actions { display: flex; gap: var(--sp-2); }
 .chr-actions .btn { flex: 1; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
-/* the tracker in the HUD's tab row */
+/* the tracker, first in the HUD's tab row: a chip that comes or goes never moves its Leave button */
 .gt { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 8px; border-radius: 0 0 var(--panel-radius-sm) var(--panel-radius-sm);
-  background: var(--panel-bg); border: 1px solid rgba(245, 196, 81, 0.4); border-top: none; pointer-events: auto; max-width: min(320px, calc(100vw - 24px)); }
+  background: var(--panel-bg); border: 1px solid rgba(245, 196, 81, 0.4); border-top: none; pointer-events: auto; min-width: 0; max-width: min(320px, 100%); }
 .gt[hidden] { display: none; }
 .gt-icon { color: var(--gold); display: inline-flex; }
 .gt-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
 .gt-top { display: inline-flex; gap: 8px; align-items: baseline; }
 .gt-name { font-size: var(--fs-xs); font-weight: 800; color: var(--text-muted); white-space: nowrap; }
 .gt-time { font-size: var(--fs-md); font-weight: 900; color: var(--gold-bright); }
-.gt-line { font-size: var(--fs-xs); font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gt-line { font-size: var(--fs-xs); font-weight: 700; color: var(--text); }
 .gt.is-met { border-color: rgba(111, 207, 151, 0.7); }
 .gt.is-met .gt-line { color: var(--good); }
 .gt.is-failed .gt-line { color: var(--bad); }
-.gt-leave { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); color: var(--text); cursor: pointer; }
+.gt-leave { position: relative; flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); color: var(--text); cursor: pointer; }
 .gt-leave:hover { background: rgba(255, 255, 255, 0.14); }
+@media (pointer: coarse) { .gt-leave::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); } }
 
 /* the banner styles (Settings and the hub): a little cloth in the player's azure with the style's trim */
 .settings-banners { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sp-2); }
@@ -144,7 +145,7 @@
 .settings-help-row .settings-challenges { flex-basis: 100%; }
 
 @media (max-width: 639px) {
-  .ch-hub { width: calc(100vw - 16px); height: calc(100vh - 16px); height: calc(100dvh - 16px); }
+  .ch-hub { width: calc(100% - 16px); height: calc(100% - 16px); }
   .ch-tab span { display: none; }
   .ch-tab { flex: 1; justify-content: center; }
   .ch-tab[aria-selected="true"] span { display: inline; }

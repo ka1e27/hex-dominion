@@ -40,6 +40,7 @@ import { regionsListData } from '../app/regionsList.js';
 import { announce } from '../ui/live.js';
 import { createModal } from '../ui/modal.js';
 import { pressing, isDoublePress } from '../ui/press.js';
+import { isLowScreen, uiEdges } from '../ui/screen.js';
 import { saveTapestry } from './worldImage.js';
 import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
 import { shortNumber } from '../ui/format.js';
@@ -52,7 +53,7 @@ import { drawRegionLabels } from '../render/labels.js';
 import { drawBattleMarkers } from '../render/battleMarkers.js';
 import { drawWarBands } from '../render/warBands.js';
 import { createOccupationLayer } from '../render/occupation.js';
-import { WORLD_SCENE, VICTORY, TUTORIAL_STEPS } from './timing.js';
+import { WORLD_SCENE, VICTORY, TUTORIAL_STEPS, HINT_PACE } from './timing.js';
 import { regionHintBox } from '../app/hintTargets.js';
 import { FEATURES } from '../app/features.js';
 import { FEATURES as MAP_FEATURES } from '../config/features.js';
@@ -704,12 +705,14 @@ export function createWorldScene(services) {
 
   // --- selection ----------------------------------------------------------------
   function setSelected(id) {
+    const opens = id !== selectedRegionId || ui.regionCard.dock.hidden;
     selectedRegionId = id;
     const focusWasInCard = id == null && ui.regionCard.dock.contains(document.activeElement);
     ui.regionCard.dock.hidden = id == null;
     if (focusWasInCard) renderer.canvas.focus({ preventScroll: true }); // Escape, a surrender accepted, a Quick Conquest: back to the map cursor, not to nowhere
     if (id == null) return;
     const data = refreshRegionCard();
+    if (opens) ui.regionCard.toTop();
     tutorial.notify('regionSelected');
     if (data && data.features && (data.features.type || data.features.twist)) tutorial.notify('featureCardOpened'); // a typed or twisted region's card (tutorial V1)
     if (data && data.features && data.features.ashen) tutorial.notify('ashenCardOpened'); // an Ashen region's card (tutorial A1)
@@ -720,8 +723,10 @@ export function createWorldScene(services) {
     if (data && data.difficulty && data.difficulty.surrender) {
       services.speak('surrenderOffer', container.get().state.owner[id], id, id);
     }
-    if (!nudgeRaf) nudgeRaf = requestAnimationFrame(() => { nudgeRaf = 0; nudgeCameraClearOfCard(); });
+    nudgeSoon();
   }
+
+  function nudgeSoon() { if (!nudgeRaf) nudgeRaf = requestAnimationFrame(() => { nudgeRaf = 0; nudgeCameraClearOfCard(); }); }
 
   /**
    * After selecting a region, ease the camera just enough that it is not under the card (right
@@ -732,11 +737,9 @@ export function createWorldScene(services) {
     if (selectedRegionId == null || ui.regionCard.dock.hidden) return;
     const a = anchors[selectedRegionId];
     if (!a) return;
-    const W = renderer.cssWidth;
-    const H = renderer.cssHeight;
     const dock = ui.regionCard.dock.getBoundingClientRect();
-    const sheet = dock.width > W * 0.7;
-    const rect = freeRect(W, H);
+    const sheet = dock.width > renderer.cssWidth * 0.7;
+    const rect = mapRect();
     // Use the card's real footprint, not the reserved default.
     if (sheet) rect.y1 = Math.min(rect.y1, dock.top - 12);
     else rect.x1 = Math.min(rect.x1, dock.left - 16);
@@ -1393,15 +1396,16 @@ export function createWorldScene(services) {
   }
 
   // --- framing ------------------------------------------------------------------
+  /** The part of the screen the interface leaves free for the map (worldLayers.js freeRect), clear of a notch. */
+  const mapRect = (opts) => freeRect(renderer.cssWidth, renderer.cssHeight, { ...uiEdges(), ...opts });
+
   /** Frame every owned region plus its nearest frontier regions, centred in the free screen area. */
   function realmTarget() {
     const { state, world } = container.get();
     const phone = services.isPhone();
-    const W = renderer.cssWidth;
-    const H = renderer.cssHeight;
-    const rect = freeRect(W, H);
+    const rect = mapRect();
     const opts = { padding: phone ? 18 : 30, maxZoom: phone ? 22 : 32 };
-    const bounds = realmFraming(state, world, camera, rect, { minReadable: phone ? 12 : 19, ...opts });
+    const bounds = realmFraming(state, world, camera, rect, { minReadable: phone ? 12 : 19, first: tutorialRegionId(state, world), ...opts });
     return frameInRect(camera, bounds, rect, opts);
   }
 
@@ -1702,7 +1706,7 @@ export function createWorldScene(services) {
 
   /** The live target for a step, with the side the bubble should prefer, or null when there is nothing to point at right now. */
   function hintTarget(def) {
-    const phone = services.isPhone();
+    const phone = services.isPhone() && !isLowScreen(renderer.cssWidth, renderer.cssHeight); // a bottom sheet; a phone held sideways has the card at its side
     switch (def.anchor) {
       case 'gold': return { target: { find: () => ui.hud.el.querySelector('.hud-gold-block') } };
       case 'mapCard': return { card: true };
@@ -1806,7 +1810,9 @@ export function createWorldScene(services) {
 
   // W1 "drag to move the map, scroll or pinch to zoom": seen once the camera has been panned AND zoomed by the player (flights are the scene's own)
   let panZoom = { x: NaN, y: NaN, zoom: NaN, panned: 0, zoomed: 0 };
-  function watchPanZoom() {
+  let mapMovedAt = 0;
+  function watchPanZoom(nowMs) {
+    if (camera.x !== panZoom.x || camera.y !== panZoom.y || camera.zoom !== panZoom.zoom) mapMovedAt = nowMs;
     if (camera._flight) { panZoom.x = camera.x; panZoom.y = camera.y; panZoom.zoom = camera.zoom; return; }
     if (Number.isFinite(panZoom.zoom)) {
       panZoom.panned += Math.hypot(camera.x - panZoom.x, camera.y - panZoom.y) * camera.zoom;
@@ -1818,18 +1824,21 @@ export function createWorldScene(services) {
 
   /**
    * Hint W2 ("Click a glowing region") is about to start: if its region is not comfortably on screen (the W1 pan and zoom can push it away; RC2 playtest, seed 23),
-   * fly gently to frame the home region and it together (instant under Reduce Motion). True while that flight runs: the hint waits for it.
+   * fly gently to frame the home region and it together (instant under Reduce Motion). True while that flight is still to come or runs: the hint waits for it.
+   * It flies once the player's own gesture is over: the pinch that finished W1 cut the flight short, and the region stayed under the HUD with its hint gone for good.
    */
+  let shownWidth = renderer.cssWidth;
   let w2Framed = false;
-  function frameForW2() {
-    if (w2Framed) return camera.isMoving();
-    w2Framed = true;
+  let w2Flights = 0;
+  function frameForW2(nowMs) {
+    if (camera.isMoving()) return true;
+    const rest = HINT_PACE.frameRestSec[w2Flights];
+    if (w2Framed || rest === undefined) return false;
+    if (pressing() || nowMs - mapMovedAt < rest * 1000) return w2Flights === 0;
     const id = hintRegionId();
     if (id < 0) return false;
     const { state, world } = container.get();
-    const W = renderer.cssWidth;
-    const H = renderer.cssHeight;
-    const rect = freeRect(W, H, { reserveCard: false });
+    const rect = mapRect({ reserveCard: false });
     const bb = world.regions[id].bbox;
     const a = camera.worldToScreen(bb.minX - HEX_MARGIN, bb.minY - HEX_MARGIN);
     const b = camera.worldToScreen(bb.maxX + HEX_MARGIN, bb.maxY + HEX_MARGIN);
@@ -1838,7 +1847,8 @@ export function createWorldScene(services) {
     const inH = Math.max(0, Math.min(b.y, rect.y1) - Math.max(a.y, rect.y0));
     const label = anchors[id] ? camera.worldToScreen(anchors[id].x, anchors[id].y) : null;
     const labelIn = !!label && label.x > rect.x0 && label.x < rect.x1 && label.y > rect.y0 && label.y < rect.y1;
-    if (labelIn && (inW * inH) / area >= 0.7) return false; // comfortably on screen: nothing to do
+    if (labelIn && (inW * inH) / area >= 0.7) { w2Framed = true; return false; } // comfortably on screen: nothing to do
+    w2Flights += 1;
     const home = world.regions.filter((r) => state.owner[r.id] === PLAYER_FACTION).map((r) => r.bbox);
     const u = unionBounds([...home, bb]);
     const bounds = { minX: u.minX - HEX_MARGIN, minY: u.minY - HEX_MARGIN, maxX: u.maxX + HEX_MARGIN, maxY: u.maxY + HEX_MARGIN };
@@ -1848,8 +1858,18 @@ export function createWorldScene(services) {
     return true;
   }
 
+  /** A hint about one of the card's own buttons brings that button into view, once and never under a press: where the list is short (a phone held sideways) Scout and Build lay below its edge, and a hint whose target cannot be seen stays away. */
+  let hintRevealed = '';
+  function revealHintTarget(key, target) {
+    const node = target && target.find ? target.find() : null;
+    if (!node || !node.closest('.region-card-body')) { hintRevealed = ''; return; }
+    if (hintRevealed === key || cardPressed()) return;
+    hintRevealed = key;
+    ui.regionCard.reveal(node, !container.get().state.settings.reduceMotion);
+  }
+
   function updateCoach(nowMs) {
-    watchPanZoom();
+    watchPanZoom(nowMs);
     flushHintRoom(); // a room change held back by a press on the card lands now
     // nothing left to teach here (every step seen, or hints off): no facts to gather at all
     if (!tutorial.anyPending('world')) {
@@ -1859,10 +1879,11 @@ export function createWorldScene(services) {
     }
     const facts = hintFacts(nowMs);
     const def = tutorial.pick(facts);
-    if (!def || def.id !== 'W2') w2Framed = false;
-    else if (frameForW2()) { if (coachSig !== 'off') { coachSig = 'off'; ui.coach.update({ visible: false }); } return; }
+    if (!def || def.id !== 'W2') { w2Framed = false; w2Flights = 0; }
+    else if (frameForW2(nowMs)) { if (coachSig !== 'off') { coachSig = 'off'; ui.coach.update({ visible: false }); } return; }
     const off = () => {
       hintOutlineRegion = -1;
+      hintRevealed = '';
       hintRoom(0);
       if (coachSig !== 'off') { coachSig = 'off'; ui.coach.update({ visible: false }); }
     };
@@ -1881,6 +1902,7 @@ export function createWorldScene(services) {
     // Step W3 says "Attack!": if the card in front of the player offers a surrender instead, say that.
     const text = res.text || (def.id === 'W3' && cardOffersSurrender ? SURRENDER_HINT : (services.isTouch() && def.textTouch) || def.text);
     coachSig = `${def.id}|${res.key || ''}|${text}`;
+    revealHintTarget(`${coachSig}|${selectedRegionId}`, res.target);
     ui.coach.update({ visible: true, id: def.id, text, target: res.target, card: res.card, prefer: res.prefer, noRing: !!res.noRing });
   }
 
@@ -2174,7 +2196,16 @@ export function createWorldScene(services) {
     enter,
     exit,
     frame,
-    onResize() { if (sceneIsActive()) applyCameraLimits(); },
+    /** A phone turned (or a window made narrower) keeps its map but not the part of it that is free: what the player was looking at comes back into view. */
+    onResize() {
+      const turned = renderer.cssWidth !== shownWidth; // else only a browser's bar came or went
+      shownWidth = renderer.cssWidth;
+      if (!sceneIsActive()) return;
+      applyCameraLimits();
+      if (!turned) return;
+      nudgeSoon(); // the chosen region, clear of its card
+      w2Framed = false; w2Flights = 0; // the region that "Tap a glowing region" is about
+    },
     selectRegion(id) { setSelected(id); },
     onCouncilOpen,
     onCouncilClose() { ui.council.el.hidden = true; },

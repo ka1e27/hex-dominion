@@ -1,4 +1,4 @@
-// Tutorial hint placement, measured with REAL input at seven viewports (PLAYFEEL §4 "Hint placement rules").
+// Tutorial hint placement, measured with REAL input at eight viewports (PLAYFEEL §4 "Hint placement rules").
 //
 //   npm start                                   # in another terminal
 //   node tools/hints.mjs [--only=1440x900,390x844] [--tag=after] [--seed=7] [--url=http://localhost:8080] [--out=screenshots/game] [--no-shots]
@@ -38,6 +38,7 @@ const VIEWPORTS = [
   { name: '1339x863', w: 1339, h: 863, touch: false }, // the in-app pane
   { name: '390x844', w: 390, h: 844, touch: true },
   { name: '844x390', w: 844, h: 390, touch: true },
+  { name: '740x310', w: 740, h: 310, touch: true }, // a phone held sideways, with the browser's own bars (PLAN-PHASE17 17Q)
   { name: '768x1024', w: 768, h: 1024, touch: true },
 ];
 const only = flags.only ? flags.only.split(',') : null;

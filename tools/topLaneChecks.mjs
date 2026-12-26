@@ -1,6 +1,6 @@
 // The top lane (lead, 2026-10-04): every top-centre notice shares one column, each in its own slot, never overlapping; order: the leader banner, then event
 // offers, then the rest (Deeds, contracts, Trophies, streak, Vendettas). A phone shows at most two (the rest wait). Run by tools/check.mjs (`--only=toplane`),
-// desktop 1440x900 and a phone 390x844, seed 7. The stage is set with dev hooks (the notices themselves are the game's own: a leader line, a world event,
+// desktop 1440x900 and a phone 390x844, seed 7; what hangs under the gold bar in a challenge on three phones, a tablet and a small window. The stage is set with dev hooks (the notices themselves are the game's own: a leader line, a world event,
 // a Vendetta, Deed / contract / streak toasts with their real classes). Screenshots go to screenshots/phase8/ unless PHASE8_SHOTS=0.
 import { mkdir } from 'node:fs/promises';
 import { makeOpen } from './robustChecks.mjs';
@@ -127,10 +127,133 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
   }
 }
 
+/** In the page: the gold bar, each tab under it, the battles' rows, the notices and a rival's words: what is off the screen, what lies over what, what a finger on Leave would press. */
+const HUNG = () => {
+  const parts = [];
+  const add = (kind, n) => { if (n && n.getClientRects().length) { const r = n.getBoundingClientRect(); parts.push({ kind, l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }); } };
+  add('bar', document.querySelector('.hud'));
+  for (const n of document.querySelector('.hud-tabs').children) add(n.classList.contains('gt') ? 'challenge' : n.classList.contains('hud-streak') ? 'flame' : n.classList.contains('hud-pip') ? 'envelope' : 'boon', n);
+  add('battles', document.querySelector('.battle-tray'));
+  for (const n of document.querySelectorAll('.toasts .toast:not(.is-out)')) add('notice', n);
+  if (document.querySelector('.leader-banner').dataset.state === 'in') add('rival', document.querySelector('.leader-card'));
+  const bad = parts.filter((p) => p.l < 0 || p.t < 0 || p.r > innerWidth || p.b > innerHeight).map((p) => `${p.kind} off the screen (${p.l},${p.t}..${p.r},${p.b})`);
+  parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { const w = Math.min(a.r, b.r) - Math.max(a.l, b.l); const h = Math.min(a.b, b.b) - Math.max(a.t, b.t); if (w > 1 && h > 1) bad.push(`${a.kind} over ${b.kind} by ${w}x${h}`); }));
+  const leave = document.querySelector('.gt-leave');
+  const q = leave && leave.getClientRects().length ? leave.getBoundingClientRect() : null;
+  const hit = q && document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+  return { kinds: parts.map((p) => p.kind), bad, leave: !!(hit && leave.contains(hit)), at: q && { x: q.left + q.width / 2, y: q.top + q.height / 2 } };
+};
+
+/**
+ * What hangs under the gold bar (PLAN-PHASE17 17Q): a challenge's line, the streak's flame, a Boon left for later, an offer that was closed (the realm's: a challenge
+ * has none). On a phone they had one row, and two quick conquests pushed the challenge's Leave button off the screen; a notice came over them, and over the
+ * battles' rows.
+ */
+async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
+  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile, init: 'window.__HD_TEST_NO_PACING = true; window.__HD_TEST_NO_BOON_MOMENTS = true;' });
+  const q = (fn, ...a) => t.page.eval(fn, ...a);
+  const tag = (s) => `toplane ${name}: ${s}`;
+  const down = async (at) => { if (mobile) await t.page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y, id: 1 }] }); else { await t.page.mouse('mouseMoved', at.x, at.y, 'none', 0); await t.page.mouse('mousePressed', at.x, at.y, 'left', 1); } };
+  const up = async (at) => { if (mobile) await t.page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await t.page.mouse('mouseReleased', at.x, at.y, 'left', 0); };
+  // (a low screen has no room for the battles' rows and the news: the news lies over them while it is up)
+  const hangs = async () => { const h = await q(HUNG); return height < 480 ? { ...h, bad: h.bad.filter((b) => !b.startsWith('battles over notice')) } : h; };
+  const flameOut = () => q(() => { const s = window.__hd.state; s.streak = { ...s.streak, lastAt: (s.stats.playSec || 0) - 1e5 }; });
+  const twoBattles = async () => {
+    const ids = await q(async () => { const P = await import(new URL('game/meta/progression.js', document.baseURI).href); const hd = window.__hd; return P.frontier(hd.state, hd.world).filter((r) => P.attackable(hd.state, hd.world, r)).slice(0, 2); });
+    for (const id of ids) {
+      await q((r) => window.__hd.startBattle(r), id);
+      if (!(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 15000))) return false;
+      await q(() => { for (const b of window.__hd.battles.list()) window.__hd.battles.setGate(b.id, () => true); }); // held still
+      await sleep(400);
+      await t.clickSel('.battle-topright button[aria-label^="Map"]');
+      if (!(await t.waitFor(() => window.__hd.scene === 'world', 15000))) return false;
+      await sleep(500);
+    }
+    return ids.length === 2;
+  };
+  try {
+    ok(await t.atTitle(), tag('boots'));
+    ok(await t.clickText('button', 'New Realm'), tag('New Realm'));
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
+    await q(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.conquerRegions(2); });
+    ok(await t.waitFor(() => !!window.__hd.challenge.kit, 15000), tag('the challenges are open'));
+    await q(() => window.__hd.challenge.play('scenario', 'kingmaker'));
+    ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world' && !!window.__hd.state.challenge, 15000), tag('Kingmaker begins'));
+    await q(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.state.stats.battlesWon = 8; hd.conquerRegions(4); hd.grantGold(123456); hd.offerBoons(['engineers', 'drillmasters', 'scorchedEarth']); });
+    await sleep(700);
+    ok(await twoBattles(), tag('two battles run while the map is up'));
+    await sleep(TOASTS_DIGEST.windowMs);
+    for (const size of ['normal', 'larger']) {
+      await q((s) => window.__hd.setOption('textSize', s), size);
+      await q(() => { for (const b of document.querySelectorAll('.toasts .toast-close')) b.click(); });
+      await sleep(500);
+      const alone = await hangs();
+      ok(['challenge', 'flame', 'boon', 'battles'].every((k) => alone.kinds.includes(k)) && !alone.bad.length, tag(`${size} text: every tab and the battles' rows are on the screen, none over another (${alone.kinds.join(', ')}${alone.bad.length ? `; ${alone.bad.join('; ')}` : ''})`));
+      await q(() => window.__hd.services.ui.toasts.update({ id: 'tl-go', type: 'warning', icon: 'swords', message: 'Raiders from Duskmere march on Winterborough: they strike in 12 s', duration: 60000, action: { label: 'Go', onClick() {} } }));
+      await sleep(700);
+      const news = await hangs();
+      ok(news.kinds.includes('notice') && !news.bad.length && news.leave, tag(`${size} text: a notice starts under all of it, and Leave can be pressed${news.bad.length ? ` (${news.bad.join('; ')})` : ''}`));
+      if (process.env.PHASE8_SHOTS !== '0') await t.page.screenshot(`${OUT}/toplane-${name}-03-tabs-${size}.png`);
+      if (height < 480) { await q(() => window.__hd.services.ui.toasts.dismissId('tl-go')); continue; } // (sideways a rival's words and the news share the little there is: tools/sidewaysChecks.mjs)
+      await q(() => { const hd = window.__hd; const f = hd.world.factions.find((x) => x.id > 1 && !x.absent); hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'Your borders grow fat. We will see how they hold.', faction: f, durationMs: 0 }); });
+      await sleep(700);
+      const rival = await hangs();
+      ok(rival.kinds.includes('rival') && !rival.bad.length, tag(`${size} text: a rival's words come between them${rival.bad.length ? ` (${rival.bad.join('; ')})` : ''}`));
+      await q(() => { const u = window.__hd.services.ui; u.leaderBanner.hide(); u.toasts.dismissId('tl-go'); });
+      await sleep(600);
+    }
+    await q(() => window.__hd.setOption('textSize', 'normal'));
+    await sleep(400);
+    // THE CLICK RULE: the flame goes out under a press on Leave, and Leave stays where it is
+    const at = (await q(HUNG)).at;
+    await down(at);
+    await sleep(80);
+    await flameOut();
+    await sleep(500);
+    const held = await q(HUNG);
+    await up(at);
+    ok(!held.kinds.includes('flame') && held.at && Math.hypot(held.at.x - at.x, held.at.y - at.y) <= 2, tag(`Leave stays under the finger while the flame goes out (${Math.round(at.x)},${Math.round(at.y)} -> ${held.at ? `${Math.round(held.at.x)},${Math.round(held.at.y)}` : 'gone'})`));
+    ok(await t.waitFor(() => /leave/i.test((document.querySelector('.modal-panel') || {}).textContent || ''), 3000), tag('and asks before it ends the challenge'));
+    await q(() => window.__hd.challenge.leave({ silent: true }));
+    for (const b of ['Escape']) { await t.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: b, code: b, windowsVirtualKeyCode: 27 }); await t.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: b, code: b, windowsVirtualKeyCode: 27 }); }
+    ok(await t.waitFor(() => !window.__hd.challenge.active && window.__hd.scene === 'world' && !document.documentElement.hasAttribute('data-dialog'), 15000), tag('back in the realm'));
+
+    // and the battles' rows, which step up when the last tab goes: not from under a finger
+    await q(() => { const hd = window.__hd; hd.state.stats.battlesWon = 8; hd.conquerRegions(3); hd.offerEvent('deserters'); hd.offerBoons(['engineers', 'drillmasters', 'scorchedEarth']); });
+    await sleep(900);
+    ok(await t.clickSel('.toast[data-id="world-event"] .toast-close'), tag('an offer is closed for later'));
+    ok(await twoBattles(), tag('two battles of the realm run while the map is up'));
+    await sleep(TOASTS_DIGEST.windowMs);
+    const realm = await hangs();
+    ok(['flame', 'envelope', 'boon', 'battles'].every((k) => realm.kinds.includes(k)) && !realm.bad.length, tag(`the realm's tabs and the battles' rows: none over another (${realm.kinds.join(', ')}${realm.bad.length ? `; ${realm.bad.join('; ')}` : ''})`));
+    await q(() => { const hd = window.__hd; hd.services.events.answer(hd.state.worldEvents.pending.id, 'decline'); hd.state.boons2.pending = null; }); // only the flame stays
+    await sleep(500);
+    const ROW = () => { const r = document.querySelector('.tray-chip').getBoundingClientRect(); return { x: r.left + 40, y: r.top + r.height / 2, tabs: document.querySelector('.hud-tabs').getClientRects().length > 0 && !!document.querySelector('.hud-streak:not([hidden])') }; };
+    const row = await q(ROW);
+    await down(row);
+    await sleep(80);
+    await flameOut();
+    await sleep(500);
+    const still = await q(ROW);
+    ok(row.tabs && !still.tabs && Math.abs(still.y - row.y) <= 2, tag(`a battle's row stays under the finger while the last tab goes (${Math.round(row.y)} -> ${Math.round(still.y)})`));
+    await up(row);
+    ok(await t.waitFor(() => window.__hd.scene === 'battle', 8000), tag('and the press opens its battle'));
+  } catch (e) {
+    ok(false, tag(`unexpected error: ${e && e.stack}`));
+  } finally {
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs.map((e) => `[toplane ${name}] ${e}`));
+    await t.page.close();
+  }
+}
+
 export async function topLaneChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== top lane: the leader banner, event offers, Vendettas, Deeds, contracts and streak toasts share one column (desktop, phone) ==');
   await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
   await scenario(open, BASE, ok, sleep, allErrors, { width: 1440, height: 900, mobile: false, name: 'desktop' });
   await scenario(open, BASE, ok, sleep, allErrors, { width: 390, height: 844, mobile: true, name: 'phone' });
+  await Promise.all([[390, 844, true], [360, 740, true], [740, 310, true]].map(([width, height, mobile]) => hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, name: `${width}x${height}` })));
+  await Promise.all([[768, 1024, true], [1280, 720, false]].map(([width, height, mobile]) => hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, name: `${width}x${height}` })));
 }

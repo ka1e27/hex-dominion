@@ -1,6 +1,6 @@
 /* Generals and Renown (DESIGN 10.11, 10.12): the roster panel, the emblem, the HUD laurel, the commander picker, the ability button. */
-.generals { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: var(--z-modal); width: min(460px, calc(100vw - 24px));
-  max-height: calc(100vh - 64px); display: flex; flex-direction: column; box-shadow: var(--panel-shadow-lg); }
+.generals { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: var(--z-modal); width: min(460px, calc(100% - 24px));
+  max-height: calc(100% - 64px); display: flex; flex-direction: column; box-shadow: var(--panel-shadow-lg); }
 .generals-header { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-4) 0; }
 .generals-title { font-size: var(--fs-lg); flex: 1; }
 .generals-renown-wrap { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: var(--gold-bright); }
@@ -72,7 +72,7 @@
 /* tray: the commander of each battle */
 .tray-commander { min-width: var(--touch-target); min-height: var(--touch-target); max-width: 120px; background: var(--panel-bg); color: var(--text); border: 1px solid var(--panel-border); border-radius: 12px; font: inherit; font-size: 0.7rem; font-weight: 800; padding: 0 4px; }
 @media (max-width: 640px) {
-  .generals { top: 84px; transform: translateX(-50%); max-height: calc(100dvh - 96px); }
+  .generals { top: 84px; transform: translateX(-50%); max-height: calc(100% - 96px); }
   .general-skill-choice { grid-template-columns: 1fr; }
   .tray-commander { max-width: 64px; }
 }
