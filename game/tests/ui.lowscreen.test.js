@@ -29,8 +29,9 @@ test('the low screen\'s rules come after every component they change, and before
   assert.deepEqual(order.slice(-2), ['lowscreen', 'a11y']);
 });
 
-test('nothing is as high as 100vh: on an iPhone that is the height without the browser\'s bars, and a panel ran on beneath them', () => {
-  const found = STYLES.flatMap((f) => (/\b100vh\b/.test(read(f).replace(/\/\*[\s\S]*?\*\//g, '')) ? [f] : []));
+test('nothing is sized by vh: on an iPhone that is the height without the browser\'s bars; a panel ran on beneath them, and the region card came up over the battles', () => {
+  const free = { '../styles/components/crown.css': /\b11vh\b/g, '../styles/components/title.css': /font-size:[^;]*/g }; // the ending's two bars, the logo's letters
+  const found = STYLES.flatMap((f) => (read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(free[f] || '', '').match(/[\d.]+vh\b/g) || []).map((v) => `${f}: ${v}`));
   assert.deepEqual(found, []);
 });
 

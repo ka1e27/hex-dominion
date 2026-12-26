@@ -6,10 +6,10 @@
 .hd-dock {
   position: absolute;
   z-index: var(--z-panel);
-  top: 84px;
+  top: max(84px, var(--dock-top, 0px)); /* under the gold bar, and under a tab or the battles' rows where they meet (main.js layoutTopLane) */
   right: var(--sp-3);
   width: min(360px, calc(100% - 24px));
-  max-height: calc(100% - 96px); /* % of #ui, the height that is really there: on an iPhone 100vh is the height without the browser's bars */
+  max-height: calc(100% - max(84px, var(--dock-top, 0px)) - 12px); /* % of #ui, the height that is really there: on an iPhone 100vh is the height without the browser's bars */
   display: flex; /* the card inside is a column: header, a body that scrolls, a footer that stays (the card never outgrows the screen) */
   flex-direction: column;
   overflow: hidden;
@@ -31,19 +31,20 @@
     right: var(--sp-2);
     bottom: calc(var(--sp-2) + env(safe-area-inset-bottom, 0px));
     width: auto;
-    max-height: 62vh;
+    --sheet: 62%;
+    max-height: min(var(--sheet), max(16rem, calc(100% - var(--dock-top, 0px) - var(--sp-2) - env(safe-area-inset-bottom, 0px))));
     animation-name: hd-sheet-in;
   }
   /* the tutorial's "Attack!" bubble opens room above the button: the sheet grows by that much, so no row is pushed out of sight */
-  .hd-dock:has(.region-card-hintslot[data-px]:not([data-px="0"])) { max-height: 76vh; }
+  .hd-dock:has(.region-card-hintslot[data-px]:not([data-px="0"])) { --sheet: 76%; }
   @keyframes hd-sheet-in {
     0% { opacity: 0; transform: translateY(40px); }
     100% { opacity: 1; transform: translateY(0); }
   }
 }
-/* Landscape phones: a narrower column that fits under the HUD. */
+/* A window that is not high (a phone held sideways has its own rules: lowscreen.css): a narrower column. */
 @media (max-height: 520px) and (min-width: 641px) {
-  .hd-dock { top: 84px; width: min(300px, 44%); max-height: calc(100% - 92px); }
+  .hd-dock { width: min(300px, 44%); }
 }
 
 /* --- Title screen: a soft scrim so the logo reads over the busy map --------- */
@@ -105,7 +106,7 @@
   animation: hd-fade-in 400ms ease-out both;
 }
 .hd-help { font-family: var(--font-title); font-weight: 800; font-size: 1.05rem; }
-.hd-controls { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); text-align: left; max-height: min(64vh, 560px); overflow-y: auto; padding-right: 4px; }
+.hd-controls { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); text-align: left; max-height: min(64dvh, 560px); overflow-y: auto; padding-right: 4px; }
 .hd-controls h3 { font-size: var(--fs-md); margin-bottom: var(--sp-2); color: var(--gold); }
 .hd-controls p { font-size: var(--fs-sm); color: var(--text-muted); margin: 0 0 6px; line-height: 1.4; }
 .hd-controls b { color: var(--text); font-weight: 800; }
@@ -118,8 +119,8 @@
 @media (max-width: 640px) {
   .power-buttons { flex-wrap: nowrap; gap: 8px; }
   .power-btn { width: 54px; height: 54px; }
-  .power-name { max-width: 58px; }
 }
+@media (max-width: 480px) { .power-name { max-width: 62px; } } /* five side by side on 360 px. "BULWARK" at 12 px is 61.3: with 58 it read "BULWA..." at Large and Larger text */
 
 /* Desktop battles: the top pill (region name, tug-of-war bar, timer) runs from y = 12 to ~88, so toasts start a little beneath it
    instead of touching it (the playtest flagged the 4 px overlap of the Rally toast). */
@@ -127,7 +128,7 @@
 
 /* Phone battles: the mission chip drops below the button row, so toasts start beneath it instead
    of covering the progress bar (the desktop offset already clears it). */
-@media (max-width: 840px) {
+@media (max-width: 960px) {
   #ui[data-battle][data-battle] .toasts { top: 120px; }
 }
 

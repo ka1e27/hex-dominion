@@ -31,7 +31,7 @@
 
 /* --- The keyboard map ------------------------------------------------------------------------------------------------------------------- */
 .keybind-modal .modal-panel { width: min(520px, calc(100vw - 24px)); }
-.keybind-list { display: flex; flex-direction: column; gap: 2px; max-height: min(52vh, 460px); overflow-y: auto; padding-right: var(--sp-1); margin: var(--sp-2) 0; }
+.keybind-list { display: flex; flex-direction: column; gap: 2px; max-height: min(52dvh, 460px); overflow-y: auto; padding-right: var(--sp-1); margin: var(--sp-2) 0; }
 .keybind-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 2px 0; }
 .keybind-label { font-size: var(--fs-sm); font-weight: 700; min-width: 0; }
 .keybind-key { min-width: 6.5em; min-height: 36px; font-variant-numeric: tabular-nums; }
@@ -80,7 +80,7 @@ html.high-contrast .settings-toggle { box-shadow: inset 0 0 0 2px rgba(255, 255,
   html[data-text-size="large"] .battle-sendrow, html[data-text-size="larger"] .battle-sendrow { flex-wrap: wrap; row-gap: 6px; gap: var(--sp-2); }
   html[data-text-size="large"] .send-fraction-btn, html[data-text-size="larger"] .send-fraction-btn { padding: 0 7px; }
   html[data-text-size="large"] .send-fraction-selector, html[data-text-size="larger"] .send-fraction-selector { gap: 2px; }
-  /* the power names sit in a 58 px column under their buttons: at Large and Larger they take the 12 px phone floor (Normal is 11.2 px), so
+  /* the power names sit in a 62 px column under their buttons (app.css): at Large and Larger they take the 12 px phone floor (Normal is 11.2 px), so
      "BULWARK" still fits whole instead of ending in an ellipsis */
   html[data-text-size="large"] .power-name, html[data-text-size="larger"] .power-name { font-size: 12px; }
 }

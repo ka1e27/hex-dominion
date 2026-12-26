@@ -76,6 +76,7 @@ const { challengeChecks } = await import('./challengeChecks.mjs');
 const { optionsChecks } = await import('./optionsChecks.mjs'); // Phase 14: Play your way
 const { textAuditChecks } = await import('./textAuditChecks.mjs'); // Phase 15B: Large and Larger text on two phones
 const { sidewaysChecks } = await import('./sidewaysChecks.mjs'); // PLAN-PHASE17 17Q: a phone held sideways, a window at 200 % zoom
+const { battleLineChecks } = await import('./battleLineChecks.mjs'); // PLAN-PHASE17 17Q: the top of a battle's screen
 const { updateChecks } = await import('./updateChecks.mjs'); // PLAN-PHASE17 17K: a deploy while a player has the game cached
 
 const flags = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => {
@@ -1187,7 +1188,7 @@ const watchdog = setTimeout(() => {
 // layout-shift guard): it passed 32 min on a loaded machine and about 30 on the CI runner. A GitHub job may run 6 h; 60 leaves room without hiding a hang
 // (tools/cdp.js bounds Page.navigate at 45 s).
 
-// --only=desktop|phone|robust|keepsakes|playtest|frontier|generals|variety|panels|presses|goals|phase5|phase6|phase7|phase12|phase13|codex|marks|toplane|challenges|options|textaudit|sideways|deploy|update runs one section (a,b runs several) (--shots=<dir> keeps the playtest screenshots). The robustness and keepsake scenarios (tools/robustChecks.mjs, tools/keepsakeChecks.mjs) run in the
+// --only=desktop|phone|robust|keepsakes|playtest|frontier|generals|variety|panels|presses|goals|phase5|phase6|phase7|phase12|phase13|codex|marks|toplane|battleline|challenges|options|textaudit|sideways|deploy|update runs one section (a,b runs several) (--shots=<dir> keeps the playtest screenshots). The robustness and keepsake scenarios (tools/robustChecks.mjs, tools/keepsakeChecks.mjs) run in the
 // plain mode only: they do not depend on the deployed shape, so --base=... runs the two variants and the deploy checks.
 const only = flags.only;
 const wants = (name) => !only || String(only).split(',').includes(name); // --only=a,b runs several
@@ -1227,6 +1228,7 @@ if (!SUBPATH && wants('phase13')) await section('phase13', () => phase13Checks({
 if (!SUBPATH && wants('codex')) await section('codex', () => codexChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('marks')) await section('marks', () => labelMarkChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('toplane')) await section('toplane', () => topLaneChecks({ launch, BASE, ok, sleep, allErrors }));
+if (!SUBPATH && wants('battleline')) await section('battleline', () => battleLineChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('challenges')) await section('challenges', () => challengeChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('options')) await section('options', () => optionsChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('textaudit')) await section('textaudit', () => textAuditChecks({ launch, BASE, ok, sleep, allErrors }));

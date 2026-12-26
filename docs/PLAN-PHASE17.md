@@ -651,7 +651,7 @@ version is the same:
   battles run down the left edge (`layoutLowLane` in main.js: it is measured, as everything above it can grow). In a battle its line
   is at the top left, the powers go down the right edge (two columns under 300 px), the send row is at the bottom, and the
   camera frames the settlements between them. The War Council has two columns, a Boon draft its three cards side by side, the founding
-  ceremony one line of title, steps and X.
+  ceremony one line of title, "?" and X (the row of steps is left out: the line over the title says "step 1 of 5").
 - **What could not be done at all:**
   - The victory card's Continue lay below the screen, and nothing scrolled to it. A result card's buttons now stand outside the part that
     scrolls, on every screen; sideways the card is wide and there is nothing to scroll.
@@ -666,7 +666,8 @@ version is the same:
   the region out beside its card, and the hinted region into view (0 of 24).
 - **The notch, the round corners and the home bar.** The map runs to the edges of the glass; everything that is read or pressed keeps clear
   (`viewport-fit=cover`, `--safe-*` in tokens.css, `uiEdges()` for what JavaScript places). Panels go by the height that is really
-  visible, not by `100vh`, which on a phone counts what the browser's bars cover.
+  visible, not by `vh`, which on an iPhone counts what the browser's bars cover: the region card came up 50 px too high there. A unit
+  test finds every `vh` in the stylesheets.
 - **What hangs under the gold bar** (a challenge's line with its Leave button, the streak's flame, a Boon left for later, an offer that was closed):
   - It had one row. On an upright phone two quick conquests in a challenge and a Boon left for later pushed the line and Leave off the
     screen; at Larger text the flame alone did. What does not fit now goes on a second row, and the challenge's line comes first, so
@@ -674,9 +675,30 @@ version is the same:
   - A notice lay over the tabs on tablets and small windows, over the third battle's row on phones (44 px of it, 68 at Larger text),
     and over the gold bar's edge at Larger text. The notices and the battles' rows now start under whatever hangs above them, measured
     (`topChrome`, `pushUnder` in main.js).
+  - An open region card lay over the ends of the tabs on tablets held upright and small windows: on the live version over the
+    challenge's Leave button. On short phones it lay over the third battle's row (49 of its 52 px at 360x640), and at the larger text
+    sizes the gold bar lay over the card's top edge. The card now starts under whatever reaches over its place (`--dock-top`, set in
+    `layoutTopLane`). It takes that place as it opens; after that it does not move from under a finger or the mouse.
+  - On a tablet, and in windows under 1280 px, the notices and a rival's words stood in the middle of the screen, over the card: an offer,
+    which stays for 90 s, hid the odds and the Scout button. Beside an open card they now have the middle of what it leaves free (`--lane`).
+    They go back once no notice with a button is up, so that no button moves away.
   - **The click rule:** when the flame went out under a finger on a running battle's row, the row slid up 40 px and the press was lost, on
     every screen. The lane had a flag of its own for "a finger is down", over as the finger lifted, before the click had come. It asks
-    `pressing()` now, like every panel. The challenge's line waits for a press too: its words grow with the clock and the gold.
+    `clickDue()` (ui/press.js) now: a press that is on, or whose click is still to come. The challenge's line waits for a press too: its
+    words grow with the clock and the gold.
+  - A battle that opened or closed just as a finger came down on a notice moved it by up to 110 px, and the press was lost: the notices'
+    place goes by the scene. It waits for the press (`syncUiFlags`).
+  - **The mouse:** as a notice ran out, the one below it slid from under the mouse on its way to its button, and the click went to the map.
+    Nothing closes up above a notice that the mouse is on (`mouseOn` in ui/toasts.js).
+- **The answer to a press waits behind no news** (`now` in ui/toasts.js). A phone shows two notices at most, one while a rival speaks. With
+  those up the answer came when they had gone: 3.5 to 3.8 s after a press on a power that recharges ("ready in 4 s", when it was ready),
+  or a tap on the flame or the Renown, which say what they are. Now it comes at once.
+  - The answer takes the place of the newest news, which comes back with what is left of its time. Beside nothing but offers it is
+    one more for its short while; under a tall offer on the lowest screens the column scrolls to it, so that it is read whole.
+  - Words that replace one another share one notice: Auto pressed three times made three, two of them no longer true.
+  - The limit can drop as a battle begins. A notice is not taken from under a finger for that.
+  - On a low screen there is one notice under the rows of two battles: two covered the rows.
+  - The M key switched the sound behind an open dialog and said so once that had closed. It does nothing there now, like every letter key.
 - **Found on the way, on every screen:**
   - The battle's "?", map, pause, speed and Retreat, and Skip, had no ground of their own. Over sand and cloud they read at 1.8:1. On the
     live version the speed is under 4.5:1 in 6 of 20 battles on a phone and 10 of 20 on a desktop, Retreat in 12 and 15. Now 6.9:1 at
@@ -688,9 +710,42 @@ version is the same:
   - The away report ran on under its Collect button.
 - **The checks.** `--only=sideways` plays all of it on the four screens by real touches: where things are, that nothing lies over anything,
   that every button can be pressed, at the usual and at Larger text, and a phone turned at seven moments and turned back. `--only=toplane`
-  has the tabs on three phones, a tablet and a small window. The text audit covers two phones held sideways too, the usual text size, words
-  split over two lines, and round corners. `tools/hints.mjs` plays the tutorial at 740x310 as well. Each of the low screen's rules was
-  undone in turn: a check fails for every one.
+  has the tabs, the notices and the card on four phones, a tablet, a desktop and three small windows. The text audit covers two phones held
+  sideways too, the usual text size, words split over two lines, and round corners. `tools/hints.mjs` plays the tutorial at 740x310 as
+  well. Each of the low screen's rules was undone in turn: a check fails for every one.
+
+## 17R. The top of a battle's screen (ninth round)
+What a battle says about itself, and what hangs under that, was laid out for its shortest line. A twist, a Raid or a boss adds one under
+the clock (up to "Blizzard: slow marches, fiercer Firestorm"), and other battles that run add their rows.
+
+| Before → now | 360x740 | 390x844 | 768x1024 | 1280x720 |
+|---|---|---|---|---|
+| Of 19 such lines, not whole or off the screen, usual text / Larger | 8 / 18 → 0 | 5 / 15 → 0 | 0 → 0 | 0 → 0 |
+| Battles that begin with a settlement under the controls (of 18) | 2 → 0 | 1 → 0 | 5 → 0 | 9 → 0 |
+| The same with two other battles running (of 12) | 11 → 0 | 8 → 0 | 4 → 0 | 0 → 0 |
+
+- **The battle's line.** On an upright phone a long one spread the pill past both edges of the screen: half of the tug-of-war bar and the
+  end of the Swift time were gone, for the whole battle. In windows of 841 to 1100 px the pill met the buttons. The twist now has a row
+  of its own, over two lines where it must, and the pill drops under the buttons up to 960 px.
+- **"Paused", an ability's name, a fallen champion** stood at fixed heights: "Paused" hid the twist on every desktop, and all three lay under
+  the battles' rows on a phone. Each now starts under what is there (`--under`), and the notices and a rival's words start under "Paused".
+- **Every settlement in view.** The view was framed for a line of one height. It is framed now by where the line and the send bar really are,
+  with room for a settlement's roof (`frameRect` in scenes/battle.js), and for the battle at hand: the HUD is filled first.
+- **Several battles on a phone.** Three full rows took 170 px, and a tap on a settlement under them switched battles. Over a battle the
+  phone now has one line of them: the other battles, each with its bar, and the watched one's own Delegate. Its name and its bar are in the
+  line above, and who commands each is chosen on the map. All 2,501 names there can be are whole from 344 px up. Wider screens keep
+  the full rows; where a settlement would lie under them the battle is shown below them, or beside them if that leaves it larger.
+- **A raid that arrives during a battle** brings its row up over the view. A settlement ended up under it in 4 of 12 battles at 360x740, 11
+  of 12 at 375x553 and 4 of 12 on a tablet. The view now makes room (`roomForRows`): not under a press or an armed power, and not once a
+  hand has moved it.
+- **The powers on a tablet.** The lower controls could use only half of the screen. A battle led by the Militia Captain, whose send row is
+  narrower, had its five powers in two rows, and so 95 px less for itself. At Large text on a 390 px phone the send row fits one line again.
+- **Found by the stricter text audit** (an ellipsis is told by the exact width now, not by the rounded one): long Deed names broken in the middle
+  of a word on phones, "BULWA..." at the larger sizes, and a founding ceremony whose page had 9 to 48% of a low screen, now 41 to 57%.
+- **The checks.** `--only=battleline`: a phone, a tablet and a desktop, each at several window sizes and all three text sizes. 42 of its 73
+  checks fail on the live version. Each rule was undone in turn, and a check fails for every one; two rules that nothing needed are gone.
+- **What it costs.** Nothing to speak of: on a phone slowed four times a frame takes 34.4 ms on the map and 36.1 in a battle beside two
+  others (33.5 and 35.3 before), layout and drawing included.
 
 ## QA
 - `npm test`
@@ -708,5 +763,7 @@ version is the same:
 - `node tools/check.mjs --only=phase12`, `TEXTAUDIT_ONLY=cards node tools/check.mjs --only=textaudit`, `node tools/gallery/works-check.mjs` (17O)
 - `node tools/check.mjs --only=desktop,phone,panels` (17O: the odds the Sabotage button promises are the odds the card shows once it is paid for; `panels` does it on a region where both steps change the words)
 - `node tools/labelAudit.mjs --seeds=73-84 --jobs=3 --probeEvery=3` (17P, about 8 minutes)
-- `node tools/check.mjs --only=sideways,toplane,textaudit`, `node tools/hints.mjs --only=740x310,844x390` (17Q)
+- `node tools/check.mjs --only=sideways,toplane,textaudit`, `node tools/hints.mjs --only=740x310,844x390,768x1024` (17Q; `SIDEWAYS_ONLY=740` and `TOPLANE_ONLY=768x1024` run one
+  screen of theirs)
+- `node tools/check.mjs --only=battleline` (17R; `BATTLELINE_ONLY=360x740` runs one of its three pages)
 - the full `node tools/check.mjs`

@@ -47,13 +47,14 @@
      watch most. Screens with no HUD just get a slightly generous top
      margin instead, which is harmless. */
   top: 84px;
-  left: 50%;
+  left: calc(var(--lane, 100%) / 2); /* --lane: the width that an open region card leaves free (main.js layoutTopLane) */
   transform: translateX(-50%);
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
   width: min(360px, calc(100vw - 24px));
+  max-width: calc(var(--lane, 100%) - 16px);
   align-items: center;
 }
 .toast {

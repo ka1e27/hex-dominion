@@ -415,9 +415,17 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     await shot('09-two-battles');
     await q(() => window.__hd.services.ui.toasts.update({ id: 'news', message: 'Steel II is ready in the War Council', duration: 20000 }));
     await sleep(600);
-    const many = (await placed('and more news', BATTLE, news)).filter((b) => b.kind === 'notice').length;
-    ok(many === (height < 300 ? 1 : 2), tag(`${many} at once over a battle`));
-    await q(() => window.__hd.services.ui.toasts.dismissId('news'));
+    const many = async (what) => (await placed(what, BATTLE, news)).filter((b) => b.kind === 'notice').length;
+    const one = await many('and more news');
+    ok(one === 1, tag(`${one} at once under two battles' rows`));
+    ok(await t.clickSel('.battle-auto') && await t.waitFor(() => !!document.querySelector('.toast[data-id="auto"].is-in:not(.is-out)'), 600), tag('but the answer to a press comes at once'));
+    /** How much of a notice shows in the column, 0 to 1. */
+    const shows = (id) => q((i) => { const n = document.querySelector(`.toast[data-id="${i}"]:not(.is-out)`); if (!n) return 0; const r = n.getBoundingClientRect(); const c = n.parentElement.getBoundingClientRect(); return (Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top)) / r.height; }, id);
+    await sleep(300);
+    const answer = await many('the answer beside the raid');
+    const whole = await shows('auto');
+    ok(answer === 2 && whole > 0.98 && await t.clickSel('.battle-auto'), tag(`whole (${Math.round(whole * 100)} %), beside the raid's Go, which stays`));
+    await q(() => { for (const id of ['news', 'auto']) window.__hd.services.ui.toasts.dismissId(id); });
     await sleep(600);
     // THE CLICK RULE: with a finger on Go the battle's line grows (a flood, a Gate): the notice makes room only once the finger is up; and it never closes up
     // over a gap while its button is there
@@ -441,6 +449,63 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     ok(same(g3, await go()), tag('Go does not slide up into the gap'));
     await q(() => { window.__hd.state.frontier.incoming = []; });
     await closeNotices();
+    await q(() => { for (const [id, message] of [['news-a', 'Steel II is ready in the War Council'], ['news-b', 'A Boon awaits: tap the Boon chip to choose it.']]) window.__hd.services.ui.toasts.update({ id, message, duration: 60000 }); });
+    await sleep(600);
+    const few = await many('one battle and two notices');
+    ok(few === (height < 300 ? 1 : 2), tag(`${few} at once over a single battle`));
+    // a merchant's offer fills the lane of the lowest screens: the answer under it was a sliver
+    await q(() => { const hd = window.__hd; for (const id of ['news-a', 'news-b']) hd.services.ui.toasts.dismissId(id); hd.offerEvent('merchant'); });
+    await sleep(800);
+    const offer = () => q(() => { const n = document.querySelector('.toast[data-id="world-event"].is-in:not(.is-out)'); return n && Math.round(n.getBoundingClientRect().top); });
+    const o1 = await offer();
+    await t.clickSel('.battle-auto');
+    await sleep(700);
+    const whole2 = await shows('auto');
+    await t.clickSel('.battle-auto');
+    await q(() => window.__hd.services.ui.toasts.dismissId('auto'));
+    await sleep(700);
+    const o2 = await offer();
+    ok(o1 != null && whole2 > 0.98 && o2 === o1, tag(`under a merchant's offer the answer to a press is read whole (${Math.round(whole2 * 100)} %), and after it the offer is back in its place (${o1} -> ${o2})`));
+    await q(() => { const hd = window.__hd; hd.services.events.answer(hd.state.worldEvents.pending.id, 'decline'); });
+    await sleep(500);
+    if (!mobile) { // the answer to a press takes the place of the one that the mouse is not on, and nothing slides
+      await q(() => { for (const [id, message] of [['news-a', 'Steel II is ready in the War Council'], ['news-b', 'A Boon awaits: tap the Boon chip to choose it.']]) window.__hd.services.ui.toasts.update({ id, message, duration: 60000 }); });
+      await sleep(600);
+      const b1 = await q(() => { const r = document.querySelector('.toast[data-id="news-b"] .toast-close').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      await t.page.mouse('mouseMoved', b1.x, b1.y, 'none', 0);
+      await sleep(100);
+      for (const type of ['keyDown', 'keyUp']) await t.page.send('Input.dispatchKeyEvent', { type, key: 's', code: 'KeyS', windowsVirtualKeyCode: 83 });
+      await sleep(700);
+      const now = await q(() => ({ up: [...document.querySelectorAll('.toasts > .toast:not(.is-out)')].map((n) => n.dataset.id).join(), at: (() => { const e = document.querySelector('.toast[data-id="news-b"] .toast-close'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })() }));
+      ok(now.up === 'news-b,auto' && same(b1, now.at), tag(`the answer to a key leaves the notice under the mouse alone (${now.up}; ${now.at ? Math.round(now.at.y - b1.y) : '?'} px)`));
+      for (const type of ['keyDown', 'keyUp']) await t.page.send('Input.dispatchKeyEvent', { type, key: 's', code: 'KeyS', windowsVirtualKeyCode: 83 });
+      // but what asks for an answer against a clock does not wait for a mouse that lies on the last plain one
+      const raids = (id, at) => q((i, m) => { const u = window.__hd.services.ui.toasts; u.dismissId('auto'); u.update({ id: i, type: 'warning', icon: 'sword', message: m, duration: 60000, action: { label: 'Go', onClick() {} } }); }, id, `Raiders march on ${at}: they strike in 0:30`);
+      await raids('go-a', 'Winterborough');
+      await sleep(500);
+      await raids('go-b', 'Duskmere');
+      ok(await t.waitFor(() => !!document.querySelector('.toast[data-id="go-b"].is-in:not(.is-out)'), 700), tag('a second raid is announced at once beside the first, the mouse on a plain notice'));
+      await t.page.mouse('mouseMoved', field.l + 4, height - 4, 'none', 0);
+      await sleep(400);
+    }
+    await q(() => { for (const id of ['news-a', 'news-b', 'auto', 'go-a', 'go-b']) window.__hd.services.ui.toasts.dismissId(id); });
+    await sleep(600);
+    if (!mobile) { // nor does a plain notice while the mouse is on it
+      await line(36);
+      await q(() => window.__hd.services.ui.toasts.update({ id: 'news', message: 'Steel II is ready in the War Council', duration: 60000 }));
+      await sleep(600);
+      const cross = () => q(() => { const r = document.querySelector('.toast[data-id="news"] .toast-close').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      const n1 = await cross();
+      await t.page.mouse('mouseMoved', n1.x, n1.y, 'none', 0);
+      await line(0);
+      await sleep(400);
+      const n2 = await cross();
+      await t.page.mouse('mouseMoved', field.l + 4, height - 4, 'none', 0);
+      await sleep(400);
+      const n3 = await cross();
+      ok(same(n1, n2) && n3.y < n1.y - 20, tag(`a notice stays under the mouse, and moves up once that has left (${Math.round(n2.y - n1.y)}, then ${Math.round(n3.y - n1.y)} px)`));
+      await closeNotices();
+    }
     await q(() => window.__hd.winBattle());
     const skips = await t.waitFor(() => { const e = document.querySelector('.hd-skip'); return !!e && e.getClientRects().length > 0 && +getComputedStyle(e).opacity > 0.9; }, 6000);
     const skip = skips && (await placed('the victory plays', BATTLE, news)).find((b) => b.kind === 'skip');

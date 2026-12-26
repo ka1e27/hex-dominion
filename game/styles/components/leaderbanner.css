@@ -7,10 +7,11 @@
   --leader-banner-top: 100px;
   position: absolute;
   top: var(--leader-banner-top);
-  left: 50%;
+  left: calc(var(--lane, 100%) / 2); /* in one column with the notices (overlays.css .toasts) */
   transform: translateX(-50%);
   z-index: calc(var(--z-coach) + 1);
   width: min(440px, calc(100vw - 24px));
+  max-width: calc(var(--lane, 100%) - 16px);
   pointer-events: none; /* never blocks the map, and neither does anything inside it */
   transition: top var(--dur-med) var(--ease-out);
 }

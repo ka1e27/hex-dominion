@@ -68,7 +68,7 @@ import { championTitle } from '../meta/leaders.js';
 import { computeThreats } from './battleThreat.js';
 import { createForecast, forecastText, shownOutcome, cutText } from './battleForecast.js';
 import { matches, bindingOf, actionFor } from '../ui/keymap.js';
-import { cameUp, isDoublePress } from '../ui/press.js';
+import { cameUp, isDoublePress, pressing } from '../ui/press.js';
 import { isLowScreen, isSmallLowScreen, remPx, uiEdges } from '../ui/screen.js';
 import {
   frameInRect, openCameraLimits, pickLandTile,
@@ -150,6 +150,8 @@ export function createBattleScene(services) {
   let skipBtn = null;
   let helpBtn = null;
   let coachSig = '';
+  let framed = null; // the view this battle was given (applyBattleCamera)
+  let runsSeen = 0; // how many battles ran when it was last looked at for their rows
   let coachAt = 0;
   // the "Stuck?" hint: once per battle, after STUCK_HINT.afterSec of battle time without one of our captures
   let stuckDone = false;
@@ -732,7 +734,7 @@ export function createBattleScene(services) {
       // a Raid's target: an enemy settlement (DESIGN 10.11); a tap elsewhere cancels
       const siteId = hitTestSites(allSiteCandidates(), camera, sx, sy);
       targeting = null;
-      if (siteId == null || battle.sites[siteId].owner === PLAYER_OWNER) { ui.toasts.update({ id: 'ability', message: 'Raid cancelled: pick an enemy settlement', duration: 1800 }); return; }
+      if (siteId == null || battle.sites[siteId].owner === PLAYER_OWNER) { ui.toasts.update({ id: 'aim', message: 'Raid cancelled: pick an enemy settlement', duration: 1800, now: true }); return; }
       useAbility(siteId);
       return;
     }
@@ -745,7 +747,7 @@ export function createBattleScene(services) {
         const pend = targeting.pending;
         if (!pend || hexDistance(pend.q, pend.r, tile.q, tile.r) > 1) {
           targeting.pending = { q: tile.q, r: tile.r, x: tile.x, y: tile.y };
-          ui.toasts.update({ message: 'Tap again to unleash Firestorm', duration: 1800 });
+          ui.toasts.update({ id: 'aim', message: 'Tap again to unleash Firestorm', duration: 1800, now: true });
           return;
         }
       }
@@ -868,6 +870,7 @@ export function createBattleScene(services) {
     sfx.play('click', { volume: 0.5 });
     ui.battleHud.update({ auto: autoMode });
     ui.toasts.update({
+      id: 'auto', now: true,
       message: autoMode ? `Auto on: every send becomes a supply line (${Math.round(SUPPLY.fraction * 100)}% every ${supplySec()} s)` : 'Auto off: sends go once',
       duration: 2400,
     });
@@ -892,7 +895,7 @@ export function createBattleScene(services) {
       // (RC2 playtest: a hint's x sat on the keep, ate the Rally target tap, and the battle could not be played from then on).
       if (ownSiteAt(screen.x, screen.y) == null) return 'pan';
       targeting = null; // the armed power stands down; the HUD drops its armed ring on its next update
-      ui.toasts.update({ id: 'power-cancelled', message: 'Power cancelled: sending troops instead', duration: 1600 });
+      ui.toasts.update({ id: 'aim', message: 'Power cancelled: sending troops instead', duration: 1600, now: true });
     }
     if (info.shift) return 'lasso';
     return ownSiteAt(screen.x, screen.y) != null ? 'send' : 'pan';
@@ -1224,7 +1227,7 @@ export function createBattleScene(services) {
   /** A refused power is SEEN as well as heard: a toast (in place, never a pile) and the button shakes. */
   function refusedPower(message, id, duration = 1800) {
     sfx.play('error');
-    ui.toasts.update({ id: 'refused', type: 'warning', icon: 'flame', message, duration, now: true }); // it answers a press: no waiting for a leader's banner
+    ui.toasts.update({ id: 'refused', type: 'warning', icon: 'flame', message, duration, now: true });
     if (id) ui.battleHud.refuse(id);
   }
 
@@ -1247,7 +1250,7 @@ export function createBattleScene(services) {
     if (why) { refusedPower(GENERALS.copy.refused[why].replace('{n}', battle.player.ability.windowSec), 'ability', 2800); return; }
     if (st.needsTarget) {
       targeting = { power: 'ability' };
-      ui.toasts.update({ id: 'ability', message: 'Raid: pick the enemy settlement to strike', duration: 2400 });
+      ui.toasts.update({ id: 'aim', message: 'Raid: pick the enemy settlement to strike', duration: 2400, now: true });
       updateBattleHud(performance.now(), true);
       return;
     }
@@ -1309,7 +1312,7 @@ export function createBattleScene(services) {
   function onPower(id) {
     if (!active || !battle || phase !== 'live') return;
     const level = battle.player.powers[id] || 0;
-    if (level < 1) { sfx.play('error'); ui.toasts.update({ message: 'Unlock this power in the War Council', duration: 2200 }); return; }
+    if (level < 1) { refusedPower('Unlock this power in the War Council', id, 2200); return; }
     if (noPowers()) { refusedPower(IRON_WILL_REFUSAL, id, 4500); return; } // Iron Will: no powers this dynasty
     if (feat.powerFlags(id).holy) { feat.onEvent({ type: 'refused', reason: 'holy', owner: PLAYER_OWNER, power: id }, performance.now()); return; } // Holy Ground (DESIGN 10.13)
     if (battle.t < battle.cooldowns[id]) {
@@ -1326,7 +1329,7 @@ export function createBattleScene(services) {
     if (!toastedTargeting) {
       toastedTargeting = true;
       const msg = id === 'firestorm' ? 'Pick where the fire falls' : id === 'bulwark' ? 'Pick one of your settlements' : 'Pick the settlement to rally to';
-      ui.toasts.update({ message: msg, duration: 2200 });
+      ui.toasts.update({ id: 'aim', message: msg, duration: 2200, now: true });
     }
   }
 
@@ -1909,8 +1912,23 @@ export function createBattleScene(services) {
     ui.tooltip.update({ visible: true, x: p.x - 24, y: p.y - 4, text: feat.noRouteText(refusal.site) || NO_ROUTE_TEXT }); // Siege: "take the Gate first"
   }
 
+  /**
+   * Another battle begins while this one is watched (a raid arrives) and its row comes up over the view: where a settlement would lie under it the view makes
+   * room, but not under a press or an armed power, and not once a hand has moved the view.
+   */
+  function roomForRows() {
+    const runs = manager.list().length;
+    if (runs <= runsSeen) { runsSeen = runs; return; }
+    if (phase !== 'live' || drag || targeting || pressing() || camera.isMoving()) return; // (`pressing`: the row itself waits for the same)
+    runsSeen = runs;
+    const rows = services.battleRows();
+    const px = Math.max(Math.abs(camera.x - framed.x), Math.abs(camera.y - framed.y)) * camera.zoom;
+    if (rows && px < 2 && Math.abs(camera.zoom / framed.zoom - 1) < 0.01 && hidesSite(rows, camera)) applyBattleCamera(false);
+  }
+
   function frame(dt, t, nowMs) {
     camera.update(dt);
+    roomForRows();
     const fx = renderer.fx;
     const stopped = nowMs < hitStopUntilMs;
 
@@ -1940,7 +1958,7 @@ export function createBattleScene(services) {
     // Orders given while the battle is paused (or a dialog is open) wait for the resume: said once per session, drawn as ghost arrows (drawQueuedOrders)
     if (phase === 'live' && (paused || dialogOpen) && !toldQueued && battle.commands.some((c) => c.owner === PLAYER_OWNER)) {
       toldQueued = true;
-      ui.toasts.update({ id: 'orders-queued', type: 'info', icon: 'clock', message: 'Orders go out when you resume' });
+      ui.toasts.update({ id: 'orders-queued', type: 'info', icon: 'clock', message: 'Orders go out when you resume', now: true });
     }
 
     // The sim holds still during the keep-capture hit-stop; everything else keeps drawing.
@@ -2012,7 +2030,7 @@ export function createBattleScene(services) {
   }
 
   // --- lifecycle -----------------------------------------------------------------------
-  /** The part of the screen the battle's own controls leave free, in px. */
+  /** The part of the screen the battle's own controls leave free, in px, and the other running battles' `rows` that hang into it. */
   function frameRect() {
     const W = renderer.cssWidth;
     const H = renderer.cssHeight;
@@ -2024,10 +2042,28 @@ export function createBattleScene(services) {
       const others = manager.list().length > 1 ? Math.min(rows, (right - left) * 0.42) : 0;
       return { x0: left + 16 + others, y0: 60, x1: right - powers, y1: bottom - 64 };
     }
-    if (H < 520) return { x0: 16, y0: 78, x1: W - 16, y1: H - 128 };
-    return W <= 840
-      ? { x0: 8, y0: 112, x1: W - 8, y1: H - 184 }
-      : { x0: 16, y0: 104, x1: W - 16, y1: H - 156 };
+    // between the battle's line, which has another row or two with a twist or a boss, and the send row: every settlement stands clear of both. (They are
+    // hidden while the camera flies in, and laid out for the measuring.)
+    const { el } = ui.battleHud;
+    const hidden = el.hidden;
+    el.hidden = false;
+    const y0 = el.querySelector('.battle-top').getBoundingClientRect().bottom + 8;
+    const y1 = el.querySelector('.battle-sendrow').getBoundingClientRect().top - 12;
+    const rows = services.battleRows();
+    el.hidden = hidden;
+    const side = W <= 840 ? 8 : 16;
+    return { x0: side, y0, x1: W - side, y1, rows };
+  }
+
+  /** Would a settlement (with its roof and its number) lie under `box`, seen like `view`? */
+  function hidesSite(box, view) {
+    const z = view.zoom;
+    return battle.sites.some((site) => {
+      const p = siteWorldPos(site);
+      const x = camera.viewW / 2 + (p.x - view.x) * z;
+      const y = camera.viewH / 2 + (p.y - view.y) * z;
+      return x + 0.7 * z > box.left && x - 0.7 * z < box.right && y + 0.5 * z > box.top && y - z < box.bottom;
+    });
   }
 
   function applyBattleCamera(instant) {
@@ -2037,7 +2073,14 @@ export function createBattleScene(services) {
     const phone = services.isPhone();
     const cap = phone ? 46 : 60; // comfortable framing zoom (px per hex)
     camera.setBounds(null);
-    const target = frameInRect(camera, focus, rect, { padding: 10, maxZoom: cap });
+    const roof = isLowScreen(renderer.cssWidth, renderer.cssHeight) ? 0 : 0.6; // in hexes: how far a settlement's roof and flag stand above its place (a low screen has no height to give)
+    const fit = (r) => frameInRect(camera, { ...focus, minY: focus.minY - roof }, r, { padding: 10, maxZoom: cap });
+    let target = fit(rect);
+    if (rect.rows && hidesSite(rect.rows, target)) { // a tap there would switch battles: this one is shown below them, or beside them where that leaves it larger
+      const [below, beside] = [fit({ ...rect, y0: Math.max(rect.y0, rect.rows.bottom + 8) }), fit({ ...rect, x0: rect.rows.right + 8 })];
+      target = beside.zoom > below.zoom ? beside : below;
+    }
+    framed = target;
     // The player may zoom out ~25% from the framing and in to the desktop/phone maximum.
     camera.setZoomLimits(target.zoom * 0.75, Math.max(phone ? 50 : 70, target.zoom * 1.3));
     camera.setBounds(focus, 3);
@@ -2125,10 +2168,10 @@ export function createBattleScene(services) {
       phase = 'entering';
       dimAlpha = 0;
     }
-    applyBattleCamera(!!opts.skipIntro && !opts.fly);
     ui.battleHud.el.hidden = !opts.skipIntro;
     if (opts.skipIntro) ensureHelpButton();
     updateBattleHud(performance.now(), true);
+    applyBattleCamera(!!opts.skipIntro && !opts.fly); // it is framed by the size of the battle's line and its buttons
   }
 
   /**

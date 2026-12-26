@@ -1,7 +1,9 @@
 // The top lane (lead, 2026-10-04): every top-centre notice shares one column, each in its own slot, never overlapping; order: the leader banner, then event
 // offers, then the rest (Deeds, contracts, Trophies, streak, Vendettas). A phone shows at most two (the rest wait). Run by tools/check.mjs (`--only=toplane`),
-// desktop 1440x900 and a phone 390x844, seed 7; what hangs under the gold bar in a challenge on three phones, a tablet and a small window. The stage is set with dev hooks (the notices themselves are the game's own: a leader line, a world event,
-// a Vendetta, Deed / contract / streak toasts with their real classes). Screenshots go to screenshots/phase8/ unless PHASE8_SHOTS=0.
+// desktop 1440x900 and a phone 390x844, seed 7. The stage is set with dev hooks (the notices themselves are the game's own: a leader line, a world event,
+// a Vendetta, Deed / contract / streak toasts with their real classes). Then what hangs under the gold bar (tabs, the battles' rows) on four phones, a tablet
+// and a desktop, whose window is made small as well: `hung`. TOPLANE_ONLY=768x1024 (or desktop, phone) runs one of them. Screenshots go to screenshots/phase8/ unless
+// PHASE8_SHOTS=0.
 import { mkdir } from 'node:fs/promises';
 import { makeOpen } from './robustChecks.mjs';
 import { TOASTS_DIGEST } from '../game/scenes/timing.js';
@@ -136,6 +138,7 @@ const HUNG = () => {
   add('battles', document.querySelector('.battle-tray'));
   for (const n of document.querySelectorAll('.toasts .toast:not(.is-out)')) add('notice', n);
   if (document.querySelector('.leader-banner').dataset.state === 'in') add('rival', document.querySelector('.leader-card'));
+  add('card', document.querySelector('.region-card'));
   const bad = parts.filter((p) => p.l < 0 || p.t < 0 || p.r > innerWidth || p.b > innerHeight).map((p) => `${p.kind} off the screen (${p.l},${p.t}..${p.r},${p.b})`);
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { const w = Math.min(a.r, b.r) - Math.max(a.l, b.l); const h = Math.min(a.b, b.b) - Math.max(a.t, b.t); if (w > 1 && h > 1) bad.push(`${a.kind} over ${b.kind} by ${w}x${h}`); }));
   const leave = document.querySelector('.gt-leave');
@@ -156,10 +159,58 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
   const down = async (at) => { if (mobile) await t.page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y, id: 1 }] }); else { await t.page.mouse('mouseMoved', at.x, at.y, 'none', 0); await t.page.mouse('mousePressed', at.x, at.y, 'left', 1); } };
   const up = async (at) => { if (mobile) await t.page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await t.page.mouse('mouseReleased', at.x, at.y, 'left', 0); };
   // (a low screen has no room for the battles' rows and the news: the news lies over them while it is up)
-  const hangs = async () => { const h = await q(HUNG); return height < 480 ? { ...h, bad: h.bad.filter((b) => !b.startsWith('battles over notice')) } : h; };
+  const hangs = async () => {
+    let h = null;
+    for (let i = 0, was = ''; i < 20; i++) { // once nothing moves any more: on a busy machine a notice is still coming in
+      await q(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      h = await q(HUNG);
+      const is = JSON.stringify(h);
+      if (is === was) break;
+      was = is;
+      await sleep(120);
+    }
+    return height < 480 ? { ...h, bad: h.bad.filter((b) => !b.startsWith('battles over notice')) } : h;
+  };
+  /** An offer (the widest notice there is) that had been closed for later, and a rival's words, beside an open region's card, in a window of this size. */
+  const offerBeside = async (w, h) => {
+    await resize(w, h);
+    await q((id) => window.__hd.selectRegion(id), (await free())[0]);
+    await sleep(700);
+    const opened = await t.clickSel('.hud-pip');
+    await rivalSpeaks();
+    await sleep(900);
+    const lane = await hangs();
+    ok(opened && ['card', 'notice', 'rival', 'battles'].every((k) => lane.kinds.includes(k)) && !lane.bad.length, tag(`${w}x${h}: an offer and a rival's words stand beside an open region's card (${lane.kinds.join(', ')}${lane.bad.length ? `; ${lane.bad.join('; ')}` : ''})`));
+    await q(() => window.__hd.services.ui.leaderBanner.hide());
+    ok(await t.clickSel('.toast[data-id="world-event"] .toast-close'), tag(`${w}x${h}: and the offer can be closed there`));
+    await sleep(600);
+  };
+  const cancel = async (at) => { if (mobile) await t.page.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); else { await t.page.mouse('mouseMoved', at.x, height - 40, 'left', 1); await t.page.mouse('mouseReleased', at.x, height - 40, 'left', 0); } };
+  const notice = async (id, message, duration = 60000) => { // until it stands still, or waits for its turn
+    await q((i, m, d) => window.__hd.services.ui.toasts.update({ id: i, type: 'info', icon: 'coin', message: m, duration: d }), id, message, duration);
+    await t.waitFor((i) => { const n = document.querySelector(`.toast[data-id="${i}"]`); return n ? n.classList.contains('is-in') && !n.getAnimations().length : window.__hd.services.ui.toasts.has(i); }, 8000, id);
+  };
+  const raid = (id) => q((i) => window.__hd.services.ui.toasts.update({ id: i, type: 'warning', icon: 'sword', message: `Raiders from Duskmere march on Winterborough: they strike in 12 s (${i})`, duration: 60000, action: { label: 'Go', onClick() {} } }), id);
+  const rivalSpeaks = () => q(() => { const hd = window.__hd; const f = hd.world.factions.find((x) => x.id > 1 && !x.absent); hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'Your borders grow fat. We will see how they hold.', faction: f, durationMs: 0 }); });
+  const emptied = async () => { // (those that wait come out as the others go)
+    for (let i = 0; i < 12; i++) {
+      await q(() => { for (const b of document.querySelectorAll('.toasts .toast-close')) b.click(); });
+      await sleep(350);
+      if (await q(() => !document.querySelector('.toasts > .toast') && !window.__hd.services.ui.toasts.queued())) return;
+    }
+  };
+  const spot = (sel) => q((s) => { const n = document.querySelector(s); const r = n && n.getBoundingClientRect(); return r && { x: r.left + Math.min(40, r.width / 2), y: r.top + r.height / 2 }; }, sel);
+  const NAME = '.region-card-name';
+  /** It goes up from where it was, sooner or later (a busy machine takes its time). */
+  const rises = (sel, was) => t.waitFor((s, y) => document.querySelector(s).getBoundingClientRect().top + document.querySelector(s).getBoundingClientRect().height / 2 < y - 20, 4000, sel, was.y);
+  const middle = (sel) => q((s) => { const r = document.querySelector(s).getBoundingClientRect(); return (r.left + r.right) / 2; }, sel);
   const flameOut = () => q(() => { const s = window.__hd.state; s.streak = { ...s.streak, lastAt: (s.stats.playSec || 0) - 1e5 }; });
-  const twoBattles = async () => {
-    const ids = await q(async () => { const P = await import(new URL('game/meta/progression.js', document.baseURI).href); const hd = window.__hd; return P.frontier(hd.state, hd.world).filter((r) => P.attackable(hd.state, hd.world, r)).slice(0, 2); });
+  const flameOn = () => q(() => { const s = window.__hd.state; s.streak = { ...s.streak, count: 4, lastAt: s.frontier.activeSec }; });
+  const resize = (w, h) => t.page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+  /** The regions that could be attacked now and are not being fought over. */
+  const free = () => q(async () => { const P = await import(new URL('game/meta/progression.js', document.baseURI).href); const hd = window.__hd; return P.frontier(hd.state, hd.world).filter((r) => P.attackable(hd.state, hd.world, r) && !hd.battles.list().some((b) => b.regionId === r)); });
+  const startBattles = async (n) => {
+    const ids = (await free()).slice(0, n);
     for (const id of ids) {
       await q((r) => window.__hd.startBattle(r), id);
       if (!(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 15000))) return false;
@@ -169,7 +220,7 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
       if (!(await t.waitFor(() => window.__hd.scene === 'world', 15000))) return false;
       await sleep(500);
     }
-    return ids.length === 2;
+    return ids.length === n;
   };
   try {
     ok(await t.atTitle(), tag('boots'));
@@ -181,13 +232,43 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
     ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world' && !!window.__hd.state.challenge, 15000), tag('Kingmaker begins'));
     await q(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.state.stats.battlesWon = 8; hd.conquerRegions(4); hd.grantGold(123456); hd.offerBoons(['engineers', 'drillmasters', 'scorchedEarth']); });
     await sleep(700);
-    ok(await twoBattles(), tag('two battles run while the map is up'));
+    ok(await startBattles(2), tag('two battles run while the map is up'));
     await sleep(TOASTS_DIGEST.windowMs);
     for (const size of ['normal', 'larger']) {
       await q((s) => window.__hd.setOption('textSize', s), size);
       await q(() => { for (const b of document.querySelectorAll('.toasts .toast-close')) b.click(); });
       await sleep(500);
       const alone = await hangs();
+      if (height < 480 || width >= 768) { // the region's card stands beside them there
+        await q(async () => { const P = await import(new URL('game/meta/progression.js', document.baseURI).href); const hd = window.__hd; hd.selectRegion(P.frontier(hd.state, hd.world).find((r) => P.attackable(hd.state, hd.world, r))); });
+        await sleep(900);
+        const beside = await hangs();
+        ok(['challenge', 'flame', 'boon', 'battles', 'card'].every((k) => beside.kinds.includes(k)) && !beside.bad.length, tag(`${size} text: the tabs keep clear of an open region's card (${beside.kinds.join(', ')}${beside.bad.length ? `; ${beside.bad.join('; ')}` : ''})`));
+        if (width >= 1000) { const gap = await q(() => document.querySelector('.region-card').getBoundingClientRect().top - document.querySelector('.hud').getBoundingClientRect().bottom); ok(gap >= -1 && gap <= 3, tag(`${size} text: where no tab reaches over its place it starts right under the gold bar (${gap.toFixed(1)} px)`)); }
+        if (width >= 768) { // and so do the news and a rival's words: the middle of a tablet is the card's
+          await emptied();
+          await raid('tl-go');
+          await rivalSpeaks();
+          await sleep(700);
+          const lane = await hangs();
+          const at = await middle('.toast[data-id="tl-go"]');
+          ok(['card', 'notice', 'rival'].every((k) => lane.kinds.includes(k)) && !lane.bad.length && (width < 1000 || Math.abs(at - width / 2) <= 2), tag(`${size} text: a raid's notice and a rival's words stand beside the card${width < 1000 ? '' : ', in the middle of the screen as ever'}${lane.bad.length ? ` (${lane.bad.join('; ')})` : ` (${Math.round(at)} of ${width})`}`));
+          await q(() => window.__hd.services.ui.leaderBanner.hide());
+          await sleep(600);
+        }
+        const go = '.toast[data-id="tl-go"] .toast-action';
+        const go1 = await spot(go);
+        await q(() => window.__hd.selectRegion(null));
+        await sleep(500);
+        if (width >= 768) {
+          const go2 = await spot(go);
+          await emptied();
+          await notice('tl-a', 'Greenreach prospers');
+          const mid = await middle('.toast[data-id="tl-a"]');
+          ok(go1 && go2 && Math.abs(go2.x - go1.x) <= 2 && Math.abs(mid - width / 2) <= 2, tag(`${size} text: as the card closes, the raid's Go stays where it is (${go1 && go2 ? Math.round(go2.x - go1.x) : '?'} px); the next news is in the middle again (${Math.round(mid)} of ${width})`));
+          await emptied();
+        }
+      }
       ok(['challenge', 'flame', 'boon', 'battles'].every((k) => alone.kinds.includes(k)) && !alone.bad.length, tag(`${size} text: every tab and the battles' rows are on the screen, none over another (${alone.kinds.join(', ')}${alone.bad.length ? `; ${alone.bad.join('; ')}` : ''})`));
       await q(() => window.__hd.services.ui.toasts.update({ id: 'tl-go', type: 'warning', icon: 'swords', message: 'Raiders from Duskmere march on Winterborough: they strike in 12 s', duration: 60000, action: { label: 'Go', onClick() {} } }));
       await sleep(700);
@@ -195,7 +276,7 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
       ok(news.kinds.includes('notice') && !news.bad.length && news.leave, tag(`${size} text: a notice starts under all of it, and Leave can be pressed${news.bad.length ? ` (${news.bad.join('; ')})` : ''}`));
       if (process.env.PHASE8_SHOTS !== '0') await t.page.screenshot(`${OUT}/toplane-${name}-03-tabs-${size}.png`);
       if (height < 480) { await q(() => window.__hd.services.ui.toasts.dismissId('tl-go')); continue; } // (sideways a rival's words and the news share the little there is: tools/sidewaysChecks.mjs)
-      await q(() => { const hd = window.__hd; const f = hd.world.factions.find((x) => x.id > 1 && !x.absent); hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'Your borders grow fat. We will see how they hold.', faction: f, durationMs: 0 }); });
+      await rivalSpeaks();
       await sleep(700);
       const rival = await hangs();
       ok(rival.kinds.includes('rival') && !rival.bad.length, tag(`${size} text: a rival's words come between them${rival.bad.length ? ` (${rival.bad.join('; ')})` : ''}`));
@@ -204,7 +285,66 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
     }
     await q(() => window.__hd.setOption('textSize', 'normal'));
     await sleep(400);
-    // THE CLICK RULE: the flame goes out under a press on Leave, and Leave stays where it is
+    if (!mobile) { // a small window: the card opens under the mouse, below the tabs that reach over its place now, and does not move from under it
+      await resize(700, 500);
+      const open = async () => { await q((id) => window.__hd.selectRegion(id), (await free())[0]); await sleep(700); return spot(NAME); };
+      await flameOut();
+      await sleep(400);
+      await emptied(); // (the news that the streak is over would lie under the mouse, and hold still for it)
+      const n1 = await open(); // no tab reaches over its place
+      await q(() => window.__hd.selectRegion(null));
+      await flameOn();
+      await t.page.mouse('mouseMoved', n1.x, n1.y + 150, 'none', 0);
+      await sleep(400);
+      const n2 = await open();
+      const opened = await hangs();
+      ok(opened.kinds.includes('card') && !opened.bad.length && n2.y > n1.y + 20, tag(`700x500, a card that opens under the mouse starts below the tabs over its place (${opened.kinds.join(', ')}${opened.bad.length ? `; ${opened.bad.join('; ')}` : ''}; ${Math.round(n2.y - n1.y)} px lower)`));
+      await flameOut();
+      await sleep(600);
+      const n3 = await spot(NAME);
+      await t.page.mouse('mouseMoved', 60, 470, 'none', 0);
+      ok(Math.abs(n3.y - n2.y) <= 2 && await rises(NAME, n2), tag(`700x500, the flame goes out: the card takes the room once the mouse has left it (${Math.round(n3.y - n2.y)}, then ${Math.round((await spot(NAME)).y - n2.y)} px)`));
+      await q(() => window.__hd.selectRegion(null));
+      await emptied();
+      await notice('tl-x', 'Winterborough prospers');
+      const X = '.toast[data-id="tl-x"] .toast-close';
+      const x1 = await spot(X);
+      await t.page.mouse('mouseMoved', x1.x, x1.y, 'none', 0);
+      await open();
+      const x2 = await spot(X);
+      await t.page.mouse('mouseMoved', 60, 470, 'none', 0);
+      const beside = await t.waitFor((s, x) => document.querySelector(s).getBoundingClientRect().left < x - 60, 4000, X, x1.x);
+      const lane = await hangs();
+      ok(Math.hypot(x2.x - x1.x, x2.y - x1.y) <= 2 && beside && !lane.bad.length, tag(`700x500, a card opens while the mouse is on a notice: that makes room once the mouse has left it (${Math.round(x2.x - x1.x)} px${lane.bad.length ? `; ${lane.bad.join('; ')}` : ''})`));
+      await emptied();
+      await q(() => window.__hd.selectRegion(null));
+      await flameOn();
+      await resize(width, height);
+      await sleep(600);
+    }
+    // THE CLICK RULE, below the tabs: the flame goes out, or comes, under a press, and on a phone the tabs' second row with it. What is pressed stays where it is.
+    // (No other notice may be up: one that runs out makes room between the look and the press.)
+    for (const [what, sel] of [["a battle's row", '.tray-chip'], ["a notice's X", '.toast[data-id="tl-x"] .toast-close']]) {
+      const news = what.includes('notice');
+      const slid = [];
+      let closed = 0;
+      for (const change of [flameOut, flameOn]) {
+        if (news) { await emptied(); await notice('tl-x', 'Winterborough prospers'); await sleep(700); }
+        const was = await spot(sel);
+        await down(was);
+        await sleep(80);
+        await change();
+        await sleep(500);
+        const is = await spot(sel);
+        slid.push(is ? Math.round(is.y - was.y) : NaN);
+        if (news) { await up(was); if (await t.waitFor(() => !document.querySelector('.toast[data-id="tl-x"]:not(.is-out)'), 3000)) closed += 1; } else await cancel(was);
+        await sleep(600);
+      }
+      const after = await hangs();
+      ok(slid.every((d) => Math.abs(d) <= 2) && (!news || closed === 2), tag(`${what} stays under the finger while the flame goes out and comes back (${slid.join(' and ')} px)${news ? `, and the press closes it (${closed} of 2)` : ''}`));
+      ok(after.kinds.includes('flame') && !after.bad.length, tag(`and after that nothing lies over another${after.bad.length ? ` (${after.bad.join('; ')})` : ''}`));
+    }
+    // the same for a press on Leave, which then asks
     const at = (await q(HUNG)).at;
     await down(at);
     await sleep(80);
@@ -222,12 +362,128 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
     await q(() => { const hd = window.__hd; hd.state.stats.battlesWon = 8; hd.conquerRegions(3); hd.offerEvent('deserters'); hd.offerBoons(['engineers', 'drillmasters', 'scorchedEarth']); });
     await sleep(900);
     ok(await t.clickSel('.toast[data-id="world-event"] .toast-close'), tag('an offer is closed for later'));
-    ok(await twoBattles(), tag('two battles of the realm run while the map is up'));
+    ok(await startBattles(2), tag('two battles of the realm run while the map is up'));
     await sleep(TOASTS_DIGEST.windowMs);
     const realm = await hangs();
     ok(['flame', 'envelope', 'boon', 'battles'].every((k) => realm.kinds.includes(k)) && !realm.bad.length, tag(`the realm's tabs and the battles' rows: none over another (${realm.kinds.join(', ')}${realm.bad.length ? `; ${realm.bad.join('; ')}` : ''})`));
+    if (width === 1280) { // (the widest window in which the middle of the screen would not do)
+      await offerBeside(1180, 720);
+      await q(() => window.__hd.selectRegion(null));
+      await resize(width, height);
+      await sleep(500);
+    }
+    if (width === 768) { // the card opens, or closes, under a press on a notice
+      const X = '.toast[data-id="tl-x"] .toast-close';
+      for (const [what, id] of [['opens', (await free())[0]], ['closes', null]]) {
+        await emptied();
+        await notice('tl-x', 'Winterborough prospers');
+        const was = await spot(X);
+        await down(was);
+        await sleep(80);
+        await q((r) => window.__hd.selectRegion(r), id);
+        await sleep(500);
+        const is = await spot(X);
+        await up(was);
+        const closed = await t.waitFor(() => !document.querySelector('.toast[data-id="tl-x"]:not(.is-out)'), 3000);
+        ok(is && Math.hypot(is.x - was.x, is.y - was.y) <= 2 && closed, tag(`a region's card ${what} under a press on a notice's X: it stays and closes (${is ? `${Math.round(is.x - was.x)},${Math.round(is.y - was.y)} px` : 'gone'}${closed ? '' : ', not closed'})`));
+        await sleep(500);
+      }
+    }
+    // a third one, and a region's card: on a phone held upright, and on one that unfolds (the card stands at the right there), the card lay over the rows
+    if (width === 375 || width === 768) {
+      const wide = width === 768;
+      if (wide) await resize(673, 600); // (a small window: the card must be shorter there, too)
+      ok(await startBattles(1), tag('a third battle'));
+      const PRESSABLE = () => [...document.querySelectorAll('.tray-row > *')].filter((n) => { const r = n.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !e || !n.contains(e); }).length;
+      const besideCard = async () => { // the worst of three cards
+        const bad = [];
+        let least = Infinity;
+        for (const id of (await free()).slice(0, 3)) {
+          await q((r) => window.__hd.selectRegion(r), id);
+          await sleep(600);
+          await emptied();
+          const h = await hangs();
+          if (!h.kinds.includes('card')) bad.push('no card');
+          const under = await q(PRESSABLE);
+          if (under) bad.push(`${under} of the rows' buttons cannot be pressed`);
+          bad.push(...h.bad);
+          least = Math.min(least, await q(() => document.querySelector('.region-card-body').clientHeight / parseFloat(getComputedStyle(document.documentElement).fontSize)));
+        }
+        return { bad: [...new Set(bad)], least };
+      };
+      if (wide) for (const at of [[width, height], [673, 600]]) await offerBeside(...at);
+      const three = await besideCard();
+      ok(!three.bad.length, tag(`${wide ? '673x600, ' : ''}three battles and a region's card: none over another, every row can be pressed${three.bad.length ? ` (${three.bad.join('; ')})` : ''}`));
+      if (!wide) {
+        await q(() => window.__hd.setOption('textSize', 'larger'));
+        await sleep(400);
+        const larger = await besideCard();
+        ok(Math.min(three.least, larger.least) >= 7, tag(`and the card keeps room for its odds, at Larger text too (${three.least.toFixed(1)} and ${larger.least.toFixed(1)} lines of 16 px)`));
+        await q(() => window.__hd.setOption('textSize', 'normal'));
+        await sleep(400);
+      }
+      const n1 = await spot(NAME);
+      await down(n1);
+      await sleep(80);
+      await q(() => { const b = window.__hd.battles; b.remove(b.list()[2].id); });
+      await sleep(500);
+      const n2 = await spot(NAME);
+      await cancel(n1);
+      ok(Math.abs(n2.y - n1.y) <= 2 && await rises(NAME, n1), tag(`${wide ? '673x600, ' : ''}a battle ends under a press on the card: it takes the room once the finger is up (${Math.round(n2.y - n1.y)}, then ${Math.round((await spot(NAME)).y - n1.y)} px)`));
+      await q(() => window.__hd.selectRegion(null));
+      if (wide) await resize(width, height);
+      await sleep(500);
+    }
     await q(() => { const hd = window.__hd; hd.services.events.answer(hd.state.worldEvents.pending.id, 'decline'); hd.state.boons2.pending = null; }); // only the flame stays
     await sleep(500);
+    if (width === 375) { // it goes out under a press on the card, which starts right under the rows there
+      await q((id) => window.__hd.selectRegion(id), (await free())[0]);
+      await sleep(900);
+      await emptied();
+      const n1 = await spot(NAME);
+      await down(n1);
+      await sleep(80);
+      await flameOut();
+      await sleep(500);
+      const n2 = await spot(NAME);
+      await cancel(n1);
+      ok(Math.abs(n2.y - n1.y) <= 2 && await rises(NAME, n1), tag(`the flame goes out under a press on the card: it follows the rows up once the finger is up (${Math.round(n2.y - n1.y)}, then ${Math.round((await spot(NAME)).y - n1.y)} px)`));
+      await flameOn(); // the same after a tap on it. What a finger has touched stays `:hover` after it has gone (here: the mouse of a laptop with a touch screen lies there)
+      await emptied(); // (the news that the streak is over lies over the card's name)
+      const n3 = await t.waitFor((s, y) => document.querySelector(s).getBoundingClientRect().top > y, 4000, NAME, n1.y - 25) && await spot(NAME);
+      await t.page.mouse('mouseMoved', n3.x, n3.y, 'none', 0);
+      await down(n3);
+      await sleep(40);
+      await up(n3);
+      await sleep(400);
+      const touched = await q((s) => document.querySelector(s).matches(':hover'), NAME);
+      await flameOut();
+      ok(touched && await rises(NAME, n3), tag(`a card that has been tapped follows them up at once (${touched ? '' : 'the tap did not reach it, '}${Math.round((await spot(NAME)).y - n3.y)} px)`));
+      await t.page.mouse('mouseMoved', width / 2, 2, 'none', 0);
+      await emptied();
+      await notice('tl-a', 'Greenreach prospers'); // a card that is a sheet at the bottom leaves the notices the whole width
+      const news = await q(() => { const r = document.querySelector('.toast[data-id="tl-a"]').getBoundingClientRect(); return [(r.left + r.right) / 2, r.width]; });
+      ok(Math.abs(news[0] - width / 2) <= 2 && news[1] > 150, tag(`a notice beside an open card keeps its place and its width (${news.map(Math.round).join(', ')} px)`));
+      await emptied();
+      await q(() => window.__hd.selectRegion(null));
+      await flameOn();
+      await sleep(500);
+    }
+    if (mobile) { // a touch screen has no hover: what is tapped says what it is, and that is an answer as well
+      for (const what of ['two notices are', "a rival's words are"]) {
+        await emptied();
+        if (what.startsWith('two')) { await notice('tl-a', 'Greenreach prospers'); await notice('tl-b', 'Winterborough prospers'); } else await rivalSpeaks();
+        await sleep(700);
+        const flame = await spot('.hud-streak');
+        await down(flame);
+        await sleep(40);
+        await up(flame);
+        ok(await t.waitFor(() => !!document.querySelector('.toast[data-id="title-info"]:not(.is-out)'), 600), tag(`the flame, tapped while ${what} up, says at once what it is`));
+        await q(() => window.__hd.services.ui.leaderBanner.hide());
+        await sleep(600);
+      }
+      await emptied();
+    }
     const ROW = () => { const r = document.querySelector('.tray-chip').getBoundingClientRect(); return { x: r.left + 40, y: r.top + r.height / 2, tabs: document.querySelector('.hud-tabs').getClientRects().length > 0 && !!document.querySelector('.hud-streak:not([hidden])') }; };
     const row = await q(ROW);
     await down(row);
@@ -236,8 +492,122 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
     await sleep(500);
     const still = await q(ROW);
     ok(row.tabs && !still.tabs && Math.abs(still.y - row.y) <= 2, tag(`a battle's row stays under the finger while the last tab goes (${Math.round(row.y)} -> ${Math.round(still.y)})`));
+    await q(() => { // where the rows stand in every frame of the battle's scene
+      const at = (window.__rowsAt = []); const until = performance.now() + 6000;
+      const look = () => { const r = document.querySelector('.battle-tray').getBoundingClientRect(); if (window.__hd.scene === 'battle' && r.height && at[at.length - 1] !== Math.round(r.top)) at.push(Math.round(r.top)); if (performance.now() < until) requestAnimationFrame(look); };
+      requestAnimationFrame(look);
+    });
     await up(row);
     ok(await t.waitFor(() => window.__hd.scene === 'battle', 8000), tag('and the press opens its battle'));
+    await sleep(900);
+    const rowsAt = await q(() => window.__rowsAt);
+    ok(rowsAt.length === 1, tag(`whose rows are in their place from its first frame on (${rowsAt.join(' then ')})`));
+
+    // a battle that opens or closes under a press on a notice (the finger came down as "Attack" or "Map" was still at work)
+    for (const [where, scene, go] of [['a battle closes', 'world', () => document.querySelector('.battle-topright button[aria-label^="Map"]').click()], ['a battle opens', 'battle', () => document.querySelector('.tray-chip').click()]]) {
+      await emptied();
+      if (scene === 'battle') await notice('tl-w', 'Greenreach prospers'); // (with two battles' rows a low screen shows one notice over a battle: the newer one goes, but not from under a finger)
+      await notice('tl-x', 'Winterborough prospers');
+      await sleep(700);
+      const was = await spot('.toast[data-id="tl-x"] .toast-close');
+      await down(was);
+      await sleep(80);
+      await q(go);
+      const there = await t.waitFor((n) => window.__hd.scene === n, 8000, scene);
+      await sleep(300);
+      const is = await spot('.toast[data-id="tl-x"] .toast-close');
+      await up(was);
+      const closed = await t.waitFor(() => !document.querySelector('.toast[data-id="tl-x"]:not(.is-out)'), 3000);
+      ok(there && is && Math.hypot(is.x - was.x, is.y - was.y) <= 2 && closed, tag(`${where} under a press on a notice's X: it stays and closes (${is ? `${Math.round(is.x - was.x)},${Math.round(is.y - was.y)} px` : 'gone'}${closed ? '' : ', not closed'})`));
+      await sleep(700);
+    }
+
+    // the answer to a press comes at once, whatever else is up: a power refused "for 4 s" was said when those were over
+    const up3 = () => q(() => [...document.querySelectorAll('.toasts > .toast:not(.is-out)')].map((n) => n.dataset.id));
+    const room = width >= 768 && height >= 480;
+    await emptied();
+    await notice('tl-a', 'Greenreach prospers');
+    await notice('tl-b', 'Winterborough prospers');
+    await sleep(700);
+    const others = await up3();
+    ok(await t.clickSel('.power-btn.is-locked'), tag('a press on a power that is not unlocked'));
+    const said = await t.waitFor(() => !!document.querySelector('.toast[data-id="refused"].is-in:not(.is-out)'), 600);
+    const withIt = await up3();
+    ok(said && withIt.length === others.length + (room ? 1 : 0), tag(`is answered at once, beside ${others.join(' and ')} (${withIt.join(', ')})`));
+    ok(await t.clickSel('.battle-auto') && (await sleep(400), true) && await t.clickSel('.battle-auto'), tag('two presses on Auto'));
+    await sleep(300);
+    const auto = await q(() => ({ says: [...document.querySelectorAll('.toasts > .toast:not(.is-out)')].map((n) => n.querySelector('.toast-message').textContent).filter((m) => /^Auto/.test(m)), old: window.__hd.services.ui.toasts.has('refused') }));
+    ok(auto.says.length === 1 && /^Auto off/.test(auto.says[0]) && (room || !auto.old), tag(`one notice, and it says how it stands now (${JSON.stringify(auto.says)})${room ? '' : '; the answer before it does not come back'}`));
+    ok(await t.waitFor(() => !['refused', 'auto'].some((id) => window.__hd.services.ui.toasts.has(id)), 6000) && await t.waitFor((n) => document.querySelectorAll('.toasts > .toast.is-in:not(.is-out)').length === n, 2000, others.length), tag('and then the news is there again'));
+    // the same when it was a notice's own button that was pressed, with more news waiting
+    await emptied();
+    await q(() => { const hd = window.__hd; hd.state.gold = 0; hd.offerEvent('harvest'); });
+    for (const [id, words] of [['tl-a', 'Greenreach prospers'], ['tl-b', 'Winterborough prospers'], ['tl-c', 'Duskmere prospers']]) await notice(id, words);
+    await sleep(700);
+    ok(await t.clickSel('.toast[data-id="world-event"]:not(.is-out) .btn-primary'), tag('a festival is accepted without the gold for it'));
+    ok(await t.waitFor(() => !!document.querySelector('.toast[data-id="harvest-short"]:not(.is-out)'), 900), tag(`what it costs is said at once (${(await up3()).join(', ')})`));
+    await q(() => { const e = window.__hd.state.worldEvents.pending; if (e) window.__hd.services.events.answer(e.id, 'decline'); });
+    if (!room) { // what asks for an answer against a clock comes before news that has waited longer
+      await emptied();
+      await raid('go-1');
+      await raid('go-2');
+      await notice('tl-a', 'Greenreach prospers');
+      await raid('go-3');
+      await sleep(600);
+      const first = await up3();
+      await q((id) => window.__hd.services.ui.toasts.dismissId(id), first[0]);
+      await sleep(900);
+      const next = await up3();
+      ok(!first.includes('go-3') && !first.includes('tl-a') && !next.includes('tl-a'), tag(`a raid that waits comes before news that waits longer (${first.join(', ')}, then ${next.join(', ')})`));
+    }
+
+    if (!mobile) { // the mouse on its way to the lower one of two notices, as the upper one runs out
+      await emptied();
+      await notice('tl-a', 'Greenreach prospers', 1500);
+      await notice('tl-b', 'Winterborough prospers');
+      await sleep(700);
+      const two = await q(() => [...document.querySelectorAll('.toasts > .toast')].map((n) => n.dataset.id).join());
+      const x = '.toast[data-id="tl-b"] .toast-close';
+      const was = await spot(x);
+      await t.page.mouse('mouseMoved', was.x, was.y, 'none', 0);
+      const gone = await t.waitFor(() => !document.querySelector('.toast[data-id="tl-a"]:not(.is-out)'), 5000);
+      await sleep(700);
+      const is = await spot(x);
+      ok(two === 'tl-a,tl-b' && gone && Math.abs(is.y - was.y) <= 2, tag(`the notice under the mouse stays where it is as the one above it runs out (${Math.round(is.y - was.y)} px)`));
+      await t.page.mouse('mouseMoved', width / 2, height - 60, 'none', 0);
+      await sleep(600);
+      const up1 = await spot(x);
+      ok(up1.y < was.y - 20, tag(`and moves up once the mouse has left it (${Math.round(up1.y - was.y)} px)`));
+      await rivalSpeaks();
+      await sleep(700);
+      const under = await spot(x);
+      await t.page.mouse('mouseMoved', under.x, under.y, 'none', 0);
+      await q(() => window.__hd.services.ui.leaderBanner.hide());
+      await sleep(1200);
+      const held2 = await spot(x);
+      await t.page.mouse('mouseMoved', width / 2, height - 60, 'none', 0);
+      await sleep(600);
+      const up2 = await spot(x);
+      ok(under.y > up1.y + 20 && Math.abs(held2.y - under.y) <= 2 && up2.y < under.y - 20, tag(`the same as a rival's words above it are over (${Math.round(under.y - up1.y)} px down, ${Math.round(held2.y - under.y)}, then ${Math.round(up2.y - under.y)})`));
+      await t.page.mouse('mouseMoved', up2.x, up2.y, 'none', 0);
+      const over = await q(async () => { window.__hd.services.openSettings(); while (!document.documentElement.hasAttribute('data-dialog')) await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); return document.querySelectorAll('.toasts > .toast').length; });
+      ok(over === 0, tag(`and none stays over a dialog that opens, the mouse on it or not (${over})`));
+      await q(() => window.__hd.services.closeSettings());
+    } else if (height >= 480) { // a finger that has touched one and gone holds nothing
+      await emptied();
+      await notice('tl-a', 'Greenreach prospers', 2500);
+      await notice('tl-b', 'Winterborough prospers');
+      await sleep(700);
+      const x = '.toast[data-id="tl-b"] .toast-close';
+      const was = await spot(x);
+      const words = await spot('.toast[data-id="tl-b"] .toast-message');
+      await down(words);
+      await sleep(60);
+      await up(words);
+      const gone = await t.waitFor(() => !document.querySelector('.toast[data-id="tl-a"]'), 9000);
+      const is = await spot(x);
+      ok(gone && is.y < was.y - 20, tag(`a tap on a notice holds nothing: it moves up as the one above it runs out (${is ? Math.round(is.y - was.y) : '?'} px)`));
+    }
   } catch (e) {
     ok(false, tag(`unexpected error: ${e && e.stack}`));
   } finally {
@@ -252,8 +622,9 @@ export async function topLaneChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== top lane: the leader banner, event offers, Vendettas, Deeds, contracts and streak toasts share one column (desktop, phone) ==');
   await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
-  await scenario(open, BASE, ok, sleep, allErrors, { width: 1440, height: 900, mobile: false, name: 'desktop' });
-  await scenario(open, BASE, ok, sleep, allErrors, { width: 390, height: 844, mobile: true, name: 'phone' });
-  await Promise.all([[390, 844, true], [360, 740, true], [740, 310, true]].map(([width, height, mobile]) => hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, name: `${width}x${height}` })));
-  await Promise.all([[768, 1024, true], [1280, 720, false]].map(([width, height, mobile]) => hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, name: `${width}x${height}` })));
+  const only = process.env.TOPLANE_ONLY;
+  for (const view of [{ width: 1440, height: 900, mobile: false, name: 'desktop' }, { width: 390, height: 844, mobile: true, name: 'phone' }]) if (!only || only === view.name) await scenario(open, BASE, ok, sleep, allErrors, view);
+  for (const three of [[[390, 844, true], [360, 740, true], [740, 310, true]], [[768, 1024, true], [1280, 720, false], [375, 553, true]]]) {
+    await Promise.all(three.map(([width, height, mobile]) => ({ width, height, mobile, name: `${width}x${height}` })).filter((v) => !only || only === v.name).map((v) => hung(open, BASE, ok, sleep, allErrors, v)));
+  }
 }

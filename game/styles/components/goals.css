@@ -215,6 +215,7 @@ html.reduce-motion .toast.is-sealed.is-in .toast-seal { animation: none; }
   grid-template-columns: 34px 1fr;
   gap: 2px var(--sp-2);
   align-items: center;
+  align-content: center; /* beside a taller card its lines stay together */
   padding: var(--sp-2);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.04);
@@ -262,7 +263,7 @@ html.reduce-motion .toast.is-sealed.is-in .toast-seal { animation: none; }
 .trophy-label { margin-top: 4px; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-align: center; line-height: 1.2; }
 
 /* ------------------------------------------------------------------ battle: "{Leader}'s champion has fallen!" */
-.battle-champion-banner { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 10px;
+.battle-champion-banner { position: absolute; top: max(140px, var(--under, 0px)); left: 50%; transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 10px;
   padding: 8px 20px; border-radius: 999px; background: linear-gradient(180deg, rgba(48, 38, 14, 0.95), rgba(22, 20, 14, 0.95)); border: 1px solid var(--gold);
   box-shadow: var(--panel-shadow-lg); color: var(--gold-bright); font-family: var(--font-title); font-weight: 700; letter-spacing: 0.04em; font-size: var(--fs-lg); pointer-events: none; white-space: nowrap; }
 .battle-champion-banner[hidden] { display: none; }
@@ -271,11 +272,11 @@ html.reduce-motion .toast.is-sealed.is-in .toast-seal { animation: none; }
 .battle-champion-banner.is-in { animation: champion-banner 2.6s ease-out forwards; }
 @keyframes champion-banner-still { 0% { opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
 html.reduce-motion .battle-champion-banner.is-in { animation-name: champion-banner-still; }
-@media (max-width: 640px) { .battle-champion-banner { font-size: var(--fs-md); padding: 6px 14px; white-space: normal; text-align: center; max-width: calc(100vw - 32px); top: 150px; } }
+@media (max-width: 640px) { .battle-champion-banner { font-size: var(--fs-md); padding: 6px 14px; white-space: normal; text-align: center; max-width: calc(100vw - 32px); } }
 
 @media (max-width: 640px) {
   .bounty-board { padding: var(--sp-2); }
-  .deeds-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .deeds-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(50px + 5.2rem)), 1fr)); } /* a column holds the longest name whole ("Dragonslayer"): two on a phone, one on a narrow phone at Larger text */
   .deed { grid-template-columns: 28px 1fr; padding: 6px; }
   .deed-medal { width: 28px; height: 28px; }
   .deed-medal .icon { width: 15px; height: 15px; }

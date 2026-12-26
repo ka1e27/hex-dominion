@@ -458,5 +458,5 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
 
   /** A new battle: no banner of the last one is left waiting. */
   function clearBanners() { bannerQueue.length = 0; clearTimeout(championTimer); championBusyUntil = 0; championBanner.hidden = true; championBanner.classList.remove('is-in'); }
-  return { el, update, destroy, refuse, showAbilityBanner, showChampionBanner, clearBanners, abilityButton: () => (abilityBtn.hidden ? null : abilityBtn) };
+  return { el, update, destroy, refuse, showAbilityBanner, showChampionBanner, clearBanners, abilityButton: () => (abilityBtn.hidden ? null : abilityBtn), under: [pausedTag, abilityBanner, championBanner] }; // `under`: what comes up in the middle, under the battle's line (main.js layoutTopLane finds it its place)
 }

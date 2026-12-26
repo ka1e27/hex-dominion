@@ -26,7 +26,7 @@ const iconOf = (toast) => toast.icon || DEFAULT_ICON[typeOf(toast)] || 'bell';
  * @property {string} [accent]  a colour for the toast's accent (`--toast-accent`, `--vendetta-color`): a Vendetta banner's pennant in the leader's colour
  * @property {string} [className]  extra classes on the toast ('is-event': a world event's wide toast, buttons under the words)
  * @property {string[]} [aliases]  ids this toast also answers to in has() / dismissId() (a merged toast: the shell's post-battle digest)
- * @property {boolean} [now]  the shell posts it at once even while a leader banner speaks on a phone (the answer to a press: a power refused)
+ * @property {boolean} [now]  the answer to a press (a power refused): it waits for no leader's banner and behind no other news, and never comes back later
  */
 
 export function createToasts() {
@@ -81,6 +81,14 @@ export function createToasts() {
     queue.push(toast);
     if (queue.length > QUEUE_CAP) queue = queue.slice(-QUEUE_CAP);
   }
+  /** Off the screen before its time: it comes back with what is left of it. (The answer to a press does not: it would be old news.) */
+  function stepBack(node) {
+    const left = (node._dueMs ?? DEFAULT_DURATION_MS) - (node._held ? 0 : Date.now() - (node._armedAt ?? Date.now()));
+    if (left > 1200 && node._data && !node._data.now) enqueue({ ...node._data, message: node.dataset.message, duration: Math.max(2500, left) });
+    if (!held && mouseOn()) { dismiss(node); return; } // its room closes once the mouse has left the column
+    clearTimeout(node._toastTimer);
+    node.remove();
+  }
   function setHeld(on) {
     on = !!on;
     if (on === held) return;
@@ -88,11 +96,7 @@ export function createToasts() {
     clearTimeout(flushTimer);
     if (held) {
       for (const node of [...el.children]) {
-        if (!node.isConnected || node.classList.contains('is-out')) continue;
-        const left = (node._dueMs ?? DEFAULT_DURATION_MS) - (node._held ? 0 : Date.now() - (node._armedAt ?? Date.now()));
-        if (left > 1200 && node._data) enqueue({ ...node._data, message: node.dataset.message, duration: Math.max(2500, left) });
-        clearTimeout(node._toastTimer);
-        node.remove(); // gone at once: it must not show over the dialog even for the length of a fade
+        if (node.isConnected && !node.classList.contains('is-out')) stepBack(node); // gone at once: it must not show over the dialog even for the length of a fade
       }
     } else {
       const next = () => {
@@ -105,38 +109,38 @@ export function createToasts() {
   }
 
   // A cap on how many toasts show at once (the shell sets it: a phone's top lane holds two notices, the leader banner counting as one). A new toast past
-  // the cap waits in the same queue and comes out when one leaves; event offers jump that queue (they have a countdown).
+  // the cap waits in the same queue and comes out when one leaves; event offers jump that queue (they have a countdown), and the answer to a press waits for none.
   let maxVisible = Infinity;
   // a toast that asks for a decision against a clock (a world event's offer, a raid's or a Vendetta's Go) never waits behind news
   const urgent = (t) => !!(t && (t.action || String(t.className || '').includes('is-event')));
   const urgentNode = (n) => n.classList.contains('is-event') || !!n.querySelector('.toast-action');
   const showing = () => [...el.children].filter((n) => n.isConnected && !n.classList.contains('is-out'));
+  // The same for the mouse on its way to a button: while it is on a notice that stays, nothing above that one closes up. (Its X slid away as the notice above
+  // had run out, and the click went to the map.) A notice closed by the mouse itself makes room at once: the next one's X comes under it.
+  let byMouse = false; // (what a finger has touched stays `:hover` after it has gone)
+  el.addEventListener('pointerover', (e) => { byMouse = e.pointerType === 'mouse'; });
+  const mouseOn = () => byMouse && showing().some((n) => n.matches(':hover'));
   function pump() {
     clearTimeout(pumpTimer);
     if (held || !queue.length || showing().length >= maxVisible) return;
     if (pressHeld()) { pumpTimer = setTimeout(pump, 120); return; } // nothing joins the column under a press
-    const i = queue.findIndex(urgent);
-    const next = queue.splice(i >= 0 ? i : 0, 1)[0];
+    const i = [(t) => t.now, urgent].map((is) => queue.findIndex(is)).find((k) => k >= 0) ?? 0;
+    const next = queue.splice(i, 1)[0];
     update(next);
     if (queue.length) pumpTimer = setTimeout(pump, 300);
   }
   let pumpTimer = 0;
-  /** @param {number} n at most this many toasts on screen (Infinity = no cap); the newest beyond it step back into the queue */
+  /** @param {number} n at most this many toasts on screen (Infinity = no cap); the newest beyond it step back into the queue. Asked every frame: a lower cap waits for a press on the column */
   function setMaxVisible(n) {
     const cap = n > 0 ? n : 0;
-    if (cap === maxVisible) return;
+    if (cap === maxVisible || (cap < maxVisible && pressHeld())) return;
     maxVisible = cap;
     const live = showing();
     // the newest toasts that are not event offers step back first
     const extra = live.length - maxVisible;
     if (extra > 0) {
       const order = live.filter((x) => !urgentNode(x)).reverse().concat(live.filter(urgentNode).reverse());
-      for (const node of order.slice(0, extra)) {
-        const left = (node._dueMs ?? DEFAULT_DURATION_MS) - (node._held ? 0 : Date.now() - (node._armedAt ?? Date.now()));
-        if (left > 1200 && node._data) enqueue({ ...node._data, message: node.dataset.message, duration: Math.max(2500, left) });
-        clearTimeout(node._toastTimer);
-        node.remove();
-      }
+      for (const node of order.slice(0, extra)) stepBack(node);
     } else pump();
   }
 
@@ -164,13 +168,12 @@ export function createToasts() {
     }
     if (pressHeld()) { enqueue(toast); clearTimeout(pumpTimer); pumpTimer = setTimeout(pump, 120); return; } // a new toast waits for the press to end
     if (showing().length >= maxVisible) {
-      // an urgent toast (an offer, a Go) takes the slot of the newest ordinary toast, which steps back into the queue
-      const bump = urgent(toast) ? showing().filter((n) => !urgentNode(n)).pop() : null;
-      if (!bump) { enqueue(toast); return; }
-      const left = (bump._dueMs ?? DEFAULT_DURATION_MS) - (bump._held ? 0 : Date.now() - (bump._armedAt ?? Date.now()));
-      if (left > 1200 && bump._data) enqueue({ ...bump._data, message: bump.dataset.message, duration: Math.max(2500, left) });
-      clearTimeout(bump._toastTimer);
-      bump.remove();
+      // an urgent toast (an offer, a Go) takes the slot of the newest ordinary toast (rather one that the mouse is not on), which steps back into the queue; so
+      // does the answer to a press, which beside nothing but offers is one more for its short while
+      const plain = urgent(toast) || toast.now ? showing().filter((n) => !urgentNode(n)) : [];
+      const bump = plain.filter((n) => !n._held).pop() || plain.pop();
+      if (bump) stepBack(bump);
+      else if (!toast.now) { enqueue(toast); return; }
     }
     const actionBtn = toast.action ? h('button.btn.btn-primary.toast-action', {
       type: 'button',
@@ -190,6 +193,7 @@ export function createToasts() {
       h('button.toast-close', { onClick: () => dismiss(node), 'aria-label': 'Dismiss' }, icon('close', 12)),
     );
     if (secondaryBtn) node.classList.add('has-two');
+    if (toast.now) node.classList.add('is-answer');
     if (toast.accent) { node.style.setProperty('--toast-accent', toast.accent); node.style.setProperty('--vendetta-color', toast.accent); }
     if (toast.seal) { node.classList.add('is-sealed'); node.appendChild(h('span.toast-seal', { 'aria-hidden': 'true' }, icon(toast.seal, 18))); }
     if (toast.className) node.classList.add(...String(toast.className).split(' ').filter(Boolean)); // e.g. 'is-event': a world event's wide toast
@@ -215,7 +219,7 @@ export function createToasts() {
     clearTimeout(node._toastTimer);
     node.classList.remove('is-in');
     node.classList.add('is-out');
-    setTimeout(() => afterPress(() => node.remove()), 260); // its room closes only once no press is on the column
+    setTimeout(function close() { if (pressHeld() || mouseOn()) setTimeout(close, 60); else node.remove(); }, 260); // its room closes only once no press, and no mouse, is on the column
     if (queue.length) pumpTimer = setTimeout(pump, 280); // the next one waiting for room
   }
 
@@ -241,5 +245,5 @@ export function createToasts() {
     return queue.some(isId(id)) || [...el.children].some((n) => nodeIs(n, id) && n.isConnected && !n.classList.contains('is-out'));
   }
 
-  return { el, update, destroy, dismissId, has, setHeld, setMaxVisible, isHeld: () => held, queued: () => queue.length, pressHeld };
+  return { el, update, destroy, dismissId, has, setHeld, setMaxVisible, isHeld: () => held, queued: () => queue.length, pressHeld, mouseOn };
 }

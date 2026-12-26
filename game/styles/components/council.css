@@ -180,7 +180,7 @@
     left: var(--sp-2);
     right: var(--sp-2);
     width: auto;
-    max-height: 72vh;
+    max-height: 72%;
   }
   .upgrade-card-desc { display: none; }
   .upgrade-card { gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }

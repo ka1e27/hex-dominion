@@ -132,7 +132,7 @@ export function createChallengeMode(deps) {
       await loadKit();
     } catch (err) {
       console.warn('[challenges] could not load:', err);
-      ui.toasts.update({ type: 'warning', icon: 'trophy', message: 'The Challenges could not be opened (offline?).', duration: 4000 });
+      ui.toasts.update({ type: 'warning', icon: 'trophy', message: 'The Challenges could not be opened (offline?).', duration: 4000, now: true });
       return;
     }
     if (!unlocked()) return;

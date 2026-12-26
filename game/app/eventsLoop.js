@@ -187,7 +187,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
       const res = acceptEvent(state, getWorld(), {}, Date.now());
       if (!res) {
         services.sfx?.play('error', { volume: 0.6 });
-        ui.toasts.update({ id: 'harvest-short', type: 'warning', icon: 'coin', message: `The festival costs ${shortNumber(ev.gold)} gold.`, duration: 2600 });
+        ui.toasts.update({ id: 'harvest-short', type: 'warning', icon: 'coin', message: `The festival costs ${shortNumber(ev.gold)} gold.`, duration: 2600, now: true });
         closedId = null;
         setTimeout(() => { const e2 = pendingEvent(getState()); if (e2 && e2.id === ev.id) toastOffer(e2); }, 2700);
         return false;
@@ -208,9 +208,9 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
   function startDuel(ev) {
     const state = getState();
     const world = getWorld();
-    if (manager.list().some((r) => r.regionId === ev.regionId)) { ui.toasts.update({ type: 'warning', message: `A battle is already being fought at ${regionName(ev.regionId)}: the duel must wait.` }); return false; }
+    if (manager.list().some((r) => r.regionId === ev.regionId)) { ui.toasts.update({ type: 'warning', message: `A battle is already being fought at ${regionName(ev.regionId)}: the duel must wait.`, now: true }); return false; }
     // the manager's other refusal, checked before the offer is taken (PLAN-PHASE17 17I: it was taken first, and a Duel accepted with three battles running was lost)
-    if (manager.list().length >= MAX_BATTLES) { ui.toasts.update({ type: 'warning', message: `${MAX_BATTLES} battles are already being fought: the duel must wait.` }); return false; }
+    if (manager.list().length >= MAX_BATTLES) { ui.toasts.update({ type: 'warning', message: `${MAX_BATTLES} battles are already being fought: the duel must wait.`, now: true }); return false; }
     let run = null;
     try {
       const g = nearestFreeGeneral(state, world, ev.regionId, Date.now());
@@ -221,12 +221,12 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
       run.champion = ev.leader || null;
     } catch (err) {
       console.warn('[events] the duel could not start:', err && (err.code || err.message));
-      ui.toasts.update({ type: 'warning', message: 'The duel could not be fought there.' });
+      ui.toasts.update({ type: 'warning', message: 'The duel could not be fought there.', now: true });
       return false;
     }
     if (!acceptEvent(state, world, {}, Date.now())) return false;
     const started = manager.start(run);
-    if (!started) { ui.toasts.update({ type: 'warning', message: 'Too many battles at once: the duel is off.' }); return false; }
+    if (!started) { ui.toasts.update({ type: 'warning', message: 'Too many battles at once: the duel is off.', now: true }); return false; }
     started.champion = run.champion;
     ui.toasts.dismissId?.(TOAST_ID);
     services.tutorial?.notify('eventAnswered');

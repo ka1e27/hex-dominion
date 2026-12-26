@@ -15,7 +15,7 @@ const box = (name, x, y, w, h, { control = true, inside = null } = {}) => ({
   getBoundingClientRect() { return { left: this.x, top: this.y }; },
   isControl: control,
 });
-const { pressSafeTimeout, pressing, isDoublePress, isStaleKey, renewed, cameUp } = await import('../ui/press.js');
+const { pressSafeTimeout, pressing, clickDue, isDoublePress, isStaleKey, renewed, cameUp } = await import('../ui/press.js');
 
 const map = box('map', 0, 0, 400, 800, { control: false });
 const attack = box('Attack', 50, 560, 300, 44);
@@ -133,6 +133,28 @@ test('pressing(within): only a press on something inside it, and the moment afte
   assert.equal(pressing(card), true);
   t.mock.timers.tick(20);
   assert.equal(pressing(card), false);
+});
+
+test('clickDue(within): over as soon as the click has come, for what the press itself changes', (t) => {
+  start(t);
+  const tray = box('tray', 0, 0, 200, 200, { control: false });
+  const row = box('row', 20, 100, 160, 44, { inside: tray });
+  const chip = box('chip', 300, 0, 100, 44);
+  screen = [tray, row, chip];
+  down(30, 110);
+  t.mock.timers.tick(900);
+  assert.deepEqual([clickDue(), clickDue(tray), clickDue(chip)], [true, true, false], 'as long as it is held');
+  up();
+  assert.equal(clickDue(tray), true, 'its click is still to come');
+  assert.equal(click(30, 110), true);
+  assert.deepEqual([clickDue(tray), pressing(tray)], [false, true], 'the battle it opens is laid out at once');
+  rest(t);
+  down(30, 110);
+  up(); // a press that no click follows
+  t.mock.timers.tick(240);
+  assert.equal(clickDue(tray), true);
+  t.mock.timers.tick(20);
+  assert.equal(clickDue(tray), false, 'none will come any more');
 });
 
 test('a double click acts only on what its first click could see: Continue never picks a Boon', (t) => {

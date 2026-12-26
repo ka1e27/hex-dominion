@@ -417,7 +417,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   one line per distinct hint with frames measured and the worst tip distance (about 4 px everywhere); screenshots `screenshots/game/hints-<tag>-<viewport>-NN-*.png`
   (`--tag=before` runs against an older build without failing). `tools/check.mjs` runs the same monitor over the desktop and phone tutorial and fails on a miss.
 - **Landscape phones**: PLAN-PHASE17 17Q gave them a layout of their own (`styles/components/lowscreen.css`, `ui/screen.js` `LOW_SCREEN`): the powers stand at the right edge and
-  `frameRect()` (scenes/battle.js) frames the battle between the top row and the send row. A screen that is low but under 540 px wide keeps `y0 = 78, y1 = H - 128` (`H < 520`).
+  `frameRect()` (scenes/battle.js) frames the battle between the top row and the send row (every other screen: "The top of a battle", below).
   The region card's Attack row stands outside the part that scrolls, so W3 can always point at it; Scout and Build are scrolled into view for their hints (`revealHintTarget`).
 - **Tutorial state is a set** (`state.tutorial = { seen: { W0: true, ... }, done }`; `game/meta/state.js` typedef, `save.js` `migrateTutorial`): an old `{ step, done }`
   save migrates to "every old step before `step` seen" (`OLD_ORDER` in `migrateTutorial`: [W0, W1], [W2], [W3], [B1], [B3], [B5], [M1]; an old `done` marks all of them), so a veteran
@@ -705,7 +705,8 @@ last one Tab moves focus on, so the keyboard is never trapped.
 **The tray** (`ui/battleTray.js`, `ui.tray`): one chip per run (kind icon and word, region, clock, a bar of your share of the troops, a red pulse when a settlement
 of yours is outnumbered by what marches at it; still under Reduce Motion), built once per run and patched in place; the chip's name says everything. Beside it
 the **Captain** toggle (`setAuto`; not called "Auto": the battle HUD's Auto is the supply-line switch). Shown on the map with one or more battles, in a battle
-with two or more. `main.js updateTray()` feeds it 4x a second.
+with two or more. `main.js updateTray()` feeds it 4x a second. Over a battle on a phone (battletray.css) it is one line: the other runs' chips (name and bar only) and
+the watched run's Captain toggle; every part is still in the DOM, so a check must count what has `getClientRects()`.
 
 **On the map:** crossed swords over every region being fought over (`render/battleMarkers.js`); incoming war bands marching keep to keep with their
 strength (`render/warBands.js`, from `state.frontier.incoming`); occupied regions hatched in the occupier's colour (`render/occupation.js`) with a hatched
@@ -1035,7 +1036,7 @@ a raid's or a Vendetta's Go) is on screen, and closes once it is safe; moving do
 the toasts passed under the banner). Found by the goals check: the banner's fade ended mid-press, the column jumped ~100 px and the press on the
 Vendetta's Go landed on the hint bubble that slid into its place. Urgent toasts (an action button or `is-event`) also take a phone slot from the newest
 ordinary toast. Checks: `tools/hintMonitor.js` fails any frame in which two top notices' layout boxes intersect, or a phone shows more than two (so every check.mjs
-variant and hints.mjs watch it), and `check.mjs --only=toplane` (`tools/topLaneChecks.mjs`, desktop and phone) stages a toast, a leader line, a
+variant and hints.mjs watch it), and `check.mjs --only=toplane` (`tools/topLaneChecks.mjs`, desktop and phone; the tabs on five screens) stages a toast, a leader line, a
 Deserters offer, a Vendetta, a Deed and a contract and asserts no overlap, the order, the phone cap and the queue, before and after the banner leaves.
 
 **The generals check's tray-picker flake** (failed 1 of 9 runs): the world scene's first frame moves focus to the map canvas when nothing visible holds it;
@@ -1063,8 +1064,8 @@ unchanged) and the realm's pair waits parked; `leaveSandbox` points back at the 
 each battle; removed when a run ends; the hub offers "Resume" for one left by a reload). `app/challengeKit.js` (lazy, `import()` ~2.5 s after boot in an idle
 moment, or on first use): re-exports the pure API and words it for the UI (`hubData`, `trackerData`, `resultData`, `starMarkText`); `ui/challengeHub.js`
 (tabs Daily / Scenarios / Calendar / Banners, a `watchDialog`), `ui/challengeResult.js` (time, crowns, attempts, streak, stars, the share line with Copy:
-`navigator.clipboard`, falling back to a selected textarea), `ui/goalTracker.js` (mounted in `ui.hud.tabsEl`, so the top lane already makes room). All
-three are lazy and listed in `hd-lazy` (index.html) for the service worker. Boot graph: 246 -> 248 modules (`challengeMode.js`, `config/challenges.js`).
+`navigator.clipboard`, falling back to a selected textarea), `ui/goalTracker.js` (mounted in `ui.hud.tabsEl`, so the top lane already makes room; first of
+the tabs, so that Leave stays where it is when another one comes or goes: PLAN-PHASE17 17Q). All three are lazy and listed in `hd-lazy` (index.html) for the service worker. Boot graph: 246 -> 248 modules (`challengeMode.js`, `config/challenges.js`).
 - "Today" is `localToday()` (the local date); `?dev=1&today=yyyymmdd` pins it. Abandon / Retry record the run as it stands (an attempt) only when it was
   actually played (>= 1 s of active time or a battle): opening a Daily and leaving at once does not burn the first try.
 - Entry: the title's Challenges button and Settings > Challenges (not from inside a battle), once `challengesUnlocked(realm)`. Back returns to where the hub
@@ -1122,6 +1123,30 @@ with a button is on screen (THE CLICK RULE). Phones (< 768 px): at most two noti
 fires while the banner is up waits in main.js's `toastQueue` (dropped after 9 s); urgent toasts (an action button or `is-event`) take the slot of the newest
 ordinary toast. Callers `speak()` BEFORE `toasts.update()`. A toast with an `id` already on screen updates in place (no new notice).
 `tools/hintMonitor.js` fails any frame where two top notices intersect or a phone shows more than two; `check.mjs --only=toplane` stages the mix.
+What hangs above the column is measured since 17Q (`topChrome`, `pushUnder`): the gold bar, its tabs (two rows of them on a phone), the battles' rows, a battle's
+top row; the battles' rows are pushed under the first two in the same way. "Under a pointer" is `clickDue()` (ui/press.js): until the press's click has come, not
+only until the finger lifts. The flags on `#ui` that the notices and the battles' rows stand by (`data-hud`, `-battle`, `-tray`, `-tabs`) are not written either
+while one of them is pressed. The column does not close up while the mouse is on a notice (`ui.toasts.mouseOn()`). On a phone held sideways the lane runs down
+the left edge (`layoutLowLane`).
+A toast that answers a press (a refusal, an instruction, what a tapped `title` says) carries `now: true`: it waits for no banner, takes the slot of the newest
+ordinary toast at the cap, is one more beside nothing but urgent ones, comes first out of the queue and never goes back into it. It gets the class `is-answer`; on
+a low screen `layoutLowLane` scrolls the column to it. Words that replace one another share an `id` (`refused`, `aim`, `auto`). `setMaxVisible` is asked every
+frame, and a lower cap waits for a press on the column.
+The region card's dock starts under what reaches over its place: `layoutTopLane` measures the gold bar, each of its tabs and the battles' rows and sets
+`--dock-top` on `.hd-dock` (app.css; a phone's sheet takes its greatest height from it, a low screen has its own rule). Set as the card opens; after that not under a
+press on the card or while the mouse is on it.
+Beside an open card (not a phone's sheet) the column would come over it in windows under 1280 px: `layoutTopLane` then sets `--lane` on `#ui`, the width left of
+the card, and `.toasts` and `.leader-banner` centre themselves in it. Not under a press on a notice or the mouse; back to the middle only once no toast with a button is up.
+
+**The top of a battle** (PLAN-PHASE17 17R). `ui.battleHud.under` lists what comes up in the middle under the battle's line (the Paused tag, the ability's banner, the
+champion's): `layoutUnderLine` in main.js gives each its `--under`, the lowest end of the line, the buttons, the battles' rows and of one another where they meet it
+(a low screen has a fixed place for them). `topNews()` is `topChrome()` and the Paused tag: the toasts and the leader banner start under that. The two banners are gone within
+3 s, so the toasts do not make room for them.
+The battle's view: `applyBattleCamera` frames `arena.focus`, with 0.6 hexes for the roofs, between `.battle-top` and `.battle-sendrow` as they are laid out (the HUD is hidden during the
+fly-in, so `frameRect` shows it for the measuring; `setupView` fills it first). `services.battleRows()` lays the running battles' rows out for this battle and returns their box, or
+null; if a settlement would lie under them (`hidesSite`) the battle is framed below or beside them, whichever leaves it larger. `roomForRows()` asks again when a run is added while the
+battle is watched, unless a press, an aim or a flight is on, or the view is no longer where it was put. A resize frames anew.
+`check.mjs --only=battleline` (`tools/battleLineChecks.mjs`).
 
 **The hint lane.** One coach bubble (`tutorial.pick` returns one step); a NEW hint waits `COACH_MIN_SHOW_MS` after the previous one first appeared (main.js
 `ui.coach.update` wrapper); the coach wins a clash with the banner (it hides it); `speak` refuses while a hint is up.

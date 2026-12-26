@@ -108,12 +108,15 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
         const tray = rect(document.querySelector('.battle-tray'));
         const hud = [...document.querySelectorAll('.battle-top, .battle-topright, .battle-sendrow > *, .power-item')].map(rect); // its parts: the box around the lower ones may cover the whole screen
         const hits = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
-        const chips = [...document.querySelectorAll('.tray-chip, .tray-auto')].map((e) => e.getBoundingClientRect()).map((r) => Math.min(r.width, r.height));
-        return { tray, inView: !!tray && tray.l >= 0 && tray.r <= innerWidth && tray.t >= 0, overlap: hud.some((b) => hits(tray, b)), minTarget: Math.min(...chips) };
+        const shown = [...document.querySelectorAll('.tray-chip, .tray-auto')].filter((e) => e.getClientRects().length);
+        const chips = shown.map((e) => e.getBoundingClientRect()).map((r) => Math.min(r.width, r.height));
+        const what = shown.map((e) => `${e.closest('.tray-row').classList.contains('is-focused') ? 'watched' : 'other'}:${e.classList.contains('tray-chip') ? 'chip' : 'delegate'}`).sort().join(' ');
+        return { tray, inView: !!tray && tray.l >= 0 && tray.r <= innerWidth && tray.t >= 0, overlap: hud.some((b) => hits(tray, b)), minTarget: Math.min(...chips), what };
       });
+      ok(lay.what === 'other:chip watched:delegate', `frontier ${name}: in a battle it is one line: the other battle to switch to, and the watched one's Delegate (${lay.what})`);
       ok(lay.inView, `frontier ${name}: the tray is fully on a phone screen`);
       ok(!lay.overlap, `frontier ${name}: and clear of the battle HUD`);
-      ok(lay.minTarget >= 44, `frontier ${name}: its chips and Auto toggles are at least 44 px (${Math.round(lay.minTarget)})`);
+      ok(lay.minTarget >= 44, `frontier ${name}: its chips and Delegate toggles are at least 44 px (${Math.round(lay.minTarget)})`);
     }
 
     // 5. save and resume with 2 running battles

@@ -67,6 +67,22 @@ html.reduce-motion .tray-row.is-threatened .tray-chip { animation: none; box-sha
   #ui[data-battle][data-battle] .battle-tray { top: 116px; }
   #ui[data-battle][data-battle][data-tray][data-tray] .toasts { top: 172px; }
 }
+/* over a battle a phone has room for one line of them (three rows took 170 px, and the settlements lay under them): the other battles, to switch to, and the
+   watched one's own Delegate. Its name and its bar are in the battle's line above; who commands each is set from the map's rows. A low screen has its own rules. */
+@media (max-width: 539px), (max-width: 640px) and (min-height: 481px) {
+  #ui[data-battle] .battle-tray-list { flex-direction: row; justify-content: center; }
+  #ui[data-battle] .tray-row { flex: 0 1 240px; }
+  #ui[data-battle] .tray-row.is-focused { flex: none; order: 1; }
+  #ui[data-battle] .tray-row:not(.is-focused) > :not(.tray-chip), #ui[data-battle] .tray-row.is-focused > :not(.tray-auto) { display: none; }
+  #ui[data-battle] .tray-chip { display: grid; grid-template: auto auto / auto minmax(0, 1fr); align-content: center; gap: 3px 6px; }
+  #ui[data-battle] .tray-chip-text { display: contents; }
+  #ui[data-battle] .tray-chip-top { grid-area: 1 / 1 / auto / -1; }
+  #ui[data-battle] .tray-chip-name { font-size: min(0.8rem, 3.7vw); line-height: 1.2; } /* the longest name there is ("Brambleborough") is whole beside another one at every text size */
+  #ui[data-battle] .tray-chip-icon { grid-area: 2 / 1; }
+  #ui[data-battle] .tray-chip-icon .icon { width: 14px; height: 14px; }
+  #ui[data-battle] .tray-chip-bottom { grid-area: 2 / 2; }
+  #ui[data-battle] :is(.tray-chip-clock, .tray-chip-kind) { display: none; }
+}
 /* on a phone map the tray takes the strip under the HUD: toasts start beneath it */
 @media (max-width: 640px) {
   #ui[data-hud][data-hud][data-tray][data-tray] .toasts { top: 140px; }

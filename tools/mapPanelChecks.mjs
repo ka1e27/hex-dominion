@@ -92,6 +92,10 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
     await p.eval(() => { window.__clip = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.__clip.push(x); } }, configurable: true }); });
     const gear = async () => { await t.clickSel('.hud .btn-icon[aria-label="Settings"]'); await t.waitFor(() => !document.querySelector('.settings').hidden); await sleep(200); };
     await gear();
+    await t.key('m', 'KeyM');
+    await sleep(200);
+    const inDialog = await p.eval(() => ({ sound: window.__hd.state.settings.sound, waiting: window.__hd.services.ui.toasts.has('sound-toggle') }));
+    ok(inDialog.sound === true && !inDialog.waiting, say(`M does nothing inside a dialog, and says nothing after it (${JSON.stringify(inDialog)})`));
     await t.clickSel('.settings-copy');
     await sleep(200);
     await t.key('Escape', 'Escape');

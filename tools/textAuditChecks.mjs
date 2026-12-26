@@ -79,7 +79,9 @@ export function auditPanel(rootSel) {
         const checkX = !scrollerX && !sx; const checkY = !scrollerY && !sy;
         if (sx) scrollerX = true;
         if (sy) scrollerY = true;
-        if (checkX && (box.l < cl - TOL || box.r > cr + TOL)) clip = clip || `${say} ${Math.round(box.r - box.l)} px wide in ${label(a)} ${Math.round(cr - cl)} px${s.textOverflow === 'ellipsis' ? ' (ellipsis)' : ''}`;
+        // half a pixel too wide for the room inside, and the last letters give way to "..." ("BULWA..."): `clientWidth` is rounded, so by the box itself
+        const dots = s.textOverflow === 'ellipsis' && box.r > ar.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight) + 0.05;
+        if (checkX && (box.l < cl - TOL || box.r > cr + TOL || dots)) clip = clip || `${say} ${(box.r - box.l).toFixed(1)} px wide in ${label(a)} ${(ar.width).toFixed(1)} px${s.textOverflow === 'ellipsis' ? ' (ellipsis)' : ''}`;
         if (checkY && (box.t < ct - TOL || box.b > cb + TOL)) clip = clip || `${say} ${Math.round(box.b - box.t)} px tall in ${label(a)} ${Math.round(cb - ct)} px${/-webkit-box/.test(s.display) ? ' (line clamp)' : ''}`;
         // the ends of each line, a quarter of its height above and below its middle: where the letters are, not the empty corners of their box
         if (checkX && checkY && rects.some((q) => [q.left + 1, q.right - 1].some((x) => [-0.25, 0.25].some((d) => inCorner(x, (q.top + q.bottom) / 2 + d * q.height, cl, ct, cr, cb, s))))) clip = clip || `${say} cut by the round corner of ${label(a)}`;

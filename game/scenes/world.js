@@ -853,8 +853,7 @@ export function createWorldScene(services) {
     const { state, world } = container.get();
     // a region whose border is only mountains has no arena (arena.js canBuildArena): the card says so instead of offering Attack; this guards every other way in
     if (!attackable(state, world, regionId)) {
-      sfx.play('error');
-      ui.toasts.update({ type: 'warning', icon: 'flame', message: 'No passable border: conquer a neighbour first.' });
+      refused('No passable border: conquer a neighbour first.');
       return;
     }
     // several battles at once (DESIGN 10.5): a region already being fought over opens that battle; a fourth battle waits
@@ -863,7 +862,7 @@ export function createWorldScene(services) {
     if (running) { services.switchToBattle(running.id); return; }
     if (runs.length >= MAX_BATTLES) {
       sfx.play('error');
-      ui.toasts.update({ id: 'battles-full', type: 'warning', icon: 'sword', message: `${MAX_BATTLES} battles are already running: finish one first.` });
+      ui.toasts.update({ id: 'battles-full', type: 'warning', icon: 'sword', message: `${MAX_BATTLES} battles are already running: finish one first.`, now: true });
       return;
     }
     goto.battle({ regionId, commander: commanderFor(regionId) }); // the card's commander (DESIGN 10.11)
@@ -1098,7 +1097,7 @@ export function createWorldScene(services) {
   /** A refused action is SEEN as well as heard (the error blip is nothing with the sound off, or to a player who cannot hear it): a warning toast, updated in place so repeats never pile up. */
   function refused(message) {
     sfx.play('error');
-    ui.toasts.update({ id: 'refused', type: 'warning', icon: 'flame', message, duration: 2400 });
+    ui.toasts.update({ id: 'refused', type: 'warning', icon: 'flame', message, duration: 2400, now: true });
   }
 
   // --- the founding ceremony (PLAN-PHASE5): Found a Dynasty opens a five-page stepper over the finished map -------------------------------------------

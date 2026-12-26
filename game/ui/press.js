@@ -189,6 +189,9 @@ export function pressing(within = null) {
   return Date.now() - upAt < SETTLE_MS && inside(upFrom);
 }
 
+/** The same, but over as soon as its click has come: for what a press itself changes, which must show at once (a battle that a press on its row opens). */
+export const clickDue = (within = null) => pressing(within) && (held.size > 0 || (!!burst && burst.owed > 0));
+
 /** The pointer's press in hand is the second (or a later one) of a double click. */
 export const isDoublePress = () => !!burst && burst.n > 1 && Date.now() - burst.heard < NEW_MS;
 

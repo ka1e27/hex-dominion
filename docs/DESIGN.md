@@ -579,8 +579,20 @@ Everything is drawn procedurally on canvas: no image assets.
   - A battle has at least 55% of the height to itself, and every settlement stands clear of the controls when it begins.
   - A card that comes up by itself is on the screen with its buttons, whatever there is to scroll.
 - **The edges of the glass:** the map runs to them. Words and buttons keep clear of a notch, round corners and the home bar, and
-  panels go by the height that is really visible (never `100vh`).
+  panels go by the height that is really visible (never `vh`).
+- **What hangs under the gold bar** (a challenge's line with its Leave button, the streak's flame, a Boon or an offer left for later) takes a
+  second row where one is too short for it. The running battles, the notices and an open region card start under whatever hangs above
+  them, at every text size.
+- **Notices never lie over an open region card** where there is room beside it: on a tablet and in a small window they stand in the middle
+  of the map that the card leaves free. Only a phone held upright has no such room: there a notice may cover the card's title for a moment.
+- **The answer to a press comes at once:** a power refused, an instruction, what a tapped thing is. It waits behind no other news and no
+  rival's words.
+- **A phone that is turned** keeps what its player was looking at in view: the chosen region beside its card, or the one the hint is about.
 - **Buttons that lie straight on the map** have a dark ground of their own: they read at 4.5:1 even over snow and cloud.
+- **The top of a battle:** its line (the region, the tug-of-war bar, the clock) is whole on every screen, and a twist or a boss has a row of its
+  own under it. "Paused", an ability's name and a fallen champion come up under whatever stands there, never over it.
+- **A battle begins with every settlement in view**, clear of the controls and of the other battles' rows. When a row comes up later (a raid
+  arrives) the view makes room, but not under a finger and not once the player has moved it.
 
 ### 7.5a Accessibility (requirements, not nice-to-haves)
 - **Keyboard:** the whole core loop is playable without a pointer.
@@ -618,7 +630,8 @@ Everything is drawn procedurally on canvas: no image assets.
 - **Every press that is meant counts.** A panel somebody opens answers at once. What costs gold, and every switch, counts each
   click however fast they come.
 - **Nothing moves or goes from under a press.** What a timer or a refresh changes in a panel (a note that leaves, the chip of a
-  battle that has ended, a war band's line on the region card) waits until the finger is up.
+  battle that has ended, a war band's line on the region card) waits until the finger is up. A notice or a region card that the mouse
+  is on stays where it is, too, when what hangs above it goes.
 - **A press acts only on what was there when it began.** The second click of a double click, a held Enter, or a tap that was
   already on its way never chooses what came up, or slid there, meanwhile: no Boon behind "Continue", no Sabotage behind "Scout",
   no Respec where "Heal" was, no attack behind a tap on the map.
@@ -766,6 +779,8 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
   (sword = attack, shield = defense), a strength bar, its clock, and a pulse when a keep is
   threatened.
   - Click a chip, or press Tab, to **switch**: the camera flies there and you command it.
+  - Over a battle on a phone it is one line: the other battles, and the Delegate switch of the one you watch. The commanders are chosen on
+    the map.
   - New attacks can be started from the map while defenses run.
 - **On the world map:** contested regions show crossed swords, and incoming war bands march
   visibly.

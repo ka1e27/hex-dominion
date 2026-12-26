@@ -90,7 +90,7 @@ import { loadOptions, saveOptions } from './app/options.js';
 import { setBindings, matches as keyMatches } from './ui/keymap.js';
 import { setPalette, paintWorld, setPatterns, setEffects } from './render/accessibility.js';
 import { setHoldToConfirm } from './ui/holdConfirm.js';
-import { pressing } from './ui/press.js';
+import { clickDue } from './ui/press.js';
 import { TEXT_SIZES } from './config/options.js';
 import { createVoiceSfx } from './app/voiceSfx.js';
 import { showKeybindings } from './ui/keybindings.js';
@@ -635,10 +635,12 @@ function boot() {
     toasts: createToasts(),
     tooltip: createTooltip(),
     // Rival leaders (DESIGN 3.6): a click-through banner under whatever top chrome is on screen.
-    leaderBanner: createLeaderBanner({ below: () => topChrome() }),
+    leaderBanner: createLeaderBanner({ below: () => topNews() }),
   };
   /** What hangs at the top of the screen: the gold bar and its tabs, the running battles, a battle's own line and buttons. A rival's words stand under all of it. */
   const topChrome = () => [ui.hud.el, ui.hud.tabsEl, ui.tray.el, ...ui.battleHud.el.querySelectorAll('.battle-top, .battle-topright')].filter((n) => n.getClientRects().length > 0);
+  /** And "Paused" under it (which stands beside a low screen's lane): the notices and a rival's words start under that, too. */
+  const topNews = () => [...topChrome(), ...(lowScreen() ? [] : ui.battleHud.under.slice(0, 1).filter((n) => n.getClientRects().length > 0))];
 
   // The region card has no positioning of its own in the UI kit: it lives in a
   // dock (right column on desktop, bottom sheet on phones — see app.css).
@@ -1079,6 +1081,9 @@ function boot() {
     });
   }
 
+  /** The running battles' rows as they stand over the battle that is being opened (its HUD is up), laid out now: the scene frames the battle clear of them. */
+  services.battleRows = () => { updateTray(true); syncUiFlags(); return ui.tray.el.hidden ? null : ui.tray.el.getBoundingClientRect(); };
+
   // --- the Codex (PLAN-PHASE8 §8B) ---------------------------------------------------------------------------------------------------------
   // Loaded on first use (import(): nothing of it is in the boot graph). Settings > Codex opens it at its first page, a panel's "?" at that panel's topic.
   // "Revisit the tutorial hints" clears the seen hints (and remembers them, so turning it off again restores them): app/tutorial.js.
@@ -1102,7 +1107,7 @@ function boot() {
       tutorial.notify('codexOpened');
     } catch (err) {
       console.warn('[codex] could not open:', err);
-      ui.toasts.update({ type: 'warning', icon: 'scroll', message: 'The Codex could not be opened (offline?).', duration: 4000 });
+      ui.toasts.update({ type: 'warning', icon: 'scroll', message: 'The Codex could not be opened (offline?).', duration: 4000, now: true });
     }
   }
   services.openCodex = openCodex;
@@ -1332,7 +1337,7 @@ function boot() {
     if (!t || t.closest('button, a, input, select, textarea, [role="button"], [role="switch"]')) return;
     const text = t.getAttribute('title');
     if (text && dialogCount()) tapNote.show(text, e.clientX, e.clientY);
-    else if (text) ui.toasts.update({ id: 'title-info', type: 'info', icon: 'bell', message: text, duration: 4500 });
+    else if (text) ui.toasts.update({ id: 'title-info', type: 'info', icon: 'bell', message: text, duration: 4500, now: true });
   }, true);
   const tapNote = createTapNote();
   uiRoot.appendChild(tapNote.el);
@@ -1349,12 +1354,12 @@ function boot() {
   window.addEventListener('keydown', (e) => {
     if (!keyMatches('mute', e) || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
-    if (document.documentElement.dataset.dialog) return;
+    if (document.documentElement.hasAttribute('data-dialog')) return;
     const st = cur().state.settings;
     st.sound = !st.sound;
     applyHiddenMute();
     ui.settings.update({ sound: st.sound });
-    ui.toasts.update({ id: 'sound-toggle', type: 'info', icon: st.sound ? 'sound-on' : 'sound-off', message: st.sound ? 'Sound on' : 'Sound off: press M to turn it back on', duration: 2200 });
+    ui.toasts.update({ id: 'sound-toggle', type: 'info', icon: st.sound ? 'sound-on' : 'sound-off', message: st.sound ? 'Sound on' : 'Sound off: press M to turn it back on', duration: 2200, now: true });
     autosave.saveSettings();
   });
   document.addEventListener('visibilitychange', () => { music.setPaused(document.hidden); applyHiddenMute(); });
@@ -1408,15 +1413,19 @@ function boot() {
   const setFlag = (name, on) => { if (uiFlags[name] === on) return; uiFlags[name] = on; uiRoot.toggleAttribute(`data-${name}`, on); };
   function syncUiFlags() {
     syncHeldLine();
-    const hudOn = !ui.hud.el.hidden;
-    setFlag('hud', hudOn);
-    setFlag('battle', !ui.battleHud.el.hidden);
-    setFlag('tray', !ui.tray.el.hidden);
-    const tabs = ui.hud.tabsEl;
-    let tabOn = false;
-    if (hudOn && tabs) for (const c of tabs.children) if (!c.hidden) { tabOn = true; break; }
-    if (!pressing(ui.tray.el)) setFlag('tabs', tabOn); // the battles' rows step up when the last tab goes: not from under a finger
     const toasts = ui.toasts.el;
+    // The notices and the battles' rows stand where these four say, so under a press on one of them they wait: a battle that opens or closes just then, or
+    // the last tab that goes, slid the very button away (THE CLICK RULE).
+    if (!clickDue(toasts) && !clickDue(ui.tray.el)) {
+      const hudOn = !ui.hud.el.hidden;
+      setFlag('hud', hudOn);
+      setFlag('battle', !ui.battleHud.el.hidden);
+      setFlag('tray', !ui.tray.el.hidden);
+      const tabs = ui.hud.tabsEl;
+      let tabOn = false;
+      if (hudOn && tabs) for (const c of tabs.children) if (!c.hidden) { tabOn = true; break; }
+      setFlag('tabs', tabOn);
+    }
     const anyToast = !!toasts.querySelector(':scope > .toast');
     setFlag('toast', anyToast);
     setFlag('event-toast', anyToast && !!toasts.querySelector('.toast.is-event'));
@@ -1431,16 +1440,19 @@ function boot() {
   // its tabs, or the battle's line; then the running battles, then the notices. How far down that is changes with all of them, so it is measured here.
   let lanePush = 0;
   let trayPush = 0;
+  let dockTop = -1; // where the region's card may start; -1 = it is closed
+  let laneWide = 0; // how much of the screen's width the notices and a rival's words have beside the card; 0 = all of it
+  const LANE_HALF_PX = 268; // half the widest notice (an offer, 520 px: overlays.css) and a gap
   let laneTop = 0; // the toast column's own place on a low screen; 0 = the stylesheet's
   let laneUnder = 0; // what it was placed under
   let laneEnd = 0; // how far down the lane goes
   let trayTop = 0;
   const laneRooms = new Map(); // the battles' rows, or a long summary at Larger text, scroll when they are higher than the lane
   const setLaneRoom = (node, room) => { if ((laneRooms.get(node) || '') !== room) { laneRooms.set(node, room); node.style.maxHeight = room; node.style.overflowY = room ? 'auto' : ''; } };
-  // THE CLICK RULE for the lane: a button must not move under a pointer. When the banner leaves, the column does NOT close up during a press (`pressing`: until
-  // its click has come) or while a toast with a button (an offer, a raid's or a Vendetta's Go) is on screen: the gap stays until it is safe (the press went to the
-  // hint bubble that slid into the Go's place: goals check, Vendetta). Moving DOWN for a new banner happens at once (or the two would overlap), but for a press
-  // on the column itself.
+  // THE CLICK RULE for the lane: a button must not move under a pointer. When the banner leaves, the column does NOT close up during a press (`clickDue`: until
+  // its click has come), while the mouse is on a toast, or while one with a button (an offer, a raid's or a Vendetta's Go) is on screen: the gap stays until it
+  // is safe (the press went to the hint bubble that slid into the Go's place: goals check, Vendetta). Moving DOWN for a new banner happens at once (or the two
+  // would overlap), but for a press on the column itself.
   /** A low screen: the battles' rows and the notices, each under what hangs above it, never over the send row. */
   function layoutLowLane(low) {
     const { el: trayEl } = ui.tray;
@@ -1457,15 +1469,33 @@ function boot() {
       laneEnd = Math.floor(sendRow && sendRow.offsetHeight ? sendRow.getBoundingClientRect().top - 6 : renderer.cssHeight - 8);
       tray = Math.round(Math.max(0, ...bottoms) + 6);
       for (const node of [trayEl, toastsEl]) setLaneRoom(node, node.scrollHeight > laneEnd - tray ? `${laneEnd - tray}px` : '');
+      if (laneRooms.get(toastsEl) && toastsEl.querySelector('.is-answer.is-in')) toastsEl.scrollTop = toastsEl.scrollHeight; // the answer to a press is read whole; what is above it is back in its place after that
       under = trayEl.hidden ? tray : tray + trayEl.offsetHeight + 6;
       top = Math.max(tray, Math.min(under, laneEnd - toastsEl.offsetHeight)); // too low for both: a notice lies over the battles' rows while it is up
     } else for (const node of [trayEl, toastsEl]) setLaneRoom(node, '');
     // THE CLICK RULE again: neither moves under a press, and while a notice with a button is up the notices move only if they must: something above them
     // grew, or they would run past the end
-    if (tray !== trayTop && !pressing()) { trayTop = tray; trayEl.style.top = tray ? `${tray}px` : ''; }
+    if (tray !== trayTop && !clickDue()) { trayTop = tray; trayEl.style.top = tray ? `${tray}px` : ''; }
     const must = under > laneUnder || laneTop + toastsEl.offsetHeight > laneEnd + 6;
-    const stay = toastsEl.querySelector('.toast.is-in:not(.is-out)') && (pressing() || (!must && toastsEl.querySelector('.toast.is-in:not(.is-out) .toast-action')));
+    const stay = toastsEl.querySelector('.toast.is-in:not(.is-out)') && (clickDue() || (!must && (ui.toasts.mouseOn() || toastsEl.querySelector('.toast.is-in:not(.is-out) .toast-action'))));
     if (top !== laneTop && !stay) { laneTop = top; laneUnder = under; toastsEl.style.top = top ? `${top}px` : ''; }
+  }
+  const underAt = new Map();
+  /**
+   * What comes up in the middle of a battle's screen ("Paused", the name of an ability or of a fallen champion) starts under the battle's line, which has more rows
+   * with a twist or a boss, and under the battles' rows and one another where they meet (`--under`; a low screen has a place of its own for them). By layout
+   * boxes: the banners come in with a movement.
+   */
+  function layoutUnderLine() {
+    const boxes = topChrome().map((n) => n.getBoundingClientRect());
+    for (const n of ui.battleHud.under) {
+      if (n.hidden) continue;
+      const left = n.offsetLeft - n.offsetWidth / 2;
+      const right = left + n.offsetWidth;
+      const end = Math.max(0, ...boxes.filter((b) => b.left < right && b.right > left).map((b) => Math.ceil(b.bottom) + 6));
+      if (underAt.get(n) !== end) { underAt.set(n, end); n.style.setProperty('--under', `${end}px`); }
+      boxes.push({ left, right, bottom: n.offsetTop + n.offsetHeight });
+    }
   }
   /** How far under its own place in the stylesheet `node` must start so that it lies over none of `above` (two rows of tabs, the gold bar at Larger text...). */
   function pushUnder(node, pushed, above) {
@@ -1483,11 +1513,33 @@ function boot() {
     const low = lowScreen();
     layoutLowLane(low);
     const trayUnder = low || ui.tray.el.hidden ? 0 : pushUnder(ui.tray.el, trayPush, topChrome());
-    if (trayUnder !== trayPush && !pressing(ui.tray.el)) { trayPush = trayUnder; ui.tray.el.style.marginTop = trayPush ? `${trayPush}px` : ''; }
-    // one beside a rival's words, and one over a battle on a very low screen; on the map there two fit (an offer must not wait out its time behind a raid)
-    const one = banner.dataset.state === 'in' || (isSmallLowScreen(renderer.cssWidth, renderer.cssHeight) && !ui.battleHud.el.hidden);
+    if (trayUnder !== trayPush && !clickDue(ui.tray.el)) { trayPush = trayUnder; ui.tray.el.style.marginTop = trayPush ? `${trayPush}px` : ''; }
+    if (!low && !ui.battleHud.el.hidden && ui.battleHud.under.some((n) => !n.hidden)) layoutUnderLine();
+    // the region's card starts under what reaches over its place (app.css `--dock-top`): the gold bar, which is higher at a larger text size; a tab, on a tablet
+    // held upright; the battles' rows on a phone. It takes its place as it opens, and then it does not move from under a finger or the mouse.
+    if (cardDock.hidden) dockTop = -1;
+    else {
+      let end = 0;
+      for (const n of [ui.hud.el, ...ui.hud.tabsEl.children, ui.tray.el]) {
+        const r = n.getBoundingClientRect();
+        if (r.height && r.right > cardDock.offsetLeft) end = Math.max(end, Math.ceil(r.bottom) + (n === ui.hud.el ? 0 : 6));
+      }
+      if (end !== dockTop && (dockTop < 0 || !(clickDue(cardDock) || (!isTouch() && cardDock.matches(':hover'))))) { dockTop = end; cardDock.style.setProperty('--dock-top', `${end}px`); }
+    }
+    // beside the card (where that is no sheet at the bottom) the lane goes to the middle of what is left of the map, if its widest notice would come over the
+    // card in the middle of the screen: an offer hid the odds and Scout on a tablet. Back again only when that takes no button away.
+    const side = cardDock.hidden || cardDock.offsetLeft < uiRoot.clientWidth / 3 ? 0 : cardDock.offsetLeft;
+    const wide = side && side < uiRoot.clientWidth / 2 + LANE_HALF_PX ? side : 0;
+    const notices = ui.toasts.el;
+    if (wide !== laneWide && !ui.toasts.mouseOn() && !(wide ? clickDue(notices) : clickDue() || notices.querySelector('.toast:not(.is-out) .toast-action'))) {
+      laneWide = wide;
+      if (wide) uiRoot.style.setProperty('--lane', `${wide}px`); else uiRoot.style.removeProperty('--lane');
+    }
+    // one beside a rival's words, and one over a battle on a very low screen or under the rows of two battles on any low one; on the map there two fit (an
+    // offer must not wait out its time behind a raid)
+    const one = banner.dataset.state === 'in' || (low && !ui.battleHud.el.hidden && (isSmallLowScreen(renderer.cssWidth, renderer.cssHeight) || ui.tray.el.querySelectorAll('.tray-row').length > 1));
     ui.toasts.setMaxVisible(smallLane() ? (one ? 1 : 2) : Infinity);
-    let push = low || !ui.toasts.el.firstElementChild ? 0 : pushUnder(ui.toasts.el, lanePush, topChrome());
+    let push = low || !ui.toasts.el.firstElementChild ? 0 : pushUnder(ui.toasts.el, lanePush, topNews());
     if (bannerUp) {
       ui.leaderBanner.reflow();
       // layout boxes, not the card's slide-in transform (both are absolutely placed in #ui)
@@ -1499,7 +1551,7 @@ function boot() {
         if (low) push = Math.max(0, Math.min(push, laneEnd - ui.toasts.el.offsetHeight - toastsTop)); // over the banner rather than off the screen
       }
     }
-    if (push < lanePush ? pressing() || ui.toasts.el.querySelector('.toast:not(.is-out) .toast-action') : pressing(ui.toasts.el)) push = lanePush;
+    if (push < lanePush ? clickDue() || ui.toasts.mouseOn() || ui.toasts.el.querySelector('.toast:not(.is-out) .toast-action') : clickDue(ui.toasts.el)) push = lanePush;
     if (Math.abs(push - lanePush) > 0.5) {
       lanePush = push;
       ui.toasts.el.style.marginTop = push ? `${push}px` : '';

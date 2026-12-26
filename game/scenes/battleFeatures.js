@@ -116,7 +116,7 @@ export function createBattleFeatures(deps) {
         if (ev.reason === 'holy' && ev.owner === PLAYER_OWNER) {
           ui.battleHud.refuse?.(ev.power);
           sfx.play('error', { volume: 0.6 });
-          ui.toasts.update({ id: 'holy', type: 'warning', icon: 'lock', message: toldHoly ? 'Holy Ground: no powers here' : 'Holy Ground: powers cannot be used here. Your General’s ability still works.', duration: 2600 });
+          ui.toasts.update({ id: 'holy', type: 'warning', icon: 'lock', message: toldHoly ? 'Holy Ground: no powers here' : 'Holy Ground: powers cannot be used here. Your General’s ability still works.', duration: 2600, now: true });
           toldHoly = true;
           return true;
         }

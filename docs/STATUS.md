@@ -912,7 +912,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   Gate (on 4fbf0d5): npm 1314, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED
   (2842 ok, no console errors), `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED (451 ok, offline reload included). Still on
   claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
-- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17P; branch only):
+- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17R; branch only):
   - A deploy never strands a returning player: one late or failed file left "Charting the continent…" on screen for ever
     (reproduced with the live version cached and this branch deployed). One cache per deploy, a boot guard, late modules asked
     for again (17K).
@@ -922,7 +922,8 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     something the player never chose (a Boon for the whole dynasty behind "Continue", 2,140 gold of Sabotage behind "Scout", an
     attack behind a tap on the map), 31 of 102 taps on a phone's map also pressed a button of the card they opened, and a tap
     still meant for the battle cut its victory scene to 0.1 s. Now none of them, on a busy phone neither. A panel somebody
-    opens still answers at once, and no click that was meant goes nowhere.
+    opens still answers at once, and no click that was meant goes nowhere. Keys follow the same rules: Enter pressed twice is
+    two presses, a held key acts once, Escape closes one thing.
   - The forecast of a send and of an attack plays the battle on: 0 wrong in about 9,200 sends and 47,000 attacks (a send was
     foretold wrong in 3 to 26% of cases by Boon, an attack in 29%). No battle changed (17N).
   - Every Boon, Relic, ability, Edict, Work and fortification played against its own words (17O): Broadside on land, abilities
@@ -935,6 +936,21 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     kinds of region off, where the card before had 22 of 155. Over 84 worlds: Easy won 95% (said 95), Fair 75 (74), Hard 48 (48),
     Deadly 15 (16). One card in four changes its word. A patient simulated player loses half the time to lost battles in a late
     dynasty, and waits at most 24 minutes for a conquest, not 41.
+  - A phone held sideways can be played (17Q). With the browser's own bars it is 310 px high, and a battle had 80 of them to
+    itself: now 193. The interface stands beside the map there; every card's buttons are on the screen (the victory card's
+    Continue was below it, and nothing scrolled); words and buttons keep clear of a notch and the home bar; a phone that is
+    turned keeps its subject in view. The first hint's region is on the screen on every world (it was off it on 35 to 40 of 100).
+  - Found on the way, on every screen (17Q): the battle's buttons were hard to read over sand and snow; a challenge's Leave
+    button went off an upright phone when the streak's flame and a Boon hung beside it, and an open region card covered it on a
+    tablet; notices lay over the tabs, the battles' rows and the gold bar, and on a tablet an offer lay over the card's odds and its
+    Scout button for 90 s; the region card lay over a third battle's row on short phones; and a press on a running battle's row was
+    lost when the flame went out under it.
+  - The answer to a press waits behind no news any more (17Q): on a phone with two notices up, or while a rival spoke, a refused
+    power or a tapped flame was answered 3.5 to 3.8 s later. The M key does nothing behind an open dialog.
+  - The top of a battle's screen (17R), on phones, tablets and desktops: on an upright phone a battle with a twist or a boss showed only half
+    of its tug-of-war bar; "Paused" covered the twist's line; at 1280x720 half of the battles began with a settlement under the
+    battle's line, and with three battles running 11 of 12 on a phone had some under the others' rows, where a tap switched battles.
+    Now none. A raid that arrives during a battle no longer covers a settlement either, and a tablet shows the five powers in one row.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.
@@ -942,8 +958,11 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     memory stay level.
   - Left for the user: squads at 0 troops (needs a balance pass), Training's XP reset, the desktop region card's slide, and
     whether Sabotage should be worth more on deep regions (about +3 to 4 points a step there).
-  Gate (on ee3f0e0): npm 1393, checkpure ok, modulepreload up to date (289), every section of the full check.mjs exit 0, ALL
-  CHECKS PASSED (3014 ok, no console errors), `--base=/hex-dominion/` exit 0 (481 ok, offline reload and update included),
-  a11ycheck 152 ok, works-check 48 ok. The sections ran on frozen copies, three at a time; phase12 failed once, on the check's own
-  timing (it pressed Broadside again while the button still shook from the refusal), and passed three times once it waits.
+  Gate (on the code of this commit): npm 1423, checkpure ok, modulepreload up to date (291), every section of the full check.mjs exit 0,
+  ALL CHECKS PASSED (4713 ok, no console errors), `--base=/hex-dominion/` exit 0 (481 ok, offline reload and update included),
+  a11ycheck 152 ok, works-check 48 ok, iconcheck ok, the tutorial played on eight screens (hints.mjs: ALL HINTS PLACED). The sections
+  ran on a frozen copy, three at a time, and passed at the first go. What the checks had found on the way, all fixed: the new rule for
+  double clicks swallowed the second of two quick Enter presses (a11ycheck), four cut or broken texts, three of them older than this
+  round (textaudit), and the five powers in two rows on a tablet, in the live version too (battleline). `options` and the check of the
+  demolish question had each failed once on their own timing.
   Still on claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".

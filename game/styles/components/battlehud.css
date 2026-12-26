@@ -91,6 +91,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--sp-3);
+  width: max-content; /* a box that starts in the middle is given only half of the screen: on a tablet the five powers took two rows */
   max-width: calc(100vw - 16px);
 }
 
@@ -300,21 +301,25 @@
 .power-btn.is-armed { animation: power-armed-pulse 1s ease-in-out infinite; border-color: #fff; }
 
 /* The centred region/timer pill and the top-right help/pause/speed/retreat cluster share one row.
-   Side by side they need about 260px (pill) + 330px (cluster) + margins, so the pill drops UNDER the
-   cluster below 840px (phones and narrow tablets), and the cluster loses its "Retreat" word up to
-   960px (icon only), where the two would otherwise touch. The pill is compact when stacked: the
-   name on one line, the tug-of-war bar and the clock sharing the next. */
-@media (max-width: 960px) {
+   The pill is 330px wide, the cluster 360px at the largest text, 290px without its "Retreat" word (icon
+   only up to 1100px). So the pill drops UNDER the cluster up to 960px (phones and tablets held upright),
+   and above that it keeps to the middle between two of them: a long line of its own takes two rows there.
+   The pill is compact when stacked: the name on one line, the tug-of-war bar and the clock sharing the
+   next, the fight's twist across the last. */
+.battle-top { max-width: calc(100vw - 758px); }
+@media (max-width: 1100px) {
   .battle-retreat-label { display: none; }
+  .battle-top { max-width: calc(100vw - 624px); }
 }
-@media (max-width: 840px) {
+@media (max-width: 960px) {
   .battle-top {
-    top: 60px; min-width: 0; max-width: calc(100vw - 24px);
+    top: 60px; min-width: 0; width: max-content; max-width: calc(100vw - 24px);
     display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center;
     column-gap: var(--sp-3); row-gap: 2px; padding: 5px var(--sp-4) 6px; border-radius: 22px;
   }
   .battle-region-name { grid-column: 1 / -1; text-align: center; font-size: var(--fs-sm); line-height: 1.2; }
   .territory-bar { width: 34vw; max-width: 200px; }
+  .battle-feature { grid-column: 1 / -1; justify-self: center; }
 }
 @media (max-width: 640px) {
   .power-buttons { max-width: 100%; justify-content: center; }
@@ -336,11 +341,12 @@
   .power-name { display: none; }
 }
 
-/* "Paused" in words (a battle also pauses itself while a dialog is open): a pill just under the top status pill. */
+/* "Paused" in words (a battle also pauses itself while a dialog is open): a pill just under the top status pill, however many lines that has
+   (`--under`, here and for the banners of an ability and a champion: main.js layoutTopLane). */
 .battle-paused-tag {
   position: absolute;
   left: 50%;
-  top: 94px;
+  top: max(94px, var(--under, 0px));
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
@@ -357,16 +363,14 @@
   pointer-events: none;
 }
 .battle-paused-tag[hidden] { display: none; }
-@media (max-width: 840px) { .battle-paused-tag { top: 128px; } }
-@media (max-height: 480px) { .battle-paused-tag { top: 76px; } }
 
 /* A narrow AND short window: the pill must keep its row UNDER the button cluster, not rise onto it */
-@media (max-height: 480px) and (max-width: 840px) {
+@media (max-height: 480px) and (max-width: 960px) {
   .battle-top { top: 60px; }
 }
 
 /* --- A varied map (DESIGN 10.13): the twist / boss line under the timer, Holy Ground's locked powers, the Blizzard's stronger Firestorm --- */
-.battle-feature { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); font-weight: 800; color: var(--text); white-space: nowrap; }
+.battle-feature { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); font-weight: 800; line-height: 1.2; color: var(--text); text-align: center; }
 .battle-feature[hidden] { display: none; }
 .battle-feature-bar { position: relative; width: 72px; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; flex-shrink: 0; }
 .battle-feature-bar[hidden] { display: none; }
