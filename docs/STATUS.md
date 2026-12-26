@@ -912,7 +912,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   Gate (on 4fbf0d5): npm 1314, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED
   (2842 ok, no console errors), `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED (451 ok, offline reload included). Still on
   claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
-- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17R; branch only):
+- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17U; branch only):
   - A deploy never strands a returning player: one late or failed file left "Charting the continent…" on screen for ever
     (reproduced with the live version cached and this branch deployed). One cache per deploy, a boot guard, late modules asked
     for again (17K).
@@ -951,6 +951,23 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     of its tug-of-war bar; "Paused" covered the twist's line; at 1280x720 half of the battles began with a settlement under the
     battle's line, and with three battles running 11 of 12 on a phone had some under the others' rows, where a tap switched battles.
     Now none. A raid that arrives during a battle no longer covers a settlement either, and a tablet shows the five powers in one row.
+  - The narrowest phones, and words in every box (17S). Under 360 px the gold bar has two rows: Settings hung off the glass at 320 px, and could
+    not be opened at 280 or at Larger text. Everything fits 320 and 280 px now. The stricter audit for it found as much on common phones:
+    the War Council's tabs jumped by up to 260 px each time one was chosen, and its Buy Max by 52 px on tablets too; three of the
+    Challenges' four tabs were pictures without a name, and the chosen one's word hung out of its tab; numbers lay over their labels and
+    "Demolish Watchtower?" under its own Keep button at larger text; the send row took 60 px of a battle there; "Welcome back" slid
+    sideways on phones up to 360 px, its note cut off.
+  - Numbers that grow, dialogs that are rare, words that stand out (17T). From Dynasty II on the numbers pushed Settings off the gold bar on
+    phones of 421 to 480 px and moved its buttons by up to 134 px; they have fixed places now. A battle's banners took 4 to 9 lines on an upright
+    phone (now 1 to 3), and with Reduce Motion on nobody ever saw one. A late realm (every Boon, Relic and Deed, nine Generals, the longest
+    numbers) and the dialogs that open rarely had buttons and words off a small phone. Words were measured against what is behind them, by the
+    pixels: the names of a Duo and a Relic over the map, the powers' names and the prices on greyed buttons were hard to read. No words
+    are smaller than 12 px on a phone any more, whichever way it is held. No notice lies over a Relic's claim or a Duo's reveal.
+  - The game on an iPhone (17U). All checks so far had run in Chrome only; they run in Safari's engine now, too (`check.mjs --engine=webkit`, by
+    hand). Sound that a phone takes away (a call, Siri, a locked screen) comes back with the next press; no box zooms the page, no finger
+    marks the game's words, no panel pulled down reloads the page, and letters are not enlarged with the phone held sideways. Seven Deeds of
+    fifteen had words out of their cards at Larger text. Safari deletes a page's stored data after a week of use without a visit: the game cannot
+    change that, but Settings says so now beside the save code, and the way out it names (the code, imported in a copy on the Home Screen) is tested.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.
@@ -958,11 +975,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     memory stay level.
   - Left for the user: squads at 0 troops (needs a balance pass), Training's XP reset, the desktop region card's slide, and
     whether Sabotage should be worth more on deep regions (about +3 to 4 points a step there).
-  Gate (on the code of this commit): npm 1423, checkpure ok, modulepreload up to date (291), every section of the full check.mjs exit 0,
-  ALL CHECKS PASSED (4713 ok, no console errors), `--base=/hex-dominion/` exit 0 (481 ok, offline reload and update included),
-  a11ycheck 152 ok, works-check 48 ok, iconcheck ok, the tutorial played on eight screens (hints.mjs: ALL HINTS PLACED). The sections
-  ran on a frozen copy, three at a time, and passed at the first go. What the checks had found on the way, all fixed: the new rule for
-  double clicks swallowed the second of two quick Enter presses (a11ycheck), four cut or broken texts, three of them older than this
-  round (textaudit), and the five powers in two rows on a tablet, in the live version too (battleline). `options` and the check of the
-  demolish question had each failed once on their own timing.
+  Gate (checkpoint of 2026-12-26): npm 1436, checkpure ok, modulepreload up to date (291). The whole browser gate last ran on the code before 17U's
+  stylesheets: 7264 ok and one line of `toplane` whose limit was too tight (corrected since), `--base=/hex-dominion/` 481 ok, a11ycheck 152 ok,
+  iconcheck ok. It runs again before the round ends.
   Still on claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".

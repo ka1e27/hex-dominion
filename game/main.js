@@ -160,6 +160,14 @@ function boot() {
   window.addEventListener('keydown', (e) => { if (!['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) setModality(true); }, { capture: true, passive: true });
   window.addEventListener('pointerdown', () => setModality(false), { capture: true, passive: true });
   const isKeyboardUser = () => usingKeyboard;
+  // An iPhone zooms into a box whose letters are smaller than 16 px as soon as it is chosen (the list of Generals, the save code), and there is no way back out: the game keeps every
+  // pinch for the map. A largest scale in the page's viewport line stops that. A visitor's own zoom ignores it there but obeys it everywhere else, so only iPhones and iPads get it:
+  // nothing else knows the property asked for (PLAN-PHASE17 17U).
+  if (window.CSS?.supports?.('-webkit-touch-callout', 'none')) document.querySelector('meta[name="viewport"]').content += ',maximum-scale=1';
+  // Safari and every browser of an iPhone delete what a page has stored after a week of use without a visit to it. A game added to the Home Screen (on a Mac: to the Dock) has a
+  // store and a count of its own: Settings names the way there (17U).
+  const installed = navigator.standalone || window.matchMedia?.('(display-mode: standalone)').matches;
+  const forgets = !/^Apple/.test(navigator.vendor || '') || installed ? null : 'standalone' in navigator ? 'Home Screen' : 'Dock';
   const afterFrame = []; // dev hooks called at the end of every frame
 
   const canvas = document.getElementById('world');
@@ -229,18 +237,11 @@ function boot() {
   const music = createMusic(sfx, { seed: bootState.seed, reverb: !(isDev && params.get('music') === 'noreverb') });
   // Audio needs a real user activation to leave 'suspended'. A mouse click or key press counts on
   // pointerdown / keydown, but a TOUCH only counts when it ends (touchend / pointerup / click), so a
-  // one-shot pointerdown listener would leave phones silent forever. Keep offering every gesture until
-  // the shared context is actually running (unlock() is idempotent).
-  const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
-  const removeUnlockListeners = () => { for (const e of UNLOCK_EVENTS) window.removeEventListener(e, tryUnlock, true); };
-  function tryUnlock() {
-    sfx.unlock();
-    const c = sfx.getContext();
-    if (!c) return;
-    if (c.state === 'running') { removeUnlockListeners(); return; }
-    c.resume().then(() => { if (c.state === 'running') removeUnlockListeners(); }).catch(() => {});
-  }
-  for (const e of UNLOCK_EVENTS) window.addEventListener(e, tryUnlock, { capture: true, passive: true });
+  // one-shot pointerdown listener would leave phones silent forever. And a phone takes the sound away
+  // again (a call, Siri, a locked screen) without always giving it back (PLAN-PHASE17 17U): every press
+  // offers it, for as long as the game runs (unlock() does nothing while the sound is on). 'touchstart'
+  // is in the list for iPhones: a button looks pressed there only on a page that listens for it.
+  for (const e of ['touchstart', 'pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, sfx.unlock, { capture: true, passive: true });
 
   function doResize() {
     const w = window.innerWidth;
@@ -515,6 +516,7 @@ function boot() {
       onCrown: (i) => sfx.play('upgrade', { pitch: 1 + i * 0.16, volume: 0.6 }),
     }),
     settings: createSettings({
+      forgets,
       onToggleSound: (v) => { cur().state.settings.sound = v; applyHiddenMute(); autosave.saveSettings(); },
       onToggleReduceMotion: (v) => {
         cur().state.settings.reduceMotion = v;
@@ -722,6 +724,7 @@ function boot() {
    *  (a post-battle queue hands over from one card to the next within that). */
   function syncHeldLine() {
     const up = modalUp();
+    ui.toasts.setHeld(up); // no notice over a Relic's claim or a Duo's reveal either, which are no dialogs (on a phone held sideways one hid half of the Duo's name)
     if (up) { modalSeenAt = performance.now(); if (ui.leaderBanner.isShowing()) ui.leaderBanner.hide(); return; }
     if (heldLine && performance.now() - modalSeenAt > 400 && !ui.toasts.pressHeld?.()) releaseHeldLine();
   }
@@ -1362,7 +1365,11 @@ function boot() {
     ui.toasts.update({ id: 'sound-toggle', type: 'info', icon: st.sound ? 'sound-on' : 'sound-off', message: st.sound ? 'Sound on' : 'Sound off: press M to turn it back on', duration: 2200, now: true });
     autosave.saveSettings();
   });
-  document.addEventListener('visibilitychange', () => { music.setPaused(document.hidden); applyHiddenMute(); });
+  document.addEventListener('visibilitychange', () => {
+    music.setPaused(document.hidden);
+    applyHiddenMute();
+    if (!document.hidden && sfx.getContext()) sfx.unlock(); // back from a locked screen or another app: a phone may have kept the sound
+  });
   window.addEventListener('pagehide', () => music.setPaused(true));
   window.addEventListener('pageshow', () => music.setPaused(document.hidden));
   // pagehide already covers bfcache navigations; this covers a hard close.
@@ -1447,8 +1454,12 @@ function boot() {
   let laneUnder = 0; // what it was placed under
   let laneEnd = 0; // how far down the lane goes
   let trayTop = 0;
-  const laneRooms = new Map(); // the battles' rows, or a long summary at Larger text, scroll when they are higher than the lane
-  const setLaneRoom = (node, room) => { if ((laneRooms.get(node) || '') !== room) { laneRooms.set(node, room); node.style.maxHeight = room; node.style.overflowY = room ? 'auto' : ''; } };
+  const laneRooms = new Map(); // the battles' rows, or a long summary at Larger text, scroll when they are higher than their room
+  const setLaneRoom = (node, px) => { // (up and down only: what a small button reaches beyond itself made it slide sideways)
+    const room = node.scrollHeight > px ? `${px}px` : '';
+    if ((laneRooms.get(node) || '') !== room) { laneRooms.set(node, room); node.style.maxHeight = room; node.style.overflow = room ? 'hidden auto' : ''; }
+    if (room && node.querySelector('.is-answer.is-in')) node.scrollTop = node.scrollHeight; // the answer to a press is read whole; what is above it is back in its place after that
+  };
   // THE CLICK RULE for the lane: a button must not move under a pointer. When the banner leaves, the column does NOT close up during a press (`clickDue`: until
   // its click has come), while the mouse is on a toast, or while one with a button (an offer, a raid's or a Vendetta's Go) is on screen: the gap stays until it
   // is safe (the press went to the hint bubble that slid into the Go's place: goals check, Vendetta). Moving DOWN for a new banner happens at once (or the two
@@ -1468,11 +1479,10 @@ function boot() {
       const sendRow = fighting ? ui.battleHud.el.querySelector('.battle-sendrow') : null;
       laneEnd = Math.floor(sendRow && sendRow.offsetHeight ? sendRow.getBoundingClientRect().top - 6 : renderer.cssHeight - 8);
       tray = Math.round(Math.max(0, ...bottoms) + 6);
-      for (const node of [trayEl, toastsEl]) setLaneRoom(node, node.scrollHeight > laneEnd - tray ? `${laneEnd - tray}px` : '');
-      if (laneRooms.get(toastsEl) && toastsEl.querySelector('.is-answer.is-in')) toastsEl.scrollTop = toastsEl.scrollHeight; // the answer to a press is read whole; what is above it is back in its place after that
+      for (const node of [trayEl, toastsEl]) setLaneRoom(node, laneEnd - tray);
       under = trayEl.hidden ? tray : tray + trayEl.offsetHeight + 6;
       top = Math.max(tray, Math.min(under, laneEnd - toastsEl.offsetHeight)); // too low for both: a notice lies over the battles' rows while it is up
-    } else for (const node of [trayEl, toastsEl]) setLaneRoom(node, '');
+    } else setLaneRoom(trayEl, Infinity);
     // THE CLICK RULE again: neither moves under a press, and while a notice with a button is up the notices move only if they must: something above them
     // grew, or they would run past the end
     if (tray !== trayTop && !clickDue()) { trayTop = tray; trayEl.style.top = tray ? `${tray}px` : ''; }
@@ -1556,6 +1566,7 @@ function boot() {
       lanePush = push;
       ui.toasts.el.style.marginTop = push ? `${push}px` : '';
     }
+    if (!low && ui.toasts.el.firstElementChild) setLaneRoom(ui.toasts.el, Math.floor(renderer.cssHeight - 8 - ui.toasts.el.getBoundingClientRect().top)); // (two long ones at Larger text ran off a folded phone)
   }
   let overlayAt = 0;
 

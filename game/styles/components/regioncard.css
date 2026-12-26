@@ -99,7 +99,7 @@
 .matchup-chip.diff-easy { color: var(--diff-easy); background: color-mix(in srgb, var(--diff-easy) 18%, transparent); }
 .matchup-chip.diff-fair { color: var(--diff-fair); background: color-mix(in srgb, var(--diff-fair) 18%, transparent); }
 .matchup-chip.diff-hard { color: var(--diff-hard); background: color-mix(in srgb, var(--diff-hard) 18%, transparent); }
-.matchup-chip.diff-deadly { color: var(--diff-deadly); background: color-mix(in srgb, var(--diff-deadly) 18%, transparent); }
+.matchup-chip.diff-deadly { color: color-mix(in srgb, var(--diff-deadly) 72%, #fff); background: color-mix(in srgb, var(--diff-deadly) 18%, transparent); }
 
 .matchup-bar-track {
   display: flex;
@@ -125,7 +125,7 @@
   font-weight: 700;
   color: var(--text-muted);
 }
-.matchup-you-label strong { color: var(--faction-player); }
+.matchup-you-label strong { color: color-mix(in srgb, var(--faction-player) 78%, #fff); }
 
 .region-card-action { margin-top: 0; }
 

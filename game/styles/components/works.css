@@ -124,17 +124,19 @@
   .works-more { min-width: 44px; min-height: 44px; margin: -12px -14px -12px auto; }
 }
 
-/* the confirm step replaces the row's content in the same space */
+/* the confirm step replaces the row's content in the same space; the two buttons go under the question where it has not 6rem beside them (they lay over its words) */
 .works-confirm-text, .works-confirm-actions { display: none; }
 .works-slot[data-confirm='1'] .works-slot-main, .works-slot[data-confirm='1'] .works-upgrade { display: none; }
+.works-slot[data-confirm='1'] { display: flex; flex-wrap: wrap; }
 .works-slot[data-confirm='1'] .works-confirm-text {
   display: block;
+  flex: 1 1 6rem;
   font-size: var(--fs-xs);
   font-weight: 800;
   line-height: 1.25;
   color: var(--text);
 }
-.works-slot[data-confirm='1'] .works-confirm-actions { display: inline-flex; gap: 5px; }
+.works-slot[data-confirm='1'] .works-confirm-actions { display: inline-flex; gap: 5px; margin-left: auto; }
 .works-slot[data-confirm='1'] .works-chip { border-color: rgba(235, 87, 87, 0.55); }
 .works-keep, .works-demolish { min-height: 32px; padding: 3px 10px; font-size: var(--fs-xs); white-space: nowrap; }
 @media (pointer: coarse) {
@@ -212,7 +214,7 @@
 .works-scope {
   padding: 0 6px;
   border-radius: 999px;
-  font-size: 0.62rem;
+  font-size: max(0.62rem, var(--fs-floor));
   font-weight: 800;
   letter-spacing: 0.06em;
   line-height: 1.6;
@@ -220,7 +222,7 @@
   color: var(--text-dim);
   background: rgba(255, 255, 255, 0.07);
 }
-.works-scope[data-scope='here'] { color: var(--gold); background: rgba(245, 196, 81, 0.14); }
+.works-scope[data-scope='here'] { color: var(--gold-bright); background: rgba(245, 196, 81, 0.14); } /* (under the mouse plain gold had 4.4:1) */
 .works-scope[hidden] { display: none; }
 .works-choice-effect {
   font-size: var(--fs-xs);
@@ -235,7 +237,7 @@
 .works-choice-price { display: inline-flex; align-items: center; gap: 4px; }
 .works-choice-cost .icon { color: var(--gold); }
 .works-choice-cost[data-poor='1'] { color: var(--text-dim); }
-.works-choice-missing { font-size: 0.66rem; font-weight: 800; line-height: 1.1; color: var(--warn); white-space: nowrap; }
+.works-choice-missing { font-size: max(0.66rem, var(--fs-floor)); font-weight: 800; line-height: 1.1; color: var(--warn); white-space: nowrap; }
 .works-choice-missing[hidden] { display: none; }
 .works-choice[data-state='built'] .works-choice-cost { visibility: hidden; }
 
@@ -249,7 +251,8 @@ html.reduce-motion .works-choice:not(:disabled):active { transform: none; }
 @media (max-width: 640px) {
   .works-panel { padding: 7px 9px 8px; gap: 5px; }
   .works-slot { min-height: 38px; }
-  .works-chooser-intro { font-size: 0.68rem; }
+  .works-chooser { gap: 4px; } /* (its intro is a line of 12 px now: the card stays within its half of the screen, tools/gallery/works-check.mjs) */
+  .works-chooser-intro { font-size: max(0.68rem, var(--fs-floor)); }
   .works-choice { min-height: 42px; padding-block: 4px; }
   .region-card:has(.works-panel[data-view='choose']) .region-card-perk,
   .region-card:has(.works-panel[data-view='choose']) .region-card-prosperity,

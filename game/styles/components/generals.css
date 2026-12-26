@@ -14,7 +14,7 @@
 .general-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .general-name { font-size: var(--fs-md, 1rem); }
 .general-title { font-size: var(--fs-sm); color: var(--text-muted); }
-.general-level, .general-style { font-size: 0.7rem; white-space: nowrap; }
+.general-level, .general-style { font-size: max(0.7rem, var(--fs-floor)); white-space: nowrap; }
 .general-xp-row { display: flex; align-items: center; gap: var(--sp-2); }
 .general-xp { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .general-xp-fill { display: block; height: 100%; background: var(--gold); }
@@ -49,10 +49,6 @@
 .general-emblem[data-kind="admiral"] { --emblem-bg: #11786c; color: #effffb; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(62, 239, 216, 0.55); } /* the Sea Kings' Admiral (Phase 12) */
 .general-emblem[data-kind="mercenary"] { --emblem-bg: #7a6a4a; }
 .general-emblem[data-kind="captain"] { --emblem-bg: #5b6472; }
-/* HUD: the Renown laurel beside the gold */
-.hud-renown { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: var(--gold-bright); }
-.hud-renown[hidden] { display: none; }
-.hud-renown-value { font-size: var(--fs-md, 1rem); }
 /* region card: commander picker, Festival and Muster */
 .region-card-commander { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-2); font-size: var(--fs-sm); font-weight: 700; color: var(--text-muted); }
 .region-card-commander[hidden] { display: none; }
@@ -67,10 +63,10 @@
 .battle-ability[hidden] { display: none; }
 .battle-ability.is-armed { box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255, 255, 255, 0.5); }
 .battle-ability.is-used { opacity: 0.5; }
-.battle-ability-key { font-size: 0.65rem; padding: 0 5px; border-radius: 4px; background: rgba(0, 0, 0, 0.35); }
+.battle-ability-key { font-size: 0.65rem; padding: 0 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.35); } /* (dark letters on a gold button: a light key, not a dark one) */
 @media (max-width: 640px) { .battle-ability-key { display: none; } .battle-ability-label { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 /* tray: the commander of each battle */
-.tray-commander { min-width: var(--touch-target); min-height: var(--touch-target); max-width: 120px; background: var(--panel-bg); color: var(--text); border: 1px solid var(--panel-border); border-radius: 12px; font: inherit; font-size: 0.7rem; font-weight: 800; padding: 0 4px; }
+.tray-commander { min-width: var(--touch-target); min-height: var(--touch-target); max-width: 120px; background: var(--panel-bg); color: var(--text); border: 1px solid var(--panel-border); border-radius: 12px; font: inherit; font-size: max(0.7rem, var(--fs-floor)); font-weight: 800; padding: 0 4px; }
 @media (max-width: 640px) {
   .generals { top: 84px; transform: translateX(-50%); max-height: calc(100% - 96px); }
   .general-skill-choice { grid-template-columns: 1fr; }
@@ -84,11 +80,6 @@
 .recruit-title { margin: 0; font-weight: 800; font-size: var(--fs-md, 1rem); color: var(--text); }
 .recruit-line { margin: 0; font-style: italic; color: var(--gold-bright); }
 .recruit-what { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
-/* the laurel sits on the gold's second line, beside the income */
-.hud-subline { display: flex; align-items: center; gap: 8px; }
-.hud-renown { font-size: 0.8rem; gap: 3px; }
-.hud-renown .hud-renown-value { font-size: 0.8rem; }
-.hud-renown svg { width: 13px; height: 13px; }
 @media (max-width: 640px) {
   /* phone tray: one battle per row (chip, commander, Captain), so a row keeps its region name */
   .battle-tray-list { flex-direction: column; overflow: visible; }
@@ -107,13 +98,12 @@
 }
 /* the ability banner under the battle header (`--under`: battlehud.css): the Swift line's family (gold, bold, small caps feel), shown ~1.6 s */
 .battle-ability-banner { position: absolute; top: max(96px, var(--under, 0px)); left: 50%; transform: translateX(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 16px; border-radius: 999px; background: var(--panel-bg); border: 1px solid rgba(245, 196, 81, 0.6); box-shadow: var(--panel-shadow);
+  width: max-content; max-width: calc(100% - 32px); padding: 6px 16px; border-radius: 999px; background: var(--panel-bg); border: 1px solid rgba(245, 196, 81, 0.6); box-shadow: var(--panel-shadow);
   color: var(--gold-bright); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: var(--fs-sm); pointer-events: none; }
 .battle-ability-banner[hidden] { display: none; }
 @keyframes ability-banner { 0% { opacity: 0; transform: translate(-50%, 8px); } 15% { opacity: 1; transform: translate(-50%, 0); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
 .battle-ability-banner.is-in { animation: ability-banner 1.6s ease-out forwards; }
-@keyframes ability-banner-still { 0% { opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
-html.reduce-motion .battle-ability-banner.is-in { animation-name: ability-banner-still; }
+html.reduce-motion .battle-ability-banner.is-in { animation: none; } /* stands still until it is taken away (see the champion's banner, goals.css) */
 /* both skill choices the same height, whatever the length of their words */
 .general-skill-choice { align-items: stretch; }
 .general-skill-option { height: 100%; display: flex; align-items: center; }

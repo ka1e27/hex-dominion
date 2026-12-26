@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17P). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17U). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -747,6 +747,135 @@ the clock (up to "Blizzard: slow marches, fiercer Firestorm"), and other battles
 - **What it costs.** Nothing to speak of: on a phone slowed four times a frame takes 34.4 ms on the map and 36.1 in a battle beside two
   others (33.5 and 35.3 before), layout and drawing included.
 
+## 17S. The narrowest phones, and words in every box (ninth round)
+The phone rules were made to fit 360 px. Older small phones and phones whose whole display is zoomed have 320, folded ones 344 or 280, and a
+desktop window at 400% zoom is as narrow. An audit that also asks whether a word stays inside its own button, and whether a tab stays where
+it is, found as much on common phones.
+
+| Before → now (usual text / Large / Larger) | 280 px | 320 px | 360 px | 390 px |
+|---|---|---|---|---|
+| Checks that fail in the audit as it was then (280x653 of 263, 320x568 of 350) | 55 → 0 | 43 → 0 | | |
+| Settings' gear off the glass | wholly → 0 | 17 / 22 / 28 px → 0 | 0 | 0 |
+| The chosen tab of the Challenges out of its box | 14 / 18 / 22 px → 0 | 9 / 13 / 17 → 0 | 4 / 8 / 12 → 0 | 0.4 / 4 / 8 → 0 |
+| The War Council's tabs jump, at most, when one is chosen | 0 | 0 | 131 / 129 / 92 px → 0 | 206 / 204 / 190 → 0 |
+| Lines of a battle's send row | 1, off the screen / 2 / 2 → 2 / 2 / 2 | 1, off the screen / 2 / 2 → 1 / 1 / 2 | 1 / 2 / 2 → 1 / 1 / 1 | 1 / 1 / 2 → 1 / 1 / 1 |
+| "Welcome back" wider than its place, its gold capped | 23 / 35 / 48 px → 0 | 3 / 15 / 28 → 0 | 0 / 0 / 8 → 0 | 0 |
+
+- **Under 360 px the gold bar has two rows**, the gold over its five buttons (`styles/components/narrowscreen.css`). Settings hung off the glass at
+  320 px; there at Larger text, and at 280 px, it could not be opened, nor the Codex and the Challenges in it. The panels and the free part
+  of the map start under the second row. Every panel, card, battle control and the title fit 320 px at every text size, and 280 px too, with
+  the longest names and numbers a game can have.
+- **The War Council, on every upright phone and tablet.** It hangs from the bottom of a phone and was as high as the tab chosen in it, so its
+  tabs jumped with every choice: by 206 px on a 390 px phone, by 259 on a 430 px one. It has one height now, that of its highest tab. The hint
+  "Best value on Army ›" took a row of its own when it came up and pushed Buy Max and the list down by 52 px, on tablets too: its place is the
+  same with words and without. On a phone held sideways the tabs, the hint and Buy Max share one line at every text size: on the smallest the
+  list of upgrades has 144 px instead of 92.
+- **The Challenges, on every phone.** The word of the chosen tab hung out of its tab, and the other three were pictures without a name, for a
+  screen reader too. The four are of one width now, each picture over its word, and none moves. With a daily streak at Larger text the
+  window's X was pushed half off a 360 px screen: the streak has a line of its own.
+- **A battle at the larger text sizes** gets 60 px back on phones up to 400 px: the send row keeps to one line there.
+- **Words under other things:** "10 / 26" lay over "Regions held" in the Realm panel and the founding ceremony (360 px, Larger); "Demolish
+  Watchtower?" lay partly under its own Keep button (360 px at Larger, 740x310 at Large and Larger, 320 px and less always). What does not
+  fit beside goes under.
+- **Nothing slides sideways.** "Welcome back" did, on phones up to 360 px, when its gold was capped: the coin lay on one edge of the card, "(capped at
+  26.4 h)" was cut by the other. The note goes under the gold where it has no room beside it. On a phone held sideways at Larger text the
+  column of notices slid by 7 px: it scrolls up and down only. At 280 px "garrisons", in the line of the Scout, lost its last letter.
+- **The region card could be pushed up under its own dock** by a control that got the focus, its title out of sight: words that only a
+  screen reader gets hung on the dock instead of the row they belong to. They scroll with it now.
+- **Names:** in the list of battles a General goes by the name ("Bator"), not by the last word of it ("Grass"). In a line of the list the name
+  has a row of its own under 360 px.
+- **The first hint's pointer** crossed the War Council's button on a 320 px phone. It passes between two buttons where there is a way.
+- **Small targets:** the tabs of the Legacy page were 36 px high on touch screens, 44 now.
+- **Left as it is:** region names that repeat a part ("Stonestone", 26 regions in 25 of 600 worlds): a world is made again from its seed at every
+  load, and three tests keep existing worlds as they are, byte for byte. A day of the Challenges' calendar is 31 to 42 px wide (a week is
+  seven days wide) and 60 high. On a folded phone the first hint's pointer still crosses a button. The steps of the founding ceremony keep
+  Next in its place on phones, not on a desktop, where the panel is as high as its page.
+- **The checks.** The text audit plays 320x568 and 280x653 as well (`TEXTAUDIT_ONLY=narrow`). It has new lists: a list's chosen words, two texts over one
+  another or under a button, a word out of its button or at the side of its box, a control cut at a side, too small for a finger or without a name, a
+  close button outside its corner, a box pushed by focus, a panel wider than its place. It also chooses every tab of every panel in turn and
+  measures that nothing moves. `tools/hints.mjs` plays the tutorial at 320x568 too. Every rule was undone in turn, and a check fails for each;
+  eleven that nothing needed are gone.
+
+## 17T. Numbers that grow, dialogs that are rare, words that stand out (ninth round)
+The audit of 17S played a realm's first hours. Three things it could not see: numbers grow for months, some windows open once in a while, and
+a word may be whole and still hard to read against what is behind it.
+
+| Before → now | |
+|---|---|
+| Settings out of the gold bar, phones of 421 to 480 px, from Dynasty II on | up to 58 px (87 at Larger text) → 0 |
+| The gold bar's buttons moved as the numbers grew | up to 134 px → 0 |
+| Lines of a battle's longest banner, phones held upright | 4 to 9 → 1 to 3 (on a folded one 4 to 5) |
+| A banner can be read with Reduce Motion on | never → 2.5 s (a champion's), 1.5 s (an ability's) |
+| The words of a Duo's reveal and a Relic's claim against the map behind them | 2.3 to 3.5 to 1, over snow 1.5 → 6.3 and more |
+| The powers' names on the map | 3.0 to 4.4 to 1, over snow 1.5 to 1.9 → 5.6 to 8.1 |
+| Their key letters and levels over snow, on a desktop | 2.9 to 4.2 to 1 → 6.8 and more |
+| Kinds of words smaller than 12 px on a phone | about 15 → 0 |
+
+- **The gold bar.** Its five buttons are the way to every panel, and they had to share the bar with numbers that grow. Now each has a fixed place, the
+  same with 90 gold and with 98M, and the numbers fit themselves into what is left: the income and the Renown on one line under the gold, in
+  letters as large as there is room for, never under 12 px. The buttons show their words from 720 px and the stars from 521 px (the Realm
+  panel has them too); below that the words were cut.
+- **A late realm.** Every Boon and Relic, every Deed, nine Generals, 988M gold and 2500 Renown. On phones the price of a Sabotage ran out of its
+  button by 15 to 74 px, the X of the Generals hung outside its panel (280 px, and 320 at Larger text), words were broken in the middle
+  ("settlem-ent"), and a Boon's chip and the War Council's hint were smaller than a finger.
+- **Dialogs that open rarely.** On a folded phone "Leave the challenge?" had its third button 24 px off the screen, and the X of a lost Quick Conquest was
+  out of reach. The two help windows held a list that scrolled inside a page that scrolled: on a phone a dialog has one scroller now.
+- **A battle's banners.** A box centred with `left: 50%` gets half of the screen for its words, so "Tharohelm's Barrow Knight has fallen!" stood in a
+  column of up to nine lines over the battle. With Reduce Motion nobody ever saw one: it jumps every animation to its last frame, and there
+  the banner has faded.
+- **Notices.** Two long ones at Larger text ran off the smallest phones (793 px of a screen of 653): their column scrolls now. None lies over a
+  Relic's claim or a Duo's reveal; on a phone held sideways one hid half of the Duo's name. They come out after it.
+- **Words against what is behind them.** `tools/contrast.mjs` takes two pictures of a page, with its words and without, and compares each line with the
+  pixels at its letters. 14,861 lines in 996 panels: 16 kinds were too weak, and two more once the map was painted white, for a panel lets a tenth of it
+  through (the region card's "Deadly", the last line of the credits). The words of both reveals stand on a dark ground with a soft edge, a
+  power's name has an outline, and what was greyed as a whole (a price that cannot be paid, a locked Legacy, a locked power, a power's
+  empty level pips) is greyed less. What cannot be pressed is read at 3 to 1, everything else at 4.5.
+- **No words under 12 px on a phone, whichever way it is held.** That was in the design, but the rule only knew phones held upright, and about 15 kinds of
+  words had a size of their own. The floor is a token now (`--fs-floor`), and a unit test works out every font size of every stylesheet on
+  ten phone screens.
+- **The deploy's checks** had one time limit for all of them, 60 minutes, and have grown to about 50. Each section has its own now (20 minutes),
+  so that a slow machine cannot stop a good deploy.
+- **Saving and loading** loses nothing, and a test watches over it now. A loaded realm is built field by field, so a field that is forgotten there would
+  be gone after the next reload without a word. Over 2,100 saves out of simulated campaigns (five worlds, up to eight dynasties) came back whole, and
+  so did a late realm with two battles running in the real game. `save.campaign.test.js` plays two dynasties and compares every save with what is
+  loaded from it, in under 5 seconds; it fails when any one of the state's 37 fields is dropped.
+- **The checks.** `goldbar`: the real bar on 31 screens at three text sizes, with the numbers of a new realm and of a whole life. `dialogs`: the four
+  rare questions, the help windows, Quick Conquest, every Duo and a Relic, two long notices and the banners, on six screens. `textaudit` plays the
+  late realm (`TEXTAUDIT_ONLY=late`) and knows two more faults, words too small and words too weak. Every new rule was undone in turn on
+  a copy: a check fails for each. The ones no check missed were either not needed, and are gone, or got a check of their own.
+- **Left as it is:** two long notices still cover most of a folded phone at the largest text, while they are up. At 280 px one General's name in 250 is
+  cut in the list of battles while a battle is on.
+
+## 17U. The game on an iPhone (ninth round)
+Every check so far had one witness, Chrome. Practically every browser on an iPhone has Safari's engine, whatever it is called, and does some things to a page by
+itself that no game wants. The game was opened, played and measured in that engine (WebKitGTK, tools/webkit.js), and read against what Apple's own browser is known to do.
+
+| Before → now | |
+|---|---|
+| The sound after a phone took it away (a call, Siri, a locked screen) | could stay silent until the page was reloaded → back with the next press |
+| Places where a double click, or a finger held, marked the game's own words | 6 of 7 tried → 0 |
+| Choosing a commander, or the box of a save code, on an iPhone | the page zoomed in and stayed there → it stays as it is |
+| Letters with an iPhone held sideways | enlarged by the browser → the game's own sizes |
+| A panel pulled down at its top | could reload the page → nothing |
+| The first lesson of a battle, on a phone of 320 px | over the enemy's keep → two lines, clear of it |
+| Deeds whose words pushed out of their card, Larger text, held sideways | 7 of 15, by up to 18 px → 0 |
+
+- **What a browser does by itself.** Those are defaults for documents: words can be marked, a held finger opens a menu, wide text is enlarged, a box to write in is zoomed at.
+  Each is off where the game cannot use it and on where somebody can: a save code and the line to share can be copied, the Codex and the Chronicle marked, and a visitor's own
+  zoom and text size work as before. The rule against zooming goes to iPhones and iPads only, for any other browser would forbid the visitor's own zoom with it.
+- **The sound.** The page asked for it until it played once, and then never again. A phone that takes it away puts the page's sound into a state of its own, which nothing in the
+  game looked for. Every press offers it now, and so does the page when it comes back into view.
+- **A realm can be deleted.** Safari, and every browser of an iPhone, deletes what a page has stored when a week of use has gone by without a visit to it
+  ([WebKit's own account](https://webkit.org/blog/14403/updates-to-storage-policy/)). A game added to the Home Screen has a store and a count of its own. The game cannot change that, but it
+  never said so either. Settings does now, beside the save code, in those browsers only, and names the way out: copy the code, add the game to the Home Screen, import it there. That way is
+  played by a check, from the button to the same realm in an empty copy.
+- **Safari lays out some things differently.** It does not break a line before a small box that follows a word, so a Deed's row of pips pushed its column out of the card; and on a Mac it
+  kept the height of the banner styles in Settings from before the scrollbar came, a line too low for their words.
+- **The checks run in Safari's engine too:** `node tools/check.mjs --engine=webkit --only=<sections>`, on Linux and by hand (it needs two packages, and takes several times as long).
+  It is a desktop build of the engine: what only a real iPhone does (the enlarged letters, the zoom, the sound's state, the week) is taken from its documentation, and the rules for it are held
+  by unit tests (`ui.safari.test.js`, `audio.sfx.test.js`).
+- **Left as it is:** the grey flash of a tapped control, where the control has no pressed look of its own.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -766,4 +895,9 @@ the clock (up to "Blizzard: slow marches, fiercer Firestorm"), and other battles
 - `node tools/check.mjs --only=sideways,toplane,textaudit`, `node tools/hints.mjs --only=740x310,844x390,768x1024` (17Q; `SIDEWAYS_ONLY=740` and `TOPLANE_ONLY=768x1024` run one
   screen of theirs)
 - `node tools/check.mjs --only=battleline` (17R; `BATTLELINE_ONLY=360x740` runs one of its three pages)
+- `node tools/check.mjs --only=textaudit` (17S; `TEXTAUDIT_ONLY=narrow` for 320 and 280 px, `narrow-phone` for one page of it), `node tools/hints.mjs --only=320x568`
+- `node tools/check.mjs --only=goldbar,dialogs`, `TEXTAUDIT_ONLY=late node tools/check.mjs --only=textaudit` (17T; `DIALOGS_ONLY=360x740` and `TEXTAUDIT_ONLY=late-320x568` run one
+  screen of theirs)
+- `node tools/check.mjs --only=desktop,phone,panels` (17U: the sound that comes back, nothing marked, the way out of a browser that forgets), and with `--engine=webkit` whatever an iPhone's player
+  sees: `panels,goldbar,dialogs,options,toplane,battleline,sideways,textaudit`
 - the full `node tools/check.mjs`

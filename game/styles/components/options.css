@@ -32,6 +32,8 @@
 /* --- The keyboard map ------------------------------------------------------------------------------------------------------------------- */
 .keybind-modal .modal-panel { width: min(520px, calc(100vw - 24px)); }
 .keybind-list { display: flex; flex-direction: column; gap: 2px; max-height: min(52dvh, 460px); overflow-y: auto; padding-right: var(--sp-1); margin: var(--sp-2) 0; }
+/* on a phone, either way up, the dialog's body scrolls and nothing in it: a list that scrolled inside a page that scrolled hid "Reset to defaults" */
+@media (max-width: 640px), (max-height: 480px) { .keybind-list, .hd-controls.hd-controls { max-height: none; overflow: visible; } }
 .keybind-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 2px 0; }
 .keybind-label { font-size: var(--fs-sm); font-weight: 700; min-width: 0; }
 .keybind-key { min-width: 6.5em; min-height: 36px; font-variant-numeric: tabular-nums; }
@@ -50,7 +52,7 @@ html[data-hold-confirm] .is-hold > .hold-fill {
 }
 html[data-hold-confirm] .is-hold.is-holding > .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms, 900ms) linear; }
 html[data-hold-confirm] .is-hold > .hold-hint {
-  display: inline-block; margin-left: 0.4em; font-size: 0.72em; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.85;
+  display: inline-block; margin-left: 0.4em; font-size: max(0.72em, var(--fs-floor)); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.85;
 }
 .hold-hint::after { content: 'Hold'; }
 html[data-hold-confirm] .is-hold.is-nudge > .hold-hint { animation: hold-nudge 0.5s ease-out; }
@@ -83,6 +85,12 @@ html.high-contrast .settings-toggle { box-shadow: inset 0 0 0 2px rgba(255, 255,
   /* the power names sit in a 62 px column under their buttons (app.css): at Large and Larger they take the 12 px phone floor (Normal is 11.2 px), so
      "BULWARK" still fits whole instead of ending in an ellipsis */
   html[data-text-size="large"] .power-name, html[data-text-size="larger"] .power-name { font-size: 12px; }
+}
+/* (PLAN-PHASE17 17S) and up to 400 px that row keeps to one line, as at the usual size (in two it took 60 px of the battle): Auto without its picture, the four
+   sizes as far apart as the screen allows */
+@media (max-width: 400px) {
+  html:is([data-text-size="large"], [data-text-size="larger"]) .battle-auto-icon { display: none; }
+  html:is([data-text-size="large"], [data-text-size="larger"]) .battle-sendrow.battle-sendrow .send-fraction-btn { padding: 0 clamp(2px, (100vw - 344px) / 4, 7px); }
 }
 
 /* Phase 15B, the Large / Larger audit (tools/textAuditChecks.mjs) on 360 and 390 px phones: whole words, never an ellipsis. A Regions row whose name no longer

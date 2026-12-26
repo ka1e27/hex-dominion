@@ -109,7 +109,7 @@
 .battle-auto-icon svg { display: block; }
 .battle-auto-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
 .battle-auto-name { font-weight: 800; font-size: var(--fs-sm); }
-.battle-auto-state { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.battle-auto-state { font-size: max(0.7rem, var(--fs-floor)); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
 .battle-auto.is-on { background: var(--btn-primary-grad); color: var(--btn-primary-text); border-color: transparent; box-shadow: 0 0 0 2px rgba(245, 196, 81, 0.4), 0 0 14px rgba(245, 196, 81, 0.35); }
 .battle-auto.is-on .battle-auto-state { opacity: 1; }
 
@@ -144,9 +144,9 @@
   width: 15px;
   height: 15px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.8);
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--fs-floor));
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -228,10 +228,10 @@
   height: 18px;
   padding: 0 4px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(0, 0, 0, 0.8);
   border: 1px solid var(--panel-border-light);
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--fs-floor));
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -247,16 +247,16 @@
   height: 16px;
   padding: 0 3px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.75);
   color: var(--gold);
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--fs-floor));
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .power-name {
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--fs-floor));
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -267,6 +267,9 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  box-sizing: content-box; padding: 4px 5px; margin: -4px -5px; /* room for the outline, which is cut off at the box: without it every name stood in a grey box with hard edges */
+  /* it stands straight on the map: an outline of its own, legible on snow (without it 2.5 to 1 over a light field) */
+  text-shadow: 0 0 2px #0a0d14, 0 0 2px #0a0d14, 0 0 3px #0a0d14, 0 0 4px #0a0d14, 0 0 5px #0a0d14;
 }
 .power-name.is-locked { color: var(--text-dim); }
 .power-name-short { display: none; }
@@ -276,7 +279,8 @@
 /* still too wide in its short form (a narrow phone, a wide fallback font): tighten the tracking rather than cut it */
 .power-name.is-tight { letter-spacing: -0.03em; }
 
-.power-btn.is-locked { filter: grayscale(1); opacity: 0.45; }
+.power-btn.is-locked { filter: grayscale(1); opacity: 0.55; }
+.power-btn:is(.is-locked, .is-holy) :is(.power-hotkey, .power-level-pip) { background: #000; } /* (fades with the button: anything lighter left 2.5 to 1 over snow) */
 
 @keyframes power-ready-glow {
   0%, 100% { box-shadow: 0 0 0 rgba(245, 196, 81, 0); }
@@ -326,7 +330,7 @@
   .power-btn { width: 56px; height: 56px; }
   .power-hotkey { display: none; }
   /* no extra tracking on phones: "BULWARK" was 1 px too wide for its 58 px column at 390 px and got an ellipsis */
-  .power-name { font-size: 0.7rem; max-width: 72px; letter-spacing: 0; }
+  .power-name { font-size: max(0.7rem, var(--fs-floor)); max-width: 72px; letter-spacing: 0; }
   .power-name-full { display: none; }
   .power-name-short { display: inline; }
   .battle-speed span:last-child { display: inline; }
@@ -386,6 +390,6 @@
 .battle-feature.is-blizzard .battle-feature-text { color: #e4f5ff; }
 .battle-feature.is-flooded .battle-feature-text { color: #9fcbff; }
 .reduce-motion .battle-feature-fill { transition: none; }
-.power-btn.is-holy { filter: grayscale(0.85); opacity: 0.5; box-shadow: 0 0 0 2px rgba(255, 224, 138, 0.55); }
+.power-btn.is-holy { filter: grayscale(0.85); opacity: 0.55; box-shadow: 0 0 0 2px rgba(255, 224, 138, 0.55); }
 .power-btn.is-boosted .power-level-pip { background: #dff3ff; color: #12304a; min-width: auto; padding: 0 4px; right: auto; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 @media (max-width: 640px) { .battle-feature-bar { width: 52px; } }

@@ -13,6 +13,17 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* What a browser does to a page by itself, and a game cannot use (PLAN-PHASE17 17U).
+   - An iPhone held sideways enlarges the letters of every text block that is wider than the phone is upright. The game has sizes for that screen, and larger text as an option.
+     (100%, not `none`: that one is known to take away a visitor's own text zoom.)
+   - Pulling a panel down at its top reloads the page, a swipe to the side leaves it. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
+/* - A double click on the gold bar marked its words in blue; a finger held on a card opens a phone's "Copy" bubble over the map. What one may want to copy, or read at length, stays
+     markable: a save code, the line to share, the Codex, the Chronicle. Safari knows only the prefixed name. */
+body, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+textarea, input, .codex-page, .chron-list, .ending-scroll-body { -webkit-user-select: text; user-select: text; }
+textarea, input { -webkit-touch-callout: default; } /* "Paste" under a held finger */
+
 /* The UI kit shows/hides panels with the [hidden] attribute; an author `display` rule on a
    component would otherwise beat the UA stylesheet and leave hidden panels on screen. */
 [hidden] { display: none !important; }
@@ -112,7 +123,6 @@ svg { display: block; flex-shrink: 0; }
   font-size: var(--fs-sm);
   letter-spacing: 0.01em;
   transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out), opacity var(--dur-fast);
-  user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 .btn:active { transform: translateY(1px) scale(0.98); }

@@ -155,7 +155,7 @@ html.reduce-motion .crown-ring, html.reduce-motion .crown-spark { display: none;
 /* sm: region card. Compact: smaller medal, no corner glyph (too small to read), one-line labels. */
 .crown-row[data-size='sm'] { --medal: calc(var(--crown-px) * 1.7); gap: var(--sp-1); }
 .crown-row[data-size='sm'] .crown-badge { display: none; }
-.crown-row[data-size='sm'] .crown-label { font-size: 0.68rem; }
+.crown-row[data-size='sm'] .crown-label { font-size: max(0.68rem, var(--fs-floor)); }
 /* lg: hero moment on the victory card. */
 .crown-row[data-size='lg'] .crown-label { font-size: var(--fs-sm); }
 .crown-row[data-size='lg'] .crown-bonus { font-size: var(--fs-sm); }
@@ -164,5 +164,5 @@ html.reduce-motion .crown-ring, html.reduce-motion .crown-spark { display: none;
    rather than the row overflowing. */
 @media (max-width: 480px) {
   .crown-row { gap: var(--sp-1); }
-  .crown-label { font-size: 0.7rem; }
+  .crown-label { font-size: max(0.7rem, var(--fs-floor)); }
 }

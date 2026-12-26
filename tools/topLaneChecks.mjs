@@ -244,7 +244,7 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
         await sleep(900);
         const beside = await hangs();
         ok(['challenge', 'flame', 'boon', 'battles', 'card'].every((k) => beside.kinds.includes(k)) && !beside.bad.length, tag(`${size} text: the tabs keep clear of an open region's card (${beside.kinds.join(', ')}${beside.bad.length ? `; ${beside.bad.join('; ')}` : ''})`));
-        if (width >= 1000) { const gap = await q(() => document.querySelector('.region-card').getBoundingClientRect().top - document.querySelector('.hud').getBoundingClientRect().bottom); ok(gap >= -1 && gap <= 3, tag(`${size} text: where no tab reaches over its place it starts right under the gold bar (${gap.toFixed(1)} px)`)); }
+        if (width >= 1000) { /* the bar ends at 80.6 px whatever stands in it (at 79 in Safari, which cuts a line's height to whole pixels), the card's place begins at 84 (app.css) */ const gap = await q(() => document.querySelector('.region-card').getBoundingClientRect().top - document.querySelector('.hud').getBoundingClientRect().bottom); ok(gap >= -1 && gap <= 5.5, tag(`${size} text: where no tab reaches over its place it starts right under the gold bar (${gap.toFixed(1)} px)`)); }
         if (width >= 768) { // and so do the news and a rival's words: the middle of a tablet is the card's
           await emptied();
           await raid('tl-go');

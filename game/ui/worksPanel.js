@@ -12,9 +12,9 @@
 //   empty    a "Build..." button; it swaps the list for the chooser (worksChooser.js) in place
 //   locked   "Unlocks at Prosperity II" with the countdown when the data has one
 // A built row also has a small "..." at the end of its name line. It leads to one thing: Demolish. Tapping it turns the row into
-// a confirm step ("Demolish Barracks? Refund 190 gold" with Keep / Demolish) in the same space, so the row never grows and
-// nothing is destroyed by a single tap. It cancels itself on Keep, Escape, a region change, the chooser opening, or after a few
-// seconds (once no button is being pressed), so a stray prompt never lingers.
+// a confirm step ("Demolish Barracks? Refund 190 gold" with Keep / Demolish) in the same space (on a narrow card the two buttons
+// go under the question), so nothing is destroyed by a single tap. It cancels itself on Keep, Escape, a region change, the
+// chooser opening, or after a few seconds (once no button is being pressed), so a stray prompt never lingers.
 //
 // BUILT ONCE and patched in place, like the region card around it (see regionCard.js): the card refreshes about once a
 // second, so a rebuilt button between a pointerdown and pointerup would swallow the tap. Slot rows are created once and

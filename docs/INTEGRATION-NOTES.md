@@ -159,7 +159,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   N times, draw once, screenshot.
 - `createSfx() → { unlock(), play(name, {volume, pitch, pan}), setMuted, isMuted, setVolume }`.
   Cues: send clash capture lost arrow fireball rally bulwark march levy coin upgrade click
-  hover victory defeat reveal error. Call `unlock()` on the first pointerdown.
+  hover victory defeat reveal error. Call `unlock()` on every press: it does nothing while the sound is on.
 - Event mapping: send → dust at source (+`send` sfx for the player only); clash → sparks
   (+ small shake if the player is involved) + `clash`; capture → burst (new owner colour) +
   shockwave + floatText + shake + `capture`/`lost`; arrow → arrow fx + `arrow`; power rally →
@@ -410,7 +410,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - **Shared target boxes** live in `game/app/hintTargets.js` (`siteBox`, `regionLabelBox`, `unionBox`, `distPointBox`, `overlapArea`, `visibleFraction`); the game and the
   monitor import the same maths, but the monitor resolves WHAT a hint points at independently, from the hint's text (`tools/hintMonitor.js expectedFor`).
 - **One hint at a time, new hint waits >= 1.5 s** (`COACH_MIN_SHOW_MS`, unchanged main.js wrapper). `tutorial.pick` returns one step; the coach shows one bubble.
-- **The check** (`tools/hints.mjs`): plays a fresh profile at 1280x720, 1440x900, 1920x1080, 1339x863 (mouse), 390x844, 844x390, 740x310, 768x1024 (touch) with REAL input
+- **The check** (`tools/hints.mjs`): plays a fresh profile at 1280x720, 1440x900, 1920x1080, 1339x863 (mouse), 390x844, 320x568, 844x390, 740x310, 768x1024 (touch) with REAL input
   (pan, pinch/wheel zoom, region tap, Attack, War Camp drag, send size, multi-select, Rally aim, pause, Firestorm, council, scouting, selection clear, dynasty), and
   `tools/hintMonitor.js` measures after EVERY game frame (`__hd.afterFrame`): tip within 8 px of the target box, bubble not over its target, not over another
   control (> 25% of it), not over the B1 arrow destination, fully on screen, one coach, hidden while the target is off screen or covered. Any violation exits 1. A run prints
@@ -505,9 +505,11 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   early, the resolve still lands at its original time), `stinger('defeat')` beside `sfx.play('defeat')`, a retreat
   crossfades to the world bed, Retry sets the battle scene itself (it does not go through `goto.battle`).
 - **Audio unlock on touch:** a touch is a user activation only when it ENDS, so a one-shot `pointerdown` listener
-  never unlocked audio on phones. main.js offers every gesture (pointerdown, pointerup, touchend, click, keydown)
-  to `sfx.unlock()` until the context is actually `running`. check.mjs asserts music voices > 0 after the first
-  click at desktop and phone size.
+  never unlocked audio on phones. main.js offers every gesture (touchstart, pointerdown, pointerup, touchend, click,
+  keydown) to `sfx.unlock()`, for as long as the game runs (17U): an iPhone takes the sound away again (a call, Siri, a
+  locked screen: the context's state is `interrupted` then, which other browsers do not have) and need not give it
+  back. The page coming back into view offers it too. check.mjs asserts music voices > 0 after the first click at desktop
+  and phone size, and that a context suspended from outside is `running` again after a press and after a `visibilitychange`.
 - Settings: Music toggle + volume slider (live while dragging, saved on release); defaults `music: true,
   musicVolume: 0.4` in `defaultSettings()`. Dev hook `__hd.music` (`getDebug()`: started, scene, pending, layers,
   activeVoices, errors).
@@ -1148,6 +1150,57 @@ null; if a settlement would lie under them (`hidesSite`) the battle is framed be
 battle is watched, unless a press, an aim or a flight is on, or the view is no longer where it was put. A resize frames anew.
 `check.mjs --only=battleline` (`tools/battleLineChecks.mjs`).
 
+**A narrow screen** (PLAN-PHASE17 17S), under 360 px: `styles/components/narrowscreen.css`, imported after `lowscreen.css` and before `a11y.css`, with a second block for a
+folded phone (under 320). Its bound in JavaScript is `NARROW_SCREEN` / `isNarrowScreen(w)` in ui/screen.js; a unit test compares the two, and the place where the panels start
+(`top: 104px`) with the top of the free map (`freeRect` in scenes/worldLayers.js: 106), because both stand under a gold bar of two rows (86 to 92 px by the text size). What else
+hangs under the bar is measured (the top lane, above) and needs nothing. A rule that must win over a doubled class or an attribute rule doubles its own.
+The send row keeps to one line from 344 px up at every text size, and from 320 px at the usual and the Large one: Auto goes without its picture and the four sizes stand closer (at the
+larger sizes by the rules up to 400 px in options.css). The Challenges' four tabs are of one width, each icon over its word, on every phone (challenges.css).
+The Demolish question's two buttons go under its words where these would have less than 6rem beside them (works.css); the row is a flex row only while it asks.
+The coach's tail (`tailSpot` in ui/coach.js) stands at the middle of its target, or at the nearest spot where it passes between what lies in its way.
+`calledName(name)` (meta/generals.js) is the one word a General goes by where there is no room for more: the first that is no honorific (`GENERALS.honorifics`).
+A world is generated again from its seed at every load, and three tests pin existing worlds byte for byte: a region's name is never corrected afterwards.
+
+**A set of tabs stands still** (PLAN-PHASE17 17S): choosing one moves none of them, nor what stands by them (`still` in tools/textAuditChecks.mjs plays every set). The War Council hangs
+from the bottom of an upright phone, so it has one height for its three tabs (`height: min(72%, 40.5rem)` in council.css, `auto` again on a low screen); its hint where the best value
+is has a fixed place in the toolbar (`flex-basis` 5.5rem, 4.2rem on a low screen), so the rows are the same with words in it and without.
+
+**The gold bar's numbers never move its buttons** (PLAN-PHASE17 17T; `check.mjs --only=goldbar`, tools/barChecks.mjs). Up to 960 px the five buttons (`.hud-actions`) keep their size and
+the gold's block takes what is left (`flex: 1 1 0; min-width: 0`). The block is a container (`container-type: inline-size`), so `cqw` is that room: the gold's letters and the second
+line's are sized by it, the latter also by `--letters`, how many the income and the Renown have together (hud.js `countLetters`). `--hud-gold` and `--hud-coin` are the full sizes on each screen.
+Both lines have a height of their own (`line-height` from the full size), so the bar is as high whatever fits. A box with `container-type` has no width of its own: it needs one from its
+parent. Browsers without `cqw` get 12 px letters (the rules stand in `@supports (width: 1cqw)`); intel.css sizes Sabotage's button in the same way.
+
+**Traps of 17T, each with a check:**
+- A box placed with `position: absolute; left: 50%` and moved back by half its width gets only half of the screen for its words. It needs `width: max-content` and a `max-width` (the battle's
+  two banners, goals.css and generals.css).
+- `html.reduce-motion *` (base.css) jumps every animation to its LAST frame. One whose keyframes end at `opacity: 0` is then never seen: such a rule needs `html.reduce-motion <it> { animation: none; }`,
+  and its owner takes it away by a timer (battleHud.js does).
+- A size under 12 px is written `max(<size>, var(--fs-floor))`: the token is 12 px on a phone, upright or sideways, 0 elsewhere. ui.a11y.test.js works out every `font-size` of every stylesheet on ten
+  phone screens and names what is smaller.
+- Fading a whole control (`opacity`) fades its words too. `--btn-disabled-opacity` is 0.55 so that they keep 3 to 1; a locked Legacy node is dimmed by its colours instead. A glow or a bright rim behind words
+  costs them as much: `--at` on `.boon-card` puts it behind the icon.
+- Words straight on the map need an outline or a ground of their own (`.power-name`, `.duo-words`, `.relic-claim-words`): over snow a soft shadow leaves 1.5 to 1. A box that cuts what is wider than it
+  (`overflow: hidden` for the ellipsis) cuts the outline as well and leaves a grey block: it gets padding with a negative margin of the same size (`overflow-clip-margin` is not in every browser).
+- In a check, Reduce Motion is `state.settings.reduceMotion = true` and the class `reduce-motion` on `<html>`. Without it the gold rolls to its number, and what is measured is a number on its way.
+
+**Safari's engine** (PLAN-PHASE17 17U). Practically every browser of an iPhone has it. `node tools/check.mjs --engine=webkit --only=<sections>` runs the sections of check.mjs in it (tools/webkit.js says
+what to install, what it cannot show, and what fails there for its own reasons; Linux only, by hand, no part of the deploy). ui.safari.test.js holds the rules that Chrome does not need:
+- `user-select` counts there only as `-webkit-user-select`: both are written, and `-webkit-touch-callout` with them. The body marks nothing; a new box to write in, or a new text to copy, is added
+  to the list of what can be marked (base.css).
+- `text-size-adjust: 100%` on `html`: an iPhone held sideways enlarges wide blocks of text by itself. (`none` would take a visitor's own text size away.)
+- An iPhone zooms into a box whose letters are under 16 px when it is chosen. main.js adds `maximum-scale=1` to the viewport line where `CSS.supports('-webkit-touch-callout', 'none')`, which is only
+  iPhones and iPads: they let a visitor pinch all the same, every other browser would forbid it.
+- `overscroll-behavior: none` on `html`: a panel pulled down at its top does not reload the page.
+- `createSettings({ forgets })`: 'Home Screen' on an iPhone, 'Dock' on a Mac, null in any other browser and in a copy that was added there (`navigator.standalone`, `display-mode: standalone`).
+- There is no line break between a word and an inline-flex box after it: a `<wbr>` makes one (the Deeds' pips).
+- A panel whose scrollbar comes up later gets 8 px narrower, and Safari on a Mac keeps the old heights of its buttons: what always scrolls has its scrollbar from the start (`.settings-body`).
+- Line heights are whole pixels there: the gold bar is 67 px high, in Chrome 68.6. What hangs under it is measured (17Q), never written down.
+- `navigator.clipboard.writeText` must be called in the click itself, with nothing awaited before it (it is).
+
+**Notices** (17T): `setHeld` is asked every frame (`syncHeldLine`): a Relic's claim and a Duo's reveal hold them back as a dialog does. The column gets the room under its place as a greatest height
+(`setLaneRoom` in main.js, the same for the battles' rows on a low screen) and scrolls when it is higher.
+
 **The hint lane.** One coach bubble (`tutorial.pick` returns one step); a NEW hint waits `COACH_MIN_SHOW_MS` after the previous one first appeared (main.js
 `ui.coach.update` wrapper); the coach wins a clash with the banner (it hides it); `speak` refuses while a hint is up.
 
@@ -1349,7 +1402,7 @@ an Options group and topic (`codexTopics.js`, `PANEL_TOPICS.options`).
 **Gotchas found while checking (Phase 14B).** The "Hold" word on a hold button is CSS `content` (`.hold-hint::after`), never a text node: the tools
 match buttons by their exact text ("New Realm"), and a text node turned it into "New RealmHold" (robust 2 and the keepsakes check failed on it). A text-size
 change dispatches a `resize` on the next frame, so the self-measuring layouts refit (the battle HUD's `fitNames`). At Large and Larger below 480 px the
-council toolbar and the battle send row may wrap, the send buttons are tighter and the power names take the 12 px floor (`options.css`), so Large fits a
+council toolbar may wrap (and the battle send row on the narrowest phones: 17S), the send buttons are tighter and the power names take the 12 px floor (`options.css`), so Large fits a
 360 px phone with nothing off screen or clipped and Larger wraps instead of overflowing (`optionsFitChecks.mjs` audits the Settings panel, the HUD and a
 region card, a toast, the War Council and the battle HUD at each size). A slider's `change` after its `input` carries the same value: `onOption` still
 plays the Voices sample and saves on release.
@@ -1400,6 +1453,18 @@ Realm, Generals, War Council, Regions, the Codex list and a page, every Challeng
 and results card, the Boon draft (opened from the HUD chip), a Relic claim with the longest Relic text, every ceremony page (Dynasty VII after a Crown:
 the Ascension picker and both Crown choices), the ending's Chronicle and credits. `auditPanel` measures every text run by its Range boxes (clipped by a
 non-scrolling ancestor, an ellipsis included, or off screen with no scroller to reach it) and scrolls every control into view (on screen and on top).
+Since 17S also: 320x568 and a folded 280x653 (`TEXTAUDIT_ONLY=narrow`, or one page of it: `narrow-phone`, `narrow-cards`, `narrow-folded`, `narrow-foldedcards`), the title, the gold bar,
+and the names a game can have at their longest (`longNames`). `auditPanel` returns one list for each kind of fault; its head says what each one means. New in 17S: the chosen words of
+a list count too; two texts over one another, or a text under a button of its own panel (`over`); a word out of its button (`spill`) or at the very side of its box (`flush`); a control
+that is not whole between the sides (`cut`), that a finger can hit over less than 44 px (`small`, which also says what is beyond it each way), or that has no name for a screen reader
+(`unnamed`); a panel's X outside its corner (`corner`); a clipping box that focus can push (`pushed`: something hangs out of the list inside it); and a panel or list that is wider than
+its place and so slides sideways (`sideways`: a box with `overflow-y: auto` scrolls the other way too; one that only a finger's reach (`::after`) hangs out of says `overflow: hidden auto`,
+like the lane's columns in main.js).
+Since 17T also a late realm (`lateRealm`: every Boon, Relic and Deed, nine Generals, the longest numbers) on six screens (`TEXTAUDIT_ONLY=late`, or one of them: `late-320x568`), words under 12 px
+(`tiny`), and after each panel at 360 px its words against what is behind them (`wordContrast` in tools/contrast.mjs: two pictures, with the words and without). `overSnow` paints the map white for it: a
+panel lets a tenth of the map through. Letters with an outline are judged by the middle of the pixels at them, all others by their worst tenth. What leaves by itself (a Relic's claim, a Duo's reveal)
+is held on the screen for it (`holdMoments`): on a busy machine it had faded before its picture was taken. `--cpu=3` slows the page down three times and shows whether a check depends on the machine. `check.mjs --only=dialogs` (tools/dialogChecks.mjs, `DIALOGS_ONLY=360x740`) opens what no other section does, with the longest words, under the same audit.
+The pages of a section that measures nothing by the clock run three at a time (`threeAtATime`). Each section has a time limit of its own, 20 minutes (`CHECK_SECTION_LIMIT_MIN`).
 Fixed: the Council's effect line wraps between the values instead of an ellipsis (`council.css`; the compact rule is measured once, so a text-size change
 used to leave it stale); a rival's name wraps (`goals.css`); below 480 px at Large/Larger a Regions row puts its status under a long name and a slider row
 wraps its slider under the label (`options.css`).

@@ -54,7 +54,7 @@ export function createSfx() {
     master.gain.setTargetAtTime(target, now, 0.01);
   }
 
-  /** Call on the first user gesture (a click, tap or key press). Idempotent. */
+  /** Call on every user gesture (a click, tap or key press). Idempotent. */
   function unlock() {
     if (!ctx) {
       const AC = getAudioContextCtor();
@@ -83,8 +83,9 @@ export function createSfx() {
       }
     }
     // Browsers start (or return to) a suspended context until a gesture asks
-    // otherwise; calling this repeatedly on later gestures is harmless.
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    // otherwise, and a phone interrupts it (a call, Siri, a locked screen);
+    // calling this repeatedly on later gestures is harmless.
+    if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
   }
 
   /**

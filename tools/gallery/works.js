@@ -165,7 +165,7 @@ function reportHeights() {
   }
   window.__worksHeights = Object.fromEntries(cells.map(({ def }) => [def.key, def.height]));
 }
-requestAnimationFrame(() => requestAnimationFrame(reportHeights));
+requestAnimationFrame(() => requestAnimationFrame(() => document.fonts.ready.then(() => requestAnimationFrame(reportHeights)))); // (with the game's own letters: the browser's stand-ins break the lines elsewhere)
 
 // sheet mode: dock the first card like the phone bottom sheet and draw the 50 % guide
 if (document.body.classList.contains('sheet') && cells[0]) {

@@ -33,9 +33,10 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
   goldValueEl.setAttribute('aria-hidden', 'true');
   incomeEl.setAttribute('aria-hidden', 'true');
   const renownSlot = h('span.hud-renown-slot');
+  const sublineEl = h('span.hud-subline', {}, incomeEl, renownSlot);
   const goldBlockEl = h('div.hud-gold-block', { role: 'group', 'aria-label': 'Treasury' },
     goldIconEl,
-    h('div.hud-gold-text', {}, goldValueEl, h('span.hud-subline', {}, incomeEl, renownSlot), goldSrEl, incomeSrEl));
+    h('div.hud-gold-text', {}, goldValueEl, sublineEl, goldSrEl, incomeSrEl));
   const starsCountEl = h('span.hud-stars-count.nums', {}, '0');
   const starsEl = h('div.hud-stars.pill', { hidden: true }, icon('star', 14), starsCountEl);
   // Renown (DESIGN 10.12): a laurel beside the gold; a plain sentence for a screen reader (not live: it changes rarely and the deed's toast says it)
@@ -44,7 +45,15 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
   const renownEl = h('div.hud-renown', { role: 'group', 'aria-label': 'Renown', title: 'Renown: earned by crowns, defenses won, retakes and toppled capitals; spent on Festivals and Generals' },
     icon('laurel', 18), renownValueEl, renownSrEl);
   renownEl.hidden = true;
-  renownSlot.appendChild(renownEl); // under the gold, beside the income: no extra width in the bar (a phone has none to spare)
+  renownSlot.appendChild(renownEl); // under the gold, beside the income
+  // How many letters stand in that line. Where the bar has little room, hud.css sets them as large as fits beside the buttons, so no number ever moves a button.
+  let letters = 0;
+  function countLetters() {
+    const n = incomeEl.textContent.length + (renownEl.hidden ? 0 : renownValueEl.textContent.length);
+    if (n === letters) return;
+    letters = n;
+    sublineEl.style.setProperty('--letters', String(n));
+  }
   // the Generals (DESIGN 10.11): a dot when a skill waits to be chosen
   const generalsDot = h('span.hud-dot', { 'aria-hidden': 'true' });
   generalsDot.hidden = true;
@@ -203,6 +212,7 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
       if (renownValueEl.textContent !== r) { renownValueEl.textContent = r; renownSrEl.textContent = `${r} Renown`; }
       if (renownEl.hidden !== !data.showRenown) renownEl.hidden = !data.showRenown;
     }
+    countLetters();
     if (data.pendingPicks != null) {
       if (generalsDot.hidden !== !(data.pendingPicks > 0)) generalsDot.hidden = !(data.pendingPicks > 0);
       const label = data.pendingPicks > 0 ? 'Generals: a skill to choose' : 'Generals';

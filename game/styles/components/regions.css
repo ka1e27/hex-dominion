@@ -41,7 +41,3 @@
 .region-row-status.is-owned { color: var(--gold-bright); }
 .region-row-chance { color: var(--text-muted); font-weight: 600; }
 .region-row-blocked { background: rgba(255, 255, 255, 0.08); color: var(--text-muted); }
-.matchup-chip.diff-easy { color: var(--diff-easy); background: color-mix(in srgb, var(--diff-easy) 18%, transparent); }
-.matchup-chip.diff-fair { color: var(--diff-fair); background: color-mix(in srgb, var(--diff-fair) 18%, transparent); }
-.matchup-chip.diff-hard { color: var(--diff-hard); background: color-mix(in srgb, var(--diff-hard) 18%, transparent); }
-.matchup-chip.diff-deadly { color: var(--diff-deadly); background: color-mix(in srgb, var(--diff-deadly) 18%, transparent); }

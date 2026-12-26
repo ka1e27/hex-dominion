@@ -120,7 +120,7 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'W1', scene: 'world', text: 'Drag to move the map. Scroll (or pinch) to zoom.', textTouch: 'Drag to move the map. Pinch to zoom.', anchor: 'mapCard', after: ['W0'], seenOn: ['panAndZoom'], timeoutSec: 30 },
   { id: 'W2', scene: 'world', text: 'Click a glowing region to see what it offers.', textTouch: 'Tap a glowing region to see what it offers.', anchor: 'region', after: ['W1'], seenOn: ['regionSelected'] },
   { id: 'W3', scene: 'world', text: 'Attack! Battles take a minute or two.', anchor: 'attack', seenOn: ['battleStart'] },
-  { id: 'B1', scene: 'battle', text: "Drag from your War Camp to a settlement. The arrow turns green and says 'capture' if you'll take it.", textTouch: "Drag from your War Camp to a settlement. The arrow turns green and says 'capture' if you'll take it.", anchor: 'camp', seenOn: ['send'] },
+  { id: 'B1', scene: 'battle', text: "Drag from your War Camp to a settlement. The arrow turns green and says 'capture' if you'll take it.", textTouch: "Drag from your War Camp to a settlement. Green: you'll take it.", anchor: 'camp', seenOn: ['send'] },
   { id: 'B2', scene: 'battle', text: 'Choose how much to send: press 1–4 or tap the bar.', textTouch: 'Choose how much to send: tap the bar.', anchor: 'sendBar', after: ['B1'], seenOn: ['sizeChanged'] },
   { id: 'B3', scene: 'battle', text: 'Captured settlements grow troops for you. Take their keep (the castle) to win.', anchor: 'enemyKeep', after: ['B1'], seenOn: ['capture'], activeOnly: true, timeoutSec: 10 },
   {

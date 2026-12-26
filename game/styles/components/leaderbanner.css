@@ -75,7 +75,7 @@
 }
 .leader-title {
   font-weight: 800;
-  font-size: 0.66rem;
+  font-size: max(0.66rem, var(--fs-floor));
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--text-muted);

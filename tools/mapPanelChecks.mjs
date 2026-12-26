@@ -3,6 +3,7 @@
 //   desktop  1. settings changed on the title are there after a reload, and nothing else of the save moved
 //            2. M twice: the toast's icon goes with its words        3. Settings > Copy copies the realm of NOW
 //            3b. Copy held while the "Copied" note beside it goes away: the press counts
+//            3c. a double click marks no words of the gold bar, a card or a notice; the Codex's can be marked (17U)
 //            4. "Press a key...": the x and the backdrop still close the dialog       5. the Codex's revisited hints put the Hints setting back
 //            6. "Build..." on the lower of two empty fortification slots builds one Tower and goes back to the list
 //            6a. Demolish held while its question would take itself back: the press counts
@@ -12,6 +13,8 @@
 //            9. the whole continent: "Found a Dynasty" points at the Realm button; the commander picked for a region does not follow its number to the next one
 //   phone   10. a label tapped in a dialog explains itself there and then, over the dialog      11. a slow tap on a region opens its card
 //           12. a scouted region's card is whole on a 390 x 844 screen, and as tall with the gold for a Sabotage as without it (17O)
+//           13. on an iPhone the page does not zoom into a chosen box by itself, and Settings says that its browser may delete the realm; nowhere else is any of it (17U)
+//               and the way out Settings names works: Copy here, Import in an empty copy of the game
 import { makeOpen } from './robustChecks.mjs';
 
 async function begin(open, url, opts, sleep) {
@@ -32,6 +35,14 @@ async function begin(open, url, opts, sleep) {
     await sleep(ms);
     await p.mouse('mouseReleased', at.x, at.y, 'left', 0);
     await sleep(150);
+  };
+  /** A double click in the middle of `sel`, as a browser takes it for one: it marks the word there, where words can be marked. Returns what is marked, or null with nothing to click. */
+  t.marks = async (sel) => {
+    const at = await p.eval((s) => { getSelection().removeAllRanges(); const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!e) return null; const range = document.createRange(); range.selectNodeContents(e); const r = range.getClientRects()[0]; return { x: r.left + Math.min(r.width / 2, 20), y: r.top + r.height / 2 }; }, sel);
+    if (!at) return null;
+    await p.mouse('mouseMoved', at.x, at.y, 'none', 0);
+    for (const clickCount of [1, 2]) for (const [type, buttons] of [['mousePressed', 1], ['mouseReleased', 0]]) await p.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', buttons, clickCount });
+    return p.eval(() => { const text = String(getSelection()).trim(); getSelection().removeAllRanges(); return text; });
   };
   t.key = async (key, code) => {
     const a = { key, code, windowsVirtualKeyCode: { Escape: 27, Tab: 9, Enter: 13, ArrowRight: 39, ArrowLeft: 37 }[key] || key.toUpperCase().charCodeAt(0) };
@@ -71,6 +82,9 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
     ok(after.sound === false && after.reduceMotion === true, say(`and is there after a reload (${JSON.stringify(after)})`));
     await p.eval(() => { const s = window.__hd.state.settings; s.sound = true; });
     ok(await t.enter(), say('Continue'));
+
+    const forPhones = await p.eval(() => ({ line: document.querySelector('meta[name="viewport"]').content, note: (document.querySelector('.settings-forgets')?.textContent.match(/to your (.+) and import/) || [])[1] || '', safari: /^Apple/.test(navigator.vendor) }));
+    ok(!/maximum-scale/.test(forPhones.line) && forPhones.note === (forPhones.safari ? 'Dock' : ''), say(`what only an iPhone needs is said to no other browser (${JSON.stringify(forPhones)})`)); // (Safari on a Mac forgets a realm too: there it is the Dock)
 
     // --- 2. M twice
     const mute = () => p.eval(async (src) => {
@@ -117,9 +131,9 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
     await t.waitFor(() => ![...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent), 4000);
     await t.clickSel('.settings-copy');
     await t.waitFor(() => [...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent === 'Copied'), 3000);
-    await sleep(1800);
+    await p.sleep(600); // (by the clock: in Safari's engine `sleep` is longer; and early, for there a press takes its time to come as well)
     const noted = await note();
-    await t.holdEdge('.settings-copy', 1200);
+    await t.holdEdge('.settings-copy', 2400);
     const held = await p.eval(() => window.__clip.length);
     ok(noted && held === 4, say(`Copy held while its note was due to go: the press counts (${held - 2} copies for 2 presses)`));
 
@@ -148,9 +162,24 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
     await sleep(150);
     const off = await settings();
     ok(on.hints === true && off.hints === false, say(`hints revisited, then not: Hints is what it was (${on.hints}, then ${off.hints})`));
+    const inCodex = await t.marks('.codex-page-text p, .codex-page-text li');
     await t.key('Escape', 'Escape');
     await t.key('Escape', 'Escape');
     ok(await t.waitFor(() => !document.documentElement.hasAttribute('data-dialog'), 4000), say('every dialog is closed again'));
+
+    // --- 3c. a double click (or a finger held, on a phone) on the game's own words
+    await p.eval(async () => {
+      const hd = window.__hd;
+      const P = await import(new URL('game/meta/progression.js', document.baseURI).href);
+      hd.services.ui.toasts.update({ id: 'words-probe', type: 'info', message: 'Harvest was rich this year', duration: 9000 });
+      hd.selectRegion(P.frontier(hd.state, hd.world).find((r) => P.attackable(hd.state, hd.world, r)));
+    });
+    await sleep(900);
+    const marked = [];
+    for (const sel of ['.hud-gold-value', '.hud-income', '.region-card-name', '.region-card-rewards *', '.toast-message']) marked.push([sel, await t.marks(sel)]);
+    ok(!!inCodex && marked.every(([, words]) => words === ''), say(`a double click marks no words of the bar, a card or a notice (${marked.map(([sel, words]) => `${sel}: ${words == null ? 'not there' : `"${words}"`}`).join(', ')}); in the Codex it does ("${inCodex}")`));
+    await p.eval(() => { window.__hd.selectRegion(null); document.querySelector('.toast[data-id="words-probe"] .toast-close')?.click(); });
+    await sleep(400);
     ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
   } finally {
     allErrors.push(...t.unexpected());
@@ -185,9 +214,9 @@ async function realm(open, BASE, ok, sleep, allErrors) {
 
     // --- 6a. "Demolish?" takes itself back after 6 s: not under a press on its button
     await t.clickSel('.works-more');
-    await sleep(5300);
+    await p.sleep(3000);
     const asked = await t.seen('.works-demolish');
-    await t.holdEdge('.works-demolish', 1200);
+    await t.holdEdge('.works-demolish', 3600);
     const left = await p.eval((id) => (window.__hd.state.forts[id] || []).filter(Boolean).length, home);
     ok(asked && left === 0, say(`Demolish held while its question was due to go: the press counts (${left} fortifications left)`));
 
@@ -331,7 +360,10 @@ async function realm(open, BASE, ok, sleep, allErrors) {
 }
 
 async function phone(open, BASE, ok, sleep, allErrors) {
-  const t = await begin(open, `${BASE}/index.html?dev=1&seed=7`, { width: 390, height: 844, mobile: true }, sleep);
+  // the page takes this browser for an iPhone's: what it asks to find out is answered as Safari answers there
+  const init = `{ const asks = CSS.supports.bind(CSS); CSS.supports = (...a) => a[0] === '-webkit-touch-callout' || asks(...a);
+    Object.defineProperty(Navigator.prototype, 'vendor', { get: () => 'Apple Computer, Inc.' }); Object.defineProperty(Navigator.prototype, 'standalone', { get: () => false }); }`;
+  const t = await begin(open, `${BASE}/index.html?dev=1&seed=7`, { width: 390, height: 844, mobile: true, init }, sleep);
   const p = t.page;
   const say = (s) => `panels phone: ${s}`;
   const touch = async (x, y, hold = 70) => {
@@ -355,13 +387,14 @@ async function phone(open, BASE, ok, sleep, allErrors) {
       return { text: e.textContent, x: r.left, y: r.top, w: r.width, h: r.height, inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, onCouncil: r.top < under.bottom && r.bottom > under.top, above: Number(getComputedStyle(e).zIndex) > 40 };
     });
     const tag = await p.eval(() => { const e = [...document.querySelectorAll('.upgrade-card-tag')].find((x) => x.getClientRects().length); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, title: e.title }; });
+    const elsewhere = { x: tag.x, y: tag.y + (tag.y + 160 < 844 ? 160 : -160) };
     await touch(tag.x, tag.y);
     await sleep(250);
     const n1 = await note();
     ok(n1 && n1.text === tag.title && n1.inView && n1.onCouncil && n1.above && Math.abs(n1.y + n1.h - tag.y) < 60, say(`a label tapped in a dialog says what it means at the finger ("${n1 && n1.text}")`));
     const say1 = await p.eval(() => document.getElementById('a11y-live')?.textContent);
     ok(say1 === tag.title, say('and a screen reader hears it'));
-    await touch(tag.x, tag.y + 160);
+    await touch(elsewhere.x, elsewhere.y);
     await sleep(200);
     ok(!(await note()) || (await note()).text !== tag.title, say('the next tap puts it away'));
     await touch(tag.x, tag.y);
@@ -370,6 +403,37 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     await sleep(1200);
     const late = await p.eval(() => [...document.querySelectorAll('.toast')].map((e) => e.textContent));
     ok(!(await note()) && !late.some((x) => x.includes(tag.title)), say('and it does not come back as a toast when the dialog closes'));
+    // --- 13. what only an iPhone needs
+    const line = await p.eval(() => document.querySelector('meta[name="viewport"]').content);
+    ok(/,maximum-scale=1$/.test(line) && !/user-scalable/.test(line), say(`an iPhone is told not to zoom into a chosen box by itself (${line})`));
+    await t.clickSel('.hud .btn-icon[aria-label="Settings"]');
+    await t.waitFor(() => !document.querySelector('.settings').hidden, 4000);
+    const forgets = await p.eval(() => { const e = document.querySelector('.settings-forgets'); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); const box = document.querySelector('.settings-body').getBoundingClientRect(); return { words: e.textContent, whole: r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom && e.scrollWidth <= e.clientWidth }; });
+    ok(forgets && forgets.whole && /may delete your realm after a week/.test(forgets.words) && /Home Screen/.test(forgets.words), say(`Settings says that an iPhone's browser may delete the realm, and what helps (${JSON.stringify(forgets)})`));
+    // the way out it names: the code copied here opens the same realm in an empty copy of the game, which is what one on the Home Screen begins as (and that one has no such note)
+    await p.eval(() => { window.__clip = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.__clip.push(x); } }, configurable: true }); });
+    await t.clickSel('.settings-copy');
+    await sleep(200);
+    const realmOf = () => { const s = window.__hd.state; return JSON.stringify([s.seed, s.owner, s.crowns, s.upgrades, s.conqueredAt, s.dynasty]); };
+    const [code, was] = [await p.eval(() => window.__clip[0]), await p.eval(realmOf)];
+    const home = await begin(open, `${BASE}/index.html?dev=1&seed=11`, { width: 390, height: 844, mobile: true, init: init.replace("'standalone', { get: () => false }", "'standalone', { get: () => true }") }, sleep);
+    try {
+      await home.atTitle();
+      const before = await home.page.eval(() => ({ saves: Object.keys(localStorage).filter((k) => /"owner"/.test(localStorage.getItem(k))).length, note: !!document.querySelector('.settings-forgets') }));
+      await home.clickText('.title-btn', 'Settings');
+      await sleep(400);
+      await home.page.eval((c) => { const e = document.querySelector('textarea.settings-code:not([readonly])'); e.value = c; e.scrollIntoView({ block: 'center' }); }, code);
+      await sleep(200);
+      await home.clickText('.settings button', 'Import');
+      const there = await home.waitFor(() => window.__hd.scene === 'world', 15000);
+      const now = await home.page.eval(realmOf);
+      ok(before.saves === 0 && !before.note && there && now === was, say(`the code opens the same realm in an empty copy of the game (${before.saves} saves before, ${there ? 'the map is up' : 'no map'}, ${now === was ? 'the same realm' : 'another realm'}${before.note ? ', and that copy too says it forgets' : ''})`));
+    } finally {
+      allErrors.push(...home.unexpected());
+      await home.page.close();
+    }
+    await t.clickSel('.settings-close');
+    await sleep(400);
     // on the map a toast still does it
     const chip = await p.eval(() => { const e = [...document.querySelectorAll('.hud [title]')].find((x) => x.getClientRects().length && x.title && !x.closest('button, a, [role="button"]')); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, title: e.title }; });
     if (chip) {

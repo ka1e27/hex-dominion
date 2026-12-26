@@ -33,10 +33,11 @@
   to { opacity: 1; }
 }
 .modal-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
-.modal-title { font-size: var(--fs-lg); }
+.modal-title { font-size: min(var(--fs-lg), calc((100vw - 120px) / 10)); } /* on a narrow phone the longest region's name leaves the X its place */
+.modal-close { align-self: flex-start; } /* in the panel's corner, however many lines the title takes */
 /* (the margins reach the panel's own padding: a focus ring on a control at the edge is not cut off, and the scrollbar stands clear of the words) */
 .modal-body { min-height: 0; overflow-y: auto; margin: -5px calc(-1 * var(--sp-3)); padding: 5px var(--sp-3); color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.5; }
-.modal-actions { flex: none; display: flex; gap: var(--sp-2); justify-content: flex-end; }
+.modal-actions { flex: none; display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: flex-end; } /* ("Leave the challenge?" has three: 24 px off a folded phone at Larger text) */
 .modal-actions .btn { flex: 1; }
 
 /* ============================== toasts.js ================================= */
@@ -107,6 +108,8 @@
 }
 .settings-title, .realm-title { font-size: var(--fs-lg); }
 .settings-body, .realm-body { padding: var(--sp-3) var(--sp-4) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); }
+/* Its scrollbar has its room from the start (it is always needed): coming later it took 8 px from the banner styles, and Safari on a Mac kept their buttons as low as they were, one line of words hanging out (17U). */
+.settings-body { overflow-y: scroll; }
 
 .settings-section { display: flex; flex-direction: column; gap: var(--sp-2); }
 .settings-subtitle { font-size: var(--fs-sm); color: var(--text-muted); font-family: var(--font-ui); font-weight: 800; }
@@ -266,8 +269,10 @@
 .welcome-gold-row {
   position: relative;
   display: flex;
+  flex-wrap: wrap; /* "(capped at 26.4 h)" goes under the gold where it does not fit beside it: the coin hung over one side of the card, the note over the other */
+  justify-content: center;
   align-items: center;
-  gap: var(--sp-2);
+  gap: 0 var(--sp-2);
   color: var(--gold);
 }
 .welcome-gold-row .icon { color: var(--gold); }

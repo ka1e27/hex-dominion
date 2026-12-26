@@ -6,6 +6,7 @@
   left: var(--sp-3);
   right: var(--sp-3);
   z-index: var(--z-hud);
+  --hud-gold: var(--fs-2xl); /* the gold's letters */
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -39,7 +40,8 @@
 .hud-gold-value {
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: var(--fs-2xl);
+  font-size: var(--hud-gold);
+  line-height: calc(var(--hud-gold) * 1.15); /* its line, and the next one, are as high whatever fits in them: the buttons, in the middle of the bar, stay where they are */
   color: var(--gold-bright);
   white-space: nowrap;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 6px rgba(0, 0, 0, 0.5); /* a dark outline: legible over any map behind a translucent bar */
@@ -56,6 +58,12 @@
   white-space: nowrap;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
+/* the gold's second line: the income and, beside it, the Renown's laurel */
+.hud-subline { display: flex; align-items: center; gap: 8px; line-height: calc(var(--fs-xs) * 1.15); }
+.hud-renown-slot { display: flex; }
+.hud-renown { display: inline-flex; align-items: center; gap: 3px; font-size: 0.8rem; font-weight: 800; color: var(--gold-bright); }
+.hud-renown[hidden] { display: none; }
+.hud-renown svg { width: 13px; height: 13px; }
 
 @keyframes hud-gold-pulse {
   0% { transform: scale(1); filter: brightness(1); }
@@ -110,15 +118,35 @@
 }
 .hud-btn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Where the bar has little room (a phone, a tablet held upright, a phone held sideways) the five buttons have their places, whole and in reach, and no number moves
+   them: the numbers stand in what is left (the block is a container: `cqw` is that room), the coin in the gold's own line, the income and the Renown under both.
+   Each line is as large as fits; --letters is how many the second one has (hud.js). */
+@media (max-width: 960px) {
+  .hud { --hud-coin: 26px; }
+  .hud-gold-block { flex: 1 1 0; min-width: 0; container-type: inline-size; display: grid; grid-template-columns: auto 1fr; row-gap: 0; }
+  .hud-gold-text { display: contents; }
+  .hud-gold-icon { display: flex; }
+  .hud-gold-icon svg { width: var(--hud-coin); height: var(--hud-coin); } /* no higher than the gold's line */
+  .hud-gold-value { justify-self: start; } /* it pops about its own middle, not about the middle of the room it has */
+  .hud-subline { grid-column: 1 / -1; gap: 5px; font-size: 12px; }
+  .hud-income, .hud-renown { font-size: inherit; }
+  /* the words need 428 px and 23.75 rem with everything else at its widest: the buttons get narrower first, then their letters smaller */
+  .hud-btn { font-size: min(var(--fs-sm), 1.75vw); padding-inline: clamp(8px, calc(16px + (100vw - 428px - 23.75rem) / 8), 16px); }
+}
+@supports (width: 1cqw) {
+  @media (max-width: 960px) {
+    .hud-gold-value { font-size: min(var(--hud-gold), calc((100cqw - var(--hud-coin) - 8px) / 2.95)); }
+    .hud-subline { font-size: clamp(12px, calc((100cqw - 21px) / (var(--letters, 8) * 0.58)), var(--fs-xs)); }
+  }
+}
+@media (max-width: 719px) { .hud-btn-label { display: none; } } /* no room for whole words: the buttons show their icons */
 @media (max-width: 640px) {
-  .hud { top: var(--sp-2); left: var(--sp-2); right: var(--sp-2); padding: var(--sp-2); gap: var(--sp-2); }
-  .hud-gold-value { font-size: var(--fs-xl); }
-  .hud-btn-label { display: none; }
-  .hud-btn { padding: var(--sp-2); }
+  .hud { --hud-gold: var(--fs-xl); top: var(--sp-2); left: var(--sp-2); right: var(--sp-2); padding: var(--sp-2); gap: var(--sp-2); }
   .hud-actions { gap: var(--sp-1); }
 }
-/* A narrow phone from Dynasty II on: the stars chip pushed the gear past the bar's right edge (gold + chip + five 44 px buttons do not fit in
-   390 px). The chip steps aside there; the Realm panel shows the stars. */
-@media (max-width: 420px) {
-  .hud-stars { display: none; }
+/* From Dynasty II on a chip shows the stars: up to here it would leave the numbers less room than they have on the narrowest phones. The Realm panel shows the stars too. */
+@media (max-width: 520px) { .hud-stars { display: none; } }
+@media (max-width: 380px) {
+  .hud { --hud-gold: 1.3rem; --hud-coin: 22px; padding: 6px; gap: 4px; }
+  .hud-actions { gap: 2px; }
 }

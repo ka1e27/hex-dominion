@@ -47,7 +47,7 @@ weak devices), `startPhrase` (default 0; start at another phrase so two sessions
 open identically), plus `manual` / `ignoreState` / `timer` / `only` for tools and tests.
 
 **Inert until unlock.** `createMusic` never creates an `AudioContext`, starts no timer and touches no
-node until `sfx.unlock()` has run (the game already does that on the first `pointerdown` / `keydown`).
+node until `sfx.unlock()` has run (the game does that with every press, from the first one on).
 Every call made before that is remembered (scene, intensity, assault, seed, volume, paused) and applied
 at unlock. The one exception is `stinger()`: a one-shot cue is meaningless later, so it is dropped.
 While `sfx` is muted, or the music volume is 0, the timeline keeps running but no voices are
@@ -57,7 +57,7 @@ created, so a muted idle game costs almost nothing.
 
 ### 2.1 Create it (`game/main.js`)
 
-Right after `const sfx = createSfx();` (the existing `unlockOnce` listeners stay as they are):
+Right after `const sfx = createSfx();` (the listeners that offer it every press stay as they are):
 
 ```js
 import { createMusic } from './audio/music.js';

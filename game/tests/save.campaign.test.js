@@ -1,0 +1,41 @@
+// Loading a save changes nothing that a real game holds (PLAN-PHASE17 17T). save.js builds a loaded state field by field, so a field it does not know, or cuts too short, is gone after the
+// next reload without a word. Here the campaign bot plays two dynasties; what it has at every conquest and around every battle is saved, loaded and compared field by field.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { hooks, runDynasties } from '../../tools/campaign.mjs';
+import { deserialize, serialize } from '../meta/save.js';
+
+const nothing = (v) => v == null || v === 0; // (inside a field: an empty contract slot, a remainder of 0: left out or not, they mean the same)
+const MAY_DIFFER = [
+  (path) => path.startsWith('.generals.deeds.news'), // the game tells a Deed at once and clears the list; the bot never reads it
+  (path) => path === '.frontier.stats.vendettas', // a counter nobody reads (the Realm panel counts the Deed)
+  (path, saved) => path.startsWith('.conqueredAt') && saved < 0, // the bot's clock begins at 0, a player's in 1970
+];
+
+/** Every difference between a state and what comes back from its save, as `path: saved -> loaded`. */
+function lost(state) {
+  const text = serialize(state);
+  const out = [];
+  const compare = (saved, loaded, path) => {
+    const inside = path.lastIndexOf('.') > 0; // (one of the state's own fields is there or it is lost, whatever it holds)
+    if (Object.is(saved, loaded) || (inside && nothing(saved) && nothing(loaded)) || MAY_DIFFER.some((may) => may(path, saved))) return;
+    if (saved && loaded && typeof saved === 'object' && typeof loaded === 'object' && Array.isArray(saved) === Array.isArray(loaded)) {
+      for (const key of new Set([...Object.keys(saved), ...Object.keys(loaded)])) compare(saved[key], loaded[key], `${path}.${key}`);
+    } else out.push(`${path}: ${JSON.stringify(saved)?.slice(0, 60)} -> ${JSON.stringify(loaded)?.slice(0, 60)}`);
+  };
+  compare(JSON.parse(text), JSON.parse(serialize(deserialize(text))), '');
+  return out;
+}
+
+test('two whole dynasties: nothing a player has is lost or changed by saving and loading, at any moment', () => {
+  const found = new Map();
+  let saves = 0;
+  let live = null;
+  const look = (state) => { live = state; saves += 1; for (const line of lost(state)) { const kind = line.replace(/\.\d+/g, '.#').split(':')[0]; if (!found.has(kind)) found.set(kind, line); } };
+  Object.assign(hooks, { onConquest: look, onBattleStart: (battle, region, state) => look(state), onBattleEnd: () => live && look(live) });
+  try {
+    const played = runDynasties(1, 2, {});
+    assert.ok(played.length === 2 && saves > 100, `${played.length} dynasties, ${saves} saves`);
+  } finally { Object.assign(hooks, { onConquest: null, onBattleStart: null, onBattleEnd: null }); }
+  assert.deepEqual([...found.values()], []);
+});

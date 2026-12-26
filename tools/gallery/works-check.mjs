@@ -158,6 +158,7 @@ async function phoneChecks() {
   for (const view of ['panels', 'chooser']) {
     const page = await open(`bare=1&view=${view}`, 390, 844, { touch: true });
     try {
+      for (let i = 0; i < 50 && !(await page.eval(() => !!window.__worksHeights)); i++) await sleep(200); // (measured once the letters are there)
       const r = await page.eval(() => {
         const heights = Object.entries(window.__worksHeights).filter(([, h]) => h > 0);
         const over = [...document.querySelectorAll('.works-panel')].filter((n) => n.offsetParent && n.scrollWidth > n.clientWidth + 1).length;

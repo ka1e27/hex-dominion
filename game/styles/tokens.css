@@ -43,7 +43,7 @@
   --btn-secondary-bg-hover: rgba(255, 255, 255, 0.12);
   --btn-secondary-border: rgba(255, 255, 255, 0.18);
   --btn-radius: 10px;
-  --btn-disabled-opacity: 0.45;
+  --btn-disabled-opacity: 0.55; /* greyed, and still read: a price on it has 4.5:1 (on gold 3.5:1) */
 
   /* --- Faction fallback palette (components should prefer data-provided
      colours; these exist for the gallery's mock data and any placeholder). */
@@ -65,6 +65,7 @@
   --font-title: 'Cinzel', Georgia, serif;
   --font-ui: 'Nunito', system-ui, -apple-system, sans-serif;
   --fs-xs: 0.75rem; /* phones: 0.8rem, the 12 px floor of DESIGN §7.5a (see the media query below) */
+  --fs-floor: 0px; /* what no words on a phone are smaller than (12 px, the media query below): `max(0.7rem, var(--fs-floor))` for every size under 0.75rem */
   --fs-sm: 0.82rem;
   --fs-md: 0.95rem;
   --fs-lg: 1.15rem;
@@ -111,6 +112,7 @@
 @media (max-width: 640px) {
   :root { --fs-xs: 0.8rem; --fs-sm: 0.86rem; }
 }
+@media (max-width: 640px), (max-height: 480px) { :root { --fs-floor: 12px; } } /* either way up */
 
 /* Reduce Motion (DESIGN §7.4 + settings.js): both the OS preference and the
    in-game toggle collapse to the same `.reduce-motion` class on <html>, so

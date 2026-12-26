@@ -39,7 +39,7 @@
 }
 .chron-seg-btn:hover { color: var(--text); }
 .chron-seg-btn[data-on='1'] { background: var(--btn-primary-grad); color: var(--btn-primary-text); }
-.chron-seg-count { opacity: 0.7; font-weight: 700; }
+.chron-seg-count { opacity: 0.8; font-weight: 700; }
 @media (pointer: coarse) { .chron-seg-btn { min-height: var(--touch-target); padding-inline: 14px; } }
 
 /* the list: scrolls on its own on a desktop; on a phone it flows with the Realm panel, which scrolls */

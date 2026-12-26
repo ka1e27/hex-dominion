@@ -3,53 +3,63 @@
 @media (max-width: 359px) {
   /* the gold and five buttons of 44 px do not fit side by side (the gear hung off the glass): two rows, the panels under them start lower */
   .hud { flex-wrap: wrap; }
-  .hud-gold-text { flex-direction: row; align-items: baseline; gap: 10px; }
-  .hud-actions { flex: 1 0 100%; justify-content: space-between; margin-left: 0; }
+  .hud-gold-block { flex-basis: 100%; grid-template-columns: auto auto 1fr; }
+  .hud-subline { grid-column: auto; margin-left: 6px; }
+  .hud-actions { flex: 1 0 100%; justify-content: space-between; }
   .generals, .realm, .regions { top: 104px; max-height: calc(100% - 112px); }
 
   /* whole names and whole words: what stands beside them goes on a line of its own, as it does on a wider phone at a larger text size (options.css) */
   .region-row { flex-wrap: wrap; row-gap: 2px; }
-  .region-row-name { overflow: visible; text-overflow: clip; }
-  .region-row-main { min-width: auto; }
   .settings-row:has(.opt-slider-wrap) { flex-wrap: wrap; row-gap: 4px; }
-  .region-card-commander select { font-size: min(var(--fs-sm), 4.8vw); }
+  .region-card-commander select { font-size: min(var(--fs-sm), 4.6vw); }
+  .works-head { flex-wrap: wrap; }
+  .toast.is-event .toast-secondary { margin-left: 0; } /* an offer's two buttons have the whole width ("Muster everywhere") */
+  .toast.is-sealed > .icon:first-child { display: none; } /* the seal is the same picture: the words have its room */
 
   /* the map's list of battles: the name has the whole line, under it the sword or shield (it says what kind it is), the bar and the clock */
   #ui:not([data-battle]) .tray-chip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; gap: 3px 6px; }
   #ui:not([data-battle]) :is(.tray-chip-text, .tray-chip-top, .tray-chip-bottom) { display: contents; }
   #ui:not([data-battle]) .tray-chip-name { grid-area: 1 / 1 / auto / -1; }
-  #ui:not([data-battle]) .tray-chip-icon { grid-area: 2 / 1; }
-  #ui:not([data-battle]) .tray-chip-bar { grid-area: 2 / 2; align-self: center; min-width: 0; }
-  #ui:not([data-battle]) .tray-chip-clock { grid-area: 2 / 3; }
+  #ui:not([data-battle]) .tray-chip-bar { grid-area: 2 / 2; min-width: 0; }
   #ui:not([data-battle]) .tray-chip-kind { display: none; }
-  .tray-commander { max-width: 88px; font-size: min(0.7rem, 3.5vw); }
+  .tray-commander { max-width: 88px; font-size: max(min(0.7rem, 3.5vw), var(--fs-floor)); }
+  .tray-auto, .tray-auto-state { font-size: max(min(0.7rem, 4vw), var(--fs-floor)); }
+  #ui[data-battle] .tray-chip { padding-inline: 6px; } /* "Brambleborough" beside another one */
 
-  /* the send row: the ability, Auto and the four sizes in one line of 304 px, in two where that is too little */
-  .battle-sendrow.battle-sendrow { flex-wrap: wrap; gap: 6px; }
-  .battle-auto { padding: 0 10px; }
+  /* the send row in one line at every text size but the largest, which takes two under 328 px (options.css does the rest for the two larger ones) */
   .battle-auto-icon { display: none; }
-  .send-fraction-selector.send-fraction-selector.send-fraction-selector.send-fraction-selector { gap: 0; padding: 3px; }
-  .send-fraction-btn.send-fraction-btn.send-fraction-btn.send-fraction-btn { padding: 0 2px; }
+  .battle-hud .battle-bottom .battle-sendrow .send-fraction-selector { gap: 0; }
 
   /* the biggest letters are sized by the screen, not by the text setting alone */
   :is(.council-title, .generals-title, .ch-title, .ceremony-title) { font-size: min(var(--fs-lg), 6.2vw); }
+  .generals-header { gap: 4px; padding-inline: 10px; } /* its four parts in one line with 2500 Renown, the X in its corner */
+  .generals-title { flex: none; }
+  .generals-renown-wrap { margin-inline: auto; font-size: min(1rem, 5.7vw); }
   .title-logo { font-size: min(2.6rem, 13vw); }
   .relic-claim-name { font-size: min(var(--fs-2xl), 9vw); }
   .crown-row[data-size='lg'] .crown-label { font-size: min(var(--fs-sm), 4.4vw); }
+  .power-rule { width: max-content; white-space: normal; text-align: center; } /* "Iron Will · no powers this dynasty" ran 37 px off a 280 px screen */
 }
-/* A folded phone (280 px): the battle's five buttons and five powers in one row each, still 44 px or more to a finger; the powers' names are for a screen reader.
+/* A folded phone (280 px): the battle's five buttons and five powers in one row each, still 44 px or more to a finger, the send row in two lines.
    What stood side by side in a panel stands under each other. */
 @media (max-width: 319px) {
   .battle-topright { right: var(--sp-2); gap: 4px; }
   .battle-topright .battle-speed { min-width: 44px; padding: 0 10px; }
+  .battle-sendrow.battle-sendrow { flex-wrap: wrap; gap: 6px; }
   .battle-bottom .power-buttons { gap: 4px; }
   .power-item .power-btn { width: 48px; height: 48px; }
-  .power-item .power-name { display: none; }
-  .council-tabs .council-tab, .chron-seg .chron-seg-btn, .legacy-tab { padding-inline: 8px; }
+  .council-tabs .council-tab, .chron-seg .chron-seg-btn { padding-inline: 8px; }
+  .council-bv-pointer { flex-basis: 4.5rem; font-size: min(var(--fs-xs), 4.6vw); } /* beside Buy Max at every text size: a third row took 52 px from the list */
+  .legacy-tab { padding-inline: 6px; font-size: min(var(--fs-sm), 5vw); }
+  .generals-title.generals-title { font-size: min(var(--fs-lg), 5.5vw); }
+  .upgrade-card { flex-wrap: wrap; } /* the price goes under the words where "settlement" would not be whole beside it */
+  .upgrade-card-info { flex-basis: 4.6rem; }
+  .upgrade-card-buy { margin-left: auto; }
   .ch-header { padding-inline: var(--sp-3); column-gap: 4px; }
+  .ch-tabs { gap: 2px; padding-inline: 6px; } /* "Scenarios" ended at the side of its tab */
+  .tray-chip, #ui[data-battle] .tray-chip, .tray-auto { padding-inline: 4px; } /* the battles' names: whole in the map's list, beside the longest General's; over a battle, beside another one, one in 250 is cut */
   .ceremony-title { font-size: min(var(--fs-lg), 5.5vw); } /* "The House of Thistleborough", beside its two buttons */
-  .realm-stats-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.6rem), 1fr)); } /* two beside each other at the usual text size only */
-  .grudge-meter { flex-wrap: wrap; } /* the word and the number, the bar under them */
-  .grudge-track { order: 1; flex: 1 0 100%; }
-  .grudge-value { margin-left: auto; }
+  .ch-day-label { font-size: min(var(--fs-xs), 4.4vw); } /* a day of the calendar is 31 px wide */
+  .grudge-meter { display: grid; grid-template-columns: 1fr auto; } /* the word and the number, the bar under them */
+  .grudge-track { order: 1; grid-column: 1 / -1; }
 }

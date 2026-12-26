@@ -59,7 +59,7 @@
 .ending-credits-crown { color: var(--gold-bright); filter: drop-shadow(0 0 18px rgba(245, 196, 81, 0.45)); }
 .ending-credits-title { margin: 0; font-family: var(--font-title); font-weight: 800; font-size: clamp(2rem, 9vw, 3.4rem); color: var(--gold-bright); letter-spacing: 0.08em; text-shadow: 0 3px 16px rgba(0, 0, 0, 0.8); }
 .ending-credits-line { margin: 0; font-size: var(--fs-lg); font-weight: 800; color: var(--text); letter-spacing: 0.04em; }
-.ending-credits-more { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--text-muted); }
+.ending-credits-more { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--text); }
 .ending-credits-more p { margin: 0; }
 
 html.reduce-motion .ending *, .ending.is-still * { animation: none !important; transition: none !important; }
@@ -154,7 +154,7 @@ html.reduce-motion .ending *, .ending.is-still * { animation: none !important; t
   border: 1px solid rgba(255, 255, 255, 0.2); color: var(--text-dim); }
 .ascension-rung-body { display: flex; flex-direction: column; min-width: 0; }
 .ascension-rung-text { font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.3; }
-.ascension-rung-tag { font-size: 0.7rem; font-weight: 800; color: var(--text-dim); }
+.ascension-rung-tag { font-size: max(0.7rem, var(--fs-floor)); font-weight: 800; color: var(--text-dim); }
 .ascension-rung[data-state='cleared'] .ascension-rung-num { background: var(--btn-primary-grad); color: var(--btn-primary-text); border-color: var(--gold); }
 .ascension-rung[data-state='cleared'] .ascension-rung-text { color: var(--text); }
 .ascension-rung[data-state='cleared'] .ascension-rung-tag { color: var(--gold); }
@@ -169,7 +169,6 @@ html.reduce-motion .ending *, .ending.is-still * { animation: none !important; t
 .battle-champion-banner.is-throne { background: linear-gradient(180deg, rgba(101, 8, 36, 0.95), rgba(40, 4, 16, 0.95)); border: 1px solid rgba(233, 196, 106, 0.8);
   color: var(--gold-bright); font-family: var(--font-title); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 30px rgba(160, 20, 60, 0.35); }
 .battle-champion-banner.is-throne .icon { color: var(--gold-bright); }
-@media (max-width: 640px) { .battle-champion-banner.is-throne { max-width: calc(100vw - 24px); white-space: normal; text-align: center; border-radius: 14px; } }
 .battle-feature.is-throne .battle-feature-text, .battle-feature.is-borrow .battle-feature-text { color: #f6d98c; }
 .battle-feature.is-throne .battle-feature-fill { background: linear-gradient(90deg, #e9c46a, #ffe08a); }
 .battle-feature.is-borrow.is-bad .battle-feature-text { color: #ffb38a; }

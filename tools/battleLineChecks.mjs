@@ -3,6 +3,7 @@
 // Every line there can be is whole on every window at every text size; nothing lies over another; and a battle begins with each of its settlements clear of all
 // of it, alone and with two others running. Run by tools/check.mjs (`--only=battleline`); BATTLELINE_ONLY=360x740|768x1024|1280x720 runs one of its three pages.
 import { makeOpen } from './robustChecks.mjs';
+import { overSnow, weakWords, wordContrast } from './contrast.mjs';
 
 /** The longest thing each kind of battle writes under its clock (scenes/battleFeatures.js, scenes/battleThrone.js). */
 const LINES = [
@@ -166,7 +167,12 @@ async function battleLine(open, BASE, ok, sleep, allErrors, { width, height, mob
 
     // 2. every line whole, on every window at every text size (the battle's own updates would write theirs back)
     const [c] = await free(1);
+    if (!mobile) await q(() => { Object.assign(window.__hd.state.upgrades, { rally: 10, firestorm: 3, bulwark: 3, march: 3, levy: 0 }); });
     ok(await live(c), tag('a battle beside two others'));
+    if (!mobile) { // the names, levels and keys of the powers, one of them still locked, against the lightest map there is (a phone's: tools/textAuditChecks.mjs)
+      const weak = weakWords(await overSnow(t.page, () => wordContrast(t.page, '.battle-hud')));
+      ok(!weak.length, tag(`over snow too every word on the battle's controls stands out from what is behind it${weak.length ? `; too weak: ${weak.slice(0, 6).join(' | ')}` : ''}`));
+    }
     await q(() => { const hud = window.__hd.services.ui.battleHud; const { update } = hud; hud.update = (d) => update(d.feature !== undefined && window.__line !== undefined ? { ...d, feature: window.__line } : d); });
     const say = async (line) => { await q((l) => { window.__line = l; window.__hd.services.ui.battleHud.update({ feature: l }); }, line); await frames(); };
     for (const [w, h] of sizes) {
@@ -238,7 +244,7 @@ async function battleLine(open, BASE, ok, sleep, allErrors, { width, height, mob
               off: boxes.some((x) => x.left < 0 || x.right > innerWidth), cut,
             };
           }, LONGEST_NAME);
-          if (r.what !== 'other battle, other battle, watched delegate' || r.least < 44 || r.high > 60 || r.off || (r.cut && w >= 344)) bad.push(`${size}: ${JSON.stringify(r)}`);
+          if (r.what !== 'other battle, other battle, watched delegate' || r.least < 44 || r.high > 60 || r.off || (r.cut && w >= 320)) bad.push(`${size}: ${JSON.stringify(r)}`);
         }
         ok(!bad.length, tag(`${w}x${h}: the two other battles and the watched one's Delegate stand in one line, each at least 44 px, the longest name whole${bad.length ? ` (${bad.join('; ')})` : ''}`));
       }

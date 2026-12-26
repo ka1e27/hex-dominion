@@ -35,7 +35,7 @@
 .tray-chip-top { flex-wrap: wrap; } /* a narrow phone and a long name: the clock goes under it */
 .tray-chip-name { font-weight: 800; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; flex: 1 0 auto; }
 .tray-chip-clock { min-width: 4.5ch; text-align: right; font-size: 0.75rem; font-weight: 800; color: var(--text-muted); } /* room for "10:00": the row never rewraps under a finger */
-.tray-chip-kind { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.tray-chip-kind { font-size: max(0.7rem, var(--fs-floor)); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .tray-chip-bar { flex: 1; height: 5px; border-radius: 3px; background: rgba(235, 87, 87, 0.55); overflow: hidden; min-width: 40px; }
 .tray-chip-bar-fill { display: block; height: 100%; background: #3d7ef0; border-radius: 3px; }
 .tray-row.is-focused .tray-chip { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245, 196, 81, 0.45), var(--panel-shadow); }
@@ -47,13 +47,13 @@ html.reduce-motion .tray-row.is-threatened .tray-chip { animation: none; box-sha
   min-height: var(--touch-target);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   padding: 2px 6px;
-  font-size: 0.7rem; font-weight: 800; color: var(--text-muted);
+  font-size: max(0.7rem, var(--fs-floor)); font-weight: 800; color: var(--text-muted);
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: 12px;
   cursor: pointer;
 }
-.tray-auto-state { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.tray-auto-state { font-size: max(0.7rem, var(--fs-floor)); letter-spacing: 0.06em; text-transform: uppercase; }
 .tray-auto.is-on { background: var(--btn-primary-grad); color: var(--btn-primary-text); border-color: transparent; }
 
 /* in a battle (desktop): top left, clear of the timer pill in the middle and the buttons on the right */
@@ -78,7 +78,7 @@ html.reduce-motion .tray-row.is-threatened .tray-chip { animation: none; box-sha
   #ui[data-battle] .tray-chip { display: grid; grid-template: auto auto / auto minmax(0, 1fr); align-content: center; gap: 3px 6px; }
   #ui[data-battle] .tray-chip-text { display: contents; }
   #ui[data-battle] .tray-chip-top { grid-area: 1 / 1 / auto / -1; }
-  #ui[data-battle] .tray-chip-name { font-size: min(0.8rem, 3.7vw); line-height: 1.2; } /* the longest name there is ("Brambleborough") is whole beside another one at every text size */
+  #ui[data-battle] .tray-chip-name { font-size: max(min(0.8rem, 3.7vw), var(--fs-floor)); line-height: 1.2; } /* the longest name there is ("Brambleborough") is whole beside another one at every text size */
   #ui[data-battle] .tray-chip-icon { grid-area: 2 / 1; }
   #ui[data-battle] .tray-chip-icon .icon { width: 14px; height: 14px; }
   #ui[data-battle] .tray-chip-bottom { grid-area: 2 / 2; }

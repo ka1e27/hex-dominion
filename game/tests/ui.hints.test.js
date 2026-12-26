@@ -118,6 +118,12 @@ test('the step table and the rules agree: every step has a rule, a scene and a w
   assert.deepEqual(Object.keys(RULES).sort(), [...ids].sort());
 });
 
+test('the first lesson of a battle is short on a phone: more than two lines of it lie over the enemy\'s keep on the narrowest ones (17U)', () => {
+  const b1 = TUTORIAL_STEPS.find((s) => s.id === 'B1');
+  assert.ok(b1.textTouch.length <= 63, `${b1.textTouch.length} letters: "${b1.textTouch}"`); // 320 px: two lines hold 63 of these
+  assert.match(b1.textTouch, /Drag from your War Camp/);
+});
+
 test('the controls card lists every control, in both columns', () => {
   const all = (rows) => rows.map(([k, v]) => `${k} ${v}`).join(' | ');
   const mouse = all(CONTROLS.mouse);

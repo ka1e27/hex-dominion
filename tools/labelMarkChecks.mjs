@@ -9,7 +9,7 @@
 //   4. a War Council purchase that makes a label easier: once the council closes, "▲ <region> is easier now", and the mark
 //   5. a Boon picked in its draft (opened with a real press on the HUD's Boon chip) that makes a label easier: the same, once the draft closes
 //   6. no console errors
-import { makeOpen } from './robustChecks.mjs';
+import { makeOpen, settledCentre } from './robustChecks.mjs';
 
 const INIT = 'window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true;';
 const ARMY = ['recruitment', 'steel', 'armour'];
@@ -162,17 +162,20 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       const want = await names(buyIt.flipped);
       await q(() => window.__hd.openCouncil());
       ok(await t.waitFor(() => { const c = document.querySelector('.council'); return !!c && !c.hidden; }, 4000), tag('the council is open'));
-      const pos = await q((nm) => {
+      const levelOf = () => q((id) => window.__hd.state.upgrades[id] || 0, buyIt.id);
+      const had = await levelOf();
+      const pos = await settledCentre(() => q((nm) => { // (on a phone the council slides up first)
         const card = [...document.querySelectorAll('.upgrade-card')].find((c) => c.querySelector('.upgrade-card-name')?.textContent.trim() === nm);
         const b = card && card.querySelector('.upgrade-card-buy');
         if (!b) return null;
         b.scrollIntoView({ block: 'center' });
         const r = b.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      }, buyIt.name);
+      }, buyIt.name), sleep);
       ok(!!pos, tag(`the ${buyIt.name} card has a Buy button`));
       if (pos) await press(pos.x, pos.y);
       await sleep(500);
+      ok(await levelOf() === had + 1, tag(`and a press on it buys (level ${had} -> ${await levelOf()})`));
       ok((await toasts()).length === 0, tag('no toast over the open council'));
       ok(await t.clickSel('.council-close'), tag('a press on Close'));
       ok(await t.waitFor((w) => [...document.querySelectorAll('.toasts > .toast')].some((n) => (n.dataset.message || n.textContent).includes(w)), 4000, `▲ ${want[0]}`), tag(`once it closes: "▲ ${want[0]} ..." (${JSON.stringify(await toasts())})`));

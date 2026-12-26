@@ -111,7 +111,7 @@ game/
             press.js                    the two rules of a press (DESIGN 7.5b): `pressing`, `pressSafeTimeout` (a panel's own changes wait for it);
                                         `renewed` (a button that stays but means something else now), `cameUp` (a card that comes up by itself)
             screen.js                   what the interface has to work with: `isLowScreen` (a phone held sideways; the bounds of styles/components/lowscreen.css),
-                                        `uiEdges` (the edges clear of a notch and the home bar)
+                                        `isNarrowScreen` (under 360 px; those of narrowscreen.css), `uiEdges` (the edges clear of a notch and the home bar)
             regionsPanel.js             the Regions list: every revealed region as a button named by a sentence
             chroniclePanel.js saveMapButton.js   the Realm panel's story and "Save the map" (Keepsakes)
             crownRow.js                 the three crown medals (region card, victory card, phone sheet)
@@ -124,18 +124,20 @@ game/
             musicConductor.js musicPatterns.js musicTheory.js musicStinger.js musicIntensity.js musicDsp.js
                                         the pure half: timeline, seeded patterns, theory, stingers, battle -> intensity, samples
             musicVoices.js              WebAudio voice builders for the conductor's note events
-  styles/   tokens.css base.css main.css + components/*.css      design tokens, reset, one file per component family; lowscreen.css re-places them all on a low, wide screen
+  styles/   tokens.css base.css main.css + components/*.css      design tokens, reset, one file per component family; lowscreen.css re-places them all on a low, wide screen, narrowscreen.css fits them into less than 360 px
   tests/    *.test.js fixtures/         node:test, no browser (npm test); files are named <area>.<topic>.test.js
 docs/       DESIGN.md ARCHITECTURE.md   what / how (source of truth)
             INTEGRATION-NOTES.md MUSIC.md PLAYFEEL.md STATUS.md BACKLOG.md briefs/ img/ legacy/
 tools/                                  (none of it is imported by the game)
   serve.js cdp.js                       static server (--base, --root, --port); DevTools-protocol driver, no deps
-  check.mjs                             real-input smoke gate; --base=hex-dominion is the deployed-shape run (SW, offline, manifest); --only=desktop|phone|robust|keepsakes|playtest|panels|presses|sideways|textaudit|deploy|update...
+  webkit.js                             the same driver for Safari's engine, the one of an iPhone's browsers: check.mjs --engine=webkit (Linux, by hand, no part of the deploy)
+  check.mjs                             real-input smoke gate; --base=hex-dominion is the deployed-shape run (SW, offline, manifest); --only=desktop|phone|robust|keepsakes|playtest|panels|presses|sideways|textaudit|goldbar|dialogs|deploy|update...
   robustChecks.mjs keepsakeChecks.mjs playtestChecks.mjs   the robustness, Keepsakes and playtest-fix scenarios check.mjs runs (own Chrome each)
-  sidewaysChecks.mjs textAuditChecks.mjs   phones held sideways: where things are; every panel's words whole and controls in reach, by text size
+  sidewaysChecks.mjs textAuditChecks.mjs   phones held sideways: where things are; every panel's words whole, in reach and readable, by text size
+  barChecks.mjs dialogChecks.mjs contrast.mjs   the gold bar at every width with any number; the dialogs, notices and banners that come up rarely; words against what is behind them, by pixels
   a11ycheck.mjs                         the accessibility tree, dialogs, touch targets, Reduce Motion and a keyboard-only game
   shots.mjs playtest.mjs                screenshot tour; first-session playtest with real input
-  hints.mjs hintMonitor.js              tutorial hint placement at 8 viewports with real input, measured after every frame (exits 1 on a miss)
+  hints.mjs hintMonitor.js              tutorial hint placement at 9 viewports with real input, measured after every frame (exits 1 on a miss)
   iconcheck.mjs iconMetrics.js          icon-only buttons: visible icon centre within 1 px of the button centre, gear inside the HUD bar
   launch-assets.mjs launch/launchArt.js og.png and every icon, rendered by the game's own renderer
   worldcli.mjs balance.mjs campaign.mjs ASCII world preview; difficulty-label harness; whole-continent virtual player

@@ -104,7 +104,7 @@
 .upgrade-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .upgrade-card-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--sp-2); } /* the Best value tag drops under the name on a phone instead of running under the Buy button */
 .upgrade-card-name { font-weight: 800; font-size: var(--fs-sm); }
-.upgrade-card-level { font-size: 0.65rem; }
+.upgrade-card-level { font-size: max(0.65rem, var(--fs-floor)); }
 .upgrade-card-level.is-locked { color: var(--text-dim); }
 .upgrade-card-desc {
   font-size: var(--fs-xs);
@@ -156,7 +156,7 @@
 .upgrade-card-buy:not(.is-unlock):not(.is-forbidden) { flex-direction: row; gap: 4px; min-width: 60px; min-height: 44px; padding: var(--sp-2) 10px; }
 .upgrade-card-buy.is-unlock::before {
   content: 'Unlock';
-  font-size: 0.62rem;
+  font-size: max(0.62rem, var(--fs-floor));
   font-weight: 800;
   opacity: 0.8;
 }
@@ -180,7 +180,7 @@
     left: var(--sp-2);
     right: var(--sp-2);
     width: auto;
-    max-height: 72%;
+    height: min(72%, 40.5rem); /* the same for all three tabs (the highest needs 40rem): it hangs from the bottom, and they jumped by up to 260 px with every choice */
   }
   .upgrade-card-desc { display: none; }
   .upgrade-card { gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
@@ -207,9 +207,11 @@
 
 /* PLAN-PHASE11b: "Best value on Powers ›" when the tagged card sits on another tab; hidden by visibility so the toolbar never moves */
 .council-bv-pointer {
-  flex: 1 1 auto; min-width: 0; margin: 0 var(--sp-1); padding: 4px 8px; border: 0; border-radius: 999px; background: transparent;
+  flex: 1 1 5.5rem; /* its place is the same with words and without: the row that it took when it came up pushed Buy Max and the list down 52 px */
+  min-width: 0; margin: 0 var(--sp-1); padding: 4px 8px; border: 0; border-radius: 999px; background: transparent;
   color: var(--gold, #f2c14e); font: inherit; font-size: var(--fs-xs, 12px); font-weight: 600; text-align: right; cursor: pointer;
   white-space: normal; line-height: 1.15; overflow: hidden; visibility: hidden; /* two lines, never "Best value o…" */
 }
 .council-bv-pointer.is-on { visibility: visible; }
+@media (pointer: coarse) { .council-bv-pointer { min-height: var(--touch-target); } }
 .council-bv-pointer:hover, .council-bv-pointer:focus-visible { text-decoration: underline; }

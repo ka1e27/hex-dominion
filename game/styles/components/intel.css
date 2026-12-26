@@ -11,6 +11,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  container-type: inline-size; /* `cqw` below is the width of what it holds */
 }
 .intel-panel[hidden], .intel-row[hidden], .intel-report[hidden], .intel-notes[hidden] { display: none; }
 
@@ -45,6 +46,9 @@
   color: var(--text-dim);
 }
 .intel-hint[data-tone='poor'], .intel-panel[data-sabotage='poor'] .intel-sabotage-hint { color: var(--warn); }
+/* what a Scout tells goes under its button where the longest word has no room beside it (280 px, the largest text: "garrisons" lost its last letter) */
+.intel-scout-row { flex-wrap: wrap; row-gap: 4px; }
+.intel-scout-row .intel-hint { min-width: min-content; }
 .intel-hint:empty { display: none; }
 
 /* --- Scouted report box -------------------------------------------------------------------------- */
@@ -71,7 +75,7 @@
   height: 22px;
   padding: 0 5px 0 4px;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: max(0.7rem, var(--fs-floor));
   font-weight: 700;
   line-height: 1;
   color: var(--text-muted);
@@ -129,7 +133,8 @@
 .intel-emblem { display: inline-flex; color: var(--intel-faction, var(--text-muted)); }
 .intel-weak { color: var(--text-muted); font-weight: 700; }
 .intel-weak strong { color: var(--text); font-weight: 800; }
-.intel-weak { flex-wrap: wrap; }
+.intel-weak, .intel-personality { flex-wrap: wrap; }
+.intel-emblem + span { flex: 1 1 5.6rem; max-width: max-content; } /* "Watchtower" stays beside it, but on a folded phone at the largest text */
 .intel-gloss { flex-basis: 100%; padding-left: 21px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); line-height: 1.3; }
 .intel-ring {
   width: 11px;
@@ -161,12 +166,14 @@
 /* Sabotage: the button, then the two torch pips with the total cut. What a step brings ("Chance then: about 3 in 4") or what is
    missing for it ("Need 438 more gold") is the button's second line: a phone's button is 44 px tall anyway, so the card is no taller. */
 .intel-sabotage {
+  flex-wrap: wrap; /* the torches go under the button where the price needs the whole width (the card at the side of a low screen, a narrow phone, larger text) */
   margin-top: 1px;
   padding-top: 7px;
   border-top: 1px solid var(--intel-line);
 }
 .intel-sabotage-btn { flex: 0 1 auto; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0; }
 .intel-btn-line { display: inline-flex; align-items: center; gap: 6px; line-height: 1.2; }
+@supports (width: 1cqw) { .intel-sabotage-btn { font-size: min(var(--fs-sm), calc((100cqw - 73px) / 11)); } } /* "Sabotage −15% · 22.6K" is never wider than the card */
 .intel-sabotage-hint { flex: none; text-align: left; white-space: normal; }
 /* Disabled, only the first line and the frame fade: the reason stays easy to read. */
 .intel-sabotage-btn:disabled {

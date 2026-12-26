@@ -578,6 +578,23 @@ Everything is drawn procedurally on canvas: no image assets.
     battles) runs down the left edge, and the two never meet.
   - A battle has at least 55% of the height to itself, and every settlement stands clear of the controls when it begins.
   - A card that comes up by itself is on the screen with its buttons, whatever there is to scroll.
+- **The gold bar's five buttons** have fixed places, on every screen, whatever the numbers are: the numbers fit themselves into the room beside them, at
+  12 px or more. The buttons show their words where all five fit whole (from 720 px), their icons below that.
+- **A narrow screen** (under 360 px: an older small phone, one whose whole display is zoomed, a folded one, a window at 400% zoom) has the gold
+  bar in two rows, the gold over its five buttons. On 320 px every word is whole and every button in reach at every text size; on 280 px too.
+- **The send row of a battle** (the ability, Auto, the four sizes) keeps to one line on a phone, at every text size from 344 px up: a second one takes
+  60 px from the battle.
+- **A tab says its word**, chosen or not, and choosing one moves none of them. A picture alone is no name; where a button has only that, a screen
+  reader is told what it is.
+- **Where there is room for one word** a General goes by their name ("Osric", "Bator"), not by a title or the last word of it.
+- **Nothing lies over words:** where a number does not fit beside its label, or two buttons beside their question, they go under it.
+- **A panel scrolls up and down only:** nothing in it is wider than its place. A dialog on a phone has one scroller, not a list that scrolls in a page
+  that scrolls.
+- **A game, not a document:** no press marks the interface's words or opens a menu of the browser's over the map, no box zooms the page when it is chosen,
+  and pulling a panel down does not reload it. What somebody may want to copy (a save code, the line to share) or reads at length (the Codex, the
+  Chronicle) can still be marked, and a visitor's own zoom and text size still work.
+- **Where a browser deletes a realm** that nobody has visited for a week (Safari, every browser of an iPhone), Settings says so beside the save code and
+  names the way out: the game on the Home Screen, with the code brought over.
 - **The edges of the glass:** the map runs to them. Words and buttons keep clear of a notch, round corners and the home bar, and
   panels go by the height that is really visible (never `vh`).
 - **What hangs under the gold bar** (a challenge's line with its Leave button, the streak's flame, a Boon or an offer left for later) takes a
@@ -585,12 +602,15 @@ Everything is drawn procedurally on canvas: no image assets.
   them, at every text size.
 - **Notices never lie over an open region card** where there is room beside it: on a tablet and in a small window they stand in the middle
   of the map that the card leaves free. Only a phone held upright has no such room: there a notice may cover the card's title for a moment.
+- **Notices stay on the screen:** a phone shows two at most, and when both are long their column scrolls. A Relic's claim and a Duo's reveal have the
+  screen to themselves, as a dialog has: what comes in meanwhile comes out after them.
 - **The answer to a press comes at once:** a power refused, an instruction, what a tapped thing is. It waits behind no other news and no
   rival's words.
 - **A phone that is turned** keeps what its player was looking at in view: the chosen region beside its card, or the one the hint is about.
 - **Buttons that lie straight on the map** have a dark ground of their own: they read at 4.5:1 even over snow and cloud.
 - **The top of a battle:** its line (the region, the tug-of-war bar, the clock) is whole on every screen, and a twist or a boss has a row of its
-  own under it. "Paused", an ability's name and a fallen champion come up under whatever stands there, never over it.
+  own under it. "Paused", an ability's name and a fallen champion come up under whatever stands there, never over it, in three lines at most on a
+  phone held upright.
 - **A battle begins with every settlement in view**, clear of the controls and of the other battles' rows. When a row comes up later (a raid
   arrives) the view makes room, but not under a finger and not once the player has moved it.
 
@@ -609,7 +629,8 @@ Everything is drawn procedurally on canvas: no image assets.
   are polite live regions. The canvas has a text summary.
 - **Motion:** Reduce Motion starts from the OS `prefers-reduced-motion`. It freezes the title
   drift, makes camera flights instant, parts the clouds without animation, stills the pulses,
-  and turns infinite CSS animations off.
+  and turns infinite CSS animations off. No words are lost to it: what comes and goes by itself (a battle's banners) stands still for as long as
+  it would have been there.
 - **Never colour alone:**
   - The send arrow's outcome is also a shape: a solid shaft with ✓ for capture, dashed with
     × for not enough, dotted for no route. The outcome word sits by the arrowhead, and on
@@ -617,9 +638,11 @@ Everything is drawn procedurally on canvas: no image assets.
   - Faction colours stay distinguishable under deuteranopia and protanopia (azure vs violet
     especially), with larger emblems on banners.
 - **Contrast and size:**
-  - Text ≥ 4.5:1 over real map backdrops: lighter muted/dim tokens, and panels about 90%
-    opaque where text sits.
-  - Text floor of 12 px on phones (map chips 11 px).
+  - Text ≥ 4.5:1 over the lightest map there is, which is snow: lighter muted/dim tokens, and panels about 90%
+    opaque where text sits. Big letters, and words on a control that cannot be pressed now, ≥ 3:1. It is measured on the pixels
+    (`tools/contrast.mjs`), not worked out from the colours.
+  - Words that lie straight on the map (a power's name, the reveals) have a dark outline or ground of their own that holds over snow.
+  - Text floor of 12 px on phones, upright or sideways (map chips 11 px).
   - Touch targets ≥ 44 px.
   - A visible focus ring on every control.
 - **Assist:** a 0.5× battle speed (Settings → "Slow battles"; when on, the speed button
@@ -650,7 +673,8 @@ Everything is drawn procedurally on canvas: no image assets.
 ### 7.6 Sound
 Synthesised with WebAudio (no files): send, clash, capture, lose settlement, arrow, fireball,
 rally horn, shield, levy bell, coin, upgrade sparkle, button tick, victory fanfare, defeat.
-Master mute in settings, remembered. Audio starts on the first user gesture.
+Master mute in settings, remembered. Audio starts on the first user gesture. When a phone takes the sound away (a call, Siri, a locked screen) it is
+back with the next press, or as soon as the game is in view again.
 
 ### 7.7 Living map
 The map is the progress bar: you should *see* your empire grow and work.

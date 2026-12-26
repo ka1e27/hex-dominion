@@ -39,11 +39,12 @@ function toggleRow({ label, iconOn, iconOff, checked, onToggle }) {
  * @param {{ onToggleSound?: (v: boolean) => void, onToggleReduceMotion?: (v: boolean) => void,
  *   onToggleHints?: (v: boolean) => void, onToggleSlowBattles?: (v: boolean) => void, onToggleLeaderVoices?: (v: boolean) => void,
  *   onToggleMusic?: (v: boolean) => void, onMusicVolume?: (v: number, final: boolean) => void, onSfxVolume?: (v: number, final: boolean) => void, onReplayTutorial?: () => void, onExport?: () => string, onImport?: (code: string) => boolean,
- *   onReset?: () => void, onClose?: () => void, onCodex?: () => void }} [callbacks]  onCodex: Settings > Codex (Phase 8)
+ *   onReset?: () => void, onClose?: () => void, onCodex?: () => void, forgets?: 'Home Screen' | 'Dock' | null }} [callbacks]  onCodex: Settings > Codex (Phase 8);
+ *   forgets: this browser deletes what a page has stored when it is not visited for a week, unless the page was added there (Safari, every browser of an iPhone)
  */
 export function createSettings({
   onToggleSound, onToggleReduceMotion, onToggleHints, onToggleSlowBattles, onToggleLeaderVoices, onToggleMusic, onMusicVolume, onSfxVolume,
-  onReplayTutorial, onExport, onImport, onReset, onClose, onCodex, onChallenges, onBanner, onOption, onKeyboard,
+  onReplayTutorial, onExport, onImport, onReset, onClose, onCodex, onChallenges, onBanner, onOption, onKeyboard, forgets = null,
 } = {}) {
   // Phase 14 (Play your way): Display, the audio extras and Controls (ui/optionsPanel.js); onOption(key, value, final), onKeyboard()
   const opts = createOptionsSection({ onChange: (k, v, final) => onOption?.(k, v, final), onKeyboard: () => onKeyboard?.() });
@@ -180,6 +181,7 @@ export function createSettings({
   );
   saveSection.append(
         h('h3.settings-subtitle', {}, 'Save code'),
+        ...(forgets ? [h('p.settings-note.settings-forgets', {}, `This browser may delete your realm after a week without a visit. Keep a copy of this code, or add the game to your ${forgets} and import the code there.`)] : []),
         exportArea,
         h('div.settings-import-row', {},
           h('button.btn.btn-secondary.btn-block', {

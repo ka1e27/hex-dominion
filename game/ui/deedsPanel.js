@@ -48,7 +48,7 @@ export function createDeedsSection() {
         const medal = h('span.deed-medal', { 'aria-hidden': 'true' }, icon(d.icon || 'star', 18));
         const nameText = h('span', {}, '');
         const pips = h('span.deed-pips', { 'aria-hidden': 'true' });
-        const name = h('span.deed-name', {}, nameText, pips);
+        const name = h('span.deed-name', {}, nameText, h('wbr'), pips); // (Safari never puts the pips on a second line by itself: at Larger text they pushed the column out of the card)
         const barFill = h('span');
         const line = h('span.deed-line', {}, '');
         c = { el: h('div.deed', { role: 'listitem', 'data-deed': d.id }, medal, name, h('div.deed-bar', { 'aria-hidden': 'true' }, barFill), line), nameText, pips, barFill, line, pipKey: '' };

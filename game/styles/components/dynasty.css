@@ -36,7 +36,7 @@ html.reduce-motion .ceremony-veil, html.reduce-motion .ceremony-panel { animatio
 .ceremony-step + .ceremony-step::before { content: ''; width: 14px; height: 1px; background: rgba(245, 196, 81, 0.35); }
 .ceremony-step-dot {
   display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
-  border: 1px solid rgba(245, 196, 81, 0.45); font-size: 0.7rem; color: var(--text-muted);
+  border: 1px solid rgba(245, 196, 81, 0.45); font-size: max(0.7rem, var(--fs-floor)); color: var(--text-muted);
 }
 .ceremony-step.is-done .ceremony-step-dot { background: rgba(245, 196, 81, 0.25); color: var(--gold-bright); }
 .ceremony-step.is-current .ceremony-step-dot { background: var(--btn-primary-grad); color: var(--btn-primary-text); border-color: var(--gold); }
@@ -52,7 +52,7 @@ html.reduce-motion .ceremony-veil, html.reduce-motion .ceremony-panel { animatio
 .ceremony-next-hint { flex: 1; text-align: center; font-size: var(--fs-xs); color: var(--warn); font-weight: 700; }
 .ceremony-back[hidden] + .ceremony-next-hint { margin-left: 0; }
 .ceremony-next { min-width: 120px; }
-.ceremony-next.is-waiting { opacity: 0.6; }
+.ceremony-next.is-waiting { opacity: 0.65; }
 .ceremony-found { font-family: var(--font-title); font-size: var(--fs-md); padding: 14px; }
 
 /* page 1: what the dynasty earns, its numbers */
@@ -91,6 +91,7 @@ html.reduce-motion .ceremony-veil, html.reduce-motion .ceremony-panel { animatio
   display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 10px; border-radius: 999px;
   background: var(--btn-secondary-bg); border: 1px solid var(--btn-secondary-border); color: var(--text-muted); font: inherit; font-weight: 800; font-size: var(--fs-xs); cursor: pointer;
 }
+@media (pointer: coarse) { .legacy-tab { min-height: var(--touch-target); } }
 .legacy-tab .icon { color: var(--gold); }
 .legacy-tab.is-active { background: rgba(245, 196, 81, 0.18); border-color: var(--gold); color: var(--gold-bright); }
 .legacy-branches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
@@ -105,7 +106,7 @@ html.reduce-motion .ceremony-veil, html.reduce-motion .ceremony-panel { animatio
 }
 .legacy-node-mark { position: relative; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; margin-left: -8px; border-radius: 50%; background: var(--panel-bg-solid); border: 1px solid rgba(255, 255, 255, 0.2); color: var(--text-dim); }
 .legacy-node-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.legacy-node-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.legacy-node-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 6px; } /* a long name keeps its line, "Owned" goes under it (it hung out of the box) */
 .legacy-node-name { font-weight: 800; font-size: var(--fs-sm); color: var(--text); }
 .legacy-node-cost { flex-shrink: 0; font-size: var(--fs-xs); font-weight: 800; color: var(--good); }
 .legacy-node-effect { font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.35; }
@@ -119,7 +120,10 @@ html.reduce-motion .ceremony-veil, html.reduce-motion .ceremony-panel { animatio
 .legacy-node[data-state="owned"] .legacy-node-cost { color: var(--gold); }
 .legacy-node[data-state="affordable"] { border-color: rgba(111, 207, 151, 0.6); box-shadow: 0 0 0 1px rgba(111, 207, 151, 0.15), 0 0 14px rgba(111, 207, 151, 0.12); }
 .legacy-node[data-state="affordable"] .legacy-node-mark { color: var(--good); border-color: var(--good); }
-.legacy-node[data-state="locked"] { opacity: 0.62; }
+/* locked: dim by its colours. Faded as a whole its words had 3.8 to 1, the price on its button, greyed besides, 1.8 */
+.legacy-node[data-state="locked"] { background: rgba(255, 255, 255, 0.02); }
+.legacy-node[data-state="locked"] :is(.legacy-node-name, .legacy-node-cost, .legacy-node-effect) { color: var(--text-dim); }
+.legacy-node[data-state="locked"] .legacy-node-reason { color: color-mix(in srgb, var(--warn) 80%, #6b7280); }
 .legacy-status { margin: 0; min-height: 1.2em; font-size: var(--fs-xs); font-weight: 700; color: var(--good); text-align: center; }
 .legacy-status[data-kind="warning"] { color: var(--warn); }
 

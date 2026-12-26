@@ -121,7 +121,7 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 | W1 | after W0 | "Drag to move the map. Scroll (or pinch) to zoom." | map centre (no pointer, small card) | a pan and a zoom |
 | W2 | after W1 | "Click a glowing region to see what it offers." | the easiest frontier region's label | region selected |
 | W3 | region card open | "Attack! Battles take a minute or two." | Attack button | battle starts |
-| B1 | battle 1, flight landed | "Drag from your War Camp to a settlement. The arrow turns green and says 'capture' if you'll take it." (animated hand from the camp to the comfortable target) | War Camp | first player send |
+| B1 | battle 1, flight landed | desktop: "Drag from your War Camp to a settlement. The arrow turns green and says 'capture' if you'll take it." touch: "Drag from your War Camp to a settlement. Green: you'll take it." (short, so that it covers no settlement on a small phone; animated hand from the camp to the comfortable target) | War Camp | first player send |
 | B2 | after B1 | "Choose how much to send: press 1–4 or tap the bar." | send-size bar | size changed |
 | B3 | after B2 or the first capture | "Captured settlements grow troops for you. Take their keep (the castle) to win." | enemy keep | first capture or 10 s |
 | B4 | player owns ≥ 2 sites | desktop: "Click your settlements to select several (or shift-drag to lasso, A for all), then click a target." touch: "Tap your settlements to select several, then tap a target." | two of your settlements | a send from ≥ 2 sources |

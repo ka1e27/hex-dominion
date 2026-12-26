@@ -329,6 +329,8 @@ export function installHintMonitor() {
       for (const row of document.querySelectorAll('.region-card-header, .region-card-body > *')) {
         if (!isVisible(row) || row.classList.contains('region-card-hintslot') || (own && (row === own || row.contains(own)))) continue; // the slot is the empty room the bubble sits in
         const rb = boxOfRect(row.getBoundingClientRect());
+        const list = row.closest('.region-card-body')?.getBoundingClientRect(); // what the card's list has scrolled away is under nothing
+        if (list) { const top = Math.max(rb.y, list.top); rb.h = Math.min(rb.y + rb.h, list.bottom) - top; rb.y = top; }
         if (rb.w < 4 || rb.h < 4) continue;
         if (overlapArea(bb, rb, -1) > 0) note(text, 'bubble covers card information', `${(row.className || row.tagName).toString().slice(0, 40)} at ${Math.round(rb.x)},${Math.round(rb.y)} ${Math.round(rb.w)}x${Math.round(rb.h)}; bubble ${Math.round(bb.x)},${Math.round(bb.y)} ${Math.round(bb.w)}x${Math.round(bb.h)}`);
       }

@@ -103,18 +103,37 @@ async function opened(open, BASE, ok, { name, width, height, mobile, notch }, at
     return P.frontier(hd.state, hd.world).filter((r) => P.attackable(hd.state, hd.world, r));
   });
   const live = () => t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000);
+  /** The War Council's tabs, its hint where the best value is and Buy Max keep to one line with each tab chosen: a second one leaves the list a single upgrade.
+   *  While its list scrolls the panel goes down to the screen's edge. */
+  const councilLine = async () => {
+    const [bad, tops, spare] = await q(async () => {
+      const tabs = [...document.querySelectorAll('.council-tab')]; const out = []; const from = new Set(); let left = 0;
+      for (const b of [...tabs, tabs[0]]) {
+        b.click();
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const at = ['.council-tabs', '.council-bv-pointer', '.council-buymax'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); });
+        if (Math.max(...at) - Math.min(...at) > 3) out.push(`${b.textContent} ${at.join('/')}`);
+        const list = document.querySelector('.council-list');
+        from.add(Math.round(list.getBoundingClientRect().top));
+        if (list.scrollHeight > list.clientHeight + 1) left = Math.max(left, Math.round(innerHeight - document.querySelector('.council').getBoundingClientRect().bottom));
+      }
+      return [out, [...from], left];
+    });
+    ok(!bad.length && tops.length === 1, tag(`the War Council's tabs, its hint and Buy Max are in one line, whichever tab is chosen (the list from ${tops.join(', ')} px)${bad.length ? `; not: ${bad.join(', ')}` : ''}`));
+    ok(spare <= 8, tag(`where its list scrolls the War Council ends ${spare} px above the screen's edge (at most 8)`));
+  };
   const done = async () => {
     const errs = t.unexpected();
     ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
     await t.page.close();
     return errs.map((e) => `[sideways ${name}${at}] ${e}`);
   };
-  return { t, q, tag, shot, left, right, outside, placed, pressable, readable, grown, live, done };
+  return { t, q, tag, shot, left, right, outside, placed, pressable, readable, grown, live, councilLine, done };
 }
 
 async function view(open, BASE, ok, sleep, allErrors, v) {
   const { width, height, mobile, upgrades, scrolls } = v;
-  const { t, q, tag, shot, left, right, outside, placed, pressable, readable, grown, live, done } = await opened(open, BASE, ok, v);
+  const { t, q, tag, shot, left, right, outside, placed, pressable, readable, grown, live, councilLine, done } = await opened(open, BASE, ok, v);
   const shown = (sel, ms) => t.waitFor((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length > 0 && !e.closest('[hidden]')), ms, sel);
   const says = (words) => t.waitFor((w) => ((document.querySelector('.coach:not([hidden]) .coach-text') || {}).textContent || '').includes(w), 25000, words);
   /** The hint that says `words` shows, stands clear of everything else, and covers no word of the region card it may point into. */
@@ -277,6 +296,7 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     await sleep(600);
     const seen = await q(() => { const l = document.querySelector('.council-list').getBoundingClientRect(); const top = l.top; const bottom = Math.min(l.bottom, innerHeight); const all = [...document.querySelectorAll('.council-list .upgrade-card')].map((c) => c.getBoundingClientRect()); return all.filter((r) => r.height && r.top >= top - 1 && r.bottom <= bottom + 1).length; });
     ok(seen >= upgrades, tag(`the War Council shows ${seen} upgrades whole (at least ${upgrades})`));
+    await councilLine();
     await placed('the War Council', { council: '.council' });
     ok(await t.clickSel('.council-list .upgrade-card-buy'), tag('a press on a price'));
     await sleep(350);
@@ -553,7 +573,7 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
 
 /** The same screens at Larger text, where everything is a quarter higher and wider: what stood apart by a hair meets here. */
 async function larger(open, BASE, ok, sleep, allErrors, v) {
-  const { t, q, tag, shot, placed, pressable, grown, live, done } = await opened(open, BASE, ok, v, ', Larger text');
+  const { t, q, tag, shot, placed, pressable, grown, live, councilLine, done } = await opened(open, BASE, ok, v, ', Larger text');
   try {
     ok(await t.atTitle(), tag('boots'));
     await q(() => window.__hd.setOption('textSize', 'larger'));
@@ -582,6 +602,7 @@ async function larger(open, BASE, ok, sleep, allErrors, v) {
     ok(await t.clickSel('.hud-btn[aria-label="War Council"]'), tag('a press on the War Council'));
     await sleep(600);
     await placed('the War Council', { council: '.council', hud: '.hud' });
+    await councilLine();
     await t.clickSel('.council-close');
     await sleep(400);
     // the map with all it can have, then a battle with all it can have

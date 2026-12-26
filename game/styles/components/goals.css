@@ -115,7 +115,7 @@ html.reduce-motion .hud-pip { animation: none; }
 .bounty-reward .icon { width: 14px; height: 14px; color: var(--gold); }
 .bounty-reward .is-xp { color: #bfe3ff; }
 .bounty-reroll { grid-area: reroll; align-self: center; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 56px; min-height: var(--touch-target); padding: 2px 8px; font-size: var(--fs-xs); font-weight: 800; }
-.bounty-reroll .bounty-reroll-cost { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); display: inline-flex; align-items: center; gap: 2px; }
+.bounty-reroll .bounty-reroll-cost { font-size: max(0.68rem, var(--fs-floor)); font-weight: 700; color: var(--text-muted); display: inline-flex; align-items: center; gap: 2px; }
 .bounty-reroll .bounty-reroll-cost .icon { width: 11px; height: 11px; color: var(--gold); }
 .bounty-status { margin: 0; min-height: 1.1em; font-size: var(--fs-xs); color: var(--text-muted); }
 .bounty-status.is-warning { color: var(--bad); }
@@ -128,14 +128,15 @@ html.reduce-motion .hud-pip { animation: none; }
 .rival-row { display: grid; grid-template-columns: 34px 1fr; gap: 2px var(--sp-2); align-items: center; padding: 6px var(--sp-2); border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
 .rival-portrait { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--chip-color, #888) 32%, #10131b); border: 2px solid var(--chip-color, #888); color: #fff; }
 .rival-name { font-size: var(--fs-sm); font-weight: 800; color: var(--text); } /* wraps (the faction's name onto a second line), never an ellipsis (Phase 15B) */
-.rival-name small { font-weight: 700; color: var(--text-muted); }
+.rival-name small { font-size: max(0.8333em, var(--fs-floor)); font-weight: 700; color: var(--text-muted); }
 .grudge-meter { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 800; color: var(--text-muted); }
 .grudge-track { position: relative; flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; min-width: 60px; }
 .grudge-track > span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #b8702c, var(--warn)); transition: width var(--dur-slow) var(--ease-out); }
 .grudge-track::after { content: ''; position: absolute; left: 50%; top: -1px; bottom: -1px; width: 2px; background: rgba(0, 0, 0, 0.6); }
 .grudge-meter.is-warned .grudge-track > span { background: linear-gradient(90deg, #c4452f, var(--bad)); }
 .grudge-meter.is-warned { color: #ffb4a8; }
-.grudge-meter.is-broken { opacity: 0.6; }
+.grudge-meter.is-broken { color: var(--text-dim); }
+.grudge-meter.is-broken .grudge-track { opacity: 0.6; }
 .grudge-meter.is-broken .grudge-track > span { background: #6b7280; }
 .grudge-value { min-width: 4.6em; text-align: right; white-space: nowrap; }
 .region-card-grudge { padding: 0; }
@@ -232,7 +233,7 @@ html.reduce-motion .toast.is-sealed.is-in .toast-seal { animation: none; }
 .deed-pips i.on { background: var(--gold); }
 .deed-bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .deed-bar > span { display: block; height: 100%; background: var(--tier-next, var(--gold)); border-radius: 3px; }
-.deed-line { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); line-height: 1.25; }
+.deed-line { font-size: max(0.7rem, var(--fs-floor)); font-weight: 700; color: var(--text-muted); line-height: 1.25; }
 .deed.is-maxed .deed-bar > span { background: var(--gold); }
 .deeds-note { margin: var(--sp-2) 0 0; font-size: var(--fs-xs); color: var(--text-muted); }
 
@@ -259,20 +260,22 @@ html.reduce-motion .toast.is-sealed.is-in .toast-seal { animation: none; }
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3);
 }
 .trophy-banner .icon { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
-.trophy-count { position: absolute; top: 0; right: 2px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: var(--gold); color: #2a1d05; font-size: 0.7rem; font-weight: 900; display: grid; place-items: center; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5); }
-.trophy-label { margin-top: 4px; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-align: center; line-height: 1.2; }
+.trophy-count { position: absolute; top: 0; right: 2px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: var(--gold); color: #2a1d05; font-size: max(0.7rem, var(--fs-floor)); font-weight: 900; display: grid; place-items: center; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5); }
+.trophy-label { margin-top: 4px; font-size: max(0.68rem, var(--fs-floor)); font-weight: 800; color: var(--text-muted); text-align: center; line-height: 1.2; }
 
 /* ------------------------------------------------------------------ battle: "{Leader}'s champion has fallen!" */
 .battle-champion-banner { position: absolute; top: max(140px, var(--under, 0px)); left: 50%; transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 10px;
-  padding: 8px 20px; border-radius: 999px; background: linear-gradient(180deg, rgba(48, 38, 14, 0.95), rgba(22, 20, 14, 0.95)); border: 1px solid var(--gold);
-  box-shadow: var(--panel-shadow-lg); color: var(--gold-bright); font-family: var(--font-title); font-weight: 700; letter-spacing: 0.04em; font-size: var(--fs-lg); pointer-events: none; white-space: nowrap; }
+  width: max-content; max-width: calc(100% - 32px); /* (what starts in the middle is given half of the screen: the Throne's words took 5 to 9 lines on a phone) */
+  padding: 8px 20px; border-radius: 22px; background: linear-gradient(180deg, rgba(48, 38, 14, 0.95), rgba(22, 20, 14, 0.95)); border: 1px solid var(--gold);
+  box-shadow: var(--panel-shadow-lg); color: var(--gold-bright); font-family: var(--font-title); font-weight: 700; letter-spacing: 0.04em; font-size: var(--fs-lg); pointer-events: none; text-align: center; }
 .battle-champion-banner[hidden] { display: none; }
 .battle-champion-banner .icon { color: var(--gold); }
 @keyframes champion-banner { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.9); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.04); } 20% { transform: translate(-50%, 0) scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
 .battle-champion-banner.is-in { animation: champion-banner 2.6s ease-out forwards; }
-@keyframes champion-banner-still { 0% { opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
-html.reduce-motion .battle-champion-banner.is-in { animation-name: champion-banner-still; }
-@media (max-width: 640px) { .battle-champion-banner { font-size: var(--fs-md); padding: 6px 14px; white-space: normal; text-align: center; max-width: calc(100vw - 32px); } }
+/* Reduce Motion: it stands still until battleHud takes it away. No animation at all: base.css cuts every animation to an instant, so one that ends
+   invisible hides the words for good (17T: this banner was never seen) */
+html.reduce-motion .battle-champion-banner.is-in { animation: none; }
+@media (max-width: 640px) { .battle-champion-banner { font-size: var(--fs-md); padding: 6px 14px; } }
 
 @media (max-width: 640px) {
   .bounty-board { padding: var(--sp-2); }
@@ -289,14 +292,6 @@ html.reduce-motion .battle-champion-banner.is-in { animation-name: champion-bann
   #ui[data-tabs][data-tabs][data-tabs][data-tabs] .battle-tray { top: 116px; }
 }
 
-/* A 360-380 px phone: the bar's five 44 px buttons and the gold did not fit (the gear poked out of the bar); tighter gaps and a slightly smaller number make room */
-@media (max-width: 380px) {
-  .hud { padding: 6px; gap: 4px; }
-  .hud-actions { gap: 2px; }
-  .hud-gold-block { gap: 4px; }
-  .hud-gold-value { font-size: 1.3rem; }
-  .hud-gold-icon svg { width: 22px; height: 22px; }
-}
 .bounty-status:empty { display: none; }
 @media (max-width: 640px) {
   .deed-name { white-space: normal; overflow: visible; font-size: 0.8rem; line-height: 1.2; overflow-wrap: anywhere; }

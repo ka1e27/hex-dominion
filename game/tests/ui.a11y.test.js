@@ -2,7 +2,7 @@
 // sanitiser. The real-browser half (the accessibility tree, focus, Reduce Motion, keyboard play) is tools/a11ycheck.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { sanitizeSettings } from '../meta/save.js';
 import { defaultSettings } from '../meta/state.js';
 import { FACTIONS } from '../config/world.js';
@@ -45,9 +45,73 @@ test('gold, good and bad text colours clear 4.5:1 on the solid panel', () => {
   for (const name of ['gold', 'gold-bright', 'good', 'bad', 'warn']) assert.ok(contrast(hex(token(name)), solid) >= 4.5, `--${name}`);
 });
 
-test('phones keep a 12 px text floor and 44 px touch targets are a token', () => {
+const strip = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '');
+const SHEETS = ['../app/app.css', ...['../styles/', '../styles/components/'].flatMap((dir) => readdirSync(new URL(dir, import.meta.url)).filter((f) => f.endsWith('.css')).map((f) => dir + f))];
+/** Every rule of a stylesheet as [selector, declarations, media queries around it]; frames of an animation are left out. */
+function rulesOf(text, media = []) {
+  const out = [];
+  for (let i = 0; i < text.length;) {
+    const open = text.indexOf('{', i);
+    if (open < 0) break;
+    const head = text.slice(i, open).split(';').pop().trim().replace(/\s+/g, ' ');
+    let end = open + 1;
+    for (let depth = 1; depth; end += 1) depth += text[end] === '{' ? 1 : text[end] === '}' ? -1 : 0;
+    const body = text.slice(open + 1, end - 1);
+    if (/^@(media|supports)/.test(head)) out.push(...rulesOf(body, head.startsWith('@media') ? [...media, head.slice(6).trim()] : media));
+    else if (!head.startsWith('@')) out.push([head, body, media]);
+    i = end;
+  }
+  return out;
+}
+/** Does a phone of w x h answer to this media query? */
+const answers = (query, w, h) => query.split(',').some((part) => part.split(' and ').every((c) => {
+  const [, side, what, n] = c.match(/(max|min)-(width|height): (\d+)px/) || [];
+  if (side) return side === 'max' ? (what === 'width' ? w : h) <= Number(n) : (what === 'width' ? w : h) >= Number(n);
+  return /pointer: coarse|hover: none/.test(c);
+}));
+/** A CSS length in px at the usual text size, or null when a stylesheet alone does not tell (the parent's size, a container's). */
+function lengthPx(expr, w, h, vars) {
+  let s = expr;
+  for (let k = 0; k < 9 && s.includes('var('); k += 1) s = s.replace(/var\((--[\w-]+)(?:,\s*([^()]*))?\)/g, (_, name, or) => `(${vars[name] ?? or ?? 'NaN'})`);
+  if (/(\d)(em|cqw|%)|inherit/.test(s)) return null;
+  s = s.replace(/([\d.]+)(px|rem|vw|vh)/g, (_, n, unit) => Number(n) * { px: 1, rem: 16, vw: w / 100, vh: h / 100 }[unit]).replace(/calc\(/g, '(').replace(/\b(min|max)\(/g, 'Math.$1(').replace(/clamp\(/g, 'CLAMP(');
+  return new Function('CLAMP', `return ${s};`)((lo, x, hi) => Math.max(lo, Math.min(x, hi)));
+}
+
+test('phones keep a 12 px text floor, either way up and whatever the width; 44 px touch targets are a token', () => {
   assert.match(css, /@media \(max-width: 640px\)\s*\{\s*:root\s*\{[^}]*--fs-xs:\s*0\.8rem/);
   assert.equal(token('touch-target'), '44px');
+  const SKIP = { // sizes that no words on such a screen have
+    '.battle-ability-key': () => true, // the letter of a key: a phone has none (@media (hover: none) hides it)
+    '.hud-btn': (w) => w < 720, // icons only
+    '.hd-perf': () => true, // the developer's frame counter
+  };
+  const rules = SHEETS.flatMap((f) => rulesOf(strip(readFileSync(new URL(f, import.meta.url), 'utf8'))).map((r) => [...r, f.split('/').pop()]));
+  const small = [];
+  let read = 0;
+  for (const [w, h] of [[280, 653], [320, 568], [344, 882], [360, 740], [430, 932], [600, 960], [540, 299], [592, 280], [740, 310], [844, 390]]) {
+    const here = rules.filter(([, , media]) => media.every((m) => answers(m, w, h)));
+    const vars = {};
+    for (const root of [false, true]) for (const [selector, body] of here) if ((selector === ':root') === root) for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+)/g)) vars[name] = value.trim(); // (`.hud` has two of its own)
+    for (const [selector, body, , file] of here) {
+      for (const [, , size, short] of body.matchAll(/(^|[;\s])(?:font-size:\s*([^;]+)|font:\s*(?:\d+ )?([\d.]+(?:px|rem))[ /])/g)) {
+        const px = lengthPx((size || short).replace('!important', '').trim(), w, h, vars);
+        if (px == null || SKIP[selector]?.(w)) continue;
+        read += 1;
+        if (!(px >= 11.95)) small.push(`${file} ${selector}: ${(size || short).trim()} = ${px.toFixed(1)} px on ${w}x${h}`);
+      }
+    }
+  }
+  assert.ok(read > 3000, `the scan reads the stylesheets (${read} sizes)`);
+  assert.deepEqual(small, []);
+});
+
+test('the outline of a power\'s name has room inside its box, which cuts off what is wider (17T), and that room moves nothing', () => {
+  const body = rulesOf(strip(readFileSync(new URL('../styles/components/battlehud.css', import.meta.url), 'utf8'))).find(([selector, , media]) => selector === '.power-name' && !media.length)[1];
+  const blur = Math.max(...[...body.match(/text-shadow:([^;]+)/)[1].matchAll(/0 0 (\d+)px/g)].map((m) => Number(m[1])));
+  const [, high, wide] = body.match(/padding: (\d+)px (\d+)px/) || [];
+  assert.ok(blur >= 3 && Number(wide) >= blur, `${wide} px at its sides for an outline of ${blur} px`);
+  assert.ok(body.includes(`margin: -${high}px -${wide}px`) && /box-sizing: content-box/.test(body), 'the names stand where they stood, as wide as they were');
 });
 
 test('settings are whitelisted and clamped on load; an old explicit Reduce Motion counts as the player\'s own choice', () => {
@@ -90,4 +154,24 @@ test('every faction has its own emblem (colour is never the only cue), and the d
     assert.ok(/^#[0-9a-f]{6}$/i.test(f.color) && /^#[0-9a-f]{6}$/i.test(f.colorDark) && /^#[0-9a-f]{6}$/i.test(f.colorLight), f.name);
     assert.ok(lum(hex(f.colorDark)) < lum(hex(f.color)) && lum(hex(f.color)) < lum(hex(f.colorLight)), `${f.name}: dark < colour < light`);
   }
+});
+
+// --- Reduce Motion (DESIGN 7.5a) ------------------------------------------------------------------------------------------------------------------------
+test('with Reduce Motion no words stay unseen: base.css cuts every animation to an instant, so one that ends invisible would hide them for good (17T)', () => {
+  const files = ['../app/app.css', ...['../styles/', '../styles/components/'].flatMap((dir) => readdirSync(new URL(dir, import.meta.url)).filter((f) => f.endsWith('.css')).map((f) => dir + f))];
+  const all = files.map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const KEYFRAMES = /@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g;
+  const gone = new Set();
+  for (const [, name, frames] of all.matchAll(KEYFRAMES)) {
+    const last = [...frames.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((f) => /(^|[\s,])(100%|to)([\s,]|$)/.test(f[1].trim())).map((f) => f[2]).join(';');
+    if (/opacity:\s*0(?![.\d])|visibility:\s*hidden|scale\(0\)/.test(last)) gone.add(name);
+  }
+  for (const known of ['champion-banner', 'ability-banner', 'coin-burst-fly']) assert.ok(gone.has(known), `the scan reads the stylesheets: ${known}`);
+  const EFFECT = /\.(duo-part-left|duo-part-right|duo-flash|crown-ring|crown-spark|coin-burst-piece|hud-gold-block\.is-flashing::before)$/; // sparks, rings and flashes: no words in them
+  const rules = [...all.replace(KEYFRAMES, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selectors, body]) => selectors.split(',').map((s) => [s.trim().replace(/\s+/g, ' '), body]));
+  const uses = rules.filter(([, body]) => [...body.matchAll(/animation(?:-name)?:\s*([^;]+)/g)].some(([, value]) => value.split(/[\s,]+/).some((word) => gone.has(word))));
+  const words = uses.map(([selector]) => selector).filter((selector) => !EFFECT.test(selector));
+  assert.ok(words.includes('.battle-champion-banner.is-in') && words.includes('.battle-ability-banner.is-in'), words.join(' | '));
+  const unseen = words.filter((selector) => !rules.some(([s, body]) => s === `html.reduce-motion ${selector}` && /animation:\s*none/.test(body)));
+  assert.deepEqual(unseen, []);
 });

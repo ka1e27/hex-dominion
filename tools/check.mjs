@@ -30,7 +30,9 @@ import { DRAG_ARROW, NO_ROUTE_TEXT, HINT_PACE } from '../game/scenes/timing.js';
 if (!process.env.CHROME_PATH && process.platform === 'win32') {
   process.env.CHROME_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 }
-const { launch: rawLaunch } = await import('./cdp.js');
+// --engine=webkit: the same sections in Safari's engine, the one of an iPhone's browsers (tools/webkit.js says how; Linux only, by hand, no part of the deploy).
+const webkit = process.argv.includes('--engine=webkit') ? await import('./webkit.js') : null;
+const { launch: rawLaunch } = webkit || await import('./cdp.js');
 // Phase 7: the Relic claim moment and the Boon draft that follow a win would stand in front of every older check's "Continue -> back on the map"; under
 // these tools an offer waits on the HUD chip instead (app/boons.js reads this flag in ?dev=1 only). tools/phase7Checks.mjs turns the moments back on.
 // --cpu=N throttles every page's CPU N-fold and --tz=Zone overrides its timezone (opt-in, to reproduce a slow 2-core CI
@@ -40,8 +42,10 @@ const { launch: rawLaunch } = await import('./cdp.js');
 const { installShiftGuard } = await import('./hintMonitor.js');
 const shiftLog = [];
 let currentSection = 'boot';
+const pages = new Set();
 const launch = async (opts) => {
   const page = await rawLaunch(opts);
+  pages.add(page);
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true;' });
   const section = currentSection;
   await page.send('Runtime.addBinding', { name: '__hdShift' });
@@ -76,6 +80,8 @@ const { challengeChecks } = await import('./challengeChecks.mjs');
 const { optionsChecks } = await import('./optionsChecks.mjs'); // Phase 14: Play your way
 const { textAuditChecks } = await import('./textAuditChecks.mjs'); // Phase 15B: Large and Larger text on two phones
 const { sidewaysChecks } = await import('./sidewaysChecks.mjs'); // PLAN-PHASE17 17Q: a phone held sideways, a window at 200 % zoom
+const { barChecks } = await import('./barChecks.mjs'); // PLAN-PHASE17 17T: the gold bar at every width, with the numbers of a whole life
+const { dialogChecks } = await import('./dialogChecks.mjs'); // PLAN-PHASE17 17T: the dialogs, overlays and banners no other section opens
 const { battleLineChecks } = await import('./battleLineChecks.mjs'); // PLAN-PHASE17 17R: the top of a battle's screen
 const { updateChecks } = await import('./updateChecks.mjs'); // PLAN-PHASE17 17K: a deploy while a player has the game cached
 
@@ -83,7 +89,7 @@ const flags = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWit
   const [k, ...v] = a.slice(2).split('=');
   return [k, v.join('=') || 'true'];
 }));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, webkit ? ms * webkit.SLOW : ms));
 const { spawn } = await import('node:child_process');
 const httpGet = (url) => new Promise((resolve, reject) => {
   import('node:http').then(({ get }) => get(url, (res) => { res.resume(); resolve({ status: res.statusCode, headers: res.headers }); }).on('error', reject));
@@ -115,6 +121,7 @@ if (SUBPATH) {
   await startServer();
 }
 process.on('exit', stopServer);
+if (webkit) BASE = await webkit.through(BASE);
 // ?sw=1 makes index.html register the service worker on localhost too, so the deployed code path is tested.
 const URL = `${BASE}/index.html?dev=1&seed=7${SUBPATH ? '&sw=1' : ''}`;
 
@@ -341,6 +348,18 @@ async function variant(name, { width, height, mobile }) {
       const playing = await waitFor(() => { const m = window.__hd.music.getDebug(); return m.started && !m.paused && m.peakVoices > 0 && m.errors === 0; }, Math.min(30000, 8000 * Math.max(1, Number(flags.cpu) || 1))); // (--cpu: the first note can come late on a page drawing 1-2 frames a second)
       const dbg = playing ? '' : `: ${JSON.stringify(await page.eval(() => { const m = window.__hd.music.getDebug(); return { started: m.started, paused: m.paused, peakVoices: m.peakVoices, activeVoices: m.activeVoices, errors: m.errors }; }))}`;
       ok(playing, `the first click unlocked audio and the music is playing (voices > 0, no errors)${dbg}`);
+    }
+    // A phone takes the sound away again (a call, Siri, a locked screen; here the page does it): the next press brings it back, and so does coming back to the page (PLAN-PHASE17 17U)
+    {
+      const back = () => waitFor(() => window.__hd.services.sfx.getContext().state === 'running', 5000);
+      const take = () => page.eval(async () => { const c = window.__hd.services.sfx.getContext(); await c.suspend(); return c.state; });
+      const gone = await take();
+      const gold = await centerOf('.hud-gold-value'); // a press that does nothing else
+      await tap(gold.x, gold.y);
+      ok(gone === 'suspended' && await back(), 'the sound the browser had taken away is back with the next press');
+      const gone2 = await take();
+      await page.eval(() => document.dispatchEvent(new Event('visibilitychange')));
+      ok(gone2 === 'suspended' && await back(), 'and when the player comes back to the page');
     }
 
     // 2b. touch: a pinch that starts on the game's chrome must not zoom the PAGE (the viewport stays user-scalable; the chrome is `touch-action: pan-x pan-y`)
@@ -1181,14 +1200,11 @@ async function deployChecks() {
   }
 }
 
-const watchdog = setTimeout(() => {
-  console.error('\ncheck.mjs: overall timeout');
-  process.exit(1);
-}, (SUBPATH ? 20 : 60) * 60 * 1000); // the main flow grew (supply lines, Works, front lines, robustness, keepsakes; Phase 15 added the text audit and the
-// layout-shift guard): it passed 32 min on a loaded machine and about 30 on the CI runner. A GitHub job may run 6 h; 60 leaves room without hiding a hang
-// (tools/cdp.js bounds Page.navigate at 45 s).
+// A hang must not hold a CI runner for hours, so every section has a time limit of its own; the slowest takes 4 to 7 minutes there. (It was one limit for all of
+// them, 60 minutes: the suite had grown from 32 minutes to about 50, and a slow runner would have stopped a good deploy. tools/cdp.js bounds Page.navigate at 45 s.)
+const SECTION_LIMIT_MIN = Number(process.env.CHECK_SECTION_LIMIT_MIN) || 20;
 
-// --only=desktop|phone|robust|keepsakes|playtest|frontier|generals|variety|panels|presses|goals|phase5|phase6|phase7|phase12|phase13|codex|marks|toplane|battleline|challenges|options|textaudit|sideways|deploy|update runs one section (a,b runs several) (--shots=<dir> keeps the playtest screenshots). The robustness and keepsake scenarios (tools/robustChecks.mjs, tools/keepsakeChecks.mjs) run in the
+// --only=desktop|phone|robust|keepsakes|playtest|frontier|generals|variety|panels|presses|goals|phase5|phase6|phase7|phase12|phase13|codex|marks|toplane|battleline|challenges|options|textaudit|sideways|goldbar|dialogs|deploy|update runs one section (a,b runs several) (--shots=<dir> keeps the playtest screenshots). The robustness and keepsake scenarios (tools/robustChecks.mjs, tools/keepsakeChecks.mjs) run in the
 // plain mode only: they do not depend on the deployed shape, so --base=... runs the two variants and the deploy checks.
 const only = flags.only;
 const wants = (name) => !only || String(only).split(',').includes(name); // --only=a,b runs several
@@ -1203,7 +1219,13 @@ const wants = (name) => !only || String(only).split(',').includes(name); // --on
 async function section(name, fn) {
   currentSection = name;
   const from = shiftLog.length;
+  const watchdog = setTimeout(() => {
+    console.error(`\ncheck.mjs: the section "${name}" took longer than ${SECTION_LIMIT_MIN} minutes`);
+    for (const page of pages) page.close().catch(() => {}); // (its browser would live on)
+    process.exit(1);
+  }, SECTION_LIMIT_MIN * 60e3 * Math.max(1, Number(flags.cpu) || 1));
   await fn();
+  clearTimeout(watchdog);
   const mine = shiftLog.slice(from).filter((v) => v.section === name);
   const seen = new Set();
   const lines = mine.map((v) => `${v.kind}: ${v.el}${v.d != null ? ` by ${v.d} px (${v.dx}, ${v.dy})` : ''} after ${v.ms} ms at ${v.at}`).filter((l) => !seen.has(l) && seen.add(l));
@@ -1233,9 +1255,10 @@ if (!SUBPATH && wants('challenges')) await section('challenges', () => challenge
 if (!SUBPATH && wants('options')) await section('options', () => optionsChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('textaudit')) await section('textaudit', () => textAuditChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('sideways')) await section('sideways', () => sidewaysChecks({ launch, BASE, ok, sleep, allErrors }));
+if (!SUBPATH && wants('goldbar')) await section('goldbar', () => barChecks({ launch, BASE, ok, sleep, allErrors }));
+if (!SUBPATH && wants('dialogs')) await section('dialogs', () => dialogChecks({ launch, BASE, ok, sleep, allErrors }));
 if (SUBPATH && wants('deploy')) await section('deploy', () => deployChecks());
 if (SUBPATH ? wants('update') : only && wants('update')) await section('update', () => updateChecks({ launch, ok, sleep, allErrors })); // its own server; once per gate
-clearTimeout(watchdog);
 stopServer();
 
 if (allErrors.length) console.log(`\nconsole errors:\n${allErrors.slice(0, 8).map((e) => `  ${String(e).slice(0, 400)}`).join('\n')}`);
