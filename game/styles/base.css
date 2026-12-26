@@ -37,6 +37,10 @@ h1, h2, h3, h4 {
 }
 p { margin: 0; }
 button, input, select { font-family: inherit; color: inherit; }
+/* A drop-down list draws its own arrow, the same everywhere: a browser's own takes 21 px of the words' room in Chrome and a letter and a half on an iPhone,
+   and in a battle's row "Keelhook" was cut (docs/PLAN-PHASE17.md 17U). What a list is painted with goes under it: `background: var(--list-arrow), ...`. */
+:root { --list-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23e8e2d0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 6px center / 9px 6px; }
+select { -webkit-appearance: none; appearance: none; background: var(--list-arrow); padding: 0 18px 0 8px; }
 button { cursor: pointer; }
 ul { margin: 0; padding: 0; list-style: none; }
 svg { display: block; flex-shrink: 0; }

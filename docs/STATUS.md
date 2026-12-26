@@ -968,6 +968,8 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     marks the game's words, no panel pulled down reloads the page, and letters are not enlarged with the phone held sideways. Seven Deeds of
     fifteen had words out of their cards at Larger text. Safari deletes a page's stored data after a week of use without a visit: the game cannot
     change that, but Settings says so now beside the save code, and the way out it names (the code, imported in a copy on the Home Screen) is tested.
+    "Play" in the list of challenges was left to the browser to paint and could hardly be read in Safari (1.5 to 1); a power's name could end in
+    "FORCED MA..."; and on an iPhone 6s or 7, whose last Safari is a 15, a Siege's clock and buttons stood still. All three are gone.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.
@@ -975,7 +977,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     memory stay level.
   - Left for the user: squads at 0 troops (needs a balance pass), Training's XP reset, the desktop region card's slide, and
     whether Sabotage should be worth more on deep regions (about +3 to 4 points a step there).
-  Gate (checkpoint of 2026-12-26): npm 1436, checkpure ok, modulepreload up to date (291). The whole browser gate last ran on the code before 17U's
+  Gate (checkpoint of 2026-12-26): npm 1441, checkpure ok, modulepreload up to date (291). The whole browser gate last ran on the code before 17U's
   stylesheets: 7264 ok and one line of `toplane` whose limit was too tight (corrected since), `--base=/hex-dominion/` 481 ok, a11ycheck 152 ok,
   iconcheck ok. It runs again before the round ends.
   Still on claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".

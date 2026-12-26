@@ -126,7 +126,7 @@ export function createBattleBoons(deps) {
         const w = ctx.measureText(p.text).width;
         ctx.fillStyle = 'rgba(14, 18, 28, 0.78)';
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(x + r + 2, y - 9, w + 10, 18, 9); else ctx.rect(x + r + 2, y - 9, w + 10, 18);
+        ctx.roundRect(x + r + 2, y - 9, w + 10, 18, 9);
         ctx.fill();
         ctx.fillStyle = COLORS[p.boon] || '#ffe7a0';
         ctx.fillText(p.text, x + r + 7, y + 0.5);

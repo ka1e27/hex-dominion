@@ -443,7 +443,9 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
     if (el.hidden || !el.getClientRects().length) { namesFitted = false; return; }
     for (const entry of powerEntries.values()) {
       entry.nameEl.classList.remove('is-short', 'is-tight');
-      const over = () => entry.nameEl.scrollWidth > entry.nameEl.clientWidth + 0.5;
+      // by the words' own boxes: `scrollWidth` leaves the padding out in Safari, which wrote "FORCED MA..." for as much as that is wide
+      const { paddingRight } = getComputedStyle(entry.nameEl);
+      const over = () => Math.max(...[...entry.nameEl.children].map((words) => words.getBoundingClientRect().right)) > entry.nameEl.getBoundingClientRect().right - parseFloat(paddingRight) + 0.05;
       if (over()) entry.nameEl.classList.add('is-short');
       if (over()) entry.nameEl.classList.add('is-tight'); // the short form (phones always show it) still does not fit: tighter tracking, never an ellipsis
     }

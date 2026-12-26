@@ -38,6 +38,7 @@ export const CHALLENGE_END = { met: true, title: 'Daily #87: done!', sub: "Toppl
 //   sideways:    a panel (or a list in it) that is wider than its place, so it slides sideways under a finger, its right edge out of sight.
 //   pushed:      a box that only clips (overflow: hidden) was scrolled to bring a control into view: something hangs out of the list inside it, and the
 //                box's own top (the region card's title) is pushed out of sight.
+//   unpainted:   a button with no ground of the game's: each browser gives it a grey of its own ("Play" in the list of challenges: 4.5 to 1 in Chrome, 1.5 to 1 in Safari).
 // The scroll positions it changes to reach controls are put back afterwards.
 export function auditPanel(rootSel) {
   const W = innerWidth;
@@ -50,8 +51,11 @@ export function auditPanel(rootSel) {
     return `${e.tagName.toLowerCase()}${cls ? `.${cls}` : ''}`;
   };
   const roots = [...document.querySelectorAll(rootSel)].filter(vis);
-  const out = { root: rootSel, found: roots.length, clipped: [], over: [], broken: [], off: [], unreachable: [], cut: [], covered: [], small: [], spill: [], flush: [], tiny: [], unnamed: [], corner: [], pushed: [], sideways: [], texts: 0, controls: 0 };
+  const out = { root: rootSel, found: roots.length, clipped: [], over: [], broken: [], off: [], unreachable: [], cut: [], covered: [], small: [], spill: [], flush: [], tiny: [], unnamed: [], corner: [], pushed: [], unpainted: [], sideways: [], texts: 0, controls: 0 };
   if (!roots.length) return out;
+  const plain = document.body.appendChild(document.createElement('button'));
+  const browsersOwn = getComputedStyle(plain).backgroundColor;
+  plain.remove();
   const isScroller = (a) => { const s = getComputedStyle(a); return /(auto|scroll)/.test(s.overflowY) || /(auto|scroll)/.test(s.overflowX); };
   /** Is the point outside the box's rounded corners (its padding box l..r, t..b)? */
   const inCorner = (x, y, l, t, r, b, s) => {
@@ -201,6 +205,7 @@ export function auditPanel(rootSel) {
       let r = c.getBoundingClientRect();
       if (r.width < 2 || r.height < 2 || +s.opacity === 0 || s.pointerEvents === 'none') continue;
       out.controls += 1;
+      if (c.tagName === 'BUTTON' && s.backgroundImage === 'none' && s.backgroundColor === browsersOwn) out.unpainted.push(label(c));
       if (!(c.getAttribute('aria-label') || c.title || c.innerText || '').trim() && !(c.getAttribute('aria-labelledby') || '').split(' ').some((i) => i && document.getElementById(i)) && !(c.labels && c.labels.length)) out.unnamed.push(`${label(c)}${c.dataset.tab ? ` (${c.dataset.tab})` : ''}`);
       for (let a = c.parentElement; a && a !== document.body; a = a.parentElement) if (isScroller(a)) save(a);
       c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -326,7 +331,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
     if (!ok(a.found > 0, tag(`${what} is open`))) return a;
     const cut = [['clipped', a.clipped], ['over one another', a.over], ['broken', a.broken], ['off screen', a.off], ['wider than its place', a.sideways], ['out of its button', a.spill], ['at the edge of its box', a.flush], ['too small', a.tiny]].filter(([, list]) => list.length).map(([why, list]) => `; ${why}: ${list.slice(0, 4).join(' | ')}`);
     ok(!cut.length, tag(`${what}: all ${a.texts} texts whole and on screen${cut.join('')}`));
-    const bad = ['unreachable', 'cut', 'covered', 'small', 'unnamed', 'corner', 'pushed'].filter((k) => a[k].length).map((k) => `; ${k}: ${a[k].slice(0, 4).join(' | ')}`);
+    const bad = ['unreachable', 'cut', 'covered', 'small', 'unnamed', 'corner', 'pushed', 'unpainted'].filter((k) => a[k].length).map((k) => `; ${k}: ${a[k].slice(0, 4).join(' | ')}`);
     ok(!bad.length, tag(`${what}: all ${a.controls} controls reachable and whole${bad.join('')}`));
     if (shotName) await shot(shotName);
     if (width === 360 && size === sizes[0]) { // colours are the same on every screen: once is enough. Over snow, the lightest ground that a panel, which lets a little of the map through, can stand on
@@ -721,8 +726,8 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
         return { grown: Math.round(box().height - height), beside: box('.works-confirm-actions').top < box('.works-confirm-text').bottom - 2 };
       });
       if (size === 'normal' && width >= 360 && height > 480) ok(asks.beside, tag(`when it asks about demolishing, Keep and Demolish stand beside the question (its row grows by ${asks.grown} px)`)); // (under it that is 27 to 36 px)
-      await audit('"Demolish Watchtower? Refund ..." and its two buttons');
       const ends = await q(() => { const row = document.querySelector('.works-slot[data-confirm="1"]'); const s = getComputedStyle(row); const r = row.getBoundingClientRect(); return Math.round(r.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth) - row.querySelector('.works-confirm-actions').getBoundingClientRect().right); });
+      await audit('"Demolish Watchtower? Refund ..." and its two buttons');
       ok(Math.abs(ends) <= 1, tag(`Keep and Demolish stand at the end of their line (${ends} px from it)`));
       for (const [what, sel] of [['Works', '.works-panel:not(.is-forts)'], ['Fortifications', '.works-panel.is-forts']]) {
         await own([], [], false);

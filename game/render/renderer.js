@@ -17,6 +17,26 @@ import { createFx } from './fx.js';
 export const MAX_DPR = 2;
 
 /**
+ * Rectangles with round corners, for a canvas that cannot draw them (they came with Safari 16 and Firefox 112): the drawing code simply calls `ctx.roundRect`, and on an
+ * iPhone 7, whose last Safari is a 15, a padlock on a battle's map ended every frame with an error: the clock and the buttons stood still (docs/PLAN-PHASE17.md 17U).
+ * @param {object} [proto]  the prototype of a 2D context
+ */
+export function teachRoundRect(proto) {
+  if (!proto || proto.roundRect) return;
+  proto.roundRect = function roundRect(x, y, w, h, radius = 0) {
+    const r = Math.min(radius, w / 2, h / 2);
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+  };
+}
+teachRoundRect(globalThis.CanvasRenderingContext2D?.prototype);
+teachRoundRect(globalThis.OffscreenCanvasRenderingContext2D?.prototype);
+
+/**
  * @param {HTMLCanvasElement} canvas
  */
 export function createRenderer(canvas) {

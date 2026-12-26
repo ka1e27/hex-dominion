@@ -52,7 +52,7 @@
 /* region card: commander picker, Festival and Muster */
 .region-card-commander { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-2); font-size: var(--fs-sm); font-weight: 700; color: var(--text-muted); }
 .region-card-commander[hidden] { display: none; }
-.region-card-commander select { flex: 1; max-width: 100%; min-height: 36px; background: var(--btn-secondary-bg); color: var(--text); border: 1px solid var(--btn-secondary-border); border-radius: 8px; padding: 0 8px; font: inherit; font-weight: 800; }
+.region-card-commander select { flex: 1; max-width: 100%; min-height: 36px; background: var(--list-arrow), var(--btn-secondary-bg); color: var(--text); border: 1px solid var(--btn-secondary-border); border-radius: 8px; font: inherit; font-weight: 800; }
 @media (pointer: coarse) { .region-card-commander select { min-height: var(--touch-target); } }
 .region-card-renown-btn { min-height: 32px; padding: 0 10px; font-size: 0.8rem; margin-left: auto; white-space: nowrap; }
 @media (pointer: coarse) { .region-card-renown-btn { min-height: var(--touch-target); } }
@@ -66,7 +66,7 @@
 .battle-ability-key { font-size: 0.65rem; padding: 0 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.35); } /* (dark letters on a gold button: a light key, not a dark one) */
 @media (max-width: 640px) { .battle-ability-key { display: none; } .battle-ability-label { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 /* tray: the commander of each battle */
-.tray-commander { min-width: var(--touch-target); min-height: var(--touch-target); max-width: 120px; background: var(--panel-bg); color: var(--text); border: 1px solid var(--panel-border); border-radius: 12px; font: inherit; font-size: max(0.7rem, var(--fs-floor)); font-weight: 800; padding: 0 4px; }
+.tray-commander { min-width: var(--touch-target); min-height: var(--touch-target); max-width: 120px; background: var(--list-arrow), var(--panel-bg); color: var(--text); border: 1px solid var(--panel-border); border-radius: 12px; font: inherit; font-size: max(0.7rem, var(--fs-floor)); font-weight: 800; padding-left: 6px; }
 @media (max-width: 640px) {
   .generals { top: 84px; transform: translateX(-50%); max-height: calc(100% - 96px); }
   .general-skill-choice { grid-template-columns: 1fr; }
@@ -121,7 +121,7 @@ html.reduce-motion .battle-ability-banner.is-in { animation: none; } /* stands s
 .merchant-deal h3 .icon { color: var(--gold); }
 .merchant-deal p { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
 .merchant-fort-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
-.merchant-fort-row select { flex: 1 1 130px; min-height: var(--touch-target); border-radius: 10px; background: rgba(10, 12, 18, 0.6); color: var(--text); border: 1px solid var(--panel-border-light); padding: 0 var(--sp-2); font: inherit; font-size: var(--fs-sm); }
+.merchant-fort-row select { flex: 1 1 130px; min-height: var(--touch-target); border-radius: 10px; background: var(--list-arrow), rgba(10, 12, 18, 0.6); color: var(--text); border: 1px solid var(--panel-border-light); font: inherit; font-size: var(--fs-sm); }
 .merchant-price { font-weight: 800; color: var(--gold-bright); font-size: var(--fs-sm); }
 .merchant-status { margin: 0; min-height: 1.2em; font-size: var(--fs-sm); color: var(--bad); }
 .merchant-buy-renown, .merchant-buy-fort { min-height: var(--touch-target); }

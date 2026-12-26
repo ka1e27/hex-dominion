@@ -859,6 +859,9 @@ itself that no game wants. The game was opened, played and measured in that engi
 | A panel pulled down at its top | could reload the page → nothing |
 | The first lesson of a battle, on a phone of 320 px | over the enemy's keep → two lines, clear of it |
 | Deeds whose words pushed out of their card, Larger text, held sideways | 7 of 15, by up to 18 px → 0 |
+| "Play" in the list of challenges, in Safari | 1.5 to 1 against its button → 14 to 1 |
+| "FORCED MARCH" under its button in Safari, Large text on a desktop or an iPad | "FORCED MA..." → "MARCH" |
+| A Siege on an iPhone 7 | the clock and the buttons stood still, the signs on the map missing → as on any other |
 
 - **What a browser does by itself.** Those are defaults for documents: words can be marked, a held finger opens a menu, wide text is enlarged, a box to write in is zoomed at.
   Each is off where the game cannot use it and on where somebody can: a save code and the line to share can be copied, the Codex and the Chronicle marked, and a visitor's own
@@ -871,6 +874,13 @@ itself that no game wants. The game was opened, played and measured in that engi
   played by a check, from the button to the same realm in an empty copy.
 - **Safari lays out some things differently.** It does not break a line before a small box that follows a word, so a Deed's row of pips pushed its column out of the card; and on a Mac it
   kept the height of the banner styles in Settings from before the scrollbar came, a line too low for their words.
+- **What was left to the browser.** The Play buttons in the list of challenges had no ground of the game's, so each browser gave them its own grey: a dull one in Chrome, one as light as the
+  letters in Safari. They have the look of the game's other second buttons now, and the text audit reports any button that only the browser paints. The four drop-down lists had each browser's own
+  arrow with each browser's own room for it, taken from the names; they draw one of their own.
+- **Whether a name fits** was asked of a number (`scrollWidth`) that counts the padding in Chrome and leaves it out in Safari. It is asked of the words' own boxes now.
+- **Old iPhones.** An iPhone 6s or 7 gets no newer Safari than 15. Of all the game uses, one thing without a way around it is missing there: a canvas that draws a rectangle with round corners.
+  The first padlock on a battle's map asked for one, the frame ended there with an error, and everything after it stood still: the clock, the powers' buttons, the names of the places. The canvas
+  is taught it at the start. (Tried in Chrome with the function taken away, not on such a phone.)
 - **The checks run in Safari's engine too:** `node tools/check.mjs --engine=webkit --only=<sections>`, on Linux and by hand (it needs two packages, and takes several times as long).
   It is a desktop build of the engine: what only a real iPhone does (the enlarged letters, the zoom, the sound's state, the week) is taken from its documentation, and the rules for it are held
   by unit tests (`ui.safari.test.js`, `audio.sfx.test.js`).

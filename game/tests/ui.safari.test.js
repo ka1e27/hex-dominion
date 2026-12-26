@@ -48,3 +48,50 @@ test("Settings' scrollbar has its room from the start: coming later it narrowed 
 test("a Deed's pips may go under its name: Safari breaks the line before a box like theirs only where it is told to, and at Larger text they pushed 7 of 15 cards wide", () => {
   assert.match(readFileSync(new URL('../ui/deedsPanel.js', import.meta.url), 'utf8'), /nameText, h\('wbr'\), pips\)/);
 });
+
+test("a drop-down list draws its own arrow: every browser's own takes a different room of the words, and a battle's row cut a General's name on an iPhone and in Safari", () => {
+  const select = saidOf('../styles/base.css', 'select');
+  assert.deepEqual([select.get('appearance'), select.get('-webkit-appearance')], ['none', 'none']);
+  assert.match(saidOf('../styles/base.css', ':root').get('--list-arrow'), /^url\("data:image\/svg\+xml,.*no-repeat right 6px center/);
+  // whatever paints a list keeps the arrow above its colour and the room for it at the right (18 px: the arrow is 9 wide, 6 from the edge)
+  const lists = SHEETS.flatMap((file) => blocksOf(file).filter(([selector]) => /(^|[\s,])select$|(^|[\s,])\.tray-commander$/.test(selector)).map(([selector, declarations]) => [`${file.split('/').pop()} ${selector}`, new Map(declarations)]));
+  assert.ok(lists.length >= 7, `the scan finds the lists (${lists.map(([name]) => name).join('; ')})`);
+  for (const [name, said] of lists) {
+    if (said.has('background')) assert.match(said.get('background'), /^var\(--list-arrow\)/, name);
+    assert.ok(!said.has('background-image'), name);
+    for (const edge of ['padding', 'padding-right', 'padding-inline']) if (said.has(edge)) assert.match(said.get(edge), /^0 18px 0 /, `${name}: ${edge}`);
+  }
+});
+
+test('whether words fit is asked of their own boxes: Safari leaves the padding out of `scrollWidth`, and wrote "FORCED MA..." where March has room', () => {
+  const dirs = ['../', '../app/', '../ui/', '../scenes/', '../render/'];
+  const files = dirs.flatMap((dir) => readdirSync(new URL(dir, import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => dir + f));
+  assert.ok(files.length > 100, `the scan reads the game (${files.length} files)`);
+  assert.deepEqual(files.filter((f) => /\.scrollWidth\b/.test(readFileSync(new URL(f, import.meta.url), 'utf8'))), []);
+});
+
+test('a canvas that cannot draw round corners learns it before anything is drawn: an iPhone 7 has no newer Safari than 15, where the first padlock in a battle ended every frame', async () => {
+  class Old {}
+  class New { roundRect() { return 'its own'; } }
+  const were = ['CanvasRenderingContext2D', 'OffscreenCanvasRenderingContext2D'].map((name) => [name, globalThis[name]]);
+  Object.assign(globalThis, { CanvasRenderingContext2D: Old, OffscreenCanvasRenderingContext2D: New });
+  try { await import('../render/renderer.js?an-old-browser'); } finally { for (const [name, was] of were) if (was) globalThis[name] = was; else delete globalThis[name]; }
+  const drawn = [];
+  const pen = Object.assign(new Old(), Object.fromEntries(['moveTo', 'arcTo', 'closePath'].map((k) => [k, (...at) => drawn.push([k, ...at])])));
+  pen.roundRect(10, 20, 30, 8, 9); // (a corner is never larger than half the box)
+  assert.deepEqual(drawn, [['moveTo', 14, 20], ['arcTo', 40, 20, 40, 28, 4], ['arcTo', 40, 28, 10, 28, 4], ['arcTo', 10, 28, 10, 20, 4], ['arcTo', 10, 20, 40, 20, 4], ['closePath']]);
+  assert.equal(new New().roundRect(), 'its own');
+});
+
+test('no button is left to the browser to paint: "Play" in the list of challenges had no ground of its own, a grey of 4.5 to 1 in Chrome and 1.5 to 1 in Safari', () => {
+  const ui = readdirSync(new URL('../ui/', import.meta.url)).filter((f) => f.endsWith('.js'));
+  const plain = ui.flatMap((f) => [...readFileSync(new URL(`../ui/${f}`, import.meta.url), 'utf8').matchAll(/h\(['`]button\.btn(?!\.btn-|-icon|\.\$\{)[^'`]*/g)].map(([made]) => `${f}: ${made}`));
+  assert.deepEqual(plain, []); // (a button of a kind of its own is painted by its own style; the text audit in the browser looks at every one: `unpainted`)
+});
+
+test('every press offers the sound again for as long as the game runs, and a touch is listened for: an iPhone shows a pressed button only on a page that does', () => {
+  const [, events, options] = readFileSync(new URL('../main.js', import.meta.url), 'utf8').match(/for \(const e of \[([^\]]*)\]\) window\.addEventListener\(e, sfx\.unlock, \{([^}]*)\}\)/);
+  for (const e of ['touchstart', 'touchend', 'pointerdown', 'click', 'keydown']) assert.ok(events.includes(`'${e}'`), e); // (iPhones let a page sound at `touchend` and `click` only)
+  assert.match(options, /capture: true/);
+  assert.doesNotMatch(options, /once/);
+});

@@ -96,7 +96,7 @@ export function createChallengeHub(cb = {}) {
     p.appendChild(h('p.ch-note', {}, `Stars: ${totals.stars} of ${totals.max}. ${totals.rewardText}`));
     const ul = h('ul.ch-scen-list', {});
     for (const s of list) {
-      const btn = h('button.btn.ch-scen-play', { type: 'button', disabled: !s.unlocked, 'data-scenario': s.id, onClick: () => cb.onPlayScenario?.(s.id),
+      const btn = h('button.btn.btn-secondary.ch-scen-play', { type: 'button', disabled: !s.unlocked, 'data-scenario': s.id, onClick: () => cb.onPlayScenario?.(s.id),
         'aria-label': s.unlocked ? `Play ${s.name}` : `${s.name}: locked` }, s.unlocked ? icon('swords', 16) : icon('lock', 16), s.unlocked ? 'Play' : 'Locked');
       ul.appendChild(h(`li.ch-scen${s.unlocked ? '' : '.is-locked'}`, { 'data-scenario': s.id },
         h('span.ch-scen-icon', { 'aria-hidden': 'true' }, icon(s.icon, 26)),

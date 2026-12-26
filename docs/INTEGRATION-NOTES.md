@@ -1197,6 +1197,10 @@ what to install, what it cannot show, and what fails there for its own reasons; 
 - A panel whose scrollbar comes up later gets 8 px narrower, and Safari on a Mac keeps the old heights of its buttons: what always scrolls has its scrollbar from the start (`.settings-body`).
 - Line heights are whole pixels there: the gold bar is 67 px high, in Chrome 68.6. What hangs under it is measured (17Q), never written down.
 - `navigator.clipboard.writeText` must be called in the click itself, with nothing awaited before it (it is).
+- A drop-down list draws its own arrow (`--list-arrow` in base.css, 18 px of room at its right): what paints a list says `background: var(--list-arrow), <colour>` and leaves the right padding alone.
+- Whether words fit is asked of their boxes (`getBoundingClientRect` of the words against the room inside), never of `scrollWidth`: Safari leaves the padding out of it (`fitNames` in battleHud.js).
+- Every button has a ground of the game's: `.btn` alone has none (`.btn-primary`, `.btn-secondary`, `.btn-danger`, or a style of its own). The text audit reports one without as `unpainted`.
+- `ctx.roundRect` may be called anywhere: renderer.js teaches it to a canvas that has none (Safari before 16: an iPhone 6s or 7 ends at 15). Any other call newer than that needs a way around it.
 
 **Notices** (17T): `setHeld` is asked every frame (`syncHeldLine`): a Relic's claim and a Duo's reveal hold them back as a dialog does. The column gets the room under its place as a greatest height
 (`setLaneRoom` in main.js, the same for the battles' rows on a low screen) and scrolls when it is higher.

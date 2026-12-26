@@ -10,7 +10,6 @@
 //   - It draws without a graphics card: 100 to 190 ms a frame where Chrome takes 17, more with two or three runs side by side. Every pause of a check is `SLOW` times as long for
 //     that. A press sent before the picture has changed is part of the press before it (game/ui/press.js), so one waits here until the last answer is drawn. The section `presses`,
 //     which is about just that, says nothing here.
-//   - A part of a picture that is not painted yet is black in it: a word that is "1.3 to 1" for once is worth a second look.
 //   - There is no notch, no throttling, no time zone and no offline network here; a second finger is made of events, not of a touch.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
@@ -41,6 +40,7 @@ const TOUCH = `{ const real = window.matchMedia.bind(window); window.matchMedia 
   Object.defineProperty(PointerEvent.prototype, 'pointerType', { get: () => 'touch' }); Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
   const hold = Element.prototype.setPointerCapture; window.__held = new Map(); // (a finger made of events, 100 and up, is no pointer the browser knows: \`gesture\` sends it to who holds it)
   Element.prototype.setPointerCapture = function (id) { if (id < 100) hold.call(this, id); else window.__held.set(id, this); }; }`;
+const BARS = '<style>::-webkit-scrollbar { display: none !important; }</style>'; // (a phone's scroll bars take no room and no press; the ones here are 21 px wide and take both)
 
 /** Starts the server that stands before `base`, and returns the address to use in its place. */
 export async function through(base) {
@@ -60,7 +60,7 @@ export async function through(base) {
       const type = got.headers.get('content-type') || 'application/octet-stream';
       let body = Buffer.from(await got.arrayBuffer());
       if (type.startsWith('text/html')) {
-        const first = `<script>(${LISTEN})();${touch ? TOUCH : ''}${init}</script>`;
+        const first = `<script>(${LISTEN})();${touch ? TOUCH : ''}${init}</script>${touch ? BARS : ''}`;
         body = body.toString().replace('<head>', () => `<head>${first}`);
         if (touch) body = body.replace(/(<link[^>]*href="\.[^"]*\.css)(")/g, '$1?__touch=1$2');
       } else if (touch && type.startsWith('text/css')) {
@@ -145,10 +145,9 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
   /** The frame, and a window just as high: of one that is higher a picture has its lower part only, and black above it. */
   const size = async (w, h) => {
     await outside();
-    for (const again of bar ? [0] : [0, 1]) {
-      await call('POST', `${s}/window/rect`, { x: 0, y: 0, width: Math.max(700, w), height: h + bar });
-      if (!bar && !again) { await sleep(300); bar = h - await call('POST', `${s}/execute/sync`, { script: 'return innerHeight', args: [] }); }
-    }
+    const window = () => call('POST', `${s}/window/rect`, { x: 0, y: 0, width: Math.max(700, w), height: h + bar });
+    await window();
+    if (!bar) { await sleep(300); bar = h - await call('POST', `${s}/execute/sync`, { script: 'return innerHeight', args: [] }); await window(); }
     await call('POST', `${s}/execute/sync`, { script: 'const f = document.getElementById("f"); f.style.width = `${arguments[0]}px`; f.style.height = `${arguments[1]}px`;', args: [w, h] });
   };
   // one thing after the other: going into the frame and out of it must not mix
@@ -214,8 +213,7 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
         const b = BUTTON[p.button] ?? 0;
         if (p.clickCount > 1) await pointer(to(p.x, p.y), press(b), lift(b), press(b)); // (every call counts its clicks from one again: the second click of a double click brings its first along)
         else { await drawn(); await pointer(to(p.x, p.y), press(b)); }
-      }
-      else if (p.type === 'mouseReleased') { await pointer(to(p.x, p.y), lift(BUTTON[p.button] ?? 0)); if (p.modifiers) await act([{ type: 'key', id: 'keys', actions: modifiers(p, 'keyUp') }]); }
+      } else if (p.type === 'mouseReleased') { await pointer(to(p.x, p.y), lift(BUTTON[p.button] ?? 0)); if (p.modifiers) await act([{ type: 'key', id: 'keys', actions: modifiers(p, 'keyUp') }]); }
     },
     'Input.dispatchKeyEvent': async (p) => {
       await inner();

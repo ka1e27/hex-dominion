@@ -592,7 +592,8 @@ Everything is drawn procedurally on canvas: no image assets.
   that scrolls.
 - **A game, not a document:** no press marks the interface's words or opens a menu of the browser's over the map, no box zooms the page when it is chosen,
   and pulling a panel down does not reload it. What somebody may want to copy (a save code, the line to share) or reads at length (the Codex, the
-  Chronicle) can still be marked, and a visitor's own zoom and text size still work.
+  Chronicle) can still be marked, and a visitor's own zoom and text size still work. Every button and drop-down list is painted by the game, so it
+  looks the same in every browser.
 - **Where a browser deletes a realm** that nobody has visited for a week (Safari, every browser of an iPhone), Settings says so beside the save code and
   names the way out: the game on the Home Screen, with the code brought over.
 - **The edges of the glass:** the map runs to them. Words and buttons keep clear of a notch, round corners and the home bar, and
