@@ -916,8 +916,13 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - A deploy never strands a returning player: one late or failed file left "Charting the continent…" on screen for ever
     (reproduced with the live version cached and this branch deployed). One cache per deploy, a boot guard, late modules asked
     for again (17K).
-  - The map's panels and presses, on a phone and a desktop (17L); the scout report is the battle's own field, and the cards
-    give the late rivals' numbers of this realm (17M).
+  - The map's panels, on a phone and a desktop (17L); the scout report is the battle's own field, and the cards give the late
+    rivals' numbers of this realm (17M).
+  - A press acts only on what was there when it began (17L, DESIGN 7.5b). On the live version 36 of 393 double clicks pressed
+    something the player never chose (a Boon for the whole dynasty behind "Continue", 2,140 gold of Sabotage behind "Scout", an
+    attack behind a tap on the map), 31 of 102 taps on a phone's map also pressed a button of the card they opened, and a tap
+    still meant for the battle cut its victory scene to 0.1 s. Now none of them, on a busy phone neither. A panel somebody
+    opens still answers at once, and no click that was meant goes nowhere.
   - The forecast of a send and of an attack plays the battle on: 0 wrong in about 9,200 sends and 47,000 attacks (a send was
     foretold wrong in 3 to 26% of cases by Boon, an attack in 29%). No battle changed (17N).
   - Every Boon, Relic, ability, Edict, Work and fortification played against its own words (17O): Broadside on land, abilities

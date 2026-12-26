@@ -16,7 +16,8 @@
 //   for kind 'pan', THIS FILE drives the camera (panBy while dragging, fling
 //   on release with the measured velocity) — the integrator still gets the
 //   onDragStart/Move/End('pan', ...) calls too, purely as notifications.
-//   Released before crossing the threshold (and no long-press fired) -> onTap.
+//   Released before crossing the threshold (and no long-press fired) -> onTap(sx, sy, wx, wy, { button, shift, pointerType, at }): `at` is when the finger
+//   did it, on performance.now()'s clock (a busy page hears of it late).
 
 export const LONG_PRESS_MS = 450;
 const WHEEL_ZOOM_SPEED = 0.0015;
@@ -295,7 +296,7 @@ export function createInput(canvas, camera, handlers = {}) {
 
     if (!cancelled && !s.longPressFired) {
       handlers.onTap?.(s.sx, s.sy, s.wx, s.wy, {
-        button: s.button, shift: s.info.shift, pointerType: s.pointerType,
+        button: s.button, shift: s.info.shift, pointerType: s.pointerType, at: event.timeStamp,
       });
     }
   }

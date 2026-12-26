@@ -762,7 +762,11 @@ export function createBattleScene(services) {
 
   function onTap(sx, sy, wx, wy, meta) {
     armedSupply = null;
-    if (phase === 'victory') { if (performance.now() - victory.atMs >= VICTORY.skipAfterMs) finishVictory(); return; }
+    if (phase === 'victory') {
+      const at = (meta && meta.at) || performance.now(); // when the finger did it: a busy page hears of it late
+      if (at - victory.atMs >= VICTORY.skipAfterMs) finishVictory();
+      return;
+    }
     if (phase !== 'live') return;
     if (targeting) { handleTargetTap(sx, sy, wx, wy, meta); return; }
     const siteId = hitTestSites(allSiteCandidates(), camera, sx, sy);

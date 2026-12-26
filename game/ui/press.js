@@ -50,7 +50,7 @@ function onceShown(fn) {
   else fn();
 }
 
-/** A press of `b` did something, maybe: until that is to be seen, another one at the same place is still about the old picture. */
+/** A press of `b` did something, maybe: until the player has had time to see that, another one at the same place is still about the old picture. */
 function acted(b) {
   if (!b) return;
   const turn = b.turn = {};
@@ -105,8 +105,8 @@ function isNew(t, b) {
   return b.down - since < NEW_MS; // (so a key that is held never means what came after it)
 }
 
-/** True for a press at `at` that is one gesture with the last one of `b`: right after it, or before the player could see what that one did. */
-const goesOn = (b, at) => !!b && (at - b.at < BURST_MS || at < b.shown);
+/** True for a press at `at` that is one gesture with the last one of `b`: right after it, or before the player could answer what that one did. */
+const goesOn = (b, at) => !!b && (at - b.at < BURST_MS || at < b.shown + REACT_MS);
 
 function onPointerDown(e) {
   if (e.button) return; // the main button: a right click opens a menu, and its release may never come

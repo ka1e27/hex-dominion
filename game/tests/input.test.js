@@ -167,6 +167,23 @@ describe('pointer.js pure helpers', () => {
   });
 });
 
+// PLAN-PHASE17 17L: a tap in the victory scene's first 0.7 s was meant for the battle. A slow phone hears of it 0.1 to 0.2 s late, and the scene was cut all the same.
+test('a tap says when the finger did it, not when the page hears of it', () => {
+  const realWindow = globalThis.window;
+  globalThis.window = { addEventListener() {}, removeEventListener() {} };
+  try {
+    const on = {};
+    const canvas = { style: {}, getBoundingClientRect: () => ({ left: 0, top: 0 }), addEventListener: (type, fn) => { on[type] = fn; }, removeEventListener() {} };
+    let tap = null;
+    createInput(canvas, { screenToWorld: (x, y) => ({ x, y }), fling() {} }, { onTap: (sx, sy, wx, wy, meta) => { tap = meta; } });
+    const e = { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 50, clientY: 60 };
+    on.pointerdown({ ...e, type: 'pointerdown', timeStamp: 1200 });
+    on.pointerup({ ...e, type: 'pointerup', timeStamp: 1234 });
+    assert.equal(tap.at, 1234);
+    assert.equal(tap.pointerType, 'mouse');
+  } finally { globalThis.window = realWindow; }
+});
+
 // PLAN-PHASE17 17L: the world map installs no long press, and a finger held 0.45 s on a region opened nothing: the press counted as "long" all the same.
 test('a finger held still: a long press where the scene listens for one, a plain tap where it does not', () => {
   const realWindow = globalThis.window;

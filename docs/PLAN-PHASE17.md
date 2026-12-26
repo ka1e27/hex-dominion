@@ -454,6 +454,40 @@ Reproduced one by one in a real browser, on a phone and on a desktop, before any
 - Tests: 7 new (input, hints, works panel, robust, app), mutation-checked; `check.mjs --only=panels` (three pages side by side,
   25 s): 18 of its checks fail on the code before.
 
+### Presses that did more than was meant (`game/ui/press.js`; the rules are in DESIGN 7.5b)
+Found by double-clicking every control of every panel, tapping all over the map, holding every key, and tapping on through the
+end of a battle. The figures are the live version's, measured again at the end.
+- **A second click chose what the first one had uncovered:** 36 of 393 double clicks pressed something else the second time.
+  "Continue" picked a Boon for the whole dynasty, unseen (on a phone), or threw the offer away (on a desktop); "Scout" paid 158
+  gold for the scout and 2,140 for the Sabotage that took its place; a skill was taken for good before its question could be
+  read; "Build…" bought a Barracks; a row of the Regions list, or a spot on the map, attacked. Now none of 396: a press acts
+  only on what was there when it began.
+- **One tap on a phone's map did two things.** The tap opens the region's card, and the click a phone sends after it landed on the
+  card: 31 of 102 cards opened with one of their own buttons pressed. Now none of 102.
+- **Renown went twice.** The next Festival (3, then 8), Training level, mercenary and Reroll wait for a click of their own.
+  "Heal" goes once the General is well, and "Respec" slid into its place: a double click near its edge cost 5 more and the skills.
+  A power or an ability pressed twice was armed and called off, or spent both its uses.
+- **What comes up by itself took a press that was on its way.** A tap still meant for the battle cut the victory scene to about
+  0.1 s (7 of 8 battles). As the Relic's moment ran out, a tap or Enter picked a Boon (12 of 12). Enter pressed "Continue" or
+  "Retry" as the result card opened (8 of 8), and one tap pressed "Attack it" on the card of a Quick Conquest that had failed.
+  Such a card takes no press in its first 0.3 s; the scene can be skipped from 0.7 s after the last blow.
+- **A slow phone.** While a battle is built the page hears nothing, and the player taps again: a Boon picked unseen in 8 of 8
+  tries. All of this goes by when the finger pressed and when the picture changed, not by when the page got round to it. An answer
+  counts as seen after 0.3 s.
+- **A timer moved a button from under the finger.** The notes of Copy and Save the map, the Demolish question, a battle's chip in
+  the tray and a war band's line on the region card wait until the press is over.
+- **A held key repeated.** Space flipped the pause 15 times in a second, Enter hired one General after another. Only the arrows
+  go on.
+- **What must stay quick is.** The first version made every dialog deaf for 0.4 s, and three quick clicks on Buy bought one level:
+  the older checks caught it. A panel somebody opens answers at once, and gold upgrades and switches count every click. Every
+  control was double-clicked once more for the opposite mistake: no click that was meant goes nowhere.
+- Left as they are: the Welcome-back card (harmless, and pressed by habit), Firestorm's "tap again to unleash", and the toasts,
+  which have a rule of their own.
+- Tests: `ui.press.test.js` (20), `input.test.js`, `check.mjs --only=presses` (three pages side by side, 90 s; 52 checks, 32 of
+  them fail on the live version). Each rule was undone on a copy: all 30 in press.js are noticed by a unit test, and 25 there and
+  in the panels by a browser check. Six of those slipped through at first, because another rule covered the case, and got a
+  check of their own.
+
 ## 17M. What the cards say about the late game (ninth round)
 Three reviews (the world screen, the late game, effects against the code). Every finding below was reproduced first.
 - **The scout report is the battle's own field.** It described a field of its own. Measured on 182 regions of 6 worlds: 10 of
@@ -608,7 +642,7 @@ was won 47% of the time where the card said 74%, a Fair Flooded one 52% for 75%.
 - `node tools/check.mjs --only=robust`, `--only=challenges`, `--only=frontier`, `--only=goals` (17I)
 - `node tools/check.mjs --only=robust`, `--only=challenges`, `--only=frontier`, `--only=phase5` (17J)
 - `node tools/check.mjs --only=update` (17K)
-- `node tools/check.mjs --only=panels` (17L)
+- `node tools/check.mjs --only=panels`, `--only=presses` (17L; the presses alone: three pages that need the machine to themselves)
 - `node tools/check.mjs --only=desktop`, `VARIETY_ONLY=desktop node tools/check.mjs --only=variety` (17N)
 - `node tools/check.mjs --only=phase12`, `TEXTAUDIT_ONLY=cards node tools/check.mjs --only=textaudit`, `node tools/gallery/works-check.mjs` (17O)
 - `node tools/check.mjs --only=desktop,phone,panels` (17O: the odds the Sabotage button promises are the odds the card shows once it is paid for; `panels` does it on a region where both steps change the words)

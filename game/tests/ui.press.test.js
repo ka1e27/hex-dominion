@@ -187,6 +187,15 @@ test('a neighbour that slides into the place of what was pressed was not there: 
   assert.equal(press(t, 192, 335), 'Buy', 'a line came in above it');
   t.mock.timers.tick(90);
   assert.equal(press(t, 208, 335), 'Next one');
+  rest(t);
+  const label = box('its label', 100, 100, 150, 30);
+  label.control = box('a switch', 260, 100, 40, 30);
+  screen = [map, label, label.control];
+  assert.equal(press(t, 120, 115), 'its label');
+  label.y += 12;
+  label.control.y += 12;
+  t.mock.timers.tick(90);
+  assert.equal(press(t, 120, 118), 'its label', 'the row went down a little: it is still the same switch');
 });
 
 test('one tap on the map opens a card under the finger: the tap itself presses nothing on it, nor opens its list', (t) => {
@@ -533,6 +542,16 @@ test('a busy page: no answer, so the player taps again: that tap is about what i
     assert.equal(enter(500), false, 'Enter, the same');
     run(900);
     assert.equal(enter(), true);
+    // nor is a tap an answer to a picture that has only just come
+    run(5000);
+    screen = [map, attack];
+    assert.equal(heard(200, 580), 'Attack');
+    busy(600);
+    screen = [map, pause];
+    run(100);
+    assert.equal(heard(200, 580), null, '0.7 s after the first, but the battle came on the screen less than 0.1 s ago');
+    run(500);
+    assert.equal(heard(200, 580), 'Pause', 'the next one is');
     // what was there all along counts, however busy the page
     run(5000);
     screen = [map, attack];
