@@ -36,7 +36,7 @@ export function createChallengeResult(cb = {}) {
     h('div.chr-head', {}, h('span.chr-icon', { 'aria-hidden': 'true' }, icon('trophy', 34)), h('div', {}, titleEl, subEl)),
     statsEl, starsEl, shareBox, notesEl,
     h('div.chr-actions', {}, retryBtn, backBtn));
-  watchDialog(el, { titleEl, onEscape: () => cb.onBack?.() });
+  watchDialog(el, { byItself: true, titleEl, onEscape: () => cb.onBack?.() });
 
   let copyTimer = 0;
   function stat(label, value, extra) {

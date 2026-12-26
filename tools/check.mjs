@@ -55,7 +55,7 @@ const launch = async (opts) => {
   if (flags.tz && flags.tz !== 'true') await page.send('Emulation.setTimezoneOverride', { timezoneId: flags.tz });
   return page;
 };
-const { robustChecks } = await import('./robustChecks.mjs');
+const { robustChecks, LOOK } = await import('./robustChecks.mjs');
 const { keepsakeChecks } = await import('./keepsakeChecks.mjs');
 const { playtestChecks } = await import('./playtestChecks.mjs');
 const { frontierChecks } = await import('./frontierChecks.mjs');
@@ -805,13 +805,14 @@ async function variant(name, { width, height, mobile }) {
       await clickReal('.works-more', null, 'Works "..." (demolish)');
       ok(await waitFor(() => !!document.querySelector('.works-keep') && document.querySelector('.works-keep').getClientRects().length > 0, 1500), 'a single tap opens a confirm (Keep / Demolish), nothing is destroyed yet');
       ok((await works()).length === 1, 'still built while the confirm is open');
+      await sleep(LOOK); // at the question
       await clickReal('.works-keep', null, 'Keep');
       ok(await waitFor(() => !document.querySelector('.works-keep') || document.querySelector('.works-keep').getClientRects().length === 0, 1500), 'Keep closes the confirm');
       ok((await works()).length === 1, 'Keep keeps the Work');
       const g1 = await page.eval(() => window.__hd.state.gold);
       await scrollTo('.works-more');
       await clickReal('.works-more', null, 'Works "..." (demolish again)');
-      await sleep(300);
+      await sleep(LOOK);
       await clickReal('.works-demolish', null, 'Demolish');
       ok(await waitFor((id) => ((window.__hd.state.works || {})[id] || []).length === 0, 3000, regionId), 'Demolish removes it');
       ok(await page.eval((g) => window.__hd.state.gold > g, g1), 'and refunds gold');

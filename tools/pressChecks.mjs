@@ -1,13 +1,16 @@
-// Real-browser checks for the rules of a press (game/ui/press.js, PLAN-PHASE17 17L; run by tools/check.mjs, `--only=presses`): three pages side by side, seed 7.
+// Real-browser checks for the rules of a press (game/ui/press.js, PLAN-PHASE17 17L; run by tools/check.mjs, `--only=presses`): three pages side by side, seed 7
+// (PRESSES_ONLY=map|battle|phone runs one).
 // Real clicks, taps and keys; dev hooks only set the stage and read state. "Double" is two presses at one place about a tenth of a second apart.
-//   map      1. a double click on Festival, Hire, Train, a Boon's Reroll and a contract's Reroll pays once; a click of its own pays again
-//            2. on the founding's Next it turns one page       3. on the map it opens a card and attacks nobody
-//            4. a button of the region's card, and a battle's chip in the tray, held while a war band's line or a battle's end would move them: the press counts
-//   battle   5. a held key acts once (Space, a power, Enter's send)       6. a double click arms a power, and spends one use of an ability that has two
-//            7. taps that go on after the last blow do not skip the victory; the Enter that comes as the result card opens does not press Continue
-//            8. a double click on Continue: the Relic's moment plays, a key skips it, and the draft after it takes neither that key nor a click on its way
-//   phone    9. one tap low on the map opens the card under the finger and presses nothing on it; two taps leave it open
-//           10. a double tap on Scout pays for the scout alone        11. on Continue it leaves the Boon to choose; so it does on a page that is busy between
+//   map      1. a double click on Festival, Hire, Train, Heal, a Boon's Reroll and a contract's Reroll pays once; a click of its own pays again
+//            2. a panel the player opens answers at once, and what costs gold counts every click     3. a double click on the founding's Next turns one page
+//            4. on the map it opens a card and attacks nobody
+//            5. a button of the region's card, and a battle's chip in the tray, held while a war band's line or a battle's end would move them: the press counts
+//   battle   6. a held key acts once (Space, a power, Enter's send)       7. a double click arms a power, and spends one use of an ability that has two
+//            8. taps that go on after the last blow do not skip the victory; the Enter that comes as the result card opens does not press Continue
+//            9. a double click on Continue: the Relic's moment plays, a key skips it, and the draft after it takes neither that key nor a click on its way
+//           10. the card of a Quick Conquest that was lost: a click on its way as it opens does not attack
+//   phone   11. one tap low on the map opens the card under the finger and presses nothing on it; two taps leave it open
+//           12. a double tap on Scout pays for the scout alone        13. on Continue it leaves the Boon to choose; so it does on a page that is busy between
 //               the two taps, and so does a second tap for want of an answer (a slow phone)
 import { makeOpen, settledCentre } from './robustChecks.mjs';
 
@@ -111,6 +114,15 @@ async function map(open, BASE, ok, sleep, allErrors) {
     await t.doubleOn('.general-train');
     const g2 = await roster();
     ok(g2.levels === g1.levels + 1 && await spent() - s3 === 2, say(`a double click on Train trains one level (${g1.levels} -> ${g2.levels}, ${await spent() - s3} Renown)`));
+    // a neighbour that takes the place of what was pressed: the General is well, Heal goes, and Respec slides under the pointer
+    await p.eval(() => { const g = window.__hd.state.generals.roster[0]; g.level = 5; g.skills = [0]; g.woundedUntil = Date.now() + 36e5; });
+    await t.opens('.general-heal', 4000);
+    const heal = await t.at('.general-heal');
+    heal.x += await p.eval(() => [...document.querySelectorAll('.general-heal')].find((b) => b.getClientRects().length).offsetWidth / 2 - 5);
+    const sh = await spent();
+    await t.double(heal);
+    const well = await p.eval(() => { const g = window.__hd.state.generals.roster[0]; return { wounded: !!g.woundedUntil, skills: g.skills.join() }; });
+    ok(!well.wounded && well.skills === '0' && await spent() - sh === 2, say(`a double click near the edge of Heal heals, and does not press Respec, which slides there (${JSON.stringify(well)}, ${await spent() - sh} Renown)`));
     await p.eval(() => { document.querySelector('.generals-close').click(); window.__hd.offerBoons(['engineers', 'veterans', 'oathkeeper']); window.__hd.services.boons.openPending(); });
     await sleep(700);
     const offer = () => p.eval(() => { const b = window.__hd.state.boons2; return { choices: b.pending ? b.pending.choices.map((c) => c.id || c).join() : '', owned: b.owned.length }; });
@@ -131,8 +143,29 @@ async function map(open, BASE, ok, sleep, allErrors) {
     const s5 = await spent();
     ok(await t.doubleOn('.bounty-reroll') && await contracts() !== c0 && await spent() === s5, say(`a double click on a contract's free Reroll costs nothing (${await spent() - s5} Renown)`));
     await p.eval(() => document.querySelector('.regions-close').click());
+    await sleep(700);
 
-    // --- 3. the map
+    // --- 2. what the player opens answers at once, and what costs gold counts every click
+    const levels = () => p.eval(() => Object.values(window.__hd.state.upgrades).reduce((a, x) => a + (Number(x) || 0), 0));
+    const council = await t.at('.hud-btn[aria-label="War Council"]');
+    await t.press(council);
+    await sleep(500);
+    const buy = await t.at('.upgrade-card-buy');
+    await p.eval(() => document.querySelector('.council-close').click());
+    await sleep(700);
+    const l0 = await levels();
+    await t.press(council);
+    await sleep(120);
+    await t.press(buy);
+    await sleep(250);
+    const l1 = await levels();
+    for (let i = 0; i < 5; i++) { await t.press(buy); await sleep(110); }
+    await sleep(250);
+    const l2 = await levels();
+    ok(l1 === l0 + 1 && l2 === l1 + 5, say(`an upgrade pressed 0.15 s after the War Council opened is bought, and five quick clicks buy five (${l0} -> ${l1} -> ${l2} levels)`));
+    await p.eval(() => document.querySelector('.council-close').click());
+
+    // --- 4. the map
     const spot = await p.eval(async () => {
       const hd = window.__hd;
       const id = window.__front()[0];
@@ -157,7 +190,7 @@ async function map(open, BASE, ok, sleep, allErrors) {
     const m = await p.eval(() => ({ scene: window.__hd.scene, card: window.__open('.region-card'), battles: (window.__hd.state.battles || []).length }));
     ok(m.scene === 'world' && m.card && m.battles === 0, say(`a double click on the map at the place of Attack (${Math.round(spot.x)}, ${Math.round(spot.y)}; the button at ${spot.under}) opens the card, and no battle (${JSON.stringify(m)})`));
 
-    // --- 4. what comes and goes by itself waits for a press
+    // --- 5. what comes and goes by itself waits for a press
     const raided = await p.eval(async () => {
       const hd = window.__hd;
       const F = await import(new URL('game/meta/frontier.js', document.baseURI).href);
@@ -203,7 +236,7 @@ async function map(open, BASE, ok, sleep, allErrors) {
     await t.waitFor(() => window.__hd.scene === 'world', 8000);
     await sleep(800);
 
-    // --- 2. the founding's pages (last: it needs the whole continent)
+    // --- 3. the founding's pages (last: it needs the whole continent)
     await p.eval(() => window.__hd.completeRealm());
     await sleep(500);
     await p.eval(async () => { window.__hd.selectRegion(null); document.querySelector('.hud-btn[aria-label^="Realm"]').click(); await new Promise((r) => setTimeout(r, 300)); [...document.querySelectorAll('.realm button')].find((x) => /Found a Dynasty/.test(x.textContent)).click(); });
@@ -240,7 +273,7 @@ async function battle(open, BASE, ok, sleep, allErrors) {
     ok(await t.battle(id), say('a battle starts'));
     await sleep(500);
 
-    // --- 5. held keys
+    // --- 6. held keys
     await p.eval(() => { document.querySelector('#world').focus({ preventScroll: true }); window.__flips = 0; new MutationObserver((l) => { window.__flips += l.length; }).observe(document.querySelector('.battle-pause'), { attributes: true, attributeFilter: ['aria-label'] }); });
     await t.hold(' ', 'Space', 32, 12);
     const flips = await p.eval(() => window.__flips);
@@ -263,7 +296,7 @@ async function battle(open, BASE, ok, sleep, allErrors) {
     ok(on !== 0 && on != null && q1 - q0 === 1, say(`Enter held on a settlement of theirs gives one order (${q0} -> ${q1})`));
     await t.hold(' ', 'Space', 32);
 
-    // --- 6. double clicks on what a battle has
+    // --- 7. double clicks on what a battle has
     await t.doubleOn('.power-btn[aria-label^="Firestorm"]');
     ok(await armed() === 'Firestorm', say(`a double click on Firestorm arms it ("${await armed()}")`));
     await sleep(500);
@@ -278,7 +311,7 @@ async function battle(open, BASE, ok, sleep, allErrors) {
     await t.double(mine);
     ok(await p.eval(() => window.__hd.selection().length === 1), say('a double click on a settlement of yours selects it'));
 
-    // --- 7. the end of the battle
+    // --- 8. the end of the battle
     await p.eval(() => { window.__card = 0; const f = () => { if (!window.__card && window.__open('.results-card')) window.__card = performance.now(); requestAnimationFrame(f); }; f(); window.__end = performance.now(); window.__hd.winBattle(); });
     for (const wait of [120, 260]) { await sleep(wait); await t.press({ x: 60, y: 420 }); }
     await t.opens('.results-card', 30000);
@@ -287,7 +320,7 @@ async function battle(open, BASE, ok, sleep, allErrors) {
     await t.hold('Enter', 'Enter', 13);
     ok(await t.isOpen('.results-card') && await p.eval(() => window.__hd.scene === 'battle' && !window.__open('.relic-claim')), say('Enter as the card opens does not press Continue'));
 
-    // --- 8. Continue, the Relic, the Boon
+    // --- 9. Continue, the Relic, the Boon
     await sleep(900);
     const boons = () => p.eval(() => { const b = window.__hd.state.boons2; return { owned: b.owned.join(), waits: !!b.pending }; });
     const b0 = await boons();
@@ -310,6 +343,24 @@ async function battle(open, BASE, ok, sleep, allErrors) {
     await t.press(card);
     await sleep(900);
     ok((await boons()).owned.split(',').includes('engineers'), say(`a click meant for it does (${(await boons()).owned})`));
+
+    // --- 10. a Quick Conquest that is lost: its card comes about a second after the press (the loss is staged: the rules' own march would win)
+    await p.eval(() => {
+      const hd = window.__hd;
+      hd.services.quick.cardData = () => ({ can: true, reason: '', label: 'Quick Conquest' });
+      hd.services.quick.start = (regionId, commander, { onDone }) => { window.__lost = () => onDone({ won: false, regionId, streakEnded: 0, bounties: [] }, { regionId, region: hd.world.regions[regionId].name }); return { ok: true }; };
+      hd.selectRegion(window.__front()[0]);
+    });
+    await sleep(700);
+    const sent = await t.pressOn('.region-card-quick');
+    await p.eval(() => window.__lost());
+    await sleep(60);
+    const attack = await p.eval(() => { const r = document.querySelector('.is-quick-loss .btn-primary').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await t.stale(attack);
+    await sleep(600);
+    ok(sent && await t.isOpen('.is-quick-loss') && await p.eval(() => !window.__hd.battles.list().length), say('a click that was on its way as "The march failed" opens attacks nobody'));
+    await t.press(attack);
+    ok(await t.waitFor(() => window.__hd.battles.list().length === 1, 8000), say('a click meant for "Attack it" does'));
     ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
   } finally {
     allErrors.push(...t.unexpected());
@@ -326,7 +377,7 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     await p.eval(() => { window.__hd.conquerRegions(5); window.__hd.grantGold(5000); });
     await sleep(1200);
 
-    // --- 9. taps low on the map, where the card's buttons will be
+    // --- 11. taps low on the map, where the card's buttons will be
     const shut = () => p.eval(async () => {
       const hd = window.__hd;
       const what = { scene: hd.scene, card: window.__open('.region-card'), hits: window.__hits.splice(0) };
@@ -365,14 +416,14 @@ async function phone(open, BASE, ok, sleep, allErrors) {
       ok(opened === 12 && !bad.length, say(`${taps === 1 ? 'one tap' : 'a double tap'} low on the map opens the card (${opened} of 12) and presses nothing on it${bad.length ? `: ${bad.join('; ')}` : ''}`));
     }
 
-    // --- 10. Scout, and Sabotage in its place
+    // --- 12. Scout, and Sabotage in its place
     const id = await p.eval(async () => { const i = window.__hard(); window.__hd.selectRegion(i); await new Promise((r) => setTimeout(r, 700)); return i; });
     const spent = await p.eval(() => { window.__g = window.__hd.state.gold; const s = document.querySelector('.region-card .intel-scout, .intel-panel button'); return s ? s.textContent : ''; });
     await t.doubleOn('.region-card button', 'Scout');
     const intel = await p.eval((i) => ({ paid: Math.round(window.__g - window.__hd.state.gold), of: (window.__hd.state.intel || {})[i] || null, now: [...document.querySelectorAll('.region-card button')].filter((b) => b.getClientRects().length).map((b) => b.textContent.replace(/\s+/g, ' ').trim()).filter((x) => /sabotage/i.test(x)).join() }), id);
     ok(!!intel.of && !(intel.of.sabotage > 0) && /sabotage/i.test(intel.now), say(`a double tap on "${spent.trim()}" pays for the scout alone (${intel.paid} gold, ${JSON.stringify(intel.of)}); "${intel.now}" waits`));
 
-    // --- 11. Continue, and the Boon in its place
+    // --- 13. Continue, and the Boon in its place
     for (const [gap, busy, words] of [[150, 0, 'a double tap on Continue'], [150, 600, 'the same with the page busy for 0.6 s'], [900, 1200, 'a second tap for want of an answer, the page busy for 1.2 s']]) {
       const at = await p.eval(() => { window.__hd.state.boons2.pending = null; return window.__hard(); });
       const live = await t.battle(at);
@@ -401,5 +452,6 @@ export async function pressChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== presses (PLAN-PHASE17 17L): a press acts only on what was there when it began ==');
   const open = makeOpen(launch, sleep);
   const run = (name, fn) => fn(open, BASE, ok, sleep, allErrors).catch((err) => ok(false, `presses ${name}: ran to the end (${String(err && err.stack ? err.stack : err).slice(0, 300)})`));
-  await Promise.all([run('map', map), run('battle', battle), run('phone', phone)]);
+  const only = process.env.PRESSES_ONLY; // map, battle or phone: that page alone
+  await Promise.all(Object.entries({ map, battle, phone }).filter(([name]) => !only || name === only).map(([name, fn]) => run(name, fn)));
 }

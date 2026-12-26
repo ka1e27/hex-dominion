@@ -928,6 +928,7 @@ function boot() {
       recordChronicle(state, { kind: 'recruit', t: Date.now(), data: { text: `${g.name}, ${title}, joins your cause after the fall of ${world.regions[regionId]?.name || 'their capital'}.`, regionId } });
     } catch (err) { console.warn('[chronicle] recruit line skipped:', err); }
     const modal = createModal({
+      byItself: true,
       title: `${g.name} joins your cause`,
       body: h('div.recruit-card', {},
         generalEmblem(g.kind, 64),

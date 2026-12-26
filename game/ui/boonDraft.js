@@ -70,7 +70,7 @@ export function createBoonDraft({ onPick, onReroll, onLater } = {}) {
     statusEl);
   const el = h('div.boon-draft', {}, h('div.boon-draft-veil', { 'aria-hidden': 'true' }), panel);
   el.hidden = true;
-  watchDialog(el, { labelEl: panel, titleEl, onEscape: () => later(), initialFocus: () => cards[0].el });
+  watchDialog(el, { byItself: true, labelEl: panel, titleEl, onEscape: () => later(), initialFocus: () => cards[0].el });
 
   // arrow keys move between the cards (a row on desktop, a column on a phone: both axes work)
   listEl.addEventListener('keydown', (e) => {

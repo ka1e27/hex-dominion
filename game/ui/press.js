@@ -8,6 +8,7 @@
 //                        held Enter or that one tap used to choose something its player had never seen: a Boon for the whole dynasty, an attack.
 //                        A button that stays but now means something else (Reroll's next offer, the next Festival at a higher price) says so: `renewed`.
 //                        And what comes up by itself (the card after a battle, the draft after a Relic's moment) takes no press that was on its way: `cameUp`.
+//                        A panel that somebody opens answers at once: every press that is meant counts.
 //                        All of it goes by when the finger pressed and when the picture changed, not by when a busy page got round to them: on a slow phone
 //                        a tap gets no answer while a battle is built, and the player taps again (`when`, `onceShown`).
 //
@@ -16,8 +17,10 @@ const SETTLE_MS = 250;  // a touch's click comes after the finger lifts
 const LOOK_MS = 60;
 const BURST_MS = 400;   // presses this close together, at one place, are one gesture: a double click, a double tap
 const BURST_PX = 24;
+const DRAG_PX = 10;     // a press on the map that went farther was a drag, not a tap (input/pointer.js tapThreshold)
+const SLID_PX = 8;      // a neighbour that moved farther meanwhile has come under the finger like anything new
 const NEW_MS = 700;     // what came under the finger meanwhile counts once it has been there this long: somebody who taps on and on is answered
-const REACT_MS = 400;   // nobody answers what they see sooner than this (to see it, and to stop a finger on its way): an earlier press was meant for what was there before
+const REACT_MS = 300;   // nobody answers what they see sooner than this (to see it, and to stop a finger on its way): an earlier press was meant for what was there before
 const CONTROL = 'button, a[href], input, select, textarea, summary, label, [role="button"], [role="tab"], [role="switch"], [role="radio"]';
 
 const held = new Map(); // what is down -> what it is on: a pointer's id, or 'key' while Space or Enter is (a held key confirms like a finger: ui/holdConfirm.js)
@@ -25,14 +28,21 @@ let upAt = -Infinity;
 let upFrom = null;
 
 // --- what was there ------------------------------------------------------------------------------------------------------------------------------------
-/** @typedef {{ x: number, y: number, from: number, at: number, heard: number, shown: number, n: number, there: Set<Element>, first: Element|null, since: Map<Element, number>, owed: number, again: boolean, turn: object|null }} Burst */
+/**
+ * One gesture: a press and the ones that follow it closely, by the finger's own times.
+ * @typedef {{ x: number, y: number, from: number, down: number, at: number, heard: number, shown: number, n: number, there: Map<Element, DOMRect|null>,
+ *   first: Element|null, since: Map<Element, number>, owed: number, turn: object|null }} Burst
+ *   from: its first press; down: the press in hand; at: the last one heard of (a held key goes on); heard: when the page heard of the press in hand;
+ *   shown: when the player can see what it did; there: what lay at the place as it began, and where it stood (`around`); since: what came meanwhile, and when;
+ *   owed: clicks still to come
+ */
 /** @type {Burst|null} */
 let burst = null; // the pointer's: the last press and the ones it follows on from
 /** @type {Burst|null} */
 let keys = null;  // the same for Space and Enter
 let keyAt = -Infinity; // when one of them last went down or up: the click it makes comes with it
 /** @type {{ el: Element, at: number }|null} */
-let came = null;  // what last came up over the rest: a dialog, a moment
+let came = null;  // what last came up by itself: a card, a moment
 
 /** Calls `fn` when what the page has just done is on the screen: when the frame after the next one begins. */
 function onceShown(fn) {
@@ -48,7 +58,7 @@ function acted(b) {
   onceShown(() => { if (b.turn === turn) b.shown = Date.now(); });
 }
 
-const newBurst = (x, y, at, there, first) => ({ x, y, from: at, at, heard: 0, shown: 0, n: 0, there, first, since: new Map(), owed: 0, again: false, turn: null });
+const newBurst = (x, y, at, there, first) => ({ x, y, from: at, down: at, at, heard: 0, shown: 0, n: 0, there, first, since: new Map(), owed: 0, turn: null });
 
 /** When the finger (or the key) did it, by Date.now(): a page that was busy hears of it late. */
 function when(e) {
@@ -62,23 +72,37 @@ function thing(t) {
   return (c && c.control) || c;
 }
 
-/** Everything that can be pressed at a place and a fingertip around it, now. */
+/** Everything that can be pressed at a place and a fingertip around it, now, and where it stands: null for what is pressed, which is meant wherever it goes. */
 function around(x, y, target) {
-  const set = new Set([thing(target)]);
-  for (const r of [BURST_PX / 2, BURST_PX]) for (let a = 0; a < 8; a++) set.add(thing(document.elementFromPoint(x + r * Math.cos(a * Math.PI / 4), y + r * Math.sin(a * Math.PI / 4))));
-  return set;
+  const map = new Map();
+  for (const r of [BURST_PX / 2, BURST_PX]) for (let a = 0; a < 8; a++) {
+    const t = thing(document.elementFromPoint(x + r * Math.cos(a * Math.PI / 4), y + r * Math.sin(a * Math.PI / 4)));
+    if (t && !map.has(t)) map.set(t, t.getBoundingClientRect());
+  }
+  return map.set(thing(target), null);
 }
 
-/** True while `t` is too new for the press in hand (its latest event was `at`): it came under the finger after the press (or the burst it belongs to) had begun. */
-function isNew(t, b, at) {
+/** It lay at the place of `b` when that began, and still stands where it stood ("Heal" goes when the General is well, and "Respec" slides into its place). */
+function stayed(t, b) {
+  const was = b.there.get(t);
+  if (!was) return was === null;
+  const is = t.getBoundingClientRect();
+  return Math.hypot(is.left - was.left, is.top - was.top) < SLID_PX;
+}
+
+/** True while `t` is too new for the press in hand: it came under the finger after the press (or the burst it belongs to) had begun. */
+function isNew(t, b) {
   if (!t || !b) return false;
   let since = b.since.get(t);
-  if (came && b.from < came.at + REACT_MS && came.el.contains(t)) since = Math.max(came.at, since || 0);
+  if (came && came.el.contains(t)) {
+    if (b.from <= came.at) since = Math.max(came.at, since || 0);
+    else if (b.down - came.at < REACT_MS) return true;
+  }
   if (since === undefined) {
-    if (b.there.has(t) || (b.first && t.contains(b.first)) || (came && came.el === t)) return false; // (what holds the pressed element was there with it)
+    if (stayed(t, b) || (b.first && t.contains(b.first)) || (came && came.el === t)) return false; // (what holds the pressed element was there with it)
     b.since.set(t, since = Date.now());
   }
-  return b.again || at - since < NEW_MS; // a held key never means what came after it
+  return b.down - since < NEW_MS; // (so a key that is held never means what came after it)
 }
 
 /** True for a press at `at` that is one gesture with the last one of `b`: right after it, or before the player could see what that one did. */
@@ -90,10 +114,19 @@ function onPointerDown(e) {
   const at = when(e);
   if (!goesOn(burst, at) || Math.hypot(e.clientX - burst.x, e.clientY - burst.y) > BURST_PX) burst = newBurst(e.clientX, e.clientY, at, around(e.clientX, e.clientY, e.target), e.target);
   burst.n += 1;
-  burst.at = at;
+  burst.down = burst.at = at;
   burst.heard = Date.now();
   burst.owed += 1;
-  isNew(thing(e.target), burst, at); // its time starts with the first press that finds it
+  isNew(thing(e.target), burst); // its time starts with the first press that finds it
+}
+
+function onPointerUp(e) {
+  if (held.has(e.pointerId) && burst) {
+    const dragged = Math.hypot(e.clientX - burst.x, e.clientY - burst.y) > DRAG_PX && !(burst.first && burst.first.closest(CONTROL));
+    if (dragged) burst = null; // the map was moved, or troops sent: a tap after it is no second one
+    else acted(burst); // (the map answers the release, a button the click after it)
+  }
+  lift(e.pointerId);
 }
 
 function onKeyDown(e) {
@@ -101,9 +134,9 @@ function onKeyDown(e) {
   const on = document.activeElement;
   held.set('key', on);
   const at = when(e);
-  if (!goesOn(keys, at) && !(keys && e.repeat)) keys = newBurst(0, 0, at, new Set([thing(on)]), null);
+  if (!goesOn(keys, at) && !(keys && e.repeat)) keys = newBurst(0, 0, at, new Map([[thing(on), null]]), null);
   keys.at = at;
-  keys.again = !!e.repeat;
+  if (!e.repeat) keys.down = at;
   keyAt = Date.now();
   acted(keys);
 }
@@ -116,7 +149,7 @@ function onClick(e) {
     if (!e.detail) b = Date.now() - keyAt < LOOK_MS ? keys : null; // Enter clicks as it goes down, Space as it comes up (else it is an assistive click, or a field's by its label)
     else if (b) { if (b.owed > 0) b.owed -= 1; else b = null; } // one click to a press (both presses of a double tap may be in before the first one's click is): any more are no press
   }
-  if (b && isNew(thing(e.target), b, when(e))) { e.preventDefault(); e.stopImmediatePropagation(); }
+  if (b && isNew(thing(e.target), b)) { e.preventDefault(); e.stopImmediatePropagation(); }
   else acted(b);
 }
 
@@ -131,8 +164,8 @@ function lift(what) {
 if (typeof window !== 'undefined') {
   const on = (type, fn) => window.addEventListener(type, fn, true);
   on('pointerdown', onPointerDown);
-  on('pointerup', (e) => { if (held.has(e.pointerId)) acted(burst); lift(e.pointerId); }); // (the map answers the release, a button the click after it)
-  on('pointercancel', (e) => { lift(e.pointerId); if (burst && burst.owed > 0) burst.owed -= 1; }); // it became a scroll: no click will come
+  on('pointerup', onPointerUp);
+  on('pointercancel', (e) => { lift(e.pointerId); burst = null; }); // it became a scroll: no click will come
   on('pointermove', (e) => { if (!e.buttons) lift(e.pointerId); }); // a release that never came (a list that opened over the page took it)
   on('keydown', onKeyDown);
   on('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') keyAt = Date.now(); lift('key'); });
@@ -151,14 +184,14 @@ export function pressing(within = null) {
 /** The pointer's press in hand is the second (or a later one) of a double click. */
 export const isDoublePress = () => !!burst && burst.n > 1 && Date.now() - burst.heard < NEW_MS;
 
-/** `el` comes up over the rest, by itself or not (every dialog says so: ui/dialogs.js): a press that was on its way already does not mean anything in it. */
+/** `el` comes up by itself, over what the player is doing (a dialog says so with `byItself`: ui/dialogs.js): a press that was on its way already does not mean anything in it. */
 export function cameUp(el) {
   const c = came = { el, at: Infinity };
   onceShown(() => { c.at = Date.now(); });
 }
 
 /** For a moment that listens for Space and Enter itself (`cameUp`): true for a key that went down before the player could have seen it. */
-export const isStaleKey = (el) => !!keys && isNew(el, keys, keys.at);
+export const isStaleKey = (el) => isNew(el, keys);
 
 /** `el` stays where it is but stands for something else from now on (the next price, another offer, the next page): a press that began before does not mean it. */
 export function renewed(el) {

@@ -8,7 +8,7 @@
 //   * it carries `role="dialog"`, `aria-modal` and `aria-labelledby` (its heading);
 //   * while ANY dialog is open `<html data-dialog>` is set, so shortcuts (input/pointer.js, ui/battleHud.js) stand down, and subscribers (the battle scene)
 //     hear the count: a battle pauses itself while a dialog is open and resumes when the last one closes;
-//   * it takes no press that was on its way when it opened (ui/press.js `cameUp`): the last tap of a battle never presses "Retry" on the card after it.
+//   * one that comes up by itself (`byItself`) takes no press that was on its way: the last tap of a battle never presses "Retry" on the card after it.
 //
 // Panels that the scenes show and hide with `el.hidden` register once with `watchDialog(el, opts)`; popups that are built and destroyed (createModal) call
 // `openDialog` / `closeDialog`. Elements marked `data-keep-live` (the toasts) are never made inert, so they are still announced.
@@ -30,6 +30,7 @@ let uid = 0;
  * @property {string} [label]            a plain aria-label when there is no heading
  * @property {HTMLElement|string|((el: HTMLElement) => HTMLElement|null)} [initialFocus]
  * @property {(() => void)|null} [onEscape]   what Escape does (default: close this dialog); null = Escape does nothing here
+ * @property {boolean} [byItself]        it comes up by itself, over whatever the player is doing (ui/press.js `cameUp`); a panel somebody opens answers at once
  */
 
 const shown = (e) => e.getClientRects().length > 0 && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden';
@@ -94,7 +95,7 @@ export function openDialog(el, opts = {}) {
   const active = document.activeElement;
   const entry = { el, opts, opener: active && active !== document.body ? /** @type {HTMLElement} */ (active) : null };
   stack.push(entry);
-  cameUp(el);
+  if (opts.byItself) cameUp(el);
   describe(entry);
   sync();
   focusInitial(entry);

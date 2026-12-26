@@ -34,6 +34,12 @@ export async function settledCentre(look, sleep) {
   return prev;
 }
 
+/**
+ * A look at a card before its button is pressed (ms). A press that begins within the first 0.3 s of a card that came up by itself, or a second one at the
+ * same place on something new, is taken for a press that was on its way (game/ui/press.js): checks press as people do, once they have seen the card.
+ */
+export const LOOK = 500;
+
 export function makeOpen(launch, sleep) {
   return async function open(url, { width = 1280, height = 800, mobile = false, init } = {}) {
     const page = await launch({ url: 'about:blank', width, height });

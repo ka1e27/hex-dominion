@@ -12,7 +12,7 @@
 //   7. Quick Conquest: the node owned, an Easy region's card shows the button (the D2 hint points at it); a real press -> the overlay with
 //      its bar -> the region is ours with the Victory crown only, and the toast says so
 //   8. no console errors
-import { makeOpen, settledCentre } from './robustChecks.mjs';
+import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
 
 async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
   const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile });
@@ -211,7 +211,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       // a Fair march can be lost: "resolves" is the overlay gone with the region ours, or the "march failed" card
       ok(await t.waitFor((id) => document.querySelector('.quick-overlay').hidden && (window.__hd.state.owner[id] === 0 || !!document.querySelector('.modal-backdrop.is-quick-loss')), 20000, fair.id), tag('it resolves (conquered, or the march-failed card)'));
       const lossCard = await q(() => !!document.querySelector('.modal-backdrop.is-quick-loss'));
-      if (lossCard) await pressSel('.modal-backdrop.is-quick-loss .btn-secondary');
+      if (lossCard) { await sleep(LOOK); await pressSel('.modal-backdrop.is-quick-loss .btn-secondary'); }
     }
 
     const errs = t.unexpected();

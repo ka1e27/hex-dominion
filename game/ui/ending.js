@@ -63,7 +63,7 @@ export function createEnding({ camera, reduceMotion, sfx }) {
 
   const el = h('div.ending', { 'data-phase': '' }, h('div.ending-veil', { 'aria-hidden': 'true' }), tourEl, scrollEl, creditsEl, skipBtn);
   el.hidden = true;
-  watchDialog(el, { titleEl: tourTitle, onEscape: () => skip(), initialFocus: () => skipBtn });
+  watchDialog(el, { byItself: true, titleEl: tourTitle, onEscape: () => skip(), initialFocus: () => skipBtn });
 
   const wait = (ms, t) => new Promise((res) => setTimeout(() => res(t === token), ms));
   const still = () => !!reduceMotion();

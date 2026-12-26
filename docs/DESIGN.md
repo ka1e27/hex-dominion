@@ -605,6 +605,24 @@ Everything is drawn procedurally on canvas: no image assets.
   cycles 0.5×/1×/2×/3×, otherwise 1×/2×/3×); "Paused" shown as text; toasts pause while hovered or
   focused; a separate sound-effects volume and an M mute key.
 
+### 7.5b Presses (`game/ui/press.js`)
+- **Every press that is meant counts.** A panel somebody opens answers at once. What costs gold, and every switch, counts each
+  click however fast they come.
+- **Nothing moves or goes from under a press.** What a timer or a refresh changes in a panel (a note that leaves, the chip of a
+  battle that has ended, a war band's line on the region card) waits until the finger is up.
+- **A press acts only on what was there when it began.** The second click of a double click, a held Enter, or a tap that was
+  already on its way never chooses what came up, or slid there, meanwhile: no Boon behind "Continue", no Sabotage behind "Scout",
+  no Respec where "Heal" was, no attack behind a tap on the map.
+  - A card that comes up by itself (after a battle or a lost Quick Conquest, a Boon to choose) takes no press in the first 0.3 s
+    that it can be seen.
+  - Somebody who taps on and on at one place is answered after 0.7 s.
+  - It goes by the finger's own time, so it holds on a slow phone: a second tap for want of an answer is about the old picture.
+- **What costs Renown is paid once per double click** (Festival, Muster, Train, Heal, Respec, Hire, both Rerolls): the next one has
+  another price, or is another offer. A power or an ability is used, armed or called off once.
+- **A held key acts once.** Only the arrows go on.
+- **The victory scene** can be skipped by a tap or by Skip, from 0.7 s after the last blow: a tap sooner than that was meant for
+  the battle.
+
 ### 7.6 Sound
 Synthesised with WebAudio (no files): send, clash, capture, lose settlement, arrow, fireball,
 rally horn, shield, levy bell, coin, upgrade sparkle, button tick, victory fanfare, defeat.

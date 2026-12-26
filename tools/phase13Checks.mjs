@@ -10,7 +10,7 @@
 //   5. an Ascension 1 founding through the ceremony (real presses on the picker and Found): state.ascension === 1
 //   6. no console errors
 import { mkdir } from 'node:fs/promises';
-import { makeOpen } from './robustChecks.mjs';
+import { makeOpen, LOOK } from './robustChecks.mjs';
 
 const OUT = 'screenshots/phase13';
 
@@ -141,6 +141,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     // 3. the ending: Continue -> the map; it plays on its own once the map is calm (tour, the Chronicle, the credits), by real presses
     await q(() => window.__hd.crown.devForget());
     ok(await t.waitFor(() => { const b = [...document.querySelectorAll('.results-card .btn-primary')].find((e) => e.getClientRects().length && !e.closest('[hidden]')); return !!b; }, 15000), tag('the results card is up'));
+    await sleep(LOOK);
     await t.clickSel('.results-card .btn-primary');
     ok(await t.waitFor(() => window.__hd.scene === 'world', 20000), tag('Continue -> the map'));
     ok(await t.waitFor(() => window.__hd.crown.playing && window.__hd.crown.view?.phase === 'tour', 30000), tag('the ending starts on its own: the camera tour'));

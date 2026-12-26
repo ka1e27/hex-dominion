@@ -8,7 +8,7 @@
 //   5. a Festival from the owned card raises the region's prosperity a level and costs Renown
 //   6. a capital won in battle recruits its champion: the recruitment card and a Chronicle line
 //   7. Found a Dynasty: the roster keeps its levels and skills, Renown resets
-import { makeOpen, settledCentre } from './robustChecks.mjs';
+import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
 
 async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
   const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile });
@@ -178,6 +178,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       ok(await t.waitFor(() => { const m = document.querySelector('.modal-backdrop.is-recruit, .is-recruit'); return !!m && /joins your cause/.test(m.textContent); }, 6000), `generals ${name}: the recruitment card says the champion joins your cause`);
       ok(await q((n) => window.__hd.state.generals.roster.length === n + 1 && window.__hd.state.generals.roster.some((g) => g.id.startsWith('champion:')), before2), `generals ${name}: the champion is on the roster`);
       ok(await q(() => window.__hd.state.chronicle.entries.some((e) => e.kind === 'recruit')), `generals ${name}: and in the Chronicle`);
+      await sleep(LOOK);
       await t.clickText('.modal-actions button', 'Welcome');
       ok(await t.waitFor(() => window.__hd.scene === 'world', 15000), `generals ${name}: the capital: back on the map`);
       await sleep(800);

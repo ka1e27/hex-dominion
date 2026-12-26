@@ -11,7 +11,7 @@
 //   8. every rarity frame (Common, Rare, Legendary, Cursed) and the Champion's eye frame, shot
 //   9. no console errors
 import { mkdir } from 'node:fs/promises';
-import { makeOpen, settledCentre } from './robustChecks.mjs';
+import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
 
 const OUT = 'screenshots/phase7';
 
@@ -167,6 +167,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     // 6. Decide later: the chip; the chip reopens; a replaced offer gets the note
     await q(() => { window.__hd.offerBoons('battle'); window.__hd.services.boons.openPending(); });
     ok(await t.waitFor(() => { const d = document.querySelector('.boon-draft'); return !!d && !d.hidden; }, 3000), tag('an offer opens'));
+    await sleep(LOOK);
     ok(await pressSel('.boon-later'), tag('a press on Later'));
     ok(await t.waitFor(() => { const c = document.querySelector('.hud-boon-chip'); return !!c && !c.hidden && c.getClientRects().length; }, 3000), tag('the "Boon pending" chip is on the HUD'));
     await sleep(400);

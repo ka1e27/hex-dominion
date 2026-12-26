@@ -12,9 +12,14 @@ const box = (name, x, y, w, h, { control = true, inside = null } = {}) => ({
   name, x, y, w, h, inside,
   closest(sel) { assert.match(sel, /button/); for (let e = this; e; e = e.inside) if (e.isControl) return e; return null; },
   contains(o) { for (let e = o; e; e = e.inside) if (e === this) return true; return false; },
+  getBoundingClientRect() { return { left: this.x, top: this.y }; },
   isControl: control,
 });
 const { pressSafeTimeout, pressing, isDoublePress, isStaleKey, renewed, cameUp } = await import('../ui/press.js');
+
+const map = box('map', 0, 0, 400, 800, { control: false });
+const attack = box('Attack', 50, 560, 300, 44);
+const pause = box('Pause', 50, 560, 300, 44);
 
 /** One event; true when it got through to the page. */
 function send(type, props) {
@@ -132,7 +137,6 @@ test('pressing(within): only a press on something inside it, and the moment afte
 
 test('a double click acts only on what its first click could see: Continue never picks a Boon', (t) => {
   start(t);
-  const map = box('map', 0, 0, 400, 800, { control: false });
   const go = box('Continue', 50, 560, 300, 44);
   const boon = box('Boon', 20, 520, 360, 120);
   for (const gap of [40, 150, 300]) {
@@ -158,9 +162,35 @@ test('a button pressed again and again counts every time, and so does its neighb
   assert.equal(press(t, 106, 20), '50%', 'a finger further, at once');
 });
 
+test('a neighbour that slides into the place of what was pressed was not there: Heal goes, and Respec is not paid for', (t) => {
+  start(t);
+  const heal = box('Heal', 100, 500, 100, 44);
+  const respec = box('Respec', 206, 500, 110, 44);
+  screen = [map, heal, respec];
+  assert.equal(press(t, 192, 520), 'Heal', 'near its edge, a fingertip from Respec');
+  screen = [map, respec];
+  respec.x = 100;
+  t.mock.timers.tick(90);
+  assert.equal(press(t, 192, 520), null, 'the second click of a double click finds Respec there');
+  rest(t);
+  assert.equal(press(t, 192, 520), 'Respec', 'a click of its own');
+
+  // what is pressed is meant wherever it goes, and a neighbour that only shook (a pressed button shrinks a little) has not gone anywhere
+  rest(t);
+  const buy = box('Buy', 100, 300, 100, 44);
+  const next = box('Next one', 206, 300, 100, 44);
+  screen = [map, buy, next];
+  assert.equal(press(t, 192, 335), 'Buy');
+  buy.y += 20;
+  next.y += 3;
+  t.mock.timers.tick(90);
+  assert.equal(press(t, 192, 335), 'Buy', 'a line came in above it');
+  t.mock.timers.tick(90);
+  assert.equal(press(t, 208, 335), 'Next one');
+});
+
 test('one tap on the map opens a card under the finger: the tap itself presses nothing on it, nor opens its list', (t) => {
   start(t);
-  const map = box('map', 0, 0, 400, 800, { control: false });
   const scout = box('Scout', 20, 700, 180, 44);
   const label = box('Scout words', 40, 710, 60, 20, { control: false, inside: scout });
   screen = [map];
@@ -300,35 +330,33 @@ test('a button that stays but means something else now (the next price, another 
 
 test('a card that comes up by itself takes no press that was on its way: one in its first moment, or one begun before it', (t) => {
   start(t);
-  const map = box('map', 0, 0, 400, 800, { control: false });
   const card = box('card', 0, 300, 400, 300, { control: false });
   const retry = box('Retry', 50, 500, 300, 44, { inside: card });
-  const key = () => { const ok = send('keydown', { key: 'Enter' }) && send('click', { detail: 0, target: document.activeElement }); send('keyup', { key: 'Enter' }); return ok; };
-  for (const late of [0, 100, 390]) {
+  const key = (repeat = false) => send('keydown', { key: 'Enter', repeat }) && send('click', { detail: 0, target: document.activeElement });
+  const release = () => send('keyup', { key: 'Enter' });
+  const comes = () => { rest(t); screen = [map, card, retry]; document.activeElement = retry; cameUp(card); }; // (a dialog takes the focus)
+  for (const late of [1, 100, 290]) {
     rest(t);
     screen = [map];
-    document.activeElement = map;
     assert.equal(press(t, 60, 100), 'map', 'a send, elsewhere, long before');
-    t.mock.timers.tick(700);
-    screen = [map, card, retry];
-    document.activeElement = retry; // a dialog takes the focus
-    cameUp(card);
+    comes();
     t.mock.timers.tick(late);
     assert.equal(press(t, 200, 520), null, `a tap ${late} ms after the card came`);
-    assert.equal(press(t, 200, 520), null, 'and the tap right after it');
-    t.mock.timers.tick(700);
-    assert.equal(press(t, 200, 520), 'Retry', 'then it is answered');
-    rest(t);
-    cameUp(card);
+    t.mock.timers.tick(250);
+    assert.equal(press(t, 200, 520), 'Retry', 'a second try counts: the player has seen it by now');
+    comes();
     t.mock.timers.tick(late);
     assert.equal(key(), false, `Enter ${late} ms after`);
-    rest(t);
+    for (let i = 0; i < 60; i++) { t.mock.timers.tick(33); assert.equal(key(true), false, 'nor as it is held, however long'); }
+    release();
+    t.mock.timers.tick(450);
     assert.equal(key(), true);
+    release();
   }
-  rest(t);
-  cameUp(card);
-  t.mock.timers.tick(410);
+  comes();
+  t.mock.timers.tick(310);
   assert.equal(press(t, 200, 520), 'Retry', 'nobody has to wait who has seen it');
+  // begun before it: the finger was down already, or taps on and on at one place
   rest(t);
   screen = [map];
   down(200, 520);
@@ -337,12 +365,52 @@ test('a card that comes up by itself takes no press that was on its way: one in 
   cameUp(card);
   t.mock.timers.tick(60);
   up();
-  assert.equal(click(200, 520), false, 'the finger was down before the card was there');
+  assert.equal(click(200, 520), false);
+  rest(t);
+  screen = [map];
+  assert.equal(press(t, 200, 520), 'map');
+  t.mock.timers.tick(100);
+  screen = [map, card, retry];
+  cameUp(card);
+  const got = [];
+  for (let i = 0; i < 5; i++) { t.mock.timers.tick(190); got.push(press(t, 200, 520)); }
+  assert.deepEqual(got, [null, null, null, 'Retry', 'Retry'], 'answered once it has been there for a while');
+});
+
+test('a scroll or a drag is no press: the tap after it, at the same place, is the first one of its own', (t) => {
+  start(t);
+  const one = box('Buy walls', 0, 0, 100, 44);
+  const two = box('Buy towers', 0, 0, 100, 44);
+  screen = [one];
+  down(50, 20);
+  t.mock.timers.tick(60);
+  send('pointercancel', { pointerId: 1 }); // a finger on a list
+  screen = [two];
+  t.mock.timers.tick(150);
+  assert.equal(press(t, 50, 20), 'Buy towers');
+  rest(t);
+  screen = [map];
+  for (const [far, second] of [[4, true], [14, false], [200, false]]) { // (the map takes 10 px for a drag)
+    down(200, 300);
+    t.mock.timers.tick(120);
+    send('pointerup', { pointerId: 1, clientX: 200 + far, clientY: 300 });
+    t.mock.timers.tick(100);
+    assert.equal(press(t, 205, 300), 'map');
+    assert.equal(isDoublePress(), second, `${far} px`);
+    rest(t);
+  }
+  // a click on a button may slip as far as the button goes
+  screen = [map, attack];
+  down(100, 580);
+  send('pointerup', { pointerId: 1, clientX: 120, clientY: 580 });
+  assert.equal(click(120, 580), true);
+  screen = [map, pause];
+  t.mock.timers.tick(100);
+  assert.equal(press(t, 110, 580), null);
 });
 
 test('a moment that listens for Enter itself: a press meant for it skips it, one that was on its way does not', (t) => {
   start(t);
-  const map = box('map', 0, 0, 400, 800, { control: false });
   const go = box('Continue', 0, 0, 100, 44);
   const relic = box('relic', 0, 0, 400, 800, { control: false }); // takes no focus
   const enter = (repeat = false) => { send('keydown', { key: 'Enter', repeat }); return isStaleKey(relic); };
@@ -395,10 +463,6 @@ function heard(x, y, late = 0) {
   const target = at(x, y);
   return click(x, y, { timeStamp }) ? target.name : null;
 }
-const map = box('map', 0, 0, 400, 800, { control: false });
-const attack = box('Attack', 50, 560, 300, 44);
-const pause = box('Pause', 50, 560, 300, 44);
-
 test('a busy page: two taps of one double tap are still that when it hears of the second one late', (t) => {
   start(t);
   drawing(t, (run) => {

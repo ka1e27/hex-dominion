@@ -52,7 +52,7 @@ export function createResults({ onContinue, onRetry, onBackToMap, onCrown, crown
   const statusEl = h('p.visually-hidden', { role: 'status', 'aria-live': 'polite' }, '');
   let summary = '';
   const el = h('div.results-card.glass-panel', {}, bannerEl, regionEl, bodyEl, statusEl);
-  watchDialog(el, { titleEl: bannerEl, onEscape: null, initialFocus: () => el.querySelector('.btn-primary.results-action') || el.querySelector('.results-action') });
+  watchDialog(el, { byItself: true, titleEl: bannerEl, onEscape: null, initialFocus: () => el.querySelector('.btn-primary.results-action') || el.querySelector('.results-action') });
   new MutationObserver(() => {
     statusEl.textContent = '';
     if (!el.hidden) setTimeout(() => { if (!el.hidden) statusEl.textContent = summary; }, 250);

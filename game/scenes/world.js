@@ -929,6 +929,7 @@ export function createWorldScene(services) {
   function showQuickLoss(regionId, name) {
     sfx.play('defeat', { volume: 0.6 });
     const modal = createModal({
+      byItself: true, // about a second after the press that sent them: a tap already on its way never attacks
       title: `The march on ${name} failed`,
       body: 'Your commander was beaten back. Nothing else is lost: attack it yourself, or come back stronger.',
       actions: [

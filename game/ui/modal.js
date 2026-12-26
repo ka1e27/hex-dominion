@@ -20,6 +20,7 @@ import { makeHoldButton } from './holdConfirm.js';
  * @property {Node|string} [body]
  * @property {ModalAction[]} [actions]
  * @property {boolean} [dismissible]   default true; false hides the close button and disables Escape/backdrop-click
+ * @property {boolean} [byItself]      nobody asked for it: it takes no press that was on its way when it comes (ui/dialogs.js)
  */
 
 /**
@@ -55,7 +56,7 @@ export function createModal(initial = {}, { onDismiss } = {}) {
   queueMicrotask(() => {
     if (!backdrop.isConnected) return;
     openDialog(backdrop, {
-      labelEl: backdrop.firstChild, titleEl,
+      byItself: initial.byItself, labelEl: backdrop.firstChild, titleEl,
       onEscape: () => dismiss(),
       initialFocus: () => actionsEl.querySelector('button') || (dismissible ? closeBtn : null),
     });

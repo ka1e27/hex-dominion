@@ -108,6 +108,8 @@ game/
             battleHud.js coach.js modal.js toasts.js tooltip.js devpanel.js
             controls.js                 the "?" controls card (mouse/keyboard and touch columns) and its data
             dialogs.js live.js          dialog manager (focus in, inert behind, Tab trap, Escape, restore) and the one global polite live region
+            press.js                    the two rules of a press (DESIGN 7.5b): `pressing`, `pressSafeTimeout` (a panel's own changes wait for it);
+                                        `renewed` (a button that stays but means something else now), `cameUp` (a card that comes up by itself)
             regionsPanel.js             the Regions list: every revealed region as a button named by a sentence
             chroniclePanel.js saveMapButton.js   the Realm panel's story and "Save the map" (Keepsakes)
             crownRow.js                 the three crown medals (region card, victory card, phone sheet)

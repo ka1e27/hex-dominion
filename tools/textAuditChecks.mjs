@@ -323,6 +323,7 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
   const tag = (s) => `region card ${width}x${height} ${size}: ${s}`;
   const audit = async (what) => {
     await sleep(320);
+    await q(() => Promise.all(document.querySelector('.hd-dock').getAnimations().map((a) => a.finished.catch(() => {})))); // slid in: on a busy machine its first frame alone may take longer
     const a = await q(auditPanel, '.region-card');
     const bad = ['clipped', 'off', 'unreachable', 'covered'].flatMap((k) => a[k].slice(0, 3).map((x) => `${k} ${x}`));
     return ok(a.found > 0 && !bad.length, tag(`${what}: all ${a.texts} texts whole, all ${a.controls} controls free${a.found ? '' : ' (no card)'}${bad.length ? `; ${bad.join(' | ')}` : ''}`));
