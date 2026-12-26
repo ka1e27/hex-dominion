@@ -915,7 +915,8 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
 - **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17U; branch only):
   - A deploy never strands a returning player: one late or failed file left "Charting the continent…" on screen for ever
     (reproduced with the live version cached and this branch deployed). One cache per deploy, a boot guard, late modules asked
-    for again (17K).
+    for again (17K). A realm the live version saved opens whole: 427 of 427 saves of 11 realms, and the 233 battles they were saved
+    in the middle of end as they would have.
   - The map's panels, on a phone and a desktop (17L); the scout report is the battle's own field, and the cards give the late
     rivals' numbers of this realm (17M).
   - A press acts only on what was there when it began (17L, DESIGN 7.5b). On the live version 36 of 393 double clicks pressed

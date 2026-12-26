@@ -426,6 +426,11 @@ old and new modules cannot link). Any connection under about 2.4 Mbit/s was expo
   - The Codex and Quick Conquest ask again (at the next press; with a card 15 s later).
   - Settings > Reset kept the count of endings seen, so the first Throne of the new reign had none. An import counts the ones
     that save has had: a crowned save on a new device played the ending at once, on whatever continent it was on.
+- **The realm itself.** The live version's own code played 11 realms (39 continents, up to Dynasty IX and the Crown of Ages) and
+  saved 427 times, 233 of them in the middle of a battle. The new code opens every one on the same continent with nothing lost,
+  each of those battles ends to the tick as it would have, and a save code of the live version reads the same. What differs is
+  meant to: the card's words (17P) and the Kingbreaker's +3% against every rival it was won from (17I). Four of the saves stay in
+  the tests (`tests/fixtures/realms-2026-12.json`).
 - Tests: sw (13, all fail on the old worker), bootGuard (8, the real inline script), app.lazyModules (5), all mutation-checked;
   `check.mjs --only=update` (also in the `--base` gate) plays a deploy with a late, a failing and a missing file, and an update
   cut short by the network, in a real browser. With the old page and worker it fails.

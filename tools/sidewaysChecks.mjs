@@ -218,7 +218,8 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     ok(sets && after[0] >= 480, tag(`the view sets out for the hinted region once the map has stood still for half a second, not between two gestures (after ${after[0]} ms)`));
     ok(!(await spotOf()).ok, tag('the next gesture stops it'));
     await hinted('the hint after all that', 'glowing region', MAP);
-    const spot = await spotOf();
+    let spot = await spotOf();
+    for (let i = 0; i < 25 && !spot.ok; i++) { await sleep(200); spot = await spotOf(); } // (the view sets out for it again once the map has stood still; on a busy machine it arrives after the words)
     ok(spot.ok, tag(`its region is in view (${spot.say})`));
     await t.press(spot.x, spot.y);
     ok(await shown('.region-card', 4000), tag("a press on the glowing region opens its card"));
@@ -538,7 +539,8 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     const bad = [];
     for (const [what, data] of Object.entries(RESULTS)) {
       await q((d) => { const r = window.__hd.services.ui.results; r.el.hidden = true; r.update(d); r.el.hidden = false; }, data);
-      await sleep(250);
+      await t.waitFor(() => { const e = document.querySelector('.results-card'); return e.getClientRects().length > 0 && +getComputedStyle(e).opacity > 0.9; }, 5000); // (it fades in, on a busy machine late)
+      await sleep(150);
       const b = await q(boxesOf, { card: '.results-card', button: '.results-action' });
       const out = outside(b);
       const more = await q(() => { const e = document.querySelector('.results-scroll') || document.querySelector('.results-card'); const at = e.scrollTop; e.scrollTop = 999; return { at, px: e.scrollHeight - e.clientHeight }; });
