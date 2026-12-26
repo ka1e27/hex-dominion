@@ -809,6 +809,7 @@ async function variant(name, { width, height, mobile }) {
       await clickReal('.works-keep', null, 'Keep');
       ok(await waitFor(() => !document.querySelector('.works-keep') || document.querySelector('.works-keep').getClientRects().length === 0, 1500), 'Keep closes the confirm');
       ok((await works()).length === 1, 'Keep keeps the Work');
+      await sleep(LOOK); // "..." comes back where Keep was: pressed at once, it would be the second click of a double click (17L)
       const g1 = await page.eval(() => window.__hd.state.gold);
       await scrollTo('.works-more');
       await clickReal('.works-more', null, 'Works "..." (demolish again)');

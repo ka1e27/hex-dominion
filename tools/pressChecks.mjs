@@ -2,12 +2,14 @@
 // (PRESSES_ONLY=map|battle|phone runs one).
 // Real clicks, taps and keys; dev hooks only set the stage and read state. "Double" is two presses at one place about a tenth of a second apart.
 //   map      1. a double click on Festival, Hire (or Enter held), Train, Heal, a Boon's Reroll and a contract's Reroll pays once; a click of its own pays again
-//            2. a panel the player opens answers at once, and what costs gold counts every click     3. a double click on the founding's Next turns one page
-//            4. on the map it opens a card, attacks nobody, and does not close it again
+//            2. a panel the player opens answers at once, and what costs gold counts every click; Escape held closes one thing, not what lies under it too
+//            3. a double click on the founding's Next turns one page
+//            4. on the map it opens a card, attacks nobody, and does not close it again; nor does Enter held there attack, but pressed again it does, however soon
 //            5. a button of the region's card, and a battle's chip in the tray, held while a war band's line or a battle's end would move them: the press counts
 //   battle   6. a held key acts once (Space, a power, Enter's send)       7. a double click arms a power, and spends one use of an ability that has two
 //            8. taps that go on after the last blow do not skip the victory; the Enter that comes as the result card opens does not press Continue
-//            9. a double click on Continue: the Relic's moment plays, a key skips it, and the draft after it takes neither that key nor a click on its way
+//            9. a double click on Continue: the Relic's moment plays, a key skips it, and the draft after it takes neither that key nor a click on its way;
+//               an Escape on its way, or held, closes neither the draft nor the ending
 //           10. the card of a Quick Conquest that was lost: a click on its way as it opens does not attack
 //   phone   11. one tap low on the map opens the card under the finger and presses nothing on it; two taps leave it open
 //           12. a double tap on Scout pays for the scout alone; so does a second tap for want of an answer, or just as it comes (a slow phone)
@@ -57,12 +59,12 @@ async function begin(open, url, opts, sleep) {
   }, sel, text.toLowerCase()), sleep);
   t.doubleOn = async (sel, text, gap) => { const at = await t.at(sel, text); if (at) await t.double(at, gap); return !!at; };
   t.pressOn = async (sel, text) => { const at = await t.at(sel, text); if (at) { await t.press(at); await sleep(250); } return !!at; };
-  /** A key that goes down `n` times (the first press and its repeats, 33 ms apart) before it comes up. */
-  t.hold = async (key, code, vk, n = 1) => {
+  /** A key that goes down `n` times (the first press and its repeats, 33 ms apart; `first` ms before those start) before it comes up. */
+  t.hold = async (key, code, vk, n = 1, first = 120, after = 150) => {
     const a = { key, code, windowsVirtualKeyCode: vk, text: key === 'Enter' ? '\r' : key.length === 1 ? key : undefined };
-    for (let i = 0; i < n; i++) { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', ...a, autoRepeat: i > 0 }); await sleep(i ? 33 : 120); }
+    for (let i = 0; i < n; i++) { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', ...a, autoRepeat: i > 0 }); await sleep(i ? 33 : first); }
     await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk });
-    await sleep(150);
+    await sleep(after);
   };
   t.enter = async (moments = false) => {
     await t.atTitle();
@@ -189,7 +191,25 @@ async function map(open, BASE, ok, sleep, allErrors) {
     await sleep(250);
     const l2 = await levels();
     ok(l1 === l0 + 1 && l2 === l1 + 5, say(`an upgrade pressed 0.15 s after the War Council opened is bought, and five quick clicks buy five (${l0} -> ${l1} -> ${l2} levels)`));
-    await p.eval(() => document.querySelector('.council-close').click());
+    // Escape held: the building chooser in a region's card, the key list over Settings
+    await p.eval(() => { document.querySelector('.council-close').click(); window.__hd.selectRegion(window.__own()[1]); });
+    await sleep(600);
+    await t.pressOn('.region-card .works-build');
+    const layers = [await t.isOpen('.works-chooser')];
+    await t.hold('Escape', 'Escape', 27, 20);
+    layers.push(!await t.isOpen('.works-chooser') && await t.isOpen('.region-card'));
+    await t.hold('Escape', 'Escape', 27);
+    layers.push(!await t.isOpen('.region-card'));
+    await p.eval(() => { [...document.querySelectorAll('button[aria-label*="Settings"]')].find((b) => b.getClientRects().length).click(); });
+    await sleep(600);
+    await p.eval(() => { [...document.querySelectorAll('.settings button')].find((b) => /keyboard/i.test(b.textContent)).click(); });
+    await sleep(400);
+    layers.push(await t.isOpen('.keybind'));
+    await t.hold('Escape', 'Escape', 27, 20);
+    layers.push(!await t.isOpen('.keybind') && await t.isOpen('.settings'));
+    await t.hold('Escape', 'Escape', 27);
+    layers.push(!await t.isOpen('.settings'));
+    ok(layers.every(Boolean), say(`Escape held closes one thing: the building chooser, not the card it is in; the key list, not Settings; pressed again, those too (${layers})`));
 
     // --- 4. the map: a double click where the card's Attack button will be, and one where no card comes
     const spot = await p.eval(async () => {
@@ -226,6 +246,32 @@ async function map(open, BASE, ok, sleep, allErrors) {
     if (open4) { await t.double(open4); await sleep(600); }
     const m2 = await shown();
     ok(!!open4 && m2.card === spot.name, say(`one where no card comes opens it and leaves it open (${JSON.stringify(m2)})`));
+    // and by keyboard: the card it opens takes the focus, on Attack
+    await p.eval(() => {
+      window.__enters = [];
+      addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) { const k = { at: e.timeStamp, seen: 0 }; window.__enters.push(k); requestAnimationFrame(() => requestAnimationFrame(() => { k.seen = performance.now(); })); } }, true);
+    });
+    const cursor = async () => {
+      await p.eval(() => { window.__hd.selectRegion(null); document.querySelector('#world').focus({ preventScroll: true }); });
+      await sleep(500);
+      await t.hold(']', 'BracketRight', 221);
+      await sleep(700);
+    };
+    await cursor();
+    await t.hold('Enter', 'Enter', 13, 30); // (a second and more: what has come under a finger counts for new presses after 0.7 s, never for this one)
+    const m3 = await shown();
+    ok(!!m3.card && m3.scene === 'world' && m3.battles === 0 && await p.eval(() => document.activeElement.classList.contains('region-card-action')), say(`Enter held on the map opens the card and attacks nobody (${JSON.stringify(m3)})`));
+    await cursor();
+    await p.eval(() => { window.__enters.length = 0; });
+    await t.hold('Enter', 'Enter', 13, 1, 40, 0);
+    await t.waitFor(() => window.__enters[0].seen > 0, 5000);
+    if (await p.eval(() => window.__enters[0].seen - window.__enters[0].at > 350)) await sleep(350); // (a page that took so long to answer: nobody has read the card yet)
+    await t.hold('Enter', 'Enter', 13, 1, 40, 0);
+    const attacks = await t.waitFor(() => window.__hd.battles.list().length === 1, 8000);
+    ok(attacks, say(`Enter there, and again ${await p.eval(() => Math.round(window.__enters[1].at - window.__enters[0].at))} ms later: the card opens, and the second one attacks`));
+    await p.eval(() => { const hd = window.__hd; for (const x of [...hd.battles.list()]) hd.battles.remove(x.id); if (hd.scene !== 'world') hd.goto.world({}); });
+    await t.waitFor(() => window.__hd.scene === 'world', 8000);
+    await sleep(900);
 
     // --- 5. what comes and goes by itself waits for a press
     const raided = await p.eval(async () => {
@@ -370,8 +416,34 @@ async function battle(open, BASE, ok, sleep, allErrors) {
     await p.eval(() => { document.querySelector('.boon-later').click(); });
     await t.waitFor(() => window.__hd.scene === 'world', 15000);
     await sleep(1500);
-    // the draft again, by itself: a click already on its way
-    await p.eval(() => { window.__hd.state.boons2.pending = null; window.__hd.offerBoons(['engineers', 'veterans', 'pathfinder']); window.__hd.services.boons.openPending(); });
+    // the draft again, by itself: Escape is down already, or comes as it opens
+    const again = () => p.eval(() => { window.__hd.state.boons2.pending = null; window.__hd.offerBoons(['engineers', 'veterans', 'pathfinder']); window.__hd.services.boons.openPending(); });
+    const stays = [];
+    const escape = t.hold('Escape', 'Escape', 27, 25, 300);
+    await sleep(100);
+    await again();
+    await escape;
+    stays.push(await t.isOpen('.boon-draft'));
+    await p.eval(() => { if (window.__open('.boon-draft')) document.querySelector('.boon-later').click(); });
+    await sleep(700);
+    await again();
+    await sleep(60);
+    await t.hold('Escape', 'Escape', 27, 1, 40);
+    stays.push(await t.isOpen('.boon-draft'));
+    await sleep(700);
+    await t.hold('Escape', 'Escape', 27);
+    ok(stays.every(Boolean) && !await t.isOpen('.boon-draft'), say(`Escape held as the draft opens, or on its way, does not close it (${stays}); one of its own does`));
+    // the ending, which plays once: it comes up by itself as soon as the map is calm
+    await p.eval(async () => { await window.__hd.crown.load(); window.__ended = null; window.__hd.crown.playEnding().then((r) => { window.__ended = r; }); });
+    await sleep(60);
+    await t.hold('Escape', 'Escape', 27, 1, 40);
+    await sleep(500);
+    const plays = await p.eval(() => window.__open('.ending') && !window.__ended);
+    await t.hold('Escape', 'Escape', 27);
+    ok(plays && await t.waitFor(() => !window.__open('.ending') && window.__ended && window.__ended.skipped, 4000), say('nor does it skip the ending as that begins; one of its own does'));
+    await sleep(900);
+    // and a click already on its way
+    await again();
     await sleep(60);
     const card = await p.eval(() => { const r = document.querySelector('.boon-card').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
     await t.stale(card);

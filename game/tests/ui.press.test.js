@@ -251,33 +251,48 @@ test("what is no press of its own passes: a script's click, a field's click by i
   assert.equal(click(200, 200), true);
 });
 
-test('Enter twice, or held, acts only where it began; Tab and the arrows start afresh', (t) => {
+test('Enter held acts only where it began; pressed again it counts, however quick; Tab and the arrows start afresh', (t) => {
   start(t);
-  const go = box('Continue', 0, 0, 10, 10);
-  const boon = box('Boon', 0, 0, 10, 10);
+  const go = box('Frostborough', 0, 0, 10, 10);
+  const next = box('Attack', 0, 0, 10, 10);
   const key = (k, repeat = false) => { const ok = send('keydown', { key: k, repeat }); return ok && k === 'Enter' ? send('click', { detail: 0, target: document.activeElement }) : ok; };
   const release = () => send('keyup', { key: 'Enter' });
   document.activeElement = go;
   assert.equal(key('Enter'), true);
-  document.activeElement = boon; // the draft takes the focus
-  release();
-  t.mock.timers.tick(150);
-  assert.equal(key('Enter'), false, 'twice');
-  assert.equal(isStaleKey(boon), true, 'and a moment that listens for the key itself is told so');
-  release();
-  t.mock.timers.tick(500);
-  assert.equal(key('Enter'), true, 'a press of its own');
-  assert.equal(isStaleKey(boon), false);
-  release();
-  rest(t);
-
-  document.activeElement = go;
-  assert.equal(key('Enter'), true);
-  document.activeElement = boon;
+  document.activeElement = next; // the card it opened takes the focus
   t.mock.timers.tick(500);
   for (let i = 0; i < 60; i++) { assert.equal(key('Enter', true), false, 'held, however long'); t.mock.timers.tick(33); }
   release();
+  t.mock.timers.tick(150);
+  assert.equal(key('Enter'), true, 'a press of its own');
+  release();
   rest(t);
+
+  // held a little too long, then pressed again: whether it did one thing or a dozen
+  for (const each of [false, true]) {
+    document.activeElement = go;
+    assert.equal(key('Enter'), true);
+    if (!each) document.activeElement = next;
+    for (let i = 0; i < 15; i++) { t.mock.timers.tick(33); assert.equal(key('Enter', true), each); }
+    document.activeElement = next;
+    release();
+    t.mock.timers.tick(100);
+    assert.equal(key('Enter'), true, 'let go and pressed again');
+    release();
+    rest(t);
+  }
+
+  // a player who knows the way: Enter opens the card, Enter attacks
+  for (const gap of [80, 150, 250, 350]) {
+    document.activeElement = go;
+    assert.equal(key('Enter'), true);
+    document.activeElement = next;
+    release();
+    t.mock.timers.tick(gap);
+    assert.equal(key('Enter'), true, `again ${gap} ms later`);
+    release();
+    rest(t);
+  }
 
   document.activeElement = go;
   assert.equal(key('Enter'), true);
@@ -285,7 +300,7 @@ test('Enter twice, or held, acts only where it began; Tab and the arrows start a
   release();
   t.mock.timers.tick(60);
   key('Tab');
-  document.activeElement = boon;
+  document.activeElement = next;
   assert.equal(key('Enter'), true, 'the player went there');
   release();
   rest(t);
@@ -294,10 +309,10 @@ test('Enter twice, or held, acts only where it began; Tab and the arrows start a
   document.activeElement = go;
   send('keydown', { key: ' ' }); send('keyup', { key: ' ' });
   assert.equal(send('click', { detail: 0, target: go }), true);
-  document.activeElement = boon;
+  document.activeElement = next;
   t.mock.timers.tick(150);
   send('keydown', { key: ' ' }); t.mock.timers.tick(80); send('keyup', { key: ' ' });
-  assert.equal(send('click', { detail: 0, target: boon }), false);
+  assert.equal(send('click', { detail: 0, target: next }), true);
 });
 
 test('a button that stays but means something else now (the next price, another offer) is not paid twice by a double click', (t) => {
@@ -324,7 +339,7 @@ test('a button that stays but means something else now (the next price, another 
   t.mock.timers.tick(60);
   up();
   assert.equal(click(30, 20), false);
-  // the keyboard: Enter twice, and held
+  // the keyboard: Enter held, and pressed again
   rest(t);
   document.activeElement = reroll;
   const enter = (repeat = false) => { send('keydown', { key: 'Enter', repeat }); return send('click', { detail: 0, target: reroll }); };
@@ -332,8 +347,8 @@ test('a button that stays but means something else now (the next price, another 
   offer();
   for (let i = 0; i < 50; i++) { t.mock.timers.tick(33); assert.equal(enter(true), false, 'held'); }
   send('keyup', { key: 'Enter' });
-  rest(t);
-  assert.equal(enter(), true);
+  t.mock.timers.tick(150);
+  assert.equal(enter(), true, 'the next one is meant');
   send('keyup', { key: 'Enter' });
 });
 
@@ -455,6 +470,46 @@ test('a moment that listens for Enter itself: a press meant for it skips it, one
   release();
 });
 
+test('Escape: what comes up by itself is not closed by one that was on its way; it presses nothing', (t) => {
+  start(t);
+  const card = box('ending', 0, 0, 400, 800, { control: false });
+  const panel = box('War Council', 0, 0, 400, 800, { control: false });
+  const skip = box('Skip', 300, 0, 80, 44, { inside: card });
+  const escape = (repeat = false) => { send('keydown', { key: 'Escape', repeat }); return isStaleKey(card); };
+  const release = () => send('keyup', { key: 'Escape' });
+  document.activeElement = map;
+  // pressed for something else, and it comes up; pressed again as soon as it can be seen
+  escape();
+  release();
+  t.mock.timers.tick(50);
+  cameUp(card);
+  document.activeElement = skip;
+  t.mock.timers.tick(100);
+  assert.equal(escape(), true, 'the second of two');
+  release();
+  rest(t);
+  cameUp(card);
+  t.mock.timers.tick(250);
+  assert.equal(escape(), true, 'too soon to have been seen');
+  release();
+  t.mock.timers.tick(500);
+  assert.equal(escape(), false, 'one of its own');
+  release();
+  rest(t);
+  // held since before it came
+  escape();
+  t.mock.timers.tick(500);
+  cameUp(card);
+  for (let i = 0; i < 60; i++) { t.mock.timers.tick(33); assert.equal(escape(true), true, 'held'); }
+  release();
+  t.mock.timers.tick(450);
+  assert.equal(escape(), false, 'let go, and pressed again');
+  assert.equal(isStaleKey(panel), false, 'a panel somebody opened is closed at once');
+  assert.equal(pressing(), false, 'nothing waits for it as for a press');
+  assert.equal(send('click', { detail: 0, target: attack }), true, 'nor is a click of a screen reader its own');
+  release();
+});
+
 // A busy page (a slow phone builds a battle or the map for half a second) hears of a press late, and shows what it did later still.
 /** Runs `fn` with a page that draws: `run(ms)` lets time pass, a frame every 10 ms; in `busy(ms)` there is none. */
 function drawing(t, fn) {
@@ -540,7 +595,42 @@ test('a busy page: no answer, so the player taps again: that tap is about what i
     busy(1500);
     document.activeElement = pause;
     assert.equal(enter(500), false, 'Enter, the same');
+    run(200);
+    assert.equal(enter(), false, 'and just as the battle comes at last');
+    run(100);
+    assert.equal(enter(), false, 'and again');
     run(900);
+    assert.equal(enter(), true);
+    run(5000);
+    document.activeElement = attack;
+    assert.equal(enter(), true);
+    document.activeElement = pause;
+    assert.equal(enter(), false, 'at once: the first one is not on the screen yet');
+    run(100);
+    assert.equal(enter(), true, 'the page was quick, and so is the player: they know what comes');
+    // how long they waited goes by the first press without an answer
+    run(5000);
+    document.activeElement = attack;
+    assert.equal(enter(), true);
+    busy(300);
+    assert.equal(enter(), true, 'Attack is still what the key is on');
+    busy(300);
+    document.activeElement = pause;
+    run(100);
+    assert.equal(enter(), false, 'the battle has only just come, 0.6 s after the first press');
+    run(500);
+    assert.equal(enter(), true);
+    // the map answers the key itself: no click comes of that
+    run(5000);
+    document.activeElement = map;
+    assert.equal(send('keydown', { key: 'Enter' }), true);
+    send('keyup', { key: 'Enter' });
+    busy(700);
+    document.activeElement = attack;
+    assert.equal(enter(200), false, 'pressed while the card was not on the screen yet');
+    run(100);
+    assert.equal(enter(), false, 'and just as it came');
+    run(500);
     assert.equal(enter(), true);
     // nor is a tap an answer to a picture that has only just come
     run(5000);

@@ -184,6 +184,25 @@ test('a tap says when the finger did it, not when the page hears of it', () => {
   } finally { globalThis.window = realWindow; }
 });
 
+// PLAN-PHASE17 17L: Escape held closed Settings, or the building chooser, and then the region's card as well.
+test('Escape held cancels once', () => {
+  const realWindow = globalThis.window;
+  const realDocument = globalThis.document;
+  const keys = {};
+  globalThis.window = { addEventListener: (type, fn) => { keys[type] = fn; }, removeEventListener() {} };
+  globalThis.document = { activeElement: null, documentElement: { hasAttribute: () => false } };
+  try {
+    const canvas = { style: {}, getBoundingClientRect: () => ({ left: 0, top: 0 }), addEventListener() {}, removeEventListener() {} };
+    const calls = [];
+    createInput(canvas, { screenToWorld: (x, y) => ({ x, y }), fling() {} }, { onCancel: () => calls.push('cancel'), onKey: (key) => calls.push(key) });
+    const press = (key, repeat) => { keys.keydown({ key, repeat, target: null }); return calls.splice(0); };
+    assert.deepEqual(press('Escape', false), ['cancel']);
+    for (let i = 0; i < 5; i++) assert.deepEqual(press('Escape', true), []);
+    assert.deepEqual(press('Escape', false), ['cancel'], 'pressed again it does');
+    assert.deepEqual(press('ArrowRight', true), ['ArrowRight'], 'the arrows go on');
+  } finally { globalThis.window = realWindow; globalThis.document = realDocument; }
+});
+
 // PLAN-PHASE17 17L: the world map installs no long press, and a finger held 0.45 s on a region opened nothing: the press counted as "long" all the same.
 test('a finger held still: a long press where the scene listens for one, a plain tap where it does not', () => {
   const realWindow = globalThis.window;

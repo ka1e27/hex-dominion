@@ -613,13 +613,15 @@ Everything is drawn procedurally on canvas: no image assets.
 - **A press acts only on what was there when it began.** The second click of a double click, a held Enter, or a tap that was
   already on its way never chooses what came up, or slid there, meanwhile: no Boon behind "Continue", no Sabotage behind "Scout",
   no Respec where "Heal" was, no attack behind a tap on the map.
-  - A card that comes up by itself (after a battle or a lost Quick Conquest, a Boon to choose) takes no press in the first 0.3 s
-    that it can be seen.
+  - What comes up by itself (the card after a battle or a lost Quick Conquest, a Boon to choose, the ending) takes no press in the
+    first 0.3 s that it can be seen, and no Escape either: the ending plays once.
   - Somebody who taps on and on at one place is answered after 0.7 s.
   - It goes by the finger's own time, so it holds on a slow phone: a second tap for want of an answer is about the old picture.
 - **What costs Renown is paid once per double click** (Festival, Muster, Train, Heal, Respec, Hire, both Rerolls): the next one has
   another price, or is another offer. A power or an ability is used, armed or called off once.
-- **A held key acts once.** Only the arrows go on.
+- **A held key acts once.** Only the arrows go on, and Escape closes one thing, not what lies under it too. Pressed again, a key
+  counts again, however soon: Enter opens a region's card, Enter attacks. (Nobody presses a key twice by habit, as people
+  double-click.)
 - **The victory scene** can be skipped by a tap or by Skip, from 0.7 s after the last blow: a tap sooner than that was meant for
   the battle.
 

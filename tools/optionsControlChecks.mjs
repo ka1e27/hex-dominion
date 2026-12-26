@@ -66,13 +66,17 @@ export async function controlChecks({ t, ok, sleep, tag, q, shot, key, openSetti
   await sleep(400);
   ok(await q(() => window.__hd.scene === 'battle' && !!document.querySelector('.modal-actions .btn-danger')), tag('a tap does not retreat'));
   const p = await q(() => { const r = document.querySelector('.modal-actions .btn-danger').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  // the picture of a hold half way: posed, for a screenshot can take longer than the rest of a real one, and that would retreat
+  await q(() => document.querySelector('.modal-actions .btn-danger').classList.add('is-holding'));
+  await sleep(450);
+  await shot('06-hold-to-confirm');
+  await q(() => document.querySelector('.modal-actions .btn-danger').classList.remove('is-holding'));
   await t.page.mouse('mouseMoved', p.x, p.y, 'none', 0);
   await t.page.mouse('mousePressed', p.x, p.y, 'left', 1);
   await sleep(450);
-  await shot('06-hold-to-confirm');
   await t.page.mouse('mouseReleased', p.x, p.y, 'left', 0);
   await sleep(700);
-  ok(await q(() => window.__hd.scene === 'battle'), tag('letting go half way does not retreat'));
+  ok(await q(() => window.__hd.battlePhase === 'live' && !!document.querySelector('.modal-actions .btn-danger')), tag('letting go half way does not retreat'));
   await t.page.mouse('mousePressed', p.x, p.y, 'left', 1);
   await sleep(1250);
   await t.page.mouse('mouseReleased', p.x, p.y, 'left', 0);

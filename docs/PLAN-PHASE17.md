@@ -471,22 +471,27 @@ end of a battle. The figures are the live version's, measured again at the end.
   0.1 s (7 of 8 battles). As the Relic's moment ran out, a tap or Enter picked a Boon (12 of 12). Enter pressed "Continue" or
   "Retry" as the result card opened (8 of 8), and one tap pressed "Attack it" on the card of a Quick Conquest that had failed.
   Such a card takes no press in its first 0.3 s; the scene can be skipped from 0.7 s after the last blow.
+  - Escape was the worst of them: the ending begins by itself once the map is calm, and plays once. An Escape that was meant for
+    something else skipped it for good, and one held on the Relic's moment put the Boon off unseen.
 - **A slow phone.** While a battle is built the page hears nothing, and the player taps again: a Boon picked unseen in 8 of 8
   tries. All of this goes by when the finger pressed and when the picture changed, not by when the page got round to it. An answer
   counts as seen after 0.3 s.
 - **A timer moved a button from under the finger.** The notes of Copy and Save the map, the Demolish question, a battle's chip in
   the tray and a war band's line on the region card wait until the press is over.
-- **A held key repeated.** Space flipped the pause 15 times in a second, Enter hired one General after another. Only the arrows
-  go on.
+- **A held key repeated.** Space flipped the pause 15 times in a second, Enter hired one General after another, and held on the map
+  it opened a region's card and attacked. Escape closed Settings and the card behind it. Only the arrows go on.
 - **What must stay quick is.** The first version made every dialog deaf for 0.4 s, and three quick clicks on Buy bought one level:
   the older checks caught it. A panel somebody opens answers at once, and gold upgrades and switches count every click. Every
   control was double-clicked once more for the opposite mistake: no click that was meant goes nowhere.
+  - Nor does a key's second press. A later version took it for a double click: Enter opened a region's card, and a quick player's
+    next Enter no longer attacked. The accessibility check caught it. A key goes on only while it is held, or when it is pressed
+    again for want of an answer.
 - Left as they are: the Welcome-back card (harmless, and pressed by habit), Firestorm's "tap again to unleash", and the toasts,
   which have a rule of their own.
-- Tests: `ui.press.test.js` (20), `input.test.js`, `check.mjs --only=presses` (three pages side by side, 90 s; 52 checks, 32 of
-  them fail on the live version). Each rule was undone on a copy: all 30 in press.js are noticed by a unit test, and 25 there and
-  in the panels by a browser check. Six of those slipped through at first, because another rule covered the case, and got a
-  check of their own.
+- Tests: `ui.press.test.js` (21), `input.test.js`, `check.mjs --only=presses` (three pages side by side, 90 s; 57 checks, 36 of
+  them fail on the live version). Each rule was undone on a copy: all 44 in press.js are noticed by a unit test, and 31 there and
+  in the panels by a browser check. Seven of those slipped through at first, mostly because another rule covered the case, and got
+  a check of their own.
 
 ## 17M. What the cards say about the late game (ninth round)
 Three reviews (the world screen, the late game, effects against the code). Every finding below was reproduced first.

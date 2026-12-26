@@ -323,6 +323,7 @@ export function createInput(canvas, camera, handlers = {}) {
     // Space / Enter on a focused button or link ACTIVATE it: the map's shortcut for the same key must not fire as well (Space used to pause twice)
     if ((event.key === ' ' || event.key === 'Spacebar' || event.key === 'Enter') && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return;
     if (event.key === 'Escape') {
+      if (event.repeat) return; // held, it closed Settings, or the building chooser: not the region's card as well
       cancelActiveDrag();
       handlers.onCancel?.();
       return;

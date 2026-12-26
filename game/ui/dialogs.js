@@ -8,12 +8,13 @@
 //   * it carries `role="dialog"`, `aria-modal` and `aria-labelledby` (its heading);
 //   * while ANY dialog is open `<html data-dialog>` is set, so shortcuts (input/pointer.js, ui/battleHud.js) stand down, and subscribers (the battle scene)
 //     hear the count: a battle pauses itself while a dialog is open and resumes when the last one closes;
-//   * one that comes up by itself (`byItself`) takes no press that was on its way: the last tap of a battle never presses "Retry" on the card after it.
+//   * one that comes up by itself (`byItself`) takes no press that was on its way: the last tap of a battle never presses "Retry" on the card after it, and an
+//     Escape meant for the map never skips the ending.
 //
 // Panels that the scenes show and hide with `el.hidden` register once with `watchDialog(el, opts)`; popups that are built and destroyed (createModal) call
 // `openDialog` / `closeDialog`. Elements marked `data-keep-live` (the toasts) are never made inert, so they are still announced.
 
-import { cameUp } from './press.js';
+import { cameUp, isStaleKey } from './press.js';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -150,7 +151,7 @@ if (typeof document !== 'undefined') document.addEventListener('keydown', (e) =>
   if (e.key === 'Escape') {
     e.preventDefault();
     e.stopImmediatePropagation(); // nothing under the dialog (selection clearing, a panel's own Escape) sees it
-    if (top.opts.onEscape === null) return;
+    if (top.opts.onEscape === null || e.repeat || isStaleKey(top.el)) return; // (held, it closes one thing, not all that lie under it)
     (top.opts.onEscape || (() => closeDialog(top.el)))();
     return;
   }

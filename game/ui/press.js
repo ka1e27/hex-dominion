@@ -30,16 +30,17 @@ let upFrom = null;
 // --- what was there ------------------------------------------------------------------------------------------------------------------------------------
 /**
  * One gesture: a press and the ones that follow it closely, by the finger's own times.
- * @typedef {{ x: number, y: number, from: number, down: number, at: number, heard: number, shown: number, n: number, there: Map<Element, DOMRect|null>,
- *   first: Element|null, since: Map<Element, number>, owed: number, turn: object|null }} Burst
- *   from: its first press; down: the press in hand; at: the last one heard of (a held key goes on); heard: when the page heard of the press in hand;
- *   shown: when the player can see what it did; there: what lay at the place as it began, and where it stood (`around`); since: what came meanwhile, and when;
- *   owed: clicks still to come
+ * @typedef {{ x: number, y: number, run: number, down: number, at: number, asked: number, heard: number, shown: number, n: number,
+ *   there: Map<Element, DOMRect|null>, first: Element|null, since: Map<Element, number>, owed: number, turn: object|null }} Burst
+ *   run: its first press (of quick key presses, each a gesture of its own, the first one's); down: the press in hand; at: the last one heard of (a held key goes
+ *   on); asked: the first one that did something and whose answer was, or is, still to come; heard: when the page heard of the press in hand; shown: when the
+ *   player can see what the last one did; there: what lay at the place as it began, and where it stood (`around`); since: what came meanwhile, and when; owed:
+ *   clicks still to come
  */
 /** @type {Burst|null} */
 let burst = null; // the pointer's: the last press and the ones it follows on from
 /** @type {Burst|null} */
-let keys = null;  // the same for Space and Enter
+let keys = null;  // the same for Space, Enter and Escape
 let keyAt = -Infinity; // when one of them last went down or up: the click it makes comes with it
 /** @type {{ el: Element, at: number }|null} */
 let came = null;  // what last came up by itself: a card, a moment
@@ -53,12 +54,13 @@ function onceShown(fn) {
 /** A press of `b` did something, maybe: until the player has had time to see that, another one at the same place is still about the old picture. */
 function acted(b) {
   if (!b) return;
+  if (b.shown < Infinity) b.asked = b.at; // (else an earlier press still waits for its answer)
   const turn = b.turn = {};
   b.shown = Infinity;
   onceShown(() => { if (b.turn === turn) b.shown = Date.now(); });
 }
 
-const newBurst = (x, y, at, there, first) => ({ x, y, from: at, down: at, at, heard: 0, shown: 0, n: 0, there, first, since: new Map(), owed: 0, turn: null });
+const newBurst = (x, y, at, there, first, run = at) => ({ x, y, run, down: at, at, asked: at, heard: 0, shown: 0, n: 0, there, first, since: new Map(), owed: 0, turn: null });
 
 /** When the finger (or the key) did it, by Date.now(): a page that was busy hears of it late. */
 function when(e) {
@@ -95,7 +97,7 @@ function isNew(t, b) {
   if (!t || !b) return false;
   let since = b.since.get(t);
   if (came && came.el.contains(t)) {
-    if (b.from <= came.at) since = Math.max(came.at, since || 0);
+    if (b.run <= came.at) since = Math.max(came.at, since || 0);
     else if (b.down - came.at < REACT_MS) return true;
   }
   if (since === undefined) {
@@ -107,6 +109,12 @@ function isNew(t, b) {
 
 /** True for a press at `at` that is one gesture with the last one of `b`: right after it, or before the player could answer what that one did. */
 const goesOn = (b, at) => !!b && (at - b.at < BURST_MS || at < b.shown + REACT_MS);
+
+/**
+ * The same for a key. Nobody presses one twice by habit, and the focus goes ahead to what comes next: Enter opens a region's card and Enter attacks, however
+ * quick. It goes on only while it is held (`repeat`), or where it was pressed for want of an answer: before that was on the screen, or just as it came at last.
+ */
+const keyGoesOn = (b, e, at) => !!b && (e.repeat || at < b.shown + (b.shown - b.asked > BURST_MS ? REACT_MS : 0));
 
 function onPointerDown(e) {
   if (e.button) return; // the main button: a right click opens a menu, and its release may never come
@@ -130,15 +138,15 @@ function onPointerUp(e) {
 }
 
 function onKeyDown(e) {
-  if (e.key !== ' ' && e.key !== 'Enter') { if (e.key !== 'Shift') keys = null; return; } // Tab and the arrows move on: the next Enter is meant for where they lead
+  const presses = e.key === ' ' || e.key === 'Enter'; // (Escape presses nothing, it closes what is on top)
+  if (!presses && e.key !== 'Escape') { if (e.key !== 'Shift') keys = null; return; } // Tab and the arrows move on: the next Enter is meant for where they lead
   const on = document.activeElement;
-  held.set('key', on);
   const at = when(e);
-  if (!goesOn(keys, at) && !(keys && e.repeat)) keys = newBurst(0, 0, at, new Map([[thing(on), null]]), null);
+  if (!keyGoesOn(keys, e, at)) keys = newBurst(0, 0, at, new Map([[thing(on), null]]), null, goesOn(keys, at) ? keys.run : at);
   keys.at = at;
   if (!e.repeat) keys.down = at;
-  keyAt = Date.now();
-  acted(keys);
+  if (presses) { held.set('key', on); keyAt = Date.now(); }
+  if (!isNew(thing(on), keys)) acted(keys); // (its time starts with the first press that finds it; a press that goes nowhere changes nothing)
 }
 
 /** The click (or, before it, the mouse press a tap stands for: it opens a list) of a press on something that was not there yet goes nowhere. */
@@ -190,8 +198,8 @@ export function cameUp(el) {
   onceShown(() => { c.at = Date.now(); });
 }
 
-/** For a moment that listens for Space and Enter itself (`cameUp`): true for a key that went down before the player could have seen it. */
-export const isStaleKey = (el) => isNew(el, keys);
+/** For what comes up by itself (`cameUp`) and listens for a key itself, as a moment does and a dialog for Escape: true for one that went down before the player could have seen it. */
+export const isStaleKey = (el) => !!came && came.el === el && isNew(el, keys);
 
 /** `el` stays where it is but stands for something else from now on (the next price, another offer, the next page): a press that began before does not mean it. */
 export function renewed(el) {
