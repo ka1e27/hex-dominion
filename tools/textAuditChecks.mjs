@@ -20,10 +20,14 @@ export const CHALLENGE_END = { met: true, title: 'Daily #87: done!', sub: "Toppl
 //   clipped:     a text run (measured by its own Range boxes, so a word that spills out of a narrow box counts) that is not wholly inside every ancestor
 //                that clips (overflow other than visible). An ellipsis counts too: the text is not whole. A scrolling ancestor does not clip (it scrolls).
 //                Round corners count: a badge at the rim of a round button that clips was cut in half (the powers' key letters and levels, 17Q).
+//   over:        two texts of the same layer that lie over one another (a number over its label), as far as both are to be seen.
 //   broken:      a word split over two lines (`overflow-wrap: anywhere` in a column narrower than the word: "Unbroke-n").
 //   off:         a text run outside the screen with no scrolling ancestor to bring it in, or a scroller / the panel itself sticking out of the screen.
 //   unreachable: a button (or link, input, tab, radio) that cannot be brought on screen by scrolling it into view.
+//   cut:         such a control that is not wholly between the sides of the screen and of what clips it (the gear of a 320 px phone, half off the glass).
 //   covered:     such a control on screen whose centre is covered by something else (elementFromPoint misses it).
+//   pushed:      a box that only clips (overflow: hidden) was scrolled to bring a control into view: something hangs out of the list inside it, and the
+//                box's own top (the region card's title) is pushed out of sight.
 // The scroll positions it changes to reach controls are put back afterwards.
 export function auditPanel(rootSel) {
   const W = innerWidth;
@@ -36,7 +40,7 @@ export function auditPanel(rootSel) {
     return `${e.tagName.toLowerCase()}${cls ? `.${cls}` : ''}`;
   };
   const roots = [...document.querySelectorAll(rootSel)].filter(vis);
-  const out = { root: rootSel, found: roots.length, clipped: [], broken: [], off: [], unreachable: [], covered: [], texts: 0, controls: 0 };
+  const out = { root: rootSel, found: roots.length, clipped: [], over: [], broken: [], off: [], unreachable: [], cut: [], covered: [], pushed: [], texts: 0, controls: 0 };
   if (!roots.length) return out;
   const isScroller = (a) => { const s = getComputedStyle(a); return /(auto|scroll)/.test(s.overflowY) || /(auto|scroll)/.test(s.overflowX); };
   /** Is the point outside the box's rounded corners (its padding box l..r, t..b)? */
@@ -46,6 +50,24 @@ export function auditPanel(rootSel) {
     const dx = R - (side === 'Left' ? x - l : r - x); const dy = R - (end === 'Top' ? y - t : b - y);
     return R > 0 && dx > 0 && dy > 0 && Math.hypot(dx, dy) > R + TOL;
   };
+  const runs = [];
+  /** The lines of a text, without the empty top and bottom of their boxes, inside what clips them; and what they scroll with (null: nothing). */
+  const seen = (e, rects) => {
+    if (e.checkVisibility && !e.checkVisibility({ checkOpacity: true })) return [];
+    let [l, t, r, b] = [-Infinity, -Infinity, Infinity, Infinity];
+    let by = null;
+    for (let a = e; a && a !== document.documentElement && a !== document.body; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (isScroller(a)) { by = a; break; }
+      if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      const q = a.getBoundingClientRect();
+      [l, t] = [Math.max(l, q.left + a.clientLeft), Math.max(t, q.top + a.clientTop)];
+      [r, b] = [Math.min(r, q.left + a.clientLeft + a.clientWidth), Math.min(b, q.top + a.clientTop + a.clientHeight)];
+    }
+    return rects.map((q) => [Math.max(l, q.left), Math.max(t, q.top + q.height * 0.18), Math.min(r, q.right), Math.min(b, q.bottom - q.height * 0.18)]).filter((q) => q[2] > q[0] && q[3] > q[1]).map((q) => ({ r: q, by }));
+  };
+  /** Has it a ground of its own below `top`: a layer that lies over the other on purpose (a button that stays at the bottom, a badge)? */
+  const layer = (e, top) => { for (let a = e; a && a !== top; a = a.parentElement) { const s = getComputedStyle(a); if (s.backgroundImage !== 'none' || +(s.backgroundColor.match(/[\d.]+/g)[3] ?? 1) > 0.5) return true; } return false; };
   const saved = [];
   const save = (a) => { if (!saved.some((x) => x.a === a)) saved.push({ a, top: a.scrollTop, left: a.scrollLeft }); };
   for (const root of roots) {
@@ -80,13 +102,15 @@ export function auditPanel(rootSel) {
         if (sx) scrollerX = true;
         if (sy) scrollerY = true;
         // half a pixel too wide for the room inside, and the last letters give way to "..." ("BULWA..."): `clientWidth` is rounded, so by the box itself
-        const dots = s.textOverflow === 'ellipsis' && box.r > ar.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight) + 0.05;
+        // (a button that lays out an icon and a label never shows dots: its label takes the padding)
+        const dots = s.textOverflow === 'ellipsis' && !/flex|grid/.test(s.display) && box.r > ar.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight) + 0.05;
         if (checkX && (box.l < cl - TOL || box.r > cr + TOL || dots)) clip = clip || `${say} ${(box.r - box.l).toFixed(1)} px wide in ${label(a)} ${(ar.width).toFixed(1)} px${s.textOverflow === 'ellipsis' ? ' (ellipsis)' : ''}`;
         if (checkY && (box.t < ct - TOL || box.b > cb + TOL)) clip = clip || `${say} ${Math.round(box.b - box.t)} px tall in ${label(a)} ${Math.round(cb - ct)} px${/-webkit-box/.test(s.display) ? ' (line clamp)' : ''}`;
         // the ends of each line, a quarter of its height above and below its middle: where the letters are, not the empty corners of their box
         if (checkX && checkY && rects.some((q) => [q.left + 1, q.right - 1].some((x) => [-0.25, 0.25].some((d) => inCorner(x, (q.top + q.bottom) / 2 + d * q.height, cl, ct, cr, cb, s))))) clip = clip || `${say} cut by the round corner of ${label(a)}`;
       }
       if (clip) out.clipped.push(clip);
+      for (const line of seen(e, rects)) runs.push({ e, txt, ...line });
       if (box.b - box.t > 1.5 * rects[0].height) for (const w of n.textContent.matchAll(/[^\s\-/\u2010-\u2015]{2,}/g)) {
         if (!/\p{L}/u.test(w[0])) continue; // a row of signs may go on in the next line (a share line's swords and shields)
         range.setStart(n, w.index); range.setEnd(n, w.index + w[0].length);
@@ -94,6 +118,26 @@ export function auditPanel(rootSel) {
         if (parts.some((q) => q.top > parts[0].top + parts[0].height / 2)) out.broken.push(`"${w[0]}" in ${say}`);
       }
       if ((!scrollerX && (box.l < -TOL || box.r > W + TOL)) || (!scrollerY && (box.t < -TOL || box.b > H + TOL))) out.off.push(`${say} at ${Math.round(box.l)},${Math.round(box.t)}..${Math.round(box.r)},${Math.round(box.b)}`);
+    }
+    for (let i = 0; i < runs.length; i++) for (let j = i + 1; j < runs.length; j++) {
+      const [p, q] = [runs[i], runs[j]];
+      if (p.e === q.e || p.by !== q.by || Math.min(p.r[2], q.r[2]) - Math.max(p.r[0], q.r[0]) < 2 || Math.min(p.r[3], q.r[3]) - Math.max(p.r[1], q.r[1]) < 1.5) continue;
+      let top = p.e;
+      while (!top.contains(q.e)) top = top.parentElement;
+      if (!layer(p.e, top) && !layer(q.e, top)) out.over.push(`"${p.txt.slice(0, 24)}" (${label(p.e)}) and "${q.txt.slice(0, 24)}" (${label(q.e)}) by ${Math.round(Math.min(p.r[2], q.r[2]) - Math.max(p.r[0], q.r[0]))} px`);
+    }
+    runs.length = 0;
+    // the chosen words of a list (they are no text run of the page): the width it takes by itself with them, against the width it has
+    for (const c of root.querySelectorAll('select')) {
+      if (!vis(c) || !c.selectedOptions[0]) continue;
+      out.texts += 1;
+      const alone = c.cloneNode(false);
+      alone.replaceChildren(Object.assign(document.createElement('option'), { textContent: c.selectedOptions[0].textContent }));
+      alone.style.cssText = 'position: fixed; left: 0; top: 0; flex: none; width: auto; min-width: 0; max-width: none; visibility: hidden';
+      c.parentElement.appendChild(alone);
+      const need = alone.offsetWidth;
+      alone.remove();
+      if (need > c.offsetWidth + 1) out.clipped.push(`"${c.selectedOptions[0].textContent}" (${label(c)}) needs ${need} px of ${c.offsetWidth}`);
     }
     // scrollers inside the panel must themselves be on screen
     for (const a of root.querySelectorAll('*')) {
@@ -115,11 +159,23 @@ export function auditPanel(rootSel) {
       out.controls += 1;
       for (let a = c.parentElement; a && a !== document.body; a = a.parentElement) if (isScroller(a)) save(a);
       c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      for (let a = c.parentElement; a && a !== document.body; a = a.parentElement) {
+        if (isScroller(a) || !(a.scrollTop || a.scrollLeft)) continue;
+        out.pushed.push(`${label(a)} by ${Math.round(a.scrollLeft)},${Math.round(a.scrollTop)} px`);
+        a.scrollTop = 0; a.scrollLeft = 0;
+      }
       r = c.getBoundingClientRect();
       const name = `${label(c)} "${(c.getAttribute('aria-label') || c.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 28)}"`;
       const vx = Math.max(0, Math.min(W, r.right)) - Math.max(0, r.left);
       const vy = Math.max(0, Math.min(H, r.bottom)) - Math.max(0, r.top);
       if (vx < Math.min(r.width, 24) * 0.9 || vy < Math.min(r.height, 24) * 0.9) { out.unreachable.push(`${name} at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`); continue; }
+      let [L, R] = [0, W];
+      for (let a = c.parentElement; a && a !== document.body; a = a.parentElement) {
+        if (getComputedStyle(a).overflowX === 'visible') continue;
+        const l = a.getBoundingClientRect().left + a.clientLeft;
+        [L, R] = [Math.max(L, l), Math.min(R, l + a.clientWidth)];
+      }
+      if (r.left < L - TOL || r.right > R + TOL) out.cut.push(`${name} ${Math.round(r.left)}..${Math.round(r.right)} of ${Math.round(L)}..${Math.round(R)}`);
       const x = Math.max(1, Math.min(W - 1, r.left + r.width / 2));
       const y = Math.max(1, Math.min(H - 1, r.top + r.height / 2));
       const top = document.elementFromPoint(x, y);
@@ -130,11 +186,23 @@ export function auditPanel(rootSel) {
     }
   }
   for (const { a, top, left } of saved) { a.scrollTop = top; a.scrollLeft = left; }
-  for (const k of ['clipped', 'broken', 'off', 'unreachable', 'covered']) out[k] = [...new Set(out[k])];
+  for (const k of ['clipped', 'over', 'broken', 'off', 'unreachable', 'cut', 'covered', 'pushed']) out[k] = [...new Set(out[k])];
   return out;
 }
 
 const OUT = 'screenshots/phase15';
+
+/** The longest names the game can give (world/names.js, config/generals.js): a region to attack, one of the player's own, and the best General there is to send. */
+const longNames = async () => {
+  const im = (path) => import(new URL(path, document.baseURI).href);
+  const [P, G] = [await im('game/meta/progression.js'), await im('game/meta/generals.js')];
+  const { state, world } = window.__hd;
+  const target = P.frontier(state, world).find((id) => P.attackable(state, world, id));
+  world.regions[target].name = 'Brambleborough';
+  world.regions[world.startRegion].name = 'Thistleborough';
+  Object.assign(G.recruitChampion(state, 4), { name: 'Bator of the Long Grass', level: 10 });
+  return target;
+};
 
 async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes) {
   const name = `${width}x${height}`;
@@ -151,9 +219,10 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes) {
     await sleep(350);
     const a = await q(auditPanel, rootSel);
     if (!ok(a.found > 0, tag(`${what} is open`))) return a;
-    const cut = [['clipped', a.clipped], ['broken', a.broken], ['off screen', a.off]].filter(([, list]) => list.length).map(([why, list]) => `; ${why}: ${list.slice(0, 4).join(' | ')}`);
+    const cut = [['clipped', a.clipped], ['over one another', a.over], ['broken', a.broken], ['off screen', a.off]].filter(([, list]) => list.length).map(([why, list]) => `; ${why}: ${list.slice(0, 4).join(' | ')}`);
     ok(!cut.length, tag(`${what}: all ${a.texts} texts whole and on screen${cut.join('')}`));
-    ok(a.unreachable.length === 0 && a.covered.length === 0, tag(`${what}: all ${a.controls} controls reachable${a.unreachable.length ? `; unreachable: ${a.unreachable.slice(0, 4).join(' | ')}` : ''}${a.covered.length ? `; covered: ${a.covered.slice(0, 4).join(' | ')}` : ''}`));
+    const bad = ['unreachable', 'cut', 'covered', 'pushed'].filter((k) => a[k].length).map((k) => `; ${k}: ${a[k].slice(0, 4).join(' | ')}`);
+    ok(!bad.length, tag(`${what}: all ${a.controls} controls reachable and whole${bad.join('')}`));
     if (shotName) await shot(shotName);
     return a;
   };
@@ -162,6 +231,10 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes) {
     ok(await t.clickSel(btnSel), tag(`a press on ${what}`));
     if (!(await waitShown(rootSel))) { ok(false, tag(`${what} opens`)); return; }
     await audit(what, rootSel, shotName);
+    if (height > width && /^\.(realm|generals|regions)$/.test(rootSel)) { // these three hang under the gold bar, which has two rows on a narrow phone
+      const under = await q((s) => Math.round(document.querySelector(s).getBoundingClientRect().top - document.querySelector('.hud').getBoundingClientRect().bottom), rootSel);
+      ok(under >= 0 && under <= 30, tag(`${what} starts ${under} px under the gold bar`));
+    }
     if (inside) await inside();
     await t.clickSel(closeSel);
     await t.waitFor((s) => { const e = document.querySelector(s); return !e || e.hidden || !!e.closest('[hidden]'); }, 3000, rootSel);
@@ -170,6 +243,8 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes) {
   const SETTINGS = '.hud .btn-icon[aria-label="Settings"]';
   try {
     ok(await t.atTitle(), tag('boots'));
+    for (size of sizes) { await q((s) => window.__hd.setOption('textSize', s), size); await audit('the title', '.title-screen', '00-title'); }
+    await q(() => window.__hd.setOption('textSize', 'normal'));
     ok(await t.clickText('button', 'New Realm'), tag('New Realm'));
     ok(await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
     await q(() => {
@@ -180,13 +255,16 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes) {
       hd.conquerRegions(8);
       hd.state.stats.battlesWon = 8;
       hd.grantGold(5e6);
-      hd.services.autosave.save();
     });
+    await q(longNames);
+    await q(() => window.__hd.services.autosave.save());
     await t.waitFor(() => !!window.__hd.challenge.kit, 15000);
+    await q(() => { const r = window.__hd.challenge.record; r.bestStreak = 365; localStorage.setItem('hexdominion.v2.record', JSON.stringify(r)); }); // the hub's title has a line of its own for it
     await sleep(1200);
     for (size of sizes) {
       await q((s) => window.__hd.setOption('textSize', s), size);
       await sleep(500);
+      await audit('the gold bar', '.hud');
       await panel('Settings', SETTINGS, '.settings', '.settings-close', '01-settings');
       await panel('the Realm panel', '.hud-btn[aria-label="Realm stats"]', '.realm', '.realm-close', '02-realm');
       await panel('Generals', '.hud-generals', '.generals', '.generals-close', '03-generals');
@@ -397,7 +475,7 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
     await sleep(320);
     await q(() => Promise.all(document.querySelector('.hd-dock').getAnimations().map((a) => a.finished.catch(() => {})))); // slid in: on a busy machine its first frame alone may take longer
     const a = await q(auditPanel, root);
-    const bad = ['clipped', 'broken', 'off', 'unreachable', 'covered'].flatMap((k) => a[k].slice(0, 3).map((x) => `${k} ${x}`));
+    const bad = ['clipped', 'over', 'broken', 'off', 'unreachable', 'cut', 'covered', 'pushed'].flatMap((k) => a[k].slice(0, 3).map((x) => `${k} ${x}`));
     return ok(a.found > 0 && !bad.length, tag(`${what}: all ${a.texts} texts whole, all ${a.controls} controls free${a.found ? '' : ' (not shown)'}${bad.length ? `; ${bad.join(' | ')}` : ''}`));
   };
   const own = async (works, forts, dragonscale) => {
@@ -413,6 +491,7 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
   try {
     ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
     await q(() => { const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.conquerRegions(4); hd.grantGold(5e6); });
+    const target = await q(longNames);
     await sleep(1200);
     for (size of ['normal', 'large', 'larger']) {
       await q((s) => window.__hd.setOption('textSize', s), size);
@@ -441,24 +520,24 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
         for (const r of w.regions) for (const k of s.owner[r.id] === 0 ? [] : [`type ${r.type}`, `twist ${r.twist}`]) if (!seen.has(k)) { seen.add(k); if (!ids.includes(r.id)) ids.push(r.id); }
         return ids;
       });
-      for (const id of others) { await q((i) => { window.__hd.selectRegion(null); window.__hd.selectRegion(i); }, id); await audit(`region ${id}`); }
+      for (const id of [target, ...others]) { await q((i) => { window.__hd.selectRegion(null); window.__hd.selectRegion(i); }, id); await audit(id === target ? 'a region to attack, and who commands' : `region ${id}`); }
     }
-    const fight = await q(async () => { // the widest name a region can have, and powers with a level of two digits
-      const P = await import(new URL('game/meta/progression.js', document.baseURI).href);
+    const fight = await q((r) => { // powers with a level of two digits
       const hd = window.__hd; const { state: s, world: w } = hd;
       for (const k of ['rally', 'firestorm', 'bulwark', 'march', 'levy']) s.upgrades[k] = 10;
       s.stats.battlesWon = 8; // enough for a battle to go on while you look at the map
-      const r = P.frontier(s, w).find((id) => P.attackable(s, w, id));
-      w.regions[r].name = 'Winterborough';
+      s.generals.roster.at(-1).name = 'Old Keelhook'; // the longest a General goes by in the list of battles
       hd.selectRegion(null);
       hd.startBattle(r);
       return w.regions[r].name;
-    });
+    }, target);
     ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag(`a battle for ${fight} with every power`));
     const sizes = async (what, root) => { for (size of ['normal', 'large', 'larger']) { await q((s) => window.__hd.setOption('textSize', s), size); await audit(what, root); } };
     await sizes('the battle', '.battle-hud');
     ok(await t.clickSel('.battle-topright [aria-label*="ap"]') && await t.waitFor(() => window.__hd.scene === 'world', 15000), tag('back to the map'));
     await sizes('the list of running battles', '.battle-tray');
+    await q(() => { window.__hd.state.generals.roster.at(-1).name = 'Bator of the Long Grass'; });
+    ok(await t.waitFor(() => [...document.querySelector('.tray-commander').options].some((o) => o.textContent === 'Bator'), 3000), tag(`there a General goes by the name (${await q(() => [...document.querySelector('.tray-commander').options].map((o) => o.textContent).join(', '))})`));
     // what a challenge hangs in the HUD, its result, and the away report, each with the most it can say (17Q: they were in nobody's list either)
     await q(async (away, end) => {
       const hd = window.__hd; const im = (path) => import(new URL(path, document.baseURI).href);
@@ -484,14 +563,21 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
 
 /** Held upright at Large and Larger; held sideways (17Q) at the size most people have too: there it is the height that is short, whatever the text. */
 const PHONES = [[360, 740, ['large', 'larger']], [390, 844, ['large', 'larger']], [740, 310, ['normal', 'larger']], [844, 340, ['normal', 'larger']]];
+/** The narrowest (17S): an older iPhone SE, a phone whose whole display is zoomed, a window at 400 % zoom; and a folded one. */
+const NARROW = [320, 568];
+const FOLDED = [280, 653];
 
 export async function textAuditChecks({ launch, BASE, ok, sleep, allErrors }) {
-  console.log('\n== text audit: Large and Larger text on a 360x740 and a 390x844 phone, and both held sideways: every panel and dialog ==');
+  console.log('\n== text audit: Large and Larger text on a 360x740 and a 390x844 phone, both held sideways, a 320x568 and a folded 280x653 one: every panel and dialog ==');
   await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
-  const only = process.env.TEXTAUDIT_ONLY; // a quick look while working on one of them: cards, upright, sideways
+  const only = process.env.TEXTAUDIT_ONLY; // a quick look while working on one of them: cards, upright, sideways, narrow
   if (!only || only === 'cards') for (const views of [[[1440, 900, false], [390, 844, true]], [[360, 740, true], [740, 310, true]]]) await Promise.all(views.map((v) => cards(open, BASE, ok, sleep, allErrors, ...v)));
   for (const [upright, name] of [[true, 'upright'], [false, 'sideways']]) {
     if (!only || only === name) await Promise.all(PHONES.filter(([w, h]) => (h > w) === upright).map((v) => phone(open, BASE, ok, sleep, allErrors, ...v)));
+  }
+  if (!only || only === 'narrow') {
+    await Promise.all([phone(open, BASE, ok, sleep, allErrors, ...NARROW, ['normal', 'larger']), cards(open, BASE, ok, sleep, allErrors, ...NARROW, true),
+      phone(open, BASE, ok, sleep, allErrors, ...FOLDED, ['normal', 'larger'])]);
   }
 }

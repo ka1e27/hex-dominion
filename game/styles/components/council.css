@@ -126,7 +126,7 @@
 /* "current → next" shows only what changes (council.js effectDiff): "+0% → +3% troop growth". The line flows as text, so a long value
    (Rally's "Send 50% from every settlement · 30s → 28.5s cooldown") wraps at its own spaces, never under the Buy button (user report, 2026-10-08) */
 .upgrade-card-effect { display: block; overflow-wrap: break-word; }
-.upgrade-card-effect > * { display: inline; margin-right: 5px; }
+.upgrade-card-effect > * { display: inline; margin-right: 2px; } /* and a space, where the line may break (council.js) */
 .upgrade-card-effect > :empty { display: none; }
 .upgrade-card-arrow { color: var(--text-dim); }
 .upgrade-card-next, .upgrade-card-tail { color: var(--good); }

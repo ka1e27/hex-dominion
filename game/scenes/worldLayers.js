@@ -5,7 +5,7 @@ import { pixelToAxial, axialToOffset } from '../core/hex.js';
 import { elevOffset } from '../render/tiles.js';
 import { frontier } from '../meta/progression.js';
 import { PLAYER_FACTION } from '../meta/state.js';
-import { isLowScreen } from '../ui/screen.js';
+import { isLowScreen, isNarrowScreen } from '../ui/screen.js';
 
 /**
  * Settlements sorted back-to-front (by tile y) once, then drawn each frame with
@@ -142,7 +142,7 @@ export function freeRect(viewW, viewH, { reserveCard = true, left = 0, right = v
     const card = reserveCard ? Math.min(300, (right - left) * 0.46) + 8 : 0;
     return { x0: left + 16, y0: 66, x1: right - card - 16, y1: viewH - 12 };
   }
-  const hudBottom = viewW <= 640 ? 72 : 92;
+  const hudBottom = isNarrowScreen(viewW) ? 106 : viewW <= 640 ? 72 : 92; // two rows on a narrow phone (styles/components/narrowscreen.css)
   if (viewW <= 640) return { x0: 10, y0: hudBottom, x1: viewW - 10, y1: viewH - 16 };
   const cardW = viewH < 520 ? 300 : 360;
   const x1 = reserveCard ? Math.max(viewW * 0.45, viewW - cardW - 36) : viewW - 24;

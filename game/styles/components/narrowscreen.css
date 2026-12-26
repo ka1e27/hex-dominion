@@ -1,0 +1,55 @@
+/* A narrow screen (docs/PLAN-PHASE17.md 17S): an older small phone (320 px), one whose whole display is zoomed, a folded one (280 or 344 px), a desktop window at
+   400 % zoom. The phone rules were made to fit 360 px. The same bound in JavaScript: ui/screen.js; a unit test keeps the two together. */
+@media (max-width: 359px) {
+  /* the gold and five buttons of 44 px do not fit side by side (the gear hung off the glass): two rows, the panels under them start lower */
+  .hud { flex-wrap: wrap; }
+  .hud-gold-text { flex-direction: row; align-items: baseline; gap: 10px; }
+  .hud-actions { flex: 1 0 100%; justify-content: space-between; margin-left: 0; }
+  .generals, .realm, .regions { top: 104px; max-height: calc(100% - 112px); }
+
+  /* whole names and whole words: what stands beside them goes on a line of its own, as it does on a wider phone at a larger text size (options.css) */
+  .region-row { flex-wrap: wrap; row-gap: 2px; }
+  .region-row-name { overflow: visible; text-overflow: clip; }
+  .region-row-main { min-width: auto; }
+  .settings-row:has(.opt-slider-wrap) { flex-wrap: wrap; row-gap: 4px; }
+  .region-card-commander select { font-size: min(var(--fs-sm), 4.8vw); }
+
+  /* the map's list of battles: the name has the whole line, under it the sword or shield (it says what kind it is), the bar and the clock */
+  #ui:not([data-battle]) .tray-chip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; gap: 3px 6px; }
+  #ui:not([data-battle]) :is(.tray-chip-text, .tray-chip-top, .tray-chip-bottom) { display: contents; }
+  #ui:not([data-battle]) .tray-chip-name { grid-area: 1 / 1 / auto / -1; }
+  #ui:not([data-battle]) .tray-chip-icon { grid-area: 2 / 1; }
+  #ui:not([data-battle]) .tray-chip-bar { grid-area: 2 / 2; align-self: center; min-width: 0; }
+  #ui:not([data-battle]) .tray-chip-clock { grid-area: 2 / 3; }
+  #ui:not([data-battle]) .tray-chip-kind { display: none; }
+  .tray-commander { max-width: 88px; font-size: min(0.7rem, 3.5vw); }
+
+  /* the send row: the ability, Auto and the four sizes in one line of 304 px, in two where that is too little */
+  .battle-sendrow.battle-sendrow { flex-wrap: wrap; gap: 6px; }
+  .battle-auto { padding: 0 10px; }
+  .battle-auto-icon { display: none; }
+  .send-fraction-selector.send-fraction-selector.send-fraction-selector.send-fraction-selector { gap: 0; padding: 3px; }
+  .send-fraction-btn.send-fraction-btn.send-fraction-btn.send-fraction-btn { padding: 0 2px; }
+
+  /* the biggest letters are sized by the screen, not by the text setting alone */
+  :is(.council-title, .generals-title, .ch-title, .ceremony-title) { font-size: min(var(--fs-lg), 6.2vw); }
+  .title-logo { font-size: min(2.6rem, 13vw); }
+  .relic-claim-name { font-size: min(var(--fs-2xl), 9vw); }
+  .crown-row[data-size='lg'] .crown-label { font-size: min(var(--fs-sm), 4.4vw); }
+}
+/* A folded phone (280 px): the battle's five buttons and five powers in one row each, still 44 px or more to a finger; the powers' names are for a screen reader.
+   What stood side by side in a panel stands under each other. */
+@media (max-width: 319px) {
+  .battle-topright { right: var(--sp-2); gap: 4px; }
+  .battle-topright .battle-speed { min-width: 44px; padding: 0 10px; }
+  .battle-bottom .power-buttons { gap: 4px; }
+  .power-item .power-btn { width: 48px; height: 48px; }
+  .power-item .power-name { display: none; }
+  .council-tabs .council-tab, .chron-seg .chron-seg-btn, .legacy-tab { padding-inline: 8px; }
+  .ch-header { padding-inline: var(--sp-3); column-gap: 4px; }
+  .ceremony-title { font-size: min(var(--fs-lg), 5.5vw); } /* "The House of Thistleborough", beside its two buttons */
+  .realm-stats-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.6rem), 1fr)); } /* two beside each other at the usual text size only */
+  .grudge-meter { flex-wrap: wrap; } /* the word and the number, the bar under them */
+  .grudge-track { order: 1; flex: 1 0 100%; }
+  .grudge-value { margin-left: auto; }
+}

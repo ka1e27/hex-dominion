@@ -20,6 +20,19 @@ const MARGIN = 8; // px the bubble keeps from the screen edge
 const ROUND = 14; // the bubble's corner radius the tail must stay clear of
 const WIDTHS = [280, 232, 190, 172, 156]; // bubble max-widths to try, widest first
 const REACH_STEPS = [0, 14, 30, 48, 68]; // extra tail length (px) to try when something pressable sits between the bubble and its target
+const TAIL_SLIM = 7; // half the room the tail takes where it passes between two things: it is a triangle, wide only at the bubble
+
+/**
+ * Where along the target's edge the tail stands: at its middle, or at the nearest spot where it crosses none of the `across` (start and end of each thing it would
+ * pass over): on a narrow phone the gold stands above the bar's buttons, and the first hint's tail went through one of them. Pure.
+ */
+function tailSpot(mid, lo, hi, across) {
+  const at = Math.max(lo, Math.min(hi, mid));
+  const hits = (c) => across.some(([a, b]) => c + TAIL_SLIM > a && c - TAIL_SLIM < b);
+  if (!hits(at)) return at;
+  const free = across.flatMap(([a, b]) => [a - TAIL_SLIM, b + TAIL_SLIM]).filter((c) => c >= lo && c <= hi && !hits(c));
+  return free.length ? free.reduce((p, q) => (Math.abs(q - mid) < Math.abs(p - mid) ? q : p)) : at;
+}
 
 /**
  * Where to put a bubble of size `b` for a target box `t` in a viewport `v`. Pure.
@@ -82,7 +95,8 @@ export function placeHint(b, t, v, opts = {}) {
           const lo = Math.max(t.x - slack, x + ROUND);
           const hi = Math.min(t.x + t.w + slack, x + b.w - ROUND);
           if (lo > hi) return;
-          const tipX = clamp(tcx, lo, hi);
+          const from = side === 'below' ? y - len : y + b.h;
+          const tipX = tailSpot(tcx, lo, hi, obstacles.filter((o) => o.y < from + len && o.y + o.h > from).map((o) => [o.x, o.x + o.w]));
           tail = side === 'below' // a bubble below the target: its tail is on its top edge, pointing up
             ? { side: 'up', x: tipX - TAIL_HALF, y: y - len, len, tipX, tipY: y - len }
             : { side: 'down', x: tipX - TAIL_HALF, y: y + b.h, len, tipX, tipY: y + b.h + len };
@@ -90,7 +104,8 @@ export function placeHint(b, t, v, opts = {}) {
           const lo = Math.max(t.y - slack, y + ROUND);
           const hi = Math.min(t.y + t.h + slack, y + b.h - ROUND);
           if (lo > hi) return;
-          const tipY = clamp(tcy, lo, hi);
+          const from = side === 'right' ? x - len : x + b.w;
+          const tipY = tailSpot(tcy, lo, hi, obstacles.filter((o) => o.x < from + len && o.x + o.w > from).map((o) => [o.y, o.y + o.h]));
           tail = side === 'right' // a bubble right of the target: its tail is on its left edge, pointing left
             ? { side: 'left', x: x - len, y: tipY - TAIL_HALF, len, tipX: x - len, tipY }
             : { side: 'right', x: x + b.w, y: tipY - TAIL_HALF, len, tipX: x + b.w + len, tipY };

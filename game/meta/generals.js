@@ -12,6 +12,12 @@ import { hasSeafront } from '../world/archipelago.js';
 
 export * from './generalsState.js';
 
+/** The one word a General goes by ("Osric", "Veyl", "Varra"), for a list with no room for "Varra the Red" (its last word said "Red", "Grass" or "Hired"). */
+export function calledName(name) {
+  const words = String(name).split(' ');
+  return words.find((w) => !GENERALS.honorifics.includes(w)) ?? words[0];
+}
+
 /** Ids of the Generals commanding a running battle (from `state.battles`, ARCHITECTURE §10.2). */
 export function busyGeneralIds(state) {
   const out = new Set();

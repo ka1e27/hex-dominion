@@ -14,10 +14,12 @@
   /* ---------------------------------------------------------------- the map */
   .hud { top: 6px; left: var(--sp-2); right: var(--sp-2); padding: 4px var(--sp-3); }
   .hud-gold-value { font-size: var(--fs-xl); }
+  .hud-btn-label { font-size: min(1em, 2.1vw); } /* on 667 px the largest text reached from border to border */
   .hd-dock.hd-dock {
     top: calc(var(--low-hud) + 6px); right: var(--sp-2); bottom: auto; left: auto;
     width: var(--low-side); max-height: calc(100% - var(--low-hud) - 12px); animation-name: hd-dock-in;
   }
+  .region-card-commander select { font-size: min(var(--fs-sm), 15.5px); } /* "Bator of the Long Grass (Lv 10)" is whole at every text size */
 
   /* what is said without being asked (a rival's line, toasts, the running battles) runs down the left edge, clear of the region card and its Attack button.
      main.js layoutLowLane sets how far down it starts, under whatever hangs there, and where it ends */

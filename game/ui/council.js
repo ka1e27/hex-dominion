@@ -156,7 +156,7 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
     }, h('span.upgrade-card-price', {}, icon('coin', 14), costLabelEl), forbidEl);
     const cardName = data.name;
 
-    const effectEl = h('div.upgrade-card-effect', {}, headEl, currentEl, h('span.upgrade-card-arrow', {}, '→'), nextEl, tailEl);
+    const effectEl = h('div.upgrade-card-effect', {}, headEl, ' ', currentEl, ' ', h('span.upgrade-card-arrow', {}, '→'), ' ', nextEl, ' ', tailEl); // the spaces: where the line may break
     const cardEl = h('div.upgrade-card', {},
       iconEl,
       h('div.upgrade-card-info', {},

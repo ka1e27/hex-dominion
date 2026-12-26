@@ -562,6 +562,8 @@ async function larger(open, BASE, ok, sleep, allErrors, v) {
     const ids = await grown();
     await sleep(3200);
     await q(() => { for (const b of document.querySelectorAll('.toasts .toast-close')) b.click(); });
+    const room = await q(() => Math.min(...[...document.querySelectorAll('.hud-btn')].filter((b) => b.querySelector('.hud-btn-label').getClientRects().length).map((b) => { const r = b.getBoundingClientRect(); return Math.min(b.firstElementChild.getBoundingClientRect().left - r.left, r.right - b.querySelector('.hud-btn-label').getBoundingClientRect().right) - 1; }), 99));
+    if (room < 99) ok(room >= 5, tag(`beside the words of the gold bar's buttons are ${room.toFixed(1)} px (at least 5)`)); // (the smallest phone has icons only)
     // the longest report, a challenge's end, the draft with the most to say: their buttons are in view, whatever there is to scroll
     await q((d) => { const w = window.__hd.services.ui.welcome; w.update(d); w.el.hidden = false; }, AWAY);
     await sleep(500);

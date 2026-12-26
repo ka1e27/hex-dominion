@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { LOW_SCREEN, isLowScreen } from '../ui/screen.js';
+import { LOW_SCREEN, isLowScreen, NARROW_SCREEN, isNarrowScreen } from '../ui/screen.js';
 import { freeRect, frameInRect, openCameraLimits, realmFraming, regionLabelAnchors, HEX_MARGIN } from '../scenes/worldLayers.js';
 import { placeHint } from '../ui/coach.js';
 import { createCamera } from '../render/camera.js';
@@ -24,9 +24,22 @@ test('the stylesheet and the JavaScript agree on what a low screen is', () => {
   for (const [w, h] of [[390, 844], [360, 640], [768, 1024], [1280, 720], [1440, 900], [390, 340]]) assert.equal(isLowScreen(w, h), false, `${w}x${h}`); // 390x340: an upright phone with its keyboard up
 });
 
-test('the low screen\'s rules come after every component they change, and before the one that only raises touch targets', () => {
+test('the stylesheet and the JavaScript agree on what a narrow screen is, and its panels start under the two rows its gold bar has there (17S)', () => {
+  const css = read('../styles/components/narrowscreen.css');
+  assert.deepEqual([...css.matchAll(/@media ([^{]+) \{/g)].map((m) => m[1]), [`(max-width: ${NARROW_SCREEN.maxWidth}px)`, '(max-width: 319px)']);
+  for (const w of [280, 320, 344, 359]) assert.equal(isNarrowScreen(w), true, `${w}`);
+  for (const w of [360, 390, 540, 768, 1280]) assert.equal(isNarrowScreen(w), false, `${w}`);
+  const panels = +css.match(/\.generals, \.realm, \.regions \{ top: (\d+)px/)[1];
+  for (const [w, h] of [[280, 653], [320, 568], [344, 882]]) {
+    const free = freeRect(w, h);
+    assert.ok(panels >= 100 && free.y0 >= panels - 4 && free.y0 <= panels + 8, `${w}x${h}: the map begins at ${free.y0}, the panels at ${panels}`); // the bar ends at 94 to 100 px, by the text size
+  }
+  assert.equal(freeRect(360, 640).y0, 72, 'one row from 360 px on');
+});
+
+test('the rules of a low and of a narrow screen come after every component they change, and before the one that only raises touch targets', () => {
   const order = [...read('../styles/main.css').matchAll(/@import url\('\.\/(?:components\/)?([\w-]+)\.css'\)/g)].map((m) => m[1]);
-  assert.deepEqual(order.slice(-2), ['lowscreen', 'a11y']);
+  assert.deepEqual(order.slice(-3), ['lowscreen', 'narrowscreen', 'a11y']);
 });
 
 test('nothing is sized by vh: on an iPhone that is the height without the browser\'s bars; a panel ran on beneath them, and the region card came up over the battles', () => {

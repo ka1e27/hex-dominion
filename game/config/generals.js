@@ -203,6 +203,8 @@ export const GENERALS = Object.freeze({
     admiral: Object.freeze(['Brine Halloran', 'Saltjaw Merrow', 'Ysolt Wavecutter', 'Old Keelhook', 'Dagny of the Reef']),
     mercenary: Object.freeze(['Hollis Grey', 'Mags Ironpurse', 'Old Fennick', 'Dace the Hired', 'Rook Ambrel', 'Ysa Coinblade']),
   }),
+  // what stands before a name and is no part of it: where there is room for one word, a General goes by the name (meta/generals.js calledName)
+  honorifics: Object.freeze(['Marshal', 'Sister', 'Mother', 'Brother', 'Seer', 'Old', 'Hollow', 'Sexton']),
   copy: Object.freeze({
     abilityNames: Object.freeze({ shieldWall: 'Shield Wall', charge: 'Charge', foresight: 'Foresight', raid: 'Raid', bonus: 'Pay the Bonus', raiseFallen: 'Raise the Fallen', broadside: 'Broadside' }),
     styleNames: Object.freeze({ stalwart: 'Stalwart', bold: 'Bold', cunning: 'Cunning', swift: 'Swift' }),

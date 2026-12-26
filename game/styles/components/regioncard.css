@@ -46,6 +46,7 @@
   gap: var(--sp-3);
   flex: 1 1 auto;
   min-height: 0; /* the body scrolls inside the card when the screen is short; the header above and the footer below stay put */
+  position: relative; /* the words only a screen reader gets scroll with their row: hung on the dock, they let the whole card be pushed out of it */
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;

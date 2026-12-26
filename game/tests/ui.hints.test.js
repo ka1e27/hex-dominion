@@ -128,6 +128,28 @@ test('the controls card lists every control, in both columns', () => {
   assert.match(touch, /supply line/);
 });
 
+test('placeHint: the longer tail passes between two controls where there is room for it (17S: on a narrow phone the gold stands above the five buttons)', () => {
+  const v = { w: 320, h: 568 };
+  const gold = { x: 14, y: 15, w: 160, h: 28 };
+  const row = [0, 1, 2, 3, 4].map((i) => ({ x: 15 + i * 61.5, y: 49, w: 44, h: 44 }));
+  const across = (p, list) => list.filter((o) => p.tail.y < o.y + o.h && p.tail.y + p.tail.len > o.y && p.tail.tipX + 5 > o.x && p.tail.tipX - 5 < o.x + o.w);
+  const p = placeHint({ w: 280, h: 64 }, gold, v, { obstacles: row });
+  assert.ok(p && p.overlap === 0 && p.side === 'below', JSON.stringify(p));
+  assert.ok(p.y >= 93, 'the bubble covers no button');
+  assert.deepEqual(across(p, row), [], `the tail at ${p.tail.tipX} goes through no button`);
+  assert.ok(p.tail.tipX > gold.x && p.tail.tipX < gold.x + gold.w && Math.abs(p.tail.tipY - (gold.y + gold.h)) <= 8, 'and it still ends at the gold');
+  // no gap wide enough (a folded phone, 280 px): it goes the straight way, as it always did
+  const tight = [0, 1, 2, 3, 4].map((i) => ({ x: 15 + i * 51.5, y: 49, w: 44, h: 44 }));
+  const q = placeHint({ w: 264, h: 64 }, gold, { w: 280, h: 653 }, { obstacles: tight });
+  assert.ok(q && q.overlap === 0 && Math.abs(q.tail.tipX - (gold.x + gold.w / 2)) < 1, JSON.stringify(q));
+  // the same beside a target: a column of buttons between the bubble and what it is about
+  const card = { x: 300, y: 100, w: 60, h: 200 };
+  const column = [100, 162, 224].map((y) => ({ x: 366, y, w: 44, h: 44 }));
+  const r = placeHint({ w: 200, h: 120 }, card, { w: 900, h: 600 }, { prefer: 'right', obstacles: column });
+  assert.ok(r && r.side === 'right' && r.overlap === 0, JSON.stringify(r));
+  assert.ok(column.every((o) => r.tail.tipY + 5 <= o.y || r.tail.tipY - 5 >= o.y + o.h), `the tail at ${r.tail.tipY} goes through no button`);
+});
+
 test('placeHint: a control sitting between the bubble and its target is crossed by a longer tail, not covered by the bubble', () => {
   const v = { w: 390, h: 844 };
   const rally = { x: 20, y: 770, w: 54, h: 54 }; // a power button on the bottom row

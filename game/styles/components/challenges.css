@@ -14,6 +14,7 @@
 .ch-header { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .ch-title { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-lg); margin: 0 auto 0 0; color: var(--gold-bright); }
 .ch-streak { font-size: var(--fs-xs); font-weight: 800; color: var(--warn); }
+.ch-streak:empty { display: none; }
 .ch-tabs { display: flex; gap: 4px; padding: var(--sp-2) var(--sp-3) 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); overflow-x: auto; }
 .ch-tab { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px var(--sp-3); border: 1px solid transparent; border-bottom: none;
   border-radius: var(--panel-radius-sm) var(--panel-radius-sm) 0 0; background: none; color: var(--text-muted); font: inherit; font-weight: 800; font-size: var(--fs-sm); cursor: pointer; white-space: nowrap; }
@@ -146,6 +147,8 @@
 
 @media (max-width: 639px) {
   .ch-hub { width: calc(100% - 16px); height: calc(100% - 16px); }
+  .ch-header { flex-wrap: wrap; row-gap: 2px; }
+  .ch-streak { order: 1; flex: 1 0 100%; } /* on a line of its own: beside the title it pushed the close button off the glass (360 px, Larger text) */
   .ch-tab span { display: none; }
   .ch-tab { flex: 1; justify-content: center; }
   .ch-tab[aria-selected="true"] span { display: inline; }

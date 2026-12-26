@@ -163,6 +163,7 @@
 .realm-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
 .realm-stat {
   display: flex;
+  flex-wrap: wrap; /* the number goes under its label where the two do not fit side by side: it lay over the words */
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-2);
@@ -171,7 +172,7 @@
 }
 .realm-stat .icon { color: var(--gold); flex-shrink: 0; }
 .realm-stat-label { flex: 1; font-size: var(--fs-xs); color: var(--text-muted); }
-.realm-stat-value { font-weight: 800; font-size: var(--fs-sm); }
+.realm-stat-value { margin-left: auto; font-weight: 800; font-size: var(--fs-sm); }
 
 .dynasty-panel {
   display: flex;
@@ -357,7 +358,7 @@
 @media (max-width: 480px) {
   .realm-stats-grid { grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
   .realm-stat { gap: 6px; padding: var(--sp-2) 6px; }
-  .realm-stat-label { min-width: 0; line-height: 1.2; }
+  .realm-stat-label { line-height: 1.2; }
 }
 
 /* Music volume slider (settings.js). */

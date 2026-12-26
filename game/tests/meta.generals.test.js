@@ -8,7 +8,7 @@ import { playerBattleStats, conquer, foundDynasty } from '../meta/progression.js
 import {
   ensureGenerals, generalById, recruitChampion, addXp, xpToNext, pendingPicks, pickSkill, nextPickOptions, skillIds, clearSkills,
   isWounded, commanderEffects, commanderStyle, abilityOf, passiveOf, sanitizeGenerals, freeGenerals, bestFreeGeneral,
-  nearestFreeGeneral, assign, settleCommander, generalsPanelData, busyGeneralIds, addMercenary, skillText,
+  nearestFreeGeneral, assign, settleCommander, generalsPanelData, busyGeneralIds, addMercenary, skillText, calledName,
 } from '../meta/generals.js';
 import { GENERALS, CHAMPION_OF_FACTION } from '../config/generals.js';
 import { renownPoints } from '../meta/renownState.js';
@@ -33,6 +33,18 @@ test('roster: the Marshal from the start with a seeded name; deterministic per s
   assert.ok(m.name.startsWith('Marshal '));
   assert.equal(b.generals.roster[0].name, m.name);
   assert.ok(GENERALS.names.marshal.some((n) => m.name.endsWith(n)));
+});
+
+test('the one word a General goes by is a name, their own and nobody else\'s (the list of battles said "Red", "Grass" or "Hired")', () => {
+  const all = Object.entries(GENERALS.names).flatMap(([kind, names]) => names.map((n) => (kind === 'marshal' ? `Marshal ${n}` : n)));
+  const called = all.map(calledName);
+  assert.deepEqual(['Marshal Osric', 'Sister Veyl', 'Varra the Red', 'Bator of the Long Grass', 'Dace the Hired', 'Old Tallow', 'Kael Crimsonhelm'].map(calledName),
+    ['Osric', 'Veyl', 'Varra', 'Bator', 'Dace', 'Tallow', 'Kael']);
+  all.forEach((name, i) => {
+    assert.ok(name.split(' ').includes(called[i]) && /^[A-Z][a-z]+$/.test(called[i]), `${name}: "${called[i]}"`);
+    assert.ok(!GENERALS.honorifics.includes(called[i]) && called[i].length <= 8, `${name}: "${called[i]}" is a name, and short enough for a phone`); // "Captain" and "Keelhook" are the longest in the list
+  });
+  assert.equal(new Set(called).size, called.length, 'no two Generals go by the same name');
 });
 
 test('champions join when their faction\'s capital falls, once ever; capitals pay Renown; Free Folk have none', () => {

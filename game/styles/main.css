@@ -28,4 +28,5 @@
 @import url('./components/crown.css'); /* Phase 13: the Crown of Ages, the ending, Ascension */
 @import url('./components/options.css'); /* Phase 14: Play your way (colour vision, text size, high contrast, the keyboard map, hold to confirm) */
 @import url('./components/lowscreen.css'); /* Phase 17: a phone held sideways; after every component whose phone rules it changes */
+@import url('./components/narrowscreen.css'); /* Phase 17: a phone narrower than 360 px */
 @import url('./components/a11y.css'); /* last: it only ever RAISES sizes (touch targets), so it must win the cascade */

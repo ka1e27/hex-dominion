@@ -76,7 +76,7 @@ const { challengeChecks } = await import('./challengeChecks.mjs');
 const { optionsChecks } = await import('./optionsChecks.mjs'); // Phase 14: Play your way
 const { textAuditChecks } = await import('./textAuditChecks.mjs'); // Phase 15B: Large and Larger text on two phones
 const { sidewaysChecks } = await import('./sidewaysChecks.mjs'); // PLAN-PHASE17 17Q: a phone held sideways, a window at 200 % zoom
-const { battleLineChecks } = await import('./battleLineChecks.mjs'); // PLAN-PHASE17 17Q: the top of a battle's screen
+const { battleLineChecks } = await import('./battleLineChecks.mjs'); // PLAN-PHASE17 17R: the top of a battle's screen
 const { updateChecks } = await import('./updateChecks.mjs'); // PLAN-PHASE17 17K: a deploy while a player has the game cached
 
 const flags = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => {

@@ -21,7 +21,7 @@ import { createBattleTray } from './ui/battleTray.js';
 import { createGeneralsPanel, generalEmblem } from './ui/generalsPanel.js';
 import { createModal } from './ui/modal.js';
 import { recordChronicle } from './meta/chronicle.js';
-import { assign, generalById, freeGenerals } from './meta/generals.js';
+import { assign, generalById, freeGenerals, calledName } from './meta/generals.js';
 import { playerBattleStats, attackableFrontier } from './meta/progression.js';
 import { GENERALS } from './config/generals.js';
 import { onDialogChange, dialogCount } from './ui/dialogs.js';
@@ -1038,7 +1038,7 @@ function boot() {
     const { state } = cur();
     const g = r.commander ? generalById(state, r.commander) : null;
     const free = edictMods(state).forceCaptain ? [] : freeGenerals(state, Date.now()); // Lone Banner: only the Captain
-    const options = [...(g ? [g] : []), ...free.filter((x) => !g || x.id !== g.id)].map((x) => ({ id: x.id, label: x.name.split(' ').slice(-1)[0] }));
+    const options = [...(g ? [g] : []), ...free.filter((x) => !g || x.id !== g.id)].map((x) => ({ id: x.id, label: calledName(x.name) }));
     options.push({ id: '', label: 'Captain' });
     return { commanderId: g ? g.id : '', commanderName: g ? g.name : GENERALS.copy.captainName, commanderOptions: options };
   }

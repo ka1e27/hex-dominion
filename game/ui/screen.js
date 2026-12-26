@@ -10,6 +10,13 @@ export const isLowScreen = (w, h) => h <= LOW_SCREEN.maxHeight && w >= LOW_SCREE
 export const isSmallLowScreen = (w, h) => isLowScreen(w, h) && h <= LOW_SCREEN.smallHeight;
 
 /**
+ * A narrow screen: an older small phone (320 px), one whose whole display is zoomed, a folded one. The gold bar has two rows there. The same bound as
+ * `styles/components/narrowscreen.css`; a unit test keeps the two together. Pure.
+ */
+export const NARROW_SCREEN = Object.freeze({ maxWidth: 359 });
+export const isNarrowScreen = (w) => w <= NARROW_SCREEN.maxWidth;
+
+/**
  * The edges the interface keeps to, in viewport px: the whole screen, but for a notch and the corners of a phone held sideways at the left and right
  * (styles/base.css #ui) and an iPhone's home bar at the bottom (styles/tokens.css --safe-bottom).
  */
