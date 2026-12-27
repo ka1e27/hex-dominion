@@ -3,7 +3,7 @@
 // result card after a battle won, and opens from the chip. The Champion's eye (a guaranteed Rare-or-better draft after a Vendetta win) wears its own frame.
 // Built once and patched (THE CLICK RULE): the three card buttons are never recreated, only refilled when an offer's ids change. Keyboard: Tab / arrow
 // keys move between cards, Enter or Space picks, Escape leaves it for later. Browser only: plain data in (app/boons.js builds it).
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { watchDialog } from './dialogs.js';
 import { renewed } from './press.js';
@@ -29,7 +29,6 @@ import { renewed } from './press.js';
  */
 
 const RARITY_WORD = { common: 'Common', rare: 'Rare', legendary: 'Legendary', cursed: 'Cursed' };
-const put = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 
 /** The frame a card wears: Cursed overrides its rarity's colour (the rarity still shows in the word: "Cursed · Rare"). */
 export function boonFrame(card) {
@@ -99,13 +98,13 @@ export function createBoonDraft({ onPick, onReroll, onLater } = {}) {
     if (c.el.dataset.rarity !== frame) c.el.dataset.rarity = frame;
     c.el.dataset.boon = v.id;
     c.id = v.id;
-    put(c.rarityEl, v.cursed ? `Cursed · ${RARITY_WORD[v.rarity] || 'Common'}` : RARITY_WORD[v.rarity] || 'Common');
+    setText(c.rarityEl, v.cursed ? `Cursed · ${RARITY_WORD[v.rarity] || 'Common'}` : RARITY_WORD[v.rarity] || 'Common');
     c.warnEl.hidden = !v.cursed;
     if (c.iconName !== v.icon) { c.iconName = v.icon; c.iconEl.replaceChildren(icon(v.icon, 40)); }
-    put(c.nameEl, v.name);
-    put(c.textEl, v.text);
+    setText(c.nameEl, v.name);
+    setText(c.textEl, v.text);
     c.duoEl.hidden = !v.duo;
-    put(c.duoEl.lastChild, v.duo || '');
+    setText(c.duoEl.lastChild, v.duo || '');
     const label = `${v.name}, ${v.cursed ? 'cursed ' : ''}${RARITY_WORD[v.rarity] || 'Common'} Boon: ${v.text}${v.duo ? `. ${v.duo}` : ''}`;
     if (c.el.getAttribute('aria-label') !== label) c.el.setAttribute('aria-label', label);
   }
@@ -132,23 +131,23 @@ export function createBoonDraft({ onPick, onReroll, onLater } = {}) {
     const champ = d.source === 'champion';
     el.classList.toggle('is-champion-eye', champ);
     eyeEl.classList.toggle('is-off', !champ);
-    put(kickerEl, champ ? "The Champion's eye" : d.source === 'victory' ? `Spoils of ${d.regionName || 'victory'}` : 'Boon pending');
-    put(subEl, champ ? 'Your victory over the Champion shows you rarer gifts: every card is Rare or better.' : 'It lasts the dynasty, and Boons stack.');
+    setText(kickerEl, champ ? "The Champion's eye" : d.source === 'victory' ? `Spoils of ${d.regionName || 'victory'}` : 'Boon pending');
+    setText(subEl, champ ? 'Your victory over the Champion shows you rarer gifts: every card is Rare or better.' : 'It lasts the dynasty, and Boons stack.');
     noteEl.hidden = !d.note;
-    put(noteEl.lastChild, d.note || '');
+    setText(noteEl.lastChild, d.note || '');
     hintEl.hidden = !d.hint;
-    put(hintEl.lastChild, d.hint || '');
+    setText(hintEl.lastChild, d.hint || '');
     d.choices.slice(0, 3).forEach((v, i) => fillCard(cards[i], v));
     for (const c of cards) c.el.classList.remove('is-picked', 'is-passed');
     const r = d.reroll;
     rerollBtn.hidden = !r;
     if (r) {
-      put(rerollCost, String(r.cost));
+      setText(rerollCost, String(r.cost));
       rerollBtn.disabled = !r.can;
       const label = r.can ? `Reroll the offer for ${r.cost} Renown` : `Reroll: ${r.reason || `needs ${r.cost} Renown`}`;
       if (rerollBtn.getAttribute('aria-label') !== label) { rerollBtn.setAttribute('aria-label', label); rerollBtn.title = label; }
     }
-    put(laterBtn, d.laterLabel || 'Decide later');
+    setText(laterBtn, d.laterLabel || 'Decide later');
     const sig = d.choices.map((c) => c.id).join(',');
     if (sig !== sigBefore) for (const b of [rerollBtn, ...cards.map((c) => c.el)]) renewed(b); // another offer: a double click would throw it away, or take from it, unseen
     if (sig !== sigBefore && !el.hidden) {

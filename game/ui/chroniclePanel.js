@@ -11,7 +11,7 @@
 // The toggle is local (both lists arrive in the data, so switching needs no round trip); `onMode` only reports it. The toggle
 // buttons live for the panel's whole life and the list is rebuilt only when its content changed, so an `update` every second
 // would be harmless. The list scrolls on its own on a desktop and flows with the Realm panel (which scrolls) on a phone.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 
 /**
@@ -33,7 +33,6 @@ import { icon } from './icons.js';
  */
 
 let panelCount = 0; // unique ids when several panels exist (the gallery shows four at once)
-const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const setData = (node, key, value) => { const v = String(value); if (node.dataset[key] !== v) node.dataset[key] = v; };
 
 /**

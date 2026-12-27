@@ -394,6 +394,10 @@ export function installHintMonitor() {
  * Measured at window capture phase, BEFORE any of the game's own handlers run (a pointerup handler that closes the panel is not a shift).
  * The centre, not the edges: a pressed `.btn` scales 0.98 and drops 1 px (base.css), a power button scales 0.94; both keep the centre within 2 px.
  * `window.__shiftSkip`: of a check's next presses, which ones the game must ignore ([false, true]: the second; what came up under a double click may still move: game/ui/press.js).
+ *
+ * And its words are its own (PLAN-PHASE17 17X). Safari sends no click when the text under the mouse has been REPLACED since the press, not even by the same words (`textContent =` replaces it
+ * each time; game/ui/dom.js `setText` writes into it), and no browser does when it was the element. A refresh that falls into a press is seldom, so the guard also reports, on every page,
+ * the words of a control that are replaced while it simply stands there: what somebody's own press on it changes is its own affair (OWN_MS).
  */
 export function installShiftGuard() {
   if (window.__shiftGuard) return;
@@ -402,6 +406,10 @@ export function installShiftGuard() {
   const INTERACTIVE = 'button, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], a[href], input, select, textarea, summary, label[for]';
   const log = (window.__shiftLog = []);
   const presses = new Map();
+  const OWN_MS = 1500;
+  const pressedAt = new WeakMap(); // a control -> its last press, click or key
+  const mine = (e) => { const on = e.target instanceof Element && e.target.closest(INTERACTIVE); if (on) pressedAt.set(on, performance.now()); };
+  for (const type of ['pointerdown', 'pointerup', 'click', 'keydown', 'change', 'input']) addEventListener(type, mine, true);
   const centre = (el) => {
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
@@ -430,10 +438,23 @@ export function installShiftGuard() {
     // a hold-to-confirm button (ui/holdConfirm.js) acts when the hold completes, before the release: its dialog closing then is the press working
     const held = p.hold && document.documentElement.hasAttribute('data-hold-confirm');
     if (!p.el.isConnected) { if (!held) report({ kind: 'removed under the press', el: p.label, ms, at }); return; }
+    if (p.cut && !p.hold) report({ kind: `its ${p.cut} replaced under the press`, el: p.label, ms, at });
     const c = centre(p.el);
     if (c.w === 0 && c.h === 0) { if (!held) report({ kind: 'hidden under the press', el: p.label, ms, at }); return; }
     const d = Math.hypot(c.x - p.c.x, c.y - p.c.y);
     if (d > SHIFT_MAX) report({ kind: 'moved under the press', el: p.label, ms, at, d: +d.toFixed(1), dx: +(c.x - p.c.x).toFixed(1), dy: +(c.y - p.c.y).toFixed(1) });
   }, true);
   addEventListener('pointercancel', (e) => { presses.delete(e.pointerId); }, true);
+  const said = new Set();
+  new MutationObserver((list) => {
+    for (const m of list) {
+      const on = m.removedNodes.length && m.target instanceof Element ? m.target.closest(INTERACTIVE) : null;
+      if (!on) continue;
+      const words = [...m.removedNodes].some((n) => n.nodeType === 3 && n.data.trim());
+      for (const p of presses.values()) if (p.el === on) p.cut = words ? 'words were' : 'picture was';
+      if (!words || !on.getClientRects().length || performance.now() - (pressedAt.get(on) ?? -OWN_MS) < OWN_MS) continue;
+      const where = `${name(on).split(' ')[0]} > ${m.target === on ? 'its own text' : `${m.target.tagName.toLowerCase()}.${String(m.target.className).trim().split(/\s+/)[0]}`}`;
+      if (!said.has(where)) { said.add(where); report({ kind: 'its words were replaced while it stood there', el: `${name(on)} (${where})`, at: `${innerWidth}x${innerHeight}` }); }
+    }
+  }).observe(document, { subtree: true, childList: true });
 }

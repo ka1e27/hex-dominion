@@ -5,10 +5,9 @@
 // Edict line at the top), Boons last the dynasty like the Edict, and the strip sits right under that line: one compact row of 34 px icons that wraps.
 // A tap (or hover / focus) on an icon shows its line under the strip, so the tooltip works on a finger, not only on a mouse.
 // Browser only: plain data in (app/boons.js).
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 
-const put = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 const RARITY_WORD = { common: 'Common', rare: 'Rare', legendary: 'Legendary', cursed: 'Cursed', duo: 'Duo', relic: 'Relic' };
 
 /**
@@ -48,8 +47,8 @@ export function createBoonStrip({ onOpenDraft } = {}) {
     detailEl.hidden = !v;
     for (const [k, it] of items) it.el.classList.toggle('is-selected', k === selected);
     if (!v) return;
-    put(detailName, `${v.name}${v.count > 1 ? ` ×${v.count}` : ''} · ${RARITY_WORD[v.frame] || ''}`);
-    put(detailText, ` ${v.text}`);
+    setText(detailName, `${v.name}${v.count > 1 ? ` ×${v.count}` : ''} · ${RARITY_WORD[v.frame] || ''}`);
+    setText(detailText, ` ${v.text}`);
   }
 
   /** @param {BoonStripData|null} d */
@@ -58,7 +57,7 @@ export function createBoonStrip({ onOpenDraft } = {}) {
     el.hidden = false;
     const list = d.owned || [];
     views = new Map(list.map((v) => [v.id, v]));
-    put(countEl, list.length ? String(list.length) : '');
+    setText(countEl, list.length ? String(list.length) : '');
     pendingBtn.hidden = !d.pending;
     emptyEl.hidden = list.length > 0;
     // patch: keep each icon's button (a refresh between press and release must not swallow the tap)
@@ -121,8 +120,8 @@ export function createReliquary() {
     slots.forEach((s, k) => s.el.classList.toggle('is-selected', k === selected));
     detailEl.hidden = !v;
     if (!v) return;
-    put(detailName, v.found ? `${v.name}${v.owned ? ' · held this dynasty' : ''}` : 'Unknown Relic');
-    put(detailText, v.found ? ` ${v.text}` : ' Not found yet. Look for a glinting chest on the map.');
+    setText(detailName, v.found ? `${v.name}${v.owned ? ' · held this dynasty' : ''}` : 'Unknown Relic');
+    setText(detailText, v.found ? ` ${v.text}` : ' Not found yet. Look for a glinting chest on the map.');
   }
 
   function makeSlot(i) {
@@ -137,7 +136,7 @@ export function createReliquary() {
     if (!d) { el.hidden = true; return; }
     el.hidden = false;
     views = d.slots || [];
-    put(countEl, `${d.found} / ${d.total} found · kept across dynasties`);
+    setText(countEl, `${d.found} / ${d.total} found · kept across dynasties`);
     while (slots.length < views.length) { const s = makeSlot(slots.length); slots.push(s); gridEl.appendChild(s.el); }
     slots.forEach((s, i) => {
       const v = views[i];
@@ -150,7 +149,7 @@ export function createReliquary() {
         s.el.classList.toggle('is-owned', !!v.owned);
         s.el.dataset.relic = v.found ? v.id : '';
         s.iconEl.replaceChildren(v.found ? icon(v.icon, 26) : icon('chest', 22));
-        put(s.nameEl, v.found ? v.name : '?');
+        setText(s.nameEl, v.found ? v.name : '?');
         s.el.setAttribute('aria-label', v.found ? `${v.name}${v.owned ? ', held this dynasty' : ''}: ${v.text}` : 'Unknown Relic, not found yet');
         s.el.title = v.found ? `${v.name}: ${v.text}` : 'Not found yet';
       }

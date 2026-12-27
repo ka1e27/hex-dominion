@@ -20,7 +20,7 @@
 // second, so a rebuilt button between a pointerdown and pointerup would swallow the tap. Slot rows are created once and
 // every patch (text, pips, `disabled`, the cost nodes) is skipped when its value did not change, so an update identical to
 // the last touches nothing.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { worksIcon } from './worksIcons.js';
 import { createWorksChooser } from './worksChooser.js';
@@ -55,7 +55,6 @@ import { pressSafeTimeout } from './press.js';
  * @property {string} intro
  */
 
-const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 /** Writes a data-* attribute or an aria/title attribute only when it would change (an identical refresh touches nothing). */
 const setData = (node, key, value) => { const v = String(value); if (node.dataset[key] !== v) node.dataset[key] = v; };
 const setAttr = (node, key, value) => { if (node.getAttribute(key) !== value) node.setAttribute(key, value); };

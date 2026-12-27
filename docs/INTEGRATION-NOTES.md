@@ -213,8 +213,10 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - **THE CLICK RULE (found three times: region card, intel panel, battle HUD).** A real press is pointerdown then
   pointerup 60-150 ms later. If a UI refresh REPLACES the element under the pointer in between (a button, or the icon
   or text node inside it), the browser fires no click at all: the press just does nothing. Anything a player can press
-  must survive refreshes: build once, then patch (`if (el.textContent !== t) el.textContent = t`; swap an icon only when
-  its NAME changes, e.g. the `setIcon` helper in battleHud.js / regionCard.js). The battle HUD used to rebuild every
+  must survive refreshes: build once, then patch: words with `setText(el, words)` of ui/dom.js, which writes INTO the text
+  that is there (Safari drops the click when the text was replaced, even by the same words, PLAN-PHASE17 17X: `textContent =`
+  is for what is being built, and for a live region that says the same thing again); an icon only when its NAME changes, e.g.
+  the `setIcon` helper in battleHud.js / regionCard.js. The battle HUD used to rebuild every
   power button's icon and the pause icon every 66 ms, so most real presses on Rally, Firestorm and Pause were lost
   (`element.click()` in a test still worked, which is why nothing caught it). tools/check.mjs has `pressAudit`:
   N presses held 130 ms while the game refreshes, muted handlers, and every press must arrive as a click.
@@ -1208,6 +1210,8 @@ what to install, what it cannot show, and what fails there for its own reasons; 
 - `navigator.clipboard.writeText` must be called in the click itself, with nothing awaited before it (it is).
 - A drop-down list draws its own arrow (`--list-arrow` in base.css, 18 px of room at its right): what paints a list says `background: var(--list-arrow), <colour>` and leaves the right padding alone.
 - Whether words fit is asked of their boxes (`getBoundingClientRect` of the words against the room inside), never of `scrollWidth`: Safari leaves the padding out of it (`fitNames` in battleHud.js).
+- A click is lost when the text under the mouse was replaced since the press (17X): `setText`, see THE CLICK RULE above.
+- A button, a link or a tick box takes no focus from the mouse or a finger there, unless it has a tabindex; tools/webkit.js copies that. (main.js lets go of a clicked button in every browser.)
 - Every button has a ground of the game's: `.btn` alone has none (`.btn-primary`, `.btn-secondary`, `.btn-danger`, or a style of its own). The text audit reports one without as `unpainted`.
 - `ctx.roundRect` may be called anywhere: renderer.js teaches it to a canvas that has none (Safari before 16: an iPhone 6s or 7 ends at 15). Any other call newer than that needs a way around it.
 
@@ -1433,6 +1437,8 @@ Spec: `docs/PLAN-PHASE15.md` §15B. Gallery `screenshots/phase15/` (`text-<w>x<h
 **The layout-shift guard** (`tools/hintMonitor.js installShiftGuard`, wired in `tools/check.mjs launch`). Every page of every check section carries it from
 document start (`Page.addScriptToEvaluateOnNewDocument`); at window capture phase it records the interactive element under each pointerdown (button, link,
 input, tab, switch...) and at pointerup fails the press when that element's CENTRE moved more than 2 px, or it was hidden or removed (THE CLICK RULE).
+It also reports words or a picture replaced inside the pressed control, and, on every page and without any press, the words of a visible control that are replaced while it stands there (17X: `setText` in
+ui/dom.js is the way; what a press on the control itself changes within 1.5 s is its own affair).
 Violations reach Node through the CDP binding `__hdShift`; `section(name, fn)` in check.mjs asserts "[name] layout-shift guard" after each section. The centre,
 not the edges: `.btn:active` drops 1 px and scales 0.98, a power button scales 0.94. Exempt: a hold-to-confirm button (`.is-hold` with
 `html[data-hold-confirm]`) that completes and closes its dialog before the release. `--only=a,b` now runs several sections; check.mjs prints the first

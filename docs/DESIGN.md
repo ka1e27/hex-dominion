@@ -658,7 +658,8 @@ Everything is drawn procedurally on canvas: no image assets.
   click however fast they come.
 - **Nothing moves or goes from under a press.** What a timer or a refresh changes in a panel (a note that leaves, the chip of a
   battle that has ended, a war band's line on the region card) waits until the finger is up. A notice or a region card that the mouse
-  is on stays where it is, too, when what hangs above it goes.
+  is on stays where it is, too, when what hangs above it goes. A price or a clock on a button changes in place: Safari forgets a
+  click when the text under it was replaced meanwhile.
 - **A press acts only on what was there when it began.** The second click of a double click, a held Enter, or a tap that was
   already on its way never chooses what came up, or slid there, meanwhile: no Boon behind "Continue", no Sabotage behind "Scout",
   no Respec where "Heal" was, no attack behind a tap on the map.

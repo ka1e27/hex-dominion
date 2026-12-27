@@ -7,14 +7,13 @@
 //
 // A skill pick is two buttons (the 1-of-2 choice); pressing one opens a confirm step in the same place ("Take <skill>? It is permanent." Keep / Take it),
 // so nothing permanent happens on a single tap.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { watchDialog } from './dialogs.js';
 import { formatDurationWords } from './format.js';
 import { renewed } from './press.js';
 
 const KIND_ICON = { marshal: 'shield', crimson: 'sword', violet: 'eye', amber: 'horse', gravewarden: 'skullCrown', admiral: 'admiral', mercenary: 'coin' };
-const setText = (n, t) => { if (n.textContent !== t) n.textContent = t; };
 const setAttr = (n, k, v) => { if (n.getAttribute(k) !== v) n.setAttribute(k, v); };
 const setHidden = (n, v) => { if (n.hidden !== v) n.hidden = v; };
 
@@ -117,7 +116,7 @@ export function createGeneralsPanel({ onTrain, onHeal, onRespec, onPick, onHire,
   function patchButton(btn, label, a) {
     const costEl = btn.querySelector('.renown-cost-label');
     const cost = label.replace(/ Renown$/, '');
-    if (costEl.textContent !== cost) { costEl.textContent = cost; renewed(btn); } // the next level has its own price: not for a double click
+    if (costEl.textContent !== cost) { setText(costEl, cost); renewed(btn); } // the next level has its own price: not for a double click
     label = label.replace(/ · (\d+) Renown$/, ' for $1 Renown');
     if (btn.disabled !== !a.can) btn.disabled = !a.can;
     setAttr(btn, 'title', a.can ? label : a.reason || label);

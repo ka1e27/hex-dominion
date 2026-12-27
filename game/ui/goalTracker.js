@@ -1,7 +1,7 @@
 // The compact challenge tracker on the HUD (PLAN-PHASE9): the challenge's name, the active-play timer, the goal's short progress line and a
 // Leave button. It hangs first in the HUD's tab row (app/challengeMode.js mounts it into ui.hud.tabsEl), so the leader banner and the toasts already make room.
 // Pure UI: data in (challengeKit.trackerData), callbacks out.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { pressing } from './press.js';
 
@@ -24,9 +24,9 @@ export function createGoalTracker(cb = {}) {
     if (!d || !d.visible) { if (!el.hidden) el.hidden = true; return; }
     if (el.hidden) el.hidden = false;
     else if (pressing(el.parentElement)) return; // THE CLICK RULE: its words grow with the clock and the gold, and push Leave and the tabs after it along
-    if (nameEl.textContent !== d.name) nameEl.textContent = d.name;
-    if (timeEl.textContent !== d.time) timeEl.textContent = d.time;
-    if (lineEl.textContent !== d.line) lineEl.textContent = d.line;
+    setText(nameEl, d.name);
+    setText(timeEl, d.time);
+    setText(lineEl, d.line);
     if (el.title !== d.goal) el.title = d.goal || '';
     el.classList.toggle('is-met', !!d.met);
     el.classList.toggle('is-failed', !!d.failed);

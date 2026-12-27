@@ -1,7 +1,7 @@
 // The keyboard map dialog (PLAN-PHASE14 §14B.5): every rebindable action with its key. Press a key button, then the new key; Escape cancels.
 // A key another action holds is SWAPPED (that action takes the old key) and the status line says so; a reserved key (Escape, Tab, Enter, the
 // arrows, brackets, plus, minus) is refused in words. "Reset to defaults" puts every key back. Browser only: the integrator saves the map.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { createModal } from './modal.js';
 import { KEY_ACTIONS, keyLabel, actionLabel, rebind, defaultBindings, findConflicts } from './keymap.js';
 
@@ -26,7 +26,7 @@ export function showKeybindings({ bindings, onChange }) {
     for (const [id, { keyBtn, row }] of rows) {
       const waiting = capturing === id;
       const text = waiting ? 'Press a key…' : keyLabel(map[id]);
-      if (keyBtn.textContent !== text) keyBtn.textContent = text;
+      setText(keyBtn, text);
       keyBtn.setAttribute('aria-label', waiting ? `${actionLabel(id)}: press the new key, or Escape to cancel` : `${actionLabel(id)}: ${keyLabel(map[id])}. Press to change`);
       keyBtn.classList.toggle('is-waiting', waiting);
       row.classList.toggle('is-conflict', conflicts.has(id));

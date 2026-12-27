@@ -8,7 +8,7 @@
 // A chip is a button: its name says everything ("Attack on Greenreach, 0:31, you hold 60% of the troops, watching"); the kind is an icon (sword = attack,
 // shield = defense) and words; `share` is the player's part of the troops in that arena (the bar); `threatened` pulses it (still under Reduce Motion: a
 // steady red rim instead). The small Delegate toggle beside it hands that battle to its commander even while you watch it (ARCHITECTURE 10.1 `setAuto`).
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { pressing } from './press.js';
 
@@ -49,7 +49,6 @@ export function createBattleTray({ onSelect, onAuto, onCommander } = {}) {
     return entry;
   }
 
-  const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   const setAttr = (node, k, v) => { if (node.getAttribute(k) !== v) node.setAttribute(k, v); };
 
   /**

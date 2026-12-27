@@ -1,7 +1,7 @@
 // The Regions list panel (DESIGN 7.5a): every region the player can see as a real button, frontier first, so the whole realm can be played without pointing at the
 // map. Each row is one button named by a full sentence ("Greenreach: Free Folk, tier 1. Easy: your chance to win is about 4 in 5. Can be attacked."); choosing it
 // opens that region's card exactly as clicking the map would. Browser only; the rows arrive as plain data (game/app/regionsList.js).
-import { h, clear } from './dom.js';
+import { h, clear, setText } from './dom.js';
 import { icon } from './icons.js';
 import { watchDialog } from './dialogs.js';
 import { shortNumber } from './format.js';
@@ -66,29 +66,28 @@ export function createRegionsPanel({ onSelect, onClose, onReroll } = {}) {
     slotEls[i] = { li, text, barFill, count, gold, renown, xp, btn, costEl, id: null, costKey: '' };
     return slotEls[i];
   }
-  const put = (node, t) => { if (node.textContent !== t) node.textContent = t; };
   /** @param {BoardData|null} b */
   function updateBoard(b) {
     board.hidden = !b;
     if (!b) return;
     lockedEl.hidden = !!b.unlocked;
-    put(lockedEl, b.unlocked ? '' : (b.lockedText || 'Contracts open after your first conquest beyond home.'));
-    put(rerollNote, b.unlocked ? (b.rerollNote || '') : '');
+    setText(lockedEl, b.unlocked ? '' : (b.lockedText || 'Contracts open after your first conquest beyond home.'));
+    setText(rerollNote, b.unlocked ? (b.rerollNote || '') : '');
     const list = b.unlocked ? b.contracts || [] : [];
     for (let i = 0; i < list.length; i++) {
       const c = list[i];
       const r = slotRow(i);
       if (boardList.children[i] !== r.li) boardList.insertBefore(r.li, boardList.children[i] || null);
-      put(r.text, c.text);
+      setText(r.text, c.text);
       const goal = Math.max(1, c.goal || 1);
       const prog = Math.max(0, Math.min(goal, c.progress || 0));
       r.barFill.style.width = `${(100 * prog) / goal}%`;
-      put(r.count, `${prog}/${goal}`);
-      put(r.gold.lastChild, shortNumber(c.reward.gold || 0));
+      setText(r.count, `${prog}/${goal}`);
+      setText(r.gold.lastChild, shortNumber(c.reward.gold || 0));
       r.renown.hidden = !(c.reward.renown > 0);
-      put(r.renown.lastChild, `${c.reward.renown || 0}`);
+      setText(r.renown.lastChild, `${c.reward.renown || 0}`);
       r.xp.hidden = !(c.reward.xp > 0);
-      put(r.xp.lastChild, `${c.reward.xp || 0} XP`);
+      setText(r.xp.lastChild, `${c.reward.xp || 0} XP`);
       r.li.classList.toggle('is-new', !!c.isNew);
       const costKey = String(c.rerollCost);
       if (r.costKey !== costKey) {
@@ -107,7 +106,7 @@ export function createRegionsPanel({ onSelect, onClose, onReroll } = {}) {
   }
   /** A reroll's result, said in the board (never a toast over the open panel). */
   function setBoardStatus(message, kind) {
-    put(boardStatus, message || '');
+    setText(boardStatus, message || '');
     boardStatus.classList.toggle('is-warning', kind === 'warning');
   }
 
@@ -134,8 +133,8 @@ export function createRegionsPanel({ onSelect, onClose, onReroll } = {}) {
         rivalEls.set(r.faction, e);
       }
       e.portrait.style.setProperty('--chip-color', r.color || '#888');
-      put(e.leaderEl, r.leader || '');
-      put(e.factionEl, r.name || '');
+      setText(e.leaderEl, r.leader || '');
+      setText(e.factionEl, r.name || '');
       e.meter.el.hidden = !r.grudge; // no Grudges in a Peace of the Crowns (PLAN-PHASE5 §5A)
       if (r.grudge) e.meter.update({ ...r.grudge, leader: r.leader });
       if (rivalsList.children[i] !== e.row) rivalsList.insertBefore(e.row, rivalsList.children[i] || null);

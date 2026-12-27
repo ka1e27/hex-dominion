@@ -1,6 +1,6 @@
 // Top HUD bar (DESIGN §7.5, ARCHITECTURE §8). Browser only; no game-logic
 // imports — receives plain data and fires callbacks.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { shortNumber, formatRate } from './format.js';
 
@@ -200,16 +200,17 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
       animateGoldTo(data.gold, big, quiet);
       lastTargetGold = data.gold;
       const goldSr = `${shortNumber(data.gold)} gold`;
-      if (goldSrEl.textContent !== goldSr) goldSrEl.textContent = goldSr;
+      setText(goldSrEl, goldSr);
     }
     if (typeof data.incomePerSec === 'number') {
       incomeEl.textContent = `+${formatRate(data.incomePerSec)}/s`;
       const incomeSr = `plus ${formatRate(data.incomePerSec)} per second`;
-      if (incomeSrEl.textContent !== incomeSr) incomeSrEl.textContent = incomeSr;
+      setText(incomeSrEl, incomeSr);
     }
     if (data.renown != null) {
       const r = String(Math.floor(data.renown));
-      if (renownValueEl.textContent !== r) { renownValueEl.textContent = r; renownSrEl.textContent = `${r} Renown`; }
+      setText(renownValueEl, r);
+      setText(renownSrEl, `${r} Renown`);
       if (renownEl.hidden !== !data.showRenown) renownEl.hidden = !data.showRenown;
     }
     countLetters();
@@ -254,10 +255,10 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
     if (streakChip.hidden === show) streakChip.hidden = !show;
     if (!show) { streakCount = 0; return; }
     const text = `×${(Math.round(st.mult * 10) / 10).toFixed(1)} · ${st.count}`;
-    if (streakText.textContent !== text) streakText.textContent = text;
+    setText(streakText, text);
     const left = Math.ceil(st.remainingSec);
     const sr = `Conquest streak ${st.count}: conquest bounty times ${(Math.round(st.mult * 10) / 10).toFixed(1)}, ${left} ${left === 1 ? 'second' : 'seconds'} to keep it`;
-    if (streakSr.textContent !== sr) streakSr.textContent = sr;
+    setText(streakSr, sr);
     streakChip.title = `Conquest streak: conquer again within ${Math.ceil(st.remainingSec)} s to keep it`;
     const frac = st.windowSec > 0 ? Math.max(0, Math.min(1, st.remainingSec / st.windowSec)) : 0;
     ringFill.setAttribute('stroke-dashoffset', (RING_C * (1 - frac)).toFixed(2));

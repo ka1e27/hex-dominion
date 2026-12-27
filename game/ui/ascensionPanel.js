@@ -1,7 +1,7 @@
 // The Realm panel's Ascension ladder (PLAN-PHASE13 §13C): shown once the Crown of Ages has been won. A small ladder of the ten levels, cleared
 // rungs lit gold, the dynasty's own level marked, the next one open and the rest locked; each rung says the modifier it adds. Also the crown pips
 // for the dynasty banner (one per level cleared). Browser only: app/crown.js builds the data from the pure module.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 
 /**
@@ -13,7 +13,6 @@ import { icon } from './icons.js';
  * @property {string} [note]
  */
 
-const put = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 
 export function createAscensionSection() {
   const summary = h('p.ascension-summary', {}, '');
@@ -38,8 +37,8 @@ export function createAscensionSection() {
   function update(d) {
     el.hidden = !d;
     if (!d) return;
-    put(summary, d.highest ? `Highest cleared: Ascension ${d.highest}.${d.current ? ` This dynasty: Ascension ${d.current}.` : ''}` : `No Ascension cleared yet.${d.current ? ` This dynasty: Ascension ${d.current}.` : ' Choose one at your next founding.'}`);
-    put(note, d.note || '');
+    setText(summary, d.highest ? `Highest cleared: Ascension ${d.highest}.${d.current ? ` This dynasty: Ascension ${d.current}.` : ''}` : `No Ascension cleared yet.${d.current ? ` This dynasty: Ascension ${d.current}.` : ' Choose one at your next founding.'}`);
+    setText(note, d.note || '');
     note.hidden = !d.note;
     // highest level at the top: a ladder you climb
     const order = d.levels.slice().sort((a, b) => b.level - a.level);
@@ -53,8 +52,8 @@ export function createAscensionSection() {
       const state = cleared ? 'cleared' : open ? 'open' : 'locked';
       if (r.li.dataset.state !== state) r.li.dataset.state = state;
       r.li.classList.toggle('is-current', isCurrent);
-      put(r.text, lv.text);
-      put(r.tag, isCurrent ? `This dynasty · ${lv.legacy}` : cleared ? `Cleared · ${lv.legacy}` : open ? `Open · ${lv.legacy}` : 'Locked');
+      setText(r.text, lv.text);
+      setText(r.tag, isCurrent ? `This dynasty · ${lv.legacy}` : cleared ? `Cleared · ${lv.legacy}` : open ? `Open · ${lv.legacy}` : 'Locked');
       r.li.setAttribute('aria-label', `Ascension ${lv.level}: ${lv.text}. ${r.tag.textContent}`);
     }
   }

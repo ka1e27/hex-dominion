@@ -3,7 +3,7 @@
 // fires callbacks. Owns several pieces of pure-UI state: which
 // send-fraction is highlighted, hotkey→power mapping, ready-state
 // transitions (for the "just became ready" pop), and the retreat confirm.
-import { h, clear } from './dom.js';
+import { h, clear, setText } from './dom.js';
 import { icon } from './icons.js';
 import { formatClock } from './format.js';
 import { createModal } from './modal.js';
@@ -20,7 +20,6 @@ function setIcon(holder, name, size) {
   clear(holder);
   holder.appendChild(icon(name, size));
 }
-const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const setAttr = (node, name, value) => { if (node.getAttribute(name) !== value) node.setAttribute(name, value); };
 
 const SEND_FRACTIONS = [0.25, 0.5, 0.75, 1];
@@ -238,16 +237,16 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
       if (!btn) return;
       btn.setAttribute('aria-keyshortcuts', labelOf(a));
       const k = btn.querySelector('.send-fraction-key');
-      if (k) k.textContent = labelOf(a);
+      if (k) setText(k, labelOf(a));
     });
     lastPowers.forEach((p, i) => {
       const entry = powerEntries.get(p.id);
       if (!entry || i >= POWER_ACTIONS.length) return;
-      entry.hotkeyEl.textContent = labelOf(POWER_ACTIONS[i]);
+      setText(entry.hotkeyEl, labelOf(POWER_ACTIONS[i]));
       entry.btn.setAttribute('aria-keyshortcuts', labelOf(POWER_ACTIONS[i]));
     });
     abilityBtn.setAttribute('aria-keyshortcuts', labelOf('ability'));
-    abilityBtn.querySelector('.battle-ability-key').textContent = labelOf('ability');
+    setText(abilityBtn.querySelector('.battle-ability-key'), labelOf('ability'));
     pauseBtn.setAttribute('aria-keyshortcuts', bindingOf('pause') === 'Space' ? 'Space' : labelOf('pause'));
     speedBtn.setAttribute('aria-keyshortcuts', labelOf('speed'));
     autoBtn.title = `Auto supply lines (${labelOf('auto')}): sends become supply lines`;
@@ -415,8 +414,8 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
 
         const fullName = p.name || p.id;
         const shortName = p.shortName || fullName;
-        if (entry.nameEl.firstChild.textContent !== fullName) entry.nameEl.firstChild.textContent = fullName;
-        if (entry.nameEl.lastChild.textContent !== shortName) entry.nameEl.lastChild.textContent = shortName;
+        setText(entry.nameEl.firstChild, fullName);
+        setText(entry.nameEl.lastChild, shortName);
         entry.nameEl.classList.toggle('is-locked', !!p.locked);
 
         if (ready && !lockWhy && !entry.lastReady) popReady(entry.btn);

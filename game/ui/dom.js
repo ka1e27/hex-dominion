@@ -50,6 +50,22 @@ function appendChild(el, child) {
   el.appendChild(child instanceof Node ? child : document.createTextNode(String(child)));
 }
 
+/**
+ * Writes the words of an element that holds nothing else. The same words are left alone, and new ones go INTO the text that is there:
+ * Safari sends no click when the text under the mouse has been replaced since the press, not even by the same words, and
+ * `textContent =` replaces it every time (THE CLICK RULE, DESIGN 7.5b). For every word inside a control; a live region
+ * (aria-live) keeps `textContent =`, so that the same message is read out again.
+ */
+export function setText(el, text) {
+  const words = text == null ? '' : String(text);
+  const only = el.firstChild;
+  if (only && only === el.lastChild && only.nodeType === 3) {
+    if (only.data !== words) only.data = words;
+  } else if (el.textContent !== words) {
+    el.textContent = words;
+  }
+}
+
 /** Removes every child of `el`. */
 export function clear(el) {
   while (el.firstChild) el.removeChild(el.firstChild);

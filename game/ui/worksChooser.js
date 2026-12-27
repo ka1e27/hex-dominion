@@ -9,7 +9,7 @@
 // Like the region card it lives in, it is BUILT ONCE and patched in place: the card refreshes about once a second, and a
 // row rebuilt between a player's pointerdown and pointerup would swallow the tap. Rows are created on first sight and
 // only their text, icon and `disabled` are touched afterwards, and only when they changed.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { worksIcon } from './worksIcons.js';
 import { shortNumber } from './format.js';
@@ -30,7 +30,6 @@ import { shortNumber } from './format.js';
  * @property {string} [intro]      one sentence under the title ("Next door = regions that border this one...")
  */
 
-const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const setData = (node, key, value) => { const v = String(value); if (node.dataset[key] !== v) node.dataset[key] = v; };
 const setAttr = (node, key, value) => { if (node.getAttribute(key) !== value) node.setAttribute(key, value); };
 

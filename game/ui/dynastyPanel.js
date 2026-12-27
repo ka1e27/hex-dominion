@@ -1,10 +1,9 @@
 // The Realm panel's Phase 5 sections (PLAN-PHASE5 §5A-§5C): this dynasty's Edict (crest, name, its two lines), the Challenge laurels it is sworn to, and
 // the Legacy tree (spend any time). Built once and patched. Browser only; plain data in (app/dynasty.js).
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { createLegacyTree } from './legacyTree.js';
 
-const put = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 const NL = String.fromCharCode(10); // a line break inside a tooltip
 
 /**
@@ -39,7 +38,7 @@ export function createEdictSection() {
     edictEl.hidden = !e;
     if (e) {
       if (iconName !== e.icon) { iconName = e.icon; crest.replaceChildren(icon(e.icon, 22)); }
-      put(name, e.name);
+      setText(name, e.name);
       const label = `Edict: ${e.name}. Gain: ${e.upside}. Price: ${e.cost}`;
       edictEl.setAttribute('aria-label', label);
       edictEl.title = [e.upside, e.cost].join(NL);

@@ -103,7 +103,7 @@ game/
             bestValue.js                the ONE Army upgrade with the most Army Power per gold (the council's "Best value" tag)
             app.css                     where the glue places kit components (region card dock), title scrim, dev overlay
   ui/       (browser, DOM, no game-logic imports; each component is { el, update(data), destroy() }, §8)
-            dom.js format.js icons.js   h() builder, number/time formatting, inline SVG icon set
+            dom.js format.js icons.js   h() builder and setText (words of a control change in place), number/time formatting, inline SVG icon set
             hud.js regionCard.js council.js realm.js settings.js title.js welcome.js results.js
             battleHud.js coach.js modal.js toasts.js tooltip.js devpanel.js
             controls.js                 the "?" controls card (mouse/keyboard and touch columns) and its data
@@ -371,8 +371,8 @@ Events (`battle.events`, consumed by render/fx/audio/UI each frame; positions in
 
 - All UI lives in `#ui`, absolutely positioned over the canvas. Components are functions that
   build DOM from data and return `{ el, update(data), destroy() }`. No framework.
-- `ui/dom.js` exports `h(tag, props, ...children)`; `ui/icons.js` exports `icon(name, size)`
-  returning an inline SVG element.
+- `ui/dom.js` exports `h(tag, props, ...children)` and `setText(el, words)` (every refresh writes its words with it);
+  `ui/icons.js` exports `icon(name, size)` returning an inline SVG element.
 - Pointer events: the canvas receives map input; UI elements stop propagation. The `#ui`
   root is `pointer-events: none`; each panel sets `pointer-events: auto`.
 

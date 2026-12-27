@@ -1,6 +1,6 @@
 // Realm panel: lifetime stats + dynasty prestige (DESIGN §5.4, §5.5).
 // Browser only; no game-logic imports.
-import { h, clear } from './dom.js';
+import { h, clear, setText } from './dom.js';
 import { icon } from './icons.js';
 import { shortNumber, formatClock, formatDurationWords } from './format.js';
 import { watchDialog } from './dialogs.js';
@@ -151,7 +151,7 @@ export function createRealm({ onFoundDynasty, onSaveMap, onClose, onBuyLegacy, o
       const list = Array.isArray(data.boons) ? data.boons : [];
       boonEl.hidden = !list.length;
       const text = list.join(' · ');
-      if (boonText.textContent !== text) boonText.textContent = text;
+      setText(boonText, text);
     }
     if (data.dynastyRules !== undefined) edictSection.update(data.dynastyRules);
     if (data.ascension !== undefined) ascension.update(data.ascension);

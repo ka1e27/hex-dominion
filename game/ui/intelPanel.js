@@ -12,7 +12,7 @@
 //              reason ("Need 12 more gold") when it cannot be paid. Nothing else: the card stays clean.
 //   scouted    a report box: composition chips, the leader's personality, the weak point, up to two
 //              tactical notes, and a "Sabotage -15% · cost" button with flame pips.
-import { h, clear } from './dom.js';
+import { h, clear, setText } from './dom.js';
 import { icon } from './icons.js';
 import { shortNumber } from './format.js';
 
@@ -193,13 +193,13 @@ export function createIntelPanel({ onScout, onSabotage } = {}) {
     pipsGroup.title = d.sabotage > 0
       ? `Garrisons cut by ${pct(d.sabotageStep * d.sabotage)}%`
       : `Each step cuts starting garrisons by ${step}%`;
-    cutEl.textContent = d.sabotage > 0 ? `−${pct(d.sabotageStep * d.sabotage)}%` : '';
+    setText(cutEl, d.sabotage > 0 ? `−${pct(d.sabotageStep * d.sabotage)}%` : '');
 
     if (maxed) {
       sabBtn.disabled = true;
-      sabLabelEl.textContent = 'Garrisons already weakened';
+      setText(sabLabelEl, 'Garrisons already weakened');
       clear(sabCostEl);
-      sabHint.textContent = '';
+      setText(sabHint, '');
       sabBtn.title = 'This region cannot be sabotaged further.';
       sabBtn.setAttribute('aria-label', 'Garrisons already weakened');
       el.dataset.sabotage = 'maxed';
@@ -207,11 +207,11 @@ export function createIntelPanel({ onScout, onSabotage } = {}) {
     }
     const cost = d.sabotageCost;
     const poor = d.gold < cost;
-    sabLabelEl.textContent = `Sabotage −${step}%`;
+    setText(sabLabelEl, `Sabotage −${step}%`);
     costNodes(sabCostEl, cost);
     sabBtn.disabled = poor;
     const then = poor ? '' : d.chanceThen || '';
-    sabHint.textContent = poor ? missing(cost) : then; // why not, or what it brings: the price alone does not say. Always a line, so nothing moves when the gold passes the price
+    setText(sabHint, poor ? missing(cost) : then); // why not, or what it brings: the price alone does not say. Always a line, so nothing moves when the gold passes the price
     sabBtn.title = poor
       ? `${missing(cost)} to sabotage.`
       : `Cut this region's starting garrisons by ${step}% more, for ${shortNumber(cost)} gold.`;
@@ -224,7 +224,7 @@ export function createIntelPanel({ onScout, onSabotage } = {}) {
     const poor = d.gold < d.scoutCost;
     costNodes(scoutCostEl, d.scoutCost);
     scoutBtn.disabled = poor;
-    scoutHint.textContent = poor ? missing(d.scoutCost) : 'See garrisons and weak point';
+    setText(scoutHint, poor ? missing(d.scoutCost) : 'See garrisons and weak point');
     scoutHint.dataset.tone = poor ? 'poor' : 'calm';
     const cost = d.scoutCost === 0 ? 'free' : `${shortNumber(d.scoutCost)} gold`;
     scoutBtn.title = poor ? `${missing(d.scoutCost)} to scout.` : `Scout this region: ${cost}.`;

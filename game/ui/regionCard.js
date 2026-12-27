@@ -8,7 +8,7 @@
 // is swallowed (Attack included). Text and styles are patched only when they changed, the buttons and
 // mounted child components (the crown row, later the intel panel) are never recreated, and an update
 // whose data is identical to the last one does nothing at all.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { shortNumber, formatRate, formatClock, formatDurationWords } from './format.js';
 import { createCrownRow } from './crownRow.js';
@@ -55,7 +55,6 @@ const fortIcon = (type, size = 20) => uiIcon(FORT_ICONS[type] || 'shield', size)
  *   a varied map (DESIGN 10.13): the region type and battle twist rows
  */
 
-const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 
 /** Swaps the icon inside `holder` only when the icon name changed. */
 function setIcon(holder, name, size) {
@@ -373,7 +372,7 @@ export function createRegionCard({
     btn.hidden = !d;
     if (!d) return;
     const costEl = btn.querySelector('.renown-cost-label');
-    if (costEl.textContent !== label(d)) { costEl.textContent = label(d); renewed(btn); } // the next Festival has its own price: not for a double click
+    if (costEl.textContent !== label(d)) { setText(costEl, label(d)); renewed(btn); } // the next Festival has its own price: not for a double click
     if (btn.disabled !== !d.can) btn.disabled = !d.can;
     const n = d.can ? name(d) : `${name(d)}. ${d.reason || 'Not available'}`;
     if (btn.getAttribute('aria-label') !== n) btn.setAttribute('aria-label', n);

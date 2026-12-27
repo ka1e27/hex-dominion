@@ -112,3 +112,48 @@ test('every press offers the sound again for as long as the game runs, and a tou
   assert.match(options, /capture: true/);
   assert.doesNotMatch(options, /once/);
 });
+
+test('words that change go INTO the text that is there: Safari sends no click when the text under the mouse has been replaced since the press, not even by the same words', async () => {
+  const { setText } = await import('../ui/dom.js');
+  const written = [];
+  const textNode = (words) => ({ nodeType: 3, firstChild: null, lastChild: null, get data() { return words; }, set data(t) { words = t; written.push(t); }, get textContent() { return words; }, set textContent(t) { this.data = t; } });
+  const element = (...nodes) => ({ nodeType: 1, nodes, get firstChild() { return this.nodes[0] || null; }, get lastChild() { return this.nodes.at(-1) || null; }, get textContent() { return this.nodes.map((n) => n.textContent).join(''); }, set textContent(t) { this.nodes = t ? [textNode(t)] : []; } });
+  const price = element(textNode('33'));
+  const text = price.firstChild;
+  setText(price, '33');
+  assert.deepEqual([price.firstChild === text, written], [true, []], 'the same words are left alone');
+  setText(price, 59);
+  assert.deepEqual([price.firstChild === text, price.textContent, written], [true, '59', ['59']]);
+  setText(price, null);
+  setText(price, 'MAX');
+  assert.deepEqual([price.firstChild === text, price.textContent, written], [true, 'MAX', ['59', '', 'MAX']], 'and none at all goes the same way, there and back');
+  const empty = element();
+  setText(empty, '');
+  assert.equal(empty.firstChild, null);
+  setText(empty, 'Lv 1');
+  assert.equal(empty.textContent, 'Lv 1');
+  const mixed = element(element(textNode('Lv ')), textNode('2'));
+  setText(mixed, 'Lv 2');
+  assert.equal(mixed.nodes.length, 2, 'what says the words already is left as it is');
+  setText(mixed, 'Locked');
+  assert.deepEqual([mixed.nodes.length, mixed.textContent], [1, 'Locked']);
+  setText(mixed.lastChild, 'Lv 3'); // (`el.lastChild` of an icon and its words)
+  assert.equal(mixed.textContent, 'Lv 3');
+  const picture = element(element());
+  setText(picture, 'Go');
+  assert.equal(picture.textContent, 'Go', 'an element alone is no text to write into');
+});
+
+test('nobody compares words and then replaces them: that is `setText`, and a copy of its own would lose clicks in Safari again', () => {
+  const dirs = ['../', '../app/', '../ui/', '../scenes/'];
+  const files = dirs.flatMap((dir) => readdirSync(new URL(dir, import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => dir + f));
+  const found = [];
+  let used = 0;
+  for (const file of files) {
+    const code = readFileSync(new URL(file, import.meta.url), 'utf8');
+    used += (code.match(/(?<![\w.$])setText\(/g) || []).length;
+    for (const [line] of code.matchAll(/\b([\w$.]+)\.textContent !== [^;\n]*\) *\{? *\1\.textContent = [^;\n]*/g)) found.push(`${file}: ${line}`);
+  }
+  assert.ok(used >= 150, `the scan reads the game (${used} uses of setText)`);
+  assert.deepEqual(found, []);
+});

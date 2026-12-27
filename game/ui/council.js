@@ -1,7 +1,7 @@
 // War Council panel (DESIGN §5.2). Browser only; no game-logic imports — the
 // integrator resolves each upgrade's current/next effect text and cost via
 // game/meta/upgrades.js and passes the finished view data in.
-import { h, clear } from './dom.js';
+import { h, clear, setText } from './dom.js';
 import { icon } from './icons.js';
 import { shortNumber } from './format.js';
 import { watchDialog } from './dialogs.js';
@@ -89,7 +89,7 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
     pointerEl.classList.toggle('is-on', on);
     pointerEl.tabIndex = on ? 0 : -1;
     pointerEl.setAttribute('aria-hidden', on ? 'false' : 'true');
-    if (on) { pointerEl.textContent = `Best value on ${tabLabel(bestTab)} ›`; pointerEl.setAttribute('aria-label', `Best value is on the ${tabLabel(bestTab)} tab: show it`); }
+    if (on) { setText(pointerEl, `Best value on ${tabLabel(bestTab)} ›`); pointerEl.setAttribute('aria-label', `Best value is on the ${tabLabel(bestTab)} tab: show it`); }
   }
   const listEl = h('div.council-list.scroll-y', { id: 'council-list', role: 'tabpanel', 'aria-labelledby': 'council-tab-army' });
   // The Powers tab under Iron Will says so at the top, before any card: a player who ticked it at the founding bought every power and found
@@ -173,7 +173,7 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
       el: cardEl, tab: data.tab, lastLevel: data.level,
       update(d) {
         entry.tab = d.tab;
-        levelEl.textContent = d.locked ? 'Locked' : `Lv ${d.level}`;
+        setText(levelEl, d.locked ? 'Locked' : `Lv ${d.level}`);
         levelEl.classList.toggle('is-locked', !!d.locked);
         tagEl.hidden = !d.bestValue;
         cardEl.classList.toggle('is-best-value', !!d.bestValue);
@@ -184,21 +184,21 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
           effectKey = key;
           const diff = d.next == null ? { head: '', cur, next: nxt, tail: '' } : effectDiff(cur, nxt);
           const glue = (t) => t.replace(/ ·/g, ' ·'); // a "·" separator never starts a line
-          headEl.textContent = glue(diff.head);
-          currentEl.textContent = glue(diff.cur);
-          nextEl.textContent = glue(diff.next);
-          tailEl.textContent = glue(diff.tail);
+          setText(headEl, glue(diff.head));
+          setText(currentEl, glue(diff.cur));
+          setText(nextEl, glue(diff.next));
+          setText(tailEl, glue(diff.tail));
           effectEl.setAttribute('aria-label', d.next == null ? `${cur}, at its maximum` : `now ${cur}, next level ${nxt}`); // the whole values for a screen reader
         }
         const maxed = d.next == null;
         cardEl.classList.toggle('is-maxed', maxed);
         cardEl.classList.toggle('is-affordable', !maxed && d.affordable);
         buyBtn.disabled = maxed || !d.affordable || !!d.forbidden;
-        costLabelEl.textContent = maxed ? 'MAX' : shortNumber(d.cost);
+        setText(costLabelEl, maxed ? 'MAX' : shortNumber(d.cost));
         buyBtn.classList.toggle('is-unlock', !!d.locked && !d.forbidden);
         buyBtn.classList.toggle('is-forbidden', !!d.forbidden);
         cardEl.classList.toggle('is-forbidden', !!d.forbidden);
-        if (d.forbidden && forbidEl.lastChild.textContent !== d.forbidden) forbidEl.lastChild.textContent = d.forbidden;
+        if (d.forbidden) setText(forbidEl.lastChild, d.forbidden);
         // "Buy Recruitment level 1, 33 gold" / "Unlock Rally, 400 gold" / "Recruitment is at its maximum" (the visible text is only the price)
         const label = d.forbidden ? `${cardName} cannot be bought: ${d.forbidden} forbids powers this dynasty`
           : maxed ? `${cardName} is at its maximum level`
@@ -233,7 +233,7 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
     if (data.upgrades) { const b = data.upgrades.find((d) => d.bestValue); bestTab = b ? b.tab : null; refreshPointer(); }
     if (data.powersNotice !== undefined) {
       notice = data.powersNotice || null;
-      if (notice && noticeText.textContent !== notice) noticeText.textContent = notice;
+      if (notice) setText(noticeText, notice);
       noticeEl.hidden = !(notice && activeTab === 'powers');
     }
   }

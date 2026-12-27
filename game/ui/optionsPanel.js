@@ -1,7 +1,7 @@
 // Settings rows for Play your way (PLAN-PHASE14 §14B): colour vision, patterns, text size, high contrast and Effects (Display); the voices level and
 // mute-when-hidden (Audio); hold to confirm and the keyboard map (Controls). Built once and patched (THE CLICK RULE). Browser only; the integrator
 // (main.js) owns the option state and hands it in through `update(options)`; every change comes back through `onChange(key, value, final)`.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { PALETTES, PALETTE_IDS } from '../config/palettes.js';
 import { TEXT_SIZE_IDS, EFFECTS_IDS } from '../config/options.js';
 import { presetColors } from '../render/accessibility.js'; // the default colours as snapshotted before any preset repainted them
@@ -61,7 +61,7 @@ function slider(label, { min = 0, max = 100, step = 5, valueText } = {}, onValue
   row.set = (v) => {
     if (document.activeElement !== input && input.value !== String(v)) input.value = String(v);
     const t = valueText ? valueText(Number(input.value)) : `${input.value}%`;
-    if (out.textContent !== t) out.textContent = t;
+    setText(out, t);
     if (valueText) input.setAttribute('aria-valuetext', t);
   };
   row.input = input;

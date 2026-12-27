@@ -17,7 +17,7 @@ import { FORT_TYPES } from '../config/frontier.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { recordChronicle } from '../meta/chronicle.js';
 import { createModal } from '../ui/modal.js';
-import { h } from '../ui/dom.js';
+import { h, setText } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { shortNumber } from '../ui/format.js';
 import { theFaction, leaderOf } from '../core/format.js';
@@ -278,7 +278,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
       priceText();
     }
     function chosen() { return deals.find((d) => d.regionId === Number(regionSel.value) && d.type === typeSel.value) || null; }
-    function priceText() { const d = chosen(); fortPrice.textContent = d ? `${shortNumber(d.price)} gold` : ''; buyFort.disabled = !d || state.gold < d.price; }
+    function priceText() { const d = chosen(); setText(fortPrice, d ? `${shortNumber(d.price)} gold` : ''); buyFort.disabled = !d || state.gold < d.price; }
     regionSel.addEventListener('change', fillTypes);
     typeSel.addEventListener('change', priceText);
     const buyRenown = h('button.btn.btn-primary.merchant-buy-renown', { type: 'button', onClick: () => take({ deal: 'renown' }) },

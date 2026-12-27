@@ -1,7 +1,7 @@
 // The Legacy tree (PLAN-PHASE5 §5B): three branches (War, Realm, Court) of five nodes each, bought with Legacy points that persist across dynasties.
 // One component, mounted twice: in the founding ceremony (page 2) and in the Realm panel (spend any time). Built once per node and patched in place
 // (THE CLICK RULE: a Buy press must survive the refreshes). Browser only; plain data in (app/dynasty.js builds it from game/meta/legacy.js).
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 
 /**
@@ -25,7 +25,6 @@ import { icon } from './icons.js';
  * @property {LegacyBranchView[]} branches
  */
 
-const put = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 const setAttr = (node, k, v) => { if (node.getAttribute(k) !== v) node.setAttribute(k, v); };
 
 /**
@@ -95,17 +94,17 @@ export function createLegacyTree({ onBuy, compact = false } = {}) {
   /** @param {LegacyView|null} data */
   function update(data) {
     if (!data) return;
-    put(pointsNum, String(data.available ?? 0));
+    setText(pointsNum, String(data.available ?? 0));
     for (const b of data.branches || []) {
       const rec = branches.get(b.id) || buildBranch(b);
       b.nodes.forEach((n, i) => {
         const node = rec.nodes.get(n.id) || buildNode(rec, n);
         if (rec.list.children[i] !== node.li) rec.list.insertBefore(node.li, rec.list.children[i] || null);
-        put(node.name, n.name);
-        put(node.cost, n.state === 'owned' ? 'Owned' : `${n.cost} pt${n.cost === 1 ? '' : 's'}`);
-        put(node.effect, n.effect || '');
+        setText(node.name, n.name);
+        setText(node.cost, n.state === 'owned' ? 'Owned' : `${n.cost} pt${n.cost === 1 ? '' : 's'}`);
+        setText(node.effect, n.effect || '');
         const why = n.state === 'owned' || n.state === 'affordable' ? '' : n.reason || '';
-        put(node.reason, why);
+        setText(node.reason, why);
         node.reason.hidden = !why;
         if (node.li.dataset.state !== n.state) node.li.dataset.state = n.state;
         if (node.markState !== n.state) {
@@ -117,7 +116,7 @@ export function createLegacyTree({ onBuy, compact = false } = {}) {
         const can = n.state === 'affordable';
         setAttr(node.buy, 'aria-disabled', can ? 'false' : 'true');
         node.buy.classList.toggle('is-off', !can);
-        put(node.buyLabel, `Buy · ${n.cost}`);
+        setText(node.buyLabel, `Buy · ${n.cost}`);
         setAttr(node.buy, 'aria-label', `Buy ${n.name} for ${n.cost} Legacy point${n.cost === 1 ? '' : 's'}${can ? '' : `: ${why || 'not available'}`}`);
         setAttr(node.li, 'aria-label', `${n.name}, ${n.state === 'owned' ? 'owned' : `${n.cost} points`}. ${n.effect || ''}${why ? ` ${why}.` : ''}`);
       });
@@ -127,10 +126,10 @@ export function createLegacyTree({ onBuy, compact = false } = {}) {
 
   /** A line under the tree ("Bought Veteran Camp", "Not enough points"): never a toast over the dialog. */
   function setStatus(text, kind = 'success') {
-    put(status, text || '');
+    setText(status, text || '');
     status.dataset.kind = kind;
     clearTimeout(statusTimer);
-    if (text) statusTimer = setTimeout(() => put(status, ''), 4000);
+    if (text) statusTimer = setTimeout(() => setText(status, ''), 4000);
   }
 
   return { el, update, setStatus, select, buyButton: (id) => { for (const b of branches.values()) { const n = b.nodes.get(id); if (n) return n.buy; } return null; } };

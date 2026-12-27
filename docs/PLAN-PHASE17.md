@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17W). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17X). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -936,6 +936,25 @@ twice. Four small faults, the first of this round's own making, the others in th
   is a full frame on a grey ground. A mix with a variable in it is not skipped by such a browser: the whole line counts as not said, so no earlier line helps. A unit test keeps the sheet and the others
   together in both directions. Tried in Chrome with the function's name taken away in every sheet, not on such a phone.
 
+## 17X. The words under a click (ninth round)
+The old checks, run in Safari's engine, found it: of three clicks on a price in the War Council all three bought nothing, in a second run one. Safari sends no click when the text under the mouse has been REPLACED since
+the press, not even by the same words. Chrome and the others mind only an element, which is why nobody had seen it (the live version has it too).
+
+| Real clicks in Safari's engine | Before → now |
+|---|---|
+| on a price, the button held longer than the council's refresh (320 to 730 ms) | 0 of 24 arrived → 12 of 12 |
+| on a price or on Sabotage, short ones (84 to 275 ms) | 116 of 120 arrived; in the other 4 the words had been written again meanwhile → 60 of 60 |
+| the three taps of the check `phone` | 0 and 2 bought a level in two runs → all 3 |
+
+- **Where:** the council wrote every price again four times a second, whether it had changed or not, and its "Best value on Army ›" too; the card of a scouted region did it to Sabotage about once a second; the list of
+  battles changes its clocks every second, a cooling power its number.
+- **The rule:** what a refresh changes in a control goes INTO the text that is there (`setText` in `ui/dom.js`). It takes the place of 17 copies of "write only what has changed", which left the same words alone and
+  replaced the others.
+- **How it stays so:** the guard that watches every press of every check now reports the words of a control that are replaced, under a press and while it simply stands there. On the code before it fails with
+  seven reports on the desktop page alone, one of them a press of the check's own. A unit test holds the helper, and forbids another copy of its own.
+- **On an iPhone** the click is made at the end of the tap, for the control and not for its text, so this was probably a fault of Safari on a Mac only (tried on neither, only in the engine).
+- `tools/webkit.js` also gives a pressed button no focus now, as Safari does on a Mac and an iPhone and its Linux build does not.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -962,4 +981,5 @@ twice. Four small faults, the first of this round's own making, the others in th
   sees: `panels,goldbar,dialogs,options,toplane,battleline,sideways,textaudit`
 - `node tools/check.mjs --only=desktop,phone,battleline`, `node tools/hints.mjs --only=320x568`, `node tools/hints.mjs --only=390x844,740x310,768x1024 --text=larger` (17V)
 - `node tools/check.mjs --only=robust,battleline,phase12` (17W)
+- `node tools/check.mjs --only=desktop,phone,panels`, and `--engine=webkit --only=phone` (17X)
 - the full `node tools/check.mjs`

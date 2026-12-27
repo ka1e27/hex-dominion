@@ -6,7 +6,7 @@
 //   5. "Found the House of {name}": what was chosen, and the button that leads to the new continent
 // The painted map stays visible behind a dark veil; gold-on-dark panel, Cinzel headings. Built once and patched (THE CLICK RULE). Browser only: the
 // scene's glue (app/dynasty.js) builds the data and owns every rule; this file only remembers which Edict and Challenges are ticked until "Found".
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { watchDialog } from './dialogs.js';
 import { createLegacyTree } from './legacyTree.js';
@@ -52,7 +52,6 @@ const PAGES = [
   { id: 'challenges', short: 'Challenges' },
   { id: 'found', short: 'Found' },
 ];
-const put = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 const setAttr = (node, k, v) => { if (node.getAttribute(k) !== v) node.setAttribute(k, v); };
 export function toRoman(n) {
   const table = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
@@ -176,7 +175,7 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
 
   function next() {
     if (page === 2 && data && data.edicts.length && !edict) {
-      put(nextHint, 'Choose an Edict first');
+      setText(nextHint, 'Choose an Edict first');
       edictList.classList.remove('is-nudge'); void edictList.offsetWidth; edictList.classList.add('is-nudge');
       return;
     }
@@ -221,20 +220,20 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
       if (i === page) setAttr(steps[i], 'aria-current', 'step'); else steps[i].removeAttribute('aria-current');
     });
     el.dataset.page = PAGES[page].id;
-    put(titleEl, titleFor(PAGES[page].id));
-    put(kickerEl, data ? `Dynasty ${toRoman(data.level)} · step ${page + 1} of ${PAGES.length}` : '');
+    setText(titleEl, titleFor(PAGES[page].id));
+    setText(kickerEl, data ? `Dynasty ${toRoman(data.level)} · step ${page + 1} of ${PAGES.length}` : '');
     backBtn.hidden = page === 0;
     nextBtn.hidden = page === PAGES.length - 1;
-    put(nextLabel, page === PAGES.length - 2 ? 'Review' : 'Next');
+    setText(nextLabel, page === PAGES.length - 2 ? 'Review' : 'Next');
     const needEdict = page === 2 && data && data.edicts.length && !edict;
     nextBtn.classList.toggle('is-waiting', !!needEdict);
-    if (!needEdict) put(nextHint, '');
+    if (!needEdict) setText(nextHint, '');
     renderRecap();
   }
 
   function renderRecap() {
     if (!data) return;
-    put(foundBtnLabel, data.crown && crownPick ? 'Seek the Crown of Ages' : `Found the House of ${data.house}`);
+    setText(foundBtnLabel, data.crown && crownPick ? 'Seek the Crown of Ages' : `Found the House of ${data.house}`);
     foundBtn.classList.toggle('is-crown', !!(data.crown && crownPick));
     const e = data.edicts.find((x) => x.id === edict);
     const items = [
@@ -284,7 +283,7 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
       setAttr(r.card, 'aria-checked', on ? 'true' : 'false');
       r.card.tabIndex = on || (!edict && eid === data.edicts[0].id) ? 0 : -1;
     }
-    put(nextHint, '');
+    setText(nextHint, '');
     nextBtn.classList.remove('is-waiting');
     hintEl.hidden = true;
     renderRecap();
@@ -313,8 +312,8 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
     crownEl.classList.toggle('is-crown', crownPick);
     el.classList.toggle('is-crown', crownPick);
     crownWarn.hidden = !crownPick;
-    if (PAGES[page].id === 'found') put(titleEl, titleFor('found'));
-    put(foundLead, crownPick && data.crown ? data.crown.lead : 'A new continent awaits, with tougher enemies. Your House goes with you.');
+    if (PAGES[page].id === 'found') setText(titleEl, titleFor('found'));
+    setText(foundLead, crownPick && data.crown ? data.crown.lead : 'A new continent awaits, with tougher enemies. Your House goes with you.');
     renderRecap();
   }
 
@@ -329,9 +328,9 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
       b.tabIndex = on ? 0 : -1;
     });
     const lv = a.levels.find((x) => x.level === ascension);
-    put(ascTitle, ascension ? `Ascension ${ascension}` : 'No Ascension');
-    put(ascBonus, ascension && lv ? lv.legacy : '');
-    put(ascAdded, ascension && lv ? lv.text : 'The standard rules. Pick a level to add its modifier, and every one below it.');
+    setText(ascTitle, ascension ? `Ascension ${ascension}` : 'No Ascension');
+    setText(ascBonus, ascension && lv ? lv.legacy : '');
+    setText(ascAdded, ascension && lv ? lv.text : 'The standard rules. Pick a level to add its modifier, and every one below it.');
     const below = a.levels.filter((x) => x.level > 0 && x.level < ascension);
     const sig = below.map((x) => x.level).join(',');
     if (ascAll.dataset.sig !== sig) {
@@ -346,7 +345,7 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
   function renderAscension(a) {
     ascEl.hidden = !a;
     if (!a) return;
-    put(ascNote, a.note || '');
+    setText(ascNote, a.note || '');
     if (ascLevels.dataset.max !== String(a.max)) {
       ascLevels.dataset.max = String(a.max);
       ascButtons.length = 0;
@@ -385,12 +384,12 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
       statsGrid.replaceChildren(...d.stats.map((s) => h('div.ceremony-stat', {}, icon(s.icon, 16), h('span.ceremony-stat-label', {}, s.label), h('span.ceremony-stat-value.nums', {}, s.value))));
     }
     voyageEl.hidden = !d.voyage;
-    put(voyageEl.lastChild, d.voyage || '');
-    put(starsNum, `+${d.stars}`);
-    put(starsLine, `${d.starsTotal} in all${d.starText ? ` · each: ${d.starText}` : ''}`);
-    put(legacyNum, `+${d.legacyEarned}`);
-    put(legacyLine, d.legacyNote || 'Spend them on the next page');
-    if (d.save) { saveBtn.update(d.save); put(saveNote, d.save.hint || ''); }
+    setText(voyageEl.lastChild, d.voyage || '');
+    setText(starsNum, `+${d.stars}`);
+    setText(starsLine, `${d.starsTotal} in all${d.starText ? ` · each: ${d.starText}` : ''}`);
+    setText(legacyNum, `+${d.legacyEarned}`);
+    setText(legacyLine, d.legacyNote || 'Spend them on the next page');
+    if (d.save) { saveBtn.update(d.save); setText(saveNote, d.save.hint || ''); }
     // legacy
     tree.update(d.legacy);
     // edicts
@@ -403,32 +402,32 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
     }
     for (const e of d.edicts) {
       const r = edictCards.get(e.id);
-      put(r.name, e.name);
-      put(r.up, e.upside);
-      put(r.cost, e.cost);
+      setText(r.name, e.name);
+      setText(r.up, e.upside);
+      setText(r.cost, e.cost);
       if (r.iconName !== e.icon) { r.iconName = e.icon; r.crest.replaceChildren(icon(e.icon, 44)); }
       setAttr(r.card, 'aria-label', `${e.name}. Gain: ${e.upside}. Price: ${e.cost}`);
     }
     if (d.edicts.length) pickEdictTabStops();
     edictList.hidden = !d.edicts.length;
     edictNone.hidden = !!d.edicts.length;
-    put(edictNote, d.edictNote || '');
+    setText(edictNote, d.edictNote || '');
     edictNote.hidden = !d.edictNote;
     // challenges
-    put(challengeBonus, d.challengeBonus || '');
+    setText(challengeBonus, d.challengeBonus || '');
     for (const c of d.challenges) {
       const r = challengeEls.get(c.id) || buildChallenge(c);
       if (r.label.parentNode !== challengeList) challengeList.appendChild(r.label);
-      put(r.name, c.name);
-      put(r.rule, c.rule);
+      setText(r.name, c.name);
+      setText(r.rule, c.rule);
     }
-    put(warningText, d.challengeWarning || '');
+    setText(warningText, d.challengeWarning || '');
     syncChallenges();
     renderAscension(d.ascension || null);
     crownEl.hidden = !d.crown;
     if (d.crown) {
-      put(pathCrown.querySelector('.crown-path-line'), d.crown.line);
-      put(crownWarn.lastChild, d.crown.warning);
+      setText(pathCrown.querySelector('.crown-path-line'), d.crown.line);
+      setText(crownWarn.lastChild, d.crown.warning);
       const sig = d.crown.lines.join('|');
       if (crownLines.dataset.sig !== sig) { crownLines.dataset.sig = sig; crownLines.replaceChildren(...d.crown.lines.map((x) => h('li', {}, icon('crown', 12), h('span', {}, x)))); }
     }
@@ -474,6 +473,6 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
     stepButton: (kind) => (kind === 'next' ? nextBtn : kind === 'back' ? backBtn : foundBtn),
     pickEdict, // dev / checks
     /** The first-ceremony hint over the Edict cards (null hides it). */
-    setEdictHint: (text) => { put(hintText, text || ''); hintEl.hidden = !text; },
+    setEdictHint: (text) => { setText(hintText, text || ''); hintEl.hidden = !text; },
   };
 }

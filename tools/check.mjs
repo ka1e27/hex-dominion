@@ -1237,8 +1237,8 @@ async function section(name, fn) {
   clearTimeout(watchdog);
   const mine = shiftLog.slice(from).filter((v) => v.section === name);
   const seen = new Set();
-  const lines = mine.map((v) => `${v.kind}: ${v.el}${v.d != null ? ` by ${v.d} px (${v.dx}, ${v.dy})` : ''} after ${v.ms} ms at ${v.at}`).filter((l) => !seen.has(l) && seen.add(l));
-  ok(mine.length === 0, `[${name}] layout-shift guard: no interactive element moved more than 2 px, hid or vanished under a press${mine.length ? ` (${mine.length}): ${lines.slice(0, 4).join(' | ')}` : ''}`);
+  const lines = mine.map((v) => `${v.kind}: ${v.el}${v.d != null ? ` by ${v.d} px (${v.dx}, ${v.dy})` : ''}${v.ms != null ? ` after ${v.ms} ms` : ''} at ${v.at}`).filter((l) => !seen.has(l) && seen.add(l));
+  ok(mine.length === 0, `[${name}] layout-shift guard: no interactive element moved more than 2 px, hid or vanished under a press, or had its words replaced${mine.length ? ` (${mine.length}): ${lines.slice(0, 4).join(' | ')}` : ''}`);
 }
 if (wants('desktop')) await section('desktop', () => variant('desktop', { width: 1440, height: 900, mobile: false }));
 if (wants('phone')) await section('phone', () => variant('phone', { width: 390, height: 844, mobile: true }));

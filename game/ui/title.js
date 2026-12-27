@@ -1,7 +1,7 @@
 // Title screen overlay (DESIGN §6 step 1). Browser only; no game-logic
 // imports. Deliberately has NO opaque background of its own — the living
 // map keeps rendering and panning behind it.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 
 /**
@@ -43,7 +43,7 @@ export function createTitle({ onContinue, onNewRealm, onSettings, onChallenges }
     if (data.crown !== undefined) {
       crownEl.hidden = !data.crown;
       if (data.crown) {
-        if (crownLine.textContent !== data.crown.line) crownLine.textContent = data.crown.line;
+        setText(crownLine, data.crown.line);
         const n = Math.max(0, data.crown.pips | 0);
         if (crownPips.childElementCount !== n) crownPips.replaceChildren(...Array.from({ length: n }, () => h('span.title-crown-pip')));
         crownEl.setAttribute('aria-label', `${data.crown.line}${n ? `, Ascension ${n} cleared` : ''}`);

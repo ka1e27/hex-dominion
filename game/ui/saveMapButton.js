@@ -9,11 +9,10 @@
 //
 // Built once and patched in place: a refresh between pointerdown and pointerup never recreates the button, so a tap is never
 // swallowed. While `busy` the button is disabled (aria-busy) and shows `busyLabel`; a second press cannot start a second render.
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { pressSafeTimeout } from './press.js';
 
-const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 
 /**
  * @param {{ onSave?: () => void, variant?: 'primary'|'secondary' }} [callbacks]

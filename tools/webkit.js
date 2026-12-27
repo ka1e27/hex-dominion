@@ -35,6 +35,14 @@ const LISTEN = () => {
   console.error = (...args) => { tell('Runtime.consoleAPICalled', { type: 'error', args: args.map((x) => ({ value: String((x && x.stack) || x).slice(0, 400) })) }); error.apply(console, args); };
   window.__bind = (name) => { window[name] = (payload) => tell('Runtime.bindingCalled', { name, payload }); };
   window.__import = (url) => import(url); // (WebDriver's own scripts cannot import)
+  // Safari on a Mac and on an iPhone gives a pressed button, link or tick box no focus (one with a tabindex of its own takes it); the engine's Linux build does. As there: whatever around it can have it, or nobody
+  addEventListener('mousedown', (e) => {
+    const on = e.target instanceof Element && e.target.closest('button, a[href], summary, input[type="checkbox"], input[type="radio"]');
+    if (!on || on.hasAttribute('tabindex')) return;
+    e.preventDefault();
+    const around = on.parentElement && on.parentElement.closest('[tabindex]');
+    if (around) around.focus({ preventScroll: true }); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  }, true);
 };
 const TOUCH = `{ const real = window.matchMedia.bind(window); window.matchMedia = (q) => real(q.replace(${COARSE}, '(min-width: 0px)').replace(${FINE}, '(max-width: 0px)'));
   Object.defineProperty(PointerEvent.prototype, 'pointerType', { get: () => 'touch' }); Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });

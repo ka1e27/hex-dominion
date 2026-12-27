@@ -1,7 +1,7 @@
 // The Realm panel's Phase 4 sections (PLAN-PHASE4 §4C, §4D): the Deeds grid (lifetime milestones in bronze, silver and gold, kept across dynasties) and the
 // Trophy wall (a defeated Vendetta's banner, +attack against that faction for the rest of the dynasty). Built once per deed / trophy and patched.
 // Browser only; plain data in (the scene builds it from game/meta/deeds.js and the trophies).
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 
 /**
@@ -24,7 +24,6 @@ import { icon } from './icons.js';
  * @property {string} bonus         "+10% attack against them"
  */
 
-const put = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 
 export function createDeedsSection() {
   const countEl = h('small', {}, '');
@@ -54,7 +53,7 @@ export function createDeedsSection() {
         c = { el: h('div.deed', { role: 'listitem', 'data-deed': d.id }, medal, name, h('div.deed-bar', { 'aria-hidden': 'true' }, barFill), line), nameText, pips, barFill, line, pipKey: '' };
         cells.set(d.id, c);
       }
-      put(c.nameText, d.name);
+      setText(c.nameText, d.name);
       const pipKey = `${d.tier}/${d.maxTier}`;
       if (c.pipKey !== pipKey) {
         c.pipKey = pipKey;
@@ -64,7 +63,7 @@ export function createDeedsSection() {
       const goal = Math.max(1, d.goal || 1);
       const frac = maxed ? 1 : Math.max(0, Math.min(1, (d.progress || 0) / goal));
       c.barFill.style.width = `${Math.round(frac * 100)}%`;
-      put(c.line, d.line || '');
+      setText(c.line, d.line || '');
       if (c.el.dataset.tier !== String(d.tier)) c.el.dataset.tier = String(d.tier);
       c.el.classList.toggle('is-maxed', maxed);
       const tierWord = ['not yet earned', 'bronze', 'silver', 'gold'][Math.min(3, d.tier)] || `tier ${d.tier}`;
@@ -72,7 +71,7 @@ export function createDeedsSection() {
       if (c.el.getAttribute('aria-label') !== label) c.el.setAttribute('aria-label', label);
       if (grid.children[i] !== c.el) grid.insertBefore(c.el, grid.children[i] || null);
     });
-    put(countEl, `${earned} / ${total}`);
+    setText(countEl, `${earned} / ${total}`);
   }
   return { el, update };
 }
@@ -101,9 +100,9 @@ export function createTrophySection() {
       }
       c.banner.style.setProperty('--chip-color', t.color || '#c63932');
       c.el.style.setProperty('--chip-color', t.color || '#c63932');
-      put(c.count, `×${t.count}`);
+      setText(c.count, `×${t.count}`);
       c.count.hidden = t.count <= 1;
-      put(c.label, t.name.replace(/^the /i, ''));
+      setText(c.label, t.name.replace(/^the /i, ''));
       const aria = `${t.name}'s banner${t.count > 1 ? `, ${t.count} taken` : ''}: ${t.bonus}`;
       if (c.el.getAttribute('aria-label') !== aria) { c.el.setAttribute('aria-label', aria); c.el.title = `${t.name}: ${t.bonus}`; }
       if (wall.children[i] !== c.el) wall.insertBefore(c.el, wall.children[i] || null);
