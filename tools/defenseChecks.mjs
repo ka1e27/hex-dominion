@@ -123,7 +123,8 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     // the defense's own toasts (its reward, a contract it completed) leave first: one leaving as Go is pressed moves Go from under the press
     // (the second defense then failed to open, once in a run); then the war band's toast, its Go pressed, must say Go was taken
     await t.waitFor(() => !document.querySelector('.toast'), 12000);
-    const raid2 = await q((to) => { window.__hd.state.frontier.cooldown = {}; return window.__hd.raid(to, { sec: 3 }); }, T);
+    // (its words stand until the band arrives: with 3 s to go a busy machine pressed Go and looked for them after that; PLAN-PHASE17 17AF)
+    const raid2 = await q((to) => { window.__hd.state.frontier.cooldown = {}; return window.__hd.raid(to, { sec: 10 }); }, T);
     ok(!!raid2, `defense ${name}: a second war band`);
     ok(await t.waitFor(() => [...document.querySelectorAll('.toast')].some((e) => /marches on .+: arrives in \d+ s/.test(e.textContent) && e.querySelector('.toast-action')), 8000), `defense ${name}: its toast, with Go`);
     ok(await pressSel('.toast .toast-action'), `defense ${name}: Go again`);
