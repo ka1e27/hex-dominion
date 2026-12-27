@@ -1219,6 +1219,10 @@ and on many desktops. An idle game is left open for hours, and all that time it 
 - Tests: input (every kind of screen from 30 to 360 Hz: all frames awake, 30 to 41 evenly spaced ones at rest; what wakes it). Browser (`ROBUST_ONLY=10`): the
   browser's frames against the ones that were drawn, at rest on the map and the title, after a key, the mouse and a finger, on a flight and in a battle; a slow machine proves less
   there, but never fails. 21 of 21 mutations are caught.
+- **The browser checks on a slow page.** A false alarm would stop a deploy on a machine that is busy, so every section ran once with the page's processor slowed
+  twofold (`--cpu=2`), three sections side by side; `presses` alone, and slowed threefold as well. Two checks had judged by the machine's speed: they pressed a card half a
+  second after the page had made it, when nobody could have seen it yet and the press rule (17L) takes no notice (phase13's Escape in the founding ceremony, the ✕ of an offer in
+  goals). Every such wait counts from when the page has drawn the thing now (`look` in tools/robustChecks.mjs). A third found a real fault, the icon that stayed away (17AC).
 
 ## QA
 - `npm test`
