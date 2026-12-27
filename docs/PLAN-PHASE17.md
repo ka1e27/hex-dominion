@@ -1095,6 +1095,26 @@ offer, which lies over it. All notices counted for next to nothing in its way, b
 - The envelope's check (section `goals`) pressed the offer's ✕ within 0.3 s of the offer's coming, which the game takes for a press that was on its way to something else. It looks first now, as a player does.
 - What drives Safari's engine (`tools/webkit.js`) kept a list of its own in the page under a name the M key's check used too, and emptied it at every call: that check saw nothing there. The list has a name of its own now.
 
+## 17AE. Read again by somebody else (ninth round)
+Two readers who had written none of it went through everything since the last complete gate (17X to 17AD) and tried to break it. Nothing they found loses a realm, gold or hours. Six things were wrong; three of them came with those chapters.
+
+- **A notice that was done with came back.** On a phone all news waits while a rival speaks. An offer made meanwhile is brought at once by its envelope (17Y), and the copy that had waited came out after him all the same: answered or closed by then,
+  with buttons that did nothing, for up to a minute and a half. In the live version too, "A Boon awaits: tap the Boon chip" came after the Boon had been taken. The shell's list forgets a notice now when it is taken away (`dismissId`) or said
+  anew (`postToast`).
+- **"The festival costs ... gold" took the offer with it** (live too). The Harvest's offer was to be back once its price had been said, but by then the game took it for closed by its player. It is back after 2.7 s, unless the player asked for it by
+  its envelope and closed it meanwhile.
+- **A banner that only both records together earn** (17AD: a streak of which each copy holds a part) stayed locked until the next challenge was played. The import gives it, and says so.
+- **One broken value in a pasted code** (`battles: [null]`) lost the whole record of the challenges, without a word. A test breaks every value of a full record in turn, and the rest arrives each time.
+- **One refused canvas could cost the frame** (17AB: a page at its limit). A wisp of smoke is put together from eight puffs, and it took for granted that there is no room for the wisp either when there was none for a puff. It is left out for that
+  frame now. A test refuses single canvases all over a frame while the others fit.
+- **Lost pictures were looked for five seconds late** (17AC) when the look itself found no room. What is not in view goes first, and the same frame looks again.
+
+**On big screens** (2560x1440 and 3440x1440, which nobody had looked at) the title, the map, its cards and panels, a battle and its end hold together. One line was wrong on every screen (live too): the first victory's card promised "Win faster, or
+without losing a settlement, for more crowns" also to whoever had just won all three. It names what this win missed, and only that (`crownTip`).
+
+**Checks that judged wrong:** two pressed an offer before it had come in, seen on a busy machine in Safari's engine. In `variety` it still waited behind a rival's banner; in `toplane` it was invisible, 17 px above its place, and slid down under the
+press. Both wait for it and look first.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -1130,4 +1150,5 @@ offer, which lies over it. All notices counted for next to nothing in its way, b
   one for good)
 - `ROBUST_ONLY=9,4 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AC: every canvas of the page emptied, with the browser's word and without; a saved battle that is broken)
 - `node tools/check.mjs --only=panels,challenges,variety,goals`, the same with `--engine=webkit`, `node tools/check.mjs --base=hex-dominion --only=deploy` (17AD)
+- `node tools/check.mjs --only=desktop,toplane,variety`, and `--engine=webkit --only=toplane,variety,robust` (17AE)
 - the full `node tools/check.mjs`

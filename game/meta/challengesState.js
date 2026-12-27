@@ -41,7 +41,7 @@ function slimScore(s, scenario) {
 
 /** A run's crown rating, 0..3: its crowns per attack won, as the result card and the share line show it. */
 export function crownRatingOf(result) {
-  const attackWins = (Array.isArray(result.battles) ? result.battles : []).filter((b) => b.kind === 'attack' && b.won).length;
+  const attackWins = (Array.isArray(result.battles) ? result.battles : []).filter((b) => b && b.kind === 'attack' && b.won).length;
   return Math.max(0, Math.min(3, Math.round((Number(result.crowns) || 0) / Math.max(1, attackWins))));
 }
 

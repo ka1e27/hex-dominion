@@ -61,11 +61,11 @@ export function contextOf(canvas, options) {
   return null;
 }
 
-/** Looks at one pixel of each picture that `pictures()` gives, all of them opaque: a blank one was lost, and the browser did not say so. */
+/** Looks at one pixel of each picture that `pictures()` gives, all of them opaque: a blank one was lost, and the browser did not say so. False: there was no room to look. */
 export function lookForLosses(pictures) {
   const c = makeCanvas(LOOK_PX, LOOK_PX);
   const ctx = contextOf(c);
-  if (!ctx) return;
+  if (!ctx) return false;
   const seen = pictures(); // (those that did not give way to the canvas above)
   seen.forEach((p, i) => ctx.drawImage(p, p.width >> 1, p.height >> 1, 1, 1, i, 0, 1, 1));
   ctx.fillRect(seen.length, 0, 1, 1); // and one that is there: a browser may keep a page from reading its canvases
@@ -73,6 +73,7 @@ export function lookForLosses(pictures) {
   freeCanvas(c);
   const blank = (i) => data[i * 4 + 3] < 128;
   if (seen.some((_, i) => blank(i)) && !blank(seen.length)) lost += 1;
+  return true;
 }
 
 /** Gives a canvas's memory back at once. It cannot be drawn from any more. */

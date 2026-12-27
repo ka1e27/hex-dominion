@@ -298,6 +298,7 @@ Winning a region's battle awards up to three crowns:
     crowns once the region is conquered.
   - The victory card awards them one by one. A retake of a region that already holds crowns earns none: the card shows the
     crowns it keeps, not awarded, and says so (PLAN-PHASE17 17J).
+  - The first victory's card says in one line how a later win earns the crowns that this one missed, and only those (17AE).
   - Owned regions show small crown pips under their map label.
   - The Realm panel shows lifetime crowns and this dynasty's crowns against the total
     possible.
@@ -614,7 +615,8 @@ Everything is drawn procedurally on canvas: no image assets.
 - **The answer to a press comes at once:** a power refused, an instruction, what a tapped thing is, an offer its envelope brings back, what an
   accepted offer brought. It waits behind no other news and no rival's words.
 - **What is closed stays closed.** The countdown of a war band does not come back once its ✕ was pressed: the band still marches on the map, the
-  region's card says when it comes and has a Go of its own, and its arrival is news again.
+  region's card says when it comes and has a Go of its own, and its arrival is news again. The same goes for news that waits
+  while a rival speaks: an offer answered or closed meanwhile, or "A Boon awaits" once the Boon is taken, does not come after him (17AE).
 - **A phone that is turned** keeps what its player was looking at in view: the chosen region beside its card, or the one the hint is about.
 - **Buttons that lie straight on the map** have a dark ground of their own: they read at 4.5:1 even over snow and cloud.
 - **The top of a battle:** its line (the region, the tug-of-war bar, the clock) is whole on every screen, and a twist or a boss has a row of its
@@ -1029,7 +1031,7 @@ The Phase 4 problem: there was no goal between "this battle" and "this continent
   - **Loss:** the region is occupied and the Grudge drops to 30.
   - A leader whose capital you hold is broken and never swears a Vendetta. Measured: Vendettas are held 82% of the time (target 70–85%: a peak, not a formality).
 - **Leader voices:** 8 new triggers: grudge, vendetta, vendettaWon/Lost, plague, merchant, duelWon/Lost. The `vendetta` line is gap-exempt.
-- **Envelope:** a dismissed world-event offer can be reopened from an envelope pip until it expires.
+- **Envelope:** a dismissed world-event offer can be reopened from an envelope pip until it expires. A festival that the realm cannot pay for yet says what it costs, and its offer comes back by itself.
 
 ### 10.15 Phase 5: Dynasties that change the rules (2026-10-03)
 Full spec and contract: `docs/PLAN-PHASE5.md`.

@@ -430,8 +430,9 @@ export function buildPlume(bucket, variant, count, light, dark) {
   const fw = Math.ceil((x1 - x0) * u);
   const fh = Math.ceil((yBot - yTop) * u);
   const F = S.frames;
+  if (![...light, ...dark].every(Boolean)) return null; // a puff was refused: no wisp yet, even if there were room for it by now
   const spr = newSprite(fw * F, fh);
-  if (!spr) return null; // (and so when a puff was refused, which is smaller)
+  if (!spr) return null;
   const ctx = spr.ctx;
   const seed = variant * 2.3 + 0.7;
   const smooth = (e0, e1, v) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };

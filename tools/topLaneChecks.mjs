@@ -5,7 +5,7 @@
 // and a desktop, whose window is made small as well: `hung`. TOPLANE_ONLY=768x1024 (or desktop, phone) runs one of them. Screenshots go to screenshots/phase8/ unless
 // PHASE8_SHOTS=0.
 import { mkdir } from 'node:fs/promises';
-import { makeOpen } from './robustChecks.mjs';
+import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
 import { TOASTS_DIGEST } from '../game/scenes/timing.js';
 
 const OUT = 'screenshots/phase8';
@@ -93,8 +93,9 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(!!duel, tag('15B: a Duel is offered'));
     const DECLINE = '.toast[data-id="world-event"]:not(.is-out) .toast-secondary';
     const rectOf = () => q((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, DECLINE);
-    let at = null;
-    for (let i = 0, prev = null; i < 30 && !at; i++) { await sleep(150); const c = await rectOf(); if (c && prev && Math.abs(c.x - prev.x) < 0.5 && Math.abs(c.y - prev.y) < 0.5) at = c; prev = c; }
+    await t.waitFor((d) => !!document.querySelector(d), 4500, DECLINE);
+    await sleep(LOOK);
+    const at = await settledCentre(rectOf, sleep, t.page); // (a notice that has not begun to slide in stands still as well)
     ok(!!at, tag('15B: the offer has settled'));
     await q(() => { window.__hd.state.settings.leaderVoices = true; }); // (a held line is dropped with voices off)
     if (at) {
@@ -168,6 +169,45 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     const said = await t.waitFor(() => [...document.querySelectorAll('.toast:not(.is-out) .toast-message')].some((n) => /Festival begins/.test(n.textContent)), 1500);
     ok(said && await q(() => window.__hd.services.ui.leaderBanner.isShowing()), tag(`what it brought is said at once, he is speaking still (${(await q(LANE)).lane.join(', ')})`));
     await q(() => { const hd = window.__hd; hd.services.ui.leaderBanner.hide(); const e = hd.state.worldEvents.pending; if (e) hd.services.events.answer(e.id, 'decline'); });
+    // (what earlier parts of this scene left waiting would take a phone's two places for half a minute)
+    const clearLane = () => t.waitFor(() => {
+      const { toasts, leaderBanner } = window.__hd.services.ui;
+      leaderBanner.hide();
+      for (const b of document.querySelectorAll('.toasts > .toast:not(.is-out) .toast-close')) b.click();
+      window.__clear = toasts.el.children.length || toasts.queued() ? 0 : (window.__clear || 0) + 1;
+      return window.__clear > 4;
+    }, 15000);
+    // An offer made while a rival speaks waits for him on a phone, and its envelope brings it at once. Declined, or closed, before he has finished it is done with: the copy that
+    // had waited came after him, and its buttons did nothing (PLAN-PHASE17 17AE). (Other news waits behind him, too: once that is there, all that waited is.)
+    if (mobile) for (const [how, button] of [['declined', '.toast-secondary'], ['closed with its x', '.toast-close']]) {
+      await clearLane();
+      await q(() => { const hd = window.__hd; hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'Feast while you can. Winter comes from the east.', faction: hd.world.factions.find((x) => x.id > 1 && !x.absent), durationMs: 0 }); });
+      await sleep(700);
+      await q(() => { window.__hd.offerEvent('merchant'); });
+      const asked = await there('.hud-event-pip', 3000) && await t.clickSel('.hud-event-pip') && await there(`${OFFER}.is-in`, 2000);
+      await sleep(LOOK);
+      const done = await t.clickSel(`${OFFER} ${button}`) && await t.waitFor((s) => !document.querySelector(s), 2000, OFFER);
+      const speaking = await q(() => { const { toasts, leaderBanner } = window.__hd.services.ui; toasts.update({ id: 'tl-after', type: 'info', icon: 'star', message: 'News that waited for him', duration: 6000 }); const on = leaderBanner.isShowing(); leaderBanner.hide(); return on; });
+      const all = await there('.toast[data-id="tl-after"]', 8000);
+      await sleep(400);
+      const back = await q((s) => document.querySelector(s)?.textContent || '', OFFER);
+      ok(asked && done && speaking && all && !back, tag(`an offer made while a rival speaks, asked for by its envelope and ${how}, does not come back when he has finished (${back ? `"${back.slice(0, 60)}..." is there again` : JSON.stringify({ asked, done, speaking, all })})`));
+      await q(() => { const hd = window.__hd; hd.services.ui.toasts.dismissId('tl-after'); const e = hd.state.worldEvents.pending; if (e) hd.services.events.answer(e.id, 'decline'); });
+    }
+    // The same for "A Boon awaits: tap the Boon chip", which a surrender brings while the neighbour speaks: it still came after the Boon had been taken (in the live version too).
+    if (mobile) {
+      await clearLane();
+      await q(() => { const hd = window.__hd; window.__HD_TEST_NO_PACING = true; hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'You will not keep it for long.', faction: hd.world.factions.find((x) => x.id > 1 && !x.absent), durationMs: 0 }); });
+      await sleep(700);
+      await q(() => { window.__hd.offerBoons(['engineers', 'bannermen', 'ironWill']); });
+      await sleep(LOOK);
+      const waits = await q(() => window.__hd.services.ui.leaderBanner.isShowing() && !document.querySelector('.toast[data-id="boon-pending"]'));
+      const chip = await t.clickSel('.hud-boon-chip') && await there('.boon-card', 3000);
+      await sleep(LOOK);
+      const taken = await t.clickSel('.boon-card') && await t.waitFor(() => window.__hd.state.boons2.owned.length === 1 && !document.documentElement.hasAttribute('data-dialog'), 6000);
+      const told = await t.waitFor(() => /Boon awaits/.test(document.querySelector('.toasts')?.textContent || ''), 2500);
+      ok(waits && chip && taken && !told, tag(`a Boon taken by its chip while a rival speaks: no notice says afterwards that one awaits ${JSON.stringify({ waits, chip, taken, told })}`));
+    }
   } catch (e) {
     ok(false, tag(`unexpected error: ${e && e.stack}`));
   } finally {

@@ -116,8 +116,10 @@ export function createChallengeMode(deps) {
       return;
     }
     record = kit.joinRecords(freshRecord(), brought);
+    const fresh = kit.syncBanners(record, mainState()); // one that only the days or stars of both earn
     saveRecord();
     setBannerStyle(record.banners.selected);
+    toastBanners(fresh);
   }
   function toastBanners(ids) {
     for (const id of ids) {

@@ -761,6 +761,13 @@ async function variant(name, { width, height, mobile }) {
     ok(await page.eval((p) => [...document.querySelectorAll('.results-card .crown-slot[data-state="earned"] .crown-bonus')].every((b) => b.textContent === '+' + p + '%'), await crownPct()),
       'each earned crown on the victory card shows the config bonus (BOUNTY_FRACTION_PER_CROWN), not a typed number');
     ok(await page.eval(() => !!document.querySelector('.results-card .results-crown-tip')), 'the first victory card explains crowns in one static line');
+    // and it names what this win missed, and only that: whoever had all three was told how to win more of them (PLAN-PHASE17 17AE)
+    const tip = await page.eval(() => {
+      const got = (key) => /: earned\./.test(document.querySelector(`.results-card .crown-slot[data-key="${key}"]`).getAttribute('aria-label'));
+      return { swift: got('swift'), unbroken: got('unbroken'), words: document.querySelector('.results-card .results-crown-tip')?.textContent || '' };
+    });
+    ok(/faster/.test(tip.words) === !tip.swift && /without losing/.test(tip.words) === !tip.unbroken && /earns all three/.test(tip.words) === (tip.swift && tip.unbroken),
+      `the line names what this win missed (Swift ${tip.swift ? 'earned' : 'missed'}, Unbroken ${tip.unbroken ? 'earned' : 'missed'}: "${tip.words}")`);
     await sleep(500);
     await clickReal('.results-action', 'Continue', 'Continue');
     ok(await waitFor(() => window.__hd.scene === 'world', 10000), 'Continue returns to the world');

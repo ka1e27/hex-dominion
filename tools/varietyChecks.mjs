@@ -10,7 +10,7 @@
 //   7. world events: the Merchant's deals (a real press buys the Renown), a Duel declined, the Plague acknowledged; a Duel lost (no occupation)
 //      and a Duel won (Renown)
 //   8. the tutorial hints V1-V5, measured by tools/hintMonitor.js (placed, never covering their target)
-import { makeOpen, settledCentre } from './robustChecks.mjs';
+import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
 
 const P = 0; // PLAYER_FACTION / PLAYER_OWNER
 
@@ -176,9 +176,15 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(await pressSel('.merchant-buy-renown'), tag('a real press on the Renown deal'));
     await sleep(600);
     ok(await q((r0) => window.__hd.state.renown.points > r0 && !window.__hd.state.worldEvents.pending, renown0), tag('the Renown is bought and the offer is closed'));
+    // on a phone an offer waits behind a leader's banner, and the one before it may still be sliding out: look for the one that is meant, and at it, before it is pressed
+    const offerUp = async (word) => {
+      const up = await t.waitFor((w) => [...document.querySelectorAll('.toast[data-id="world-event"]:not(.is-out) .toast-action')].some((b) => b.getClientRects().length && new RegExp(w, 'i').test(b.closest('.toast').textContent)), 12000, word);
+      await sleep(LOOK);
+      return up;
+    };
     const duel1 = await q(() => window.__hd.offerEvent('duel'));
     ok(!!duel1 && duel1.kind === 'duel', tag('a Duel is offered'));
-    await sleep(700);
+    await offerUp('duel');
     ok(await pressSel('.toast[data-id="world-event"]:not(.is-out) .toast-secondary'), tag('a real press on Decline'));
     await sleep(500);
     ok(await q(() => !window.__hd.state.worldEvents.pending && window.__hd.battles.list().length === 0), tag('the Duel is declined: no battle'));
@@ -186,16 +192,14 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(!!plague && plague.kind === 'plague', tag('a Plague is reported'));
     await sleep(700);
     ok(await q(() => !!window.__hd.state.worldEvents.plague), tag('the Plague applies at once (the map tints the faction)'));
-    // the declined Duel's toast may still be sliding out, and on a phone the news waits behind a leader's banner: wait for the live one
-    await t.waitFor(() => [...document.querySelectorAll('.toast[data-id="world-event"]:not(.is-out) .toast-action')].some((b) => b.getClientRects().length && /plague/i.test(b.closest('.toast').textContent)), 8000);
-    await sleep(300);
+    await offerUp('plague');
     ok(await pressSel('.toast[data-id="world-event"]:not(.is-out) .toast-action'), tag('a real press on OK'));
     await t.waitFor(() => !window.__hd.state.worldEvents.pending, 3000);
     ok(await q(() => !window.__hd.state.worldEvents.pending && !!window.__hd.state.worldEvents.plague), tag('the news is dismissed; the Plague still runs'));
     for (const outcome of ['lose', 'win']) {
       const d = await q(() => window.__hd.offerEvent('duel'));
       if (!d) { ok(false, tag('a second Duel is offered')); break; }
-      await sleep(600);
+      await offerUp('duel');
       const r0 = await q(() => window.__hd.state.renown.points);
       // the rival's line (a leader banner) can slide in over the toast as it opens: press again while the offer is still open
       let pressed = false;

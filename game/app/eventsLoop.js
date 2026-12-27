@@ -32,6 +32,7 @@ const ICONS = { merchant: 'coin', plague: 'candle', duel: 'sword', deserters: 'f
 export function createEventsLoop({ getState, getWorld, manager, ui, services, isActive, inTutorial = () => false }) {
   let lastSec = -1;
   let closedId = null; // the offer whose toast the player closed with its x: its countdown stops re-opening it
+  let backTimer = 0; // an offer comes back by itself once what it costs has been said
 
   const secondsLeft = (ev) => Math.max(0, Math.ceil(ev.expiresAt - ensureWorldEvents(getState()).activeSec));
   const regionName = (id) => (getWorld().regions[id] ? getWorld().regions[id].name : 'a region');
@@ -192,8 +193,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
       if (!res) {
         services.sfx?.play('error', { volume: 0.6 });
         ui.toasts.update({ id: 'harvest-short', type: 'warning', icon: 'coin', message: `The festival costs ${shortNumber(ev.gold)} gold.`, duration: 2600, now: true });
-        closedId = null;
-        setTimeout(() => { const e2 = pendingEvent(getState()); if (e2 && e2.id === ev.id) toastOffer(e2); }, 2700);
+        backTimer = setTimeout(() => { const e2 = pendingEvent(getState()); if (e2 && e2.id === ev.id) { closedId = null; toastOffer(e2); } }, 2700); // (`tick` has taken it for closed by then)
         return false;
       }
       ui.toasts.dismissId?.(TOAST_ID);
@@ -390,6 +390,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
   function reopen() {
     const ev = pendingEvent(getState());
     if (!ev || ev.kind === 'plague') return false;
+    clearTimeout(backTimer); // (closed after this, it stays closed)
     closedId = null;
     toastOffer(ev, true);
     services.sfx?.play('click', { volume: 0.6 });

@@ -109,7 +109,7 @@ An iPhone or iPad up to iOS 16 allows all canvases of a page together 224 to 384
 only dropped still counts until the garbage collector comes by, minutes later. So whatever keeps a baked picture goes by this:
 - **Make** it with `makeCanvas(w, h)`, which counts it for all caches of the page together, never with `new OffscreenCanvas` or `createElement('canvas')`. Take its
   context with `contextOf(canvas)`: it answers null when the browser refuses. Then leave that picture out of this frame (keep the old one if there is one), never throw,
-  and ask again in the next frame.
+  and ask again in the next frame. A picture put together from others asks for all of them first: one refused, and the next one may fit all the same.
 - **Give it back** with `freeCanvas(canvas)` or `freeAll(map)` at the moment it is replaced, evicted or no longer needed. A canvas that was given back has no
   size, and drawing it throws: take it out of every list first (`sites.js` keeps two).
 - **On a phone or tablet** (`setHandheld`, told by `main.js` at boot: more than one touch point) `roomLeft()` counts down from 48 MP. A cache that can spare pictures
@@ -118,8 +118,8 @@ only dropped still counts until the garbage collector comes by, minutes later. S
 - **At the end:** a cache made for one world has `dispose()`; `renderer.setWorld` and `renderer.dispose` call them all. The saved picture of the map is drawn by a renderer of its own;
   `renderWorldImage` throws when anything was refused meanwhile (no picture rather than one with holes), and `saveTapestry` answers `{ ok: false }`.
 - **After a loss** (the browser's graphics process was started again: every canvas is blank for good) `losses()` has changed: by the event `contextrestored` of any canvas that `contextOf` has seen, or by
-  a look at the land's parts (`lookForLosses`, every 5 s where the browser has no such event, and in every browser after 5 s without a frame). `renderer.beginFrame` then drops everything
-  baked, and the frame bakes what it needs. **Whatever paints a canvas once and keeps it** outside these caches (the rival's seal, the icons of the region card) has `losses()` in the key
+  a look at the land's parts (`lookForLosses`, every 5 s where the browser has no such event, and in every browser after 5 s without a frame; it answers false when there is no room for its
+  own small canvas: `makeRoom()`, and once more). `renderer.beginFrame` then drops everything baked, and the frame bakes what it needs. **Whatever paints a canvas once and keeps it** outside these caches (the rival's seal, the icons of the region card) has `losses()` in the key
   it paints by. A part of the land must stay opaque in its middle, or it is taken for lost.
 - `terrain.stats().holes` says how many parts of the last frame's view were not there. `render.canvasMemory.test.js` holds each of these rules; `ROBUST_ONLY=8` plays a
   phone, a tablet and a page that may hold only 60 MB, with dropped canvases counted for good; `ROBUST_ONLY=9` empties every canvas of a running page.
@@ -1095,7 +1095,7 @@ unchanged) and the realm's pair waits parked; `leaveSandbox` points back at the 
   equals the parked state (the check compares both).
 - skipped: the world-events loop, the Bounty Board hooks (`goals.tick`, `onConquest`, `onFinished`, `onProsperity`), prosperity ticks, offline earnings on
   `visibilitychange`, Found a Dynasty (hidden; `onFoundDynasty` refuses), a champion's recruitment card. The Codex and Settings > Export read the REALM; the code
-  takes the challenges' record along (`challengeMode.recordForCode()`), and an import joins it with the one that is there (`takeRecord` -> `joinRecords`; PLAN-PHASE17 17AD).
+  takes the challenges' record along (`challengeMode.recordForCode()`), and an import joins it with the one that is there (`takeRecord` -> `joinRecords`, then `syncBanners`; PLAN-PHASE17 17AD).
 - settings: the challenge state's `settings` IS the realm's object (a change made in a challenge is the player's); Settings hides the save code and Reset
   inside a challenge (an import or a reset leaves the challenge first).
 
@@ -1161,7 +1161,7 @@ main.js) a new line waits (`heldLine`) and a banner already showing leaves; the 
 chrome: the leader banner first (placed by `leaderBanner.js`'s `below` rule), then the toasts (event offers first via `order: -1`, then everything else in
 arrival order). The toast column is pushed below the banner's layout box while it is in or fading out; it never moves UP under a pointer or while a toast
 with a button is on screen (THE CLICK RULE), unless it no longer fits with the gap (17Y: then only a press holds it). Phones (< 768 px): at most two notices (`toasts.setMaxVisible`: 1 while the banner is in, else 2); a toast that
-fires while the banner is up waits in main.js's `toastQueue` (dropped after 9 s); urgent toasts (an action button or `is-event`) take the slot of the newest
+fires while the banner is up waits in main.js's `toastQueue` (dropped after 9 s; `dismissId(id)`, and a newer notice with the same id, take it off that list as well); urgent toasts (an action button or `is-event`) take the slot of the newest
 ordinary toast. Callers `speak()` BEFORE `toasts.update()`. A toast with an `id` already on screen updates in place (no new notice).
 `tools/hintMonitor.js` fails any frame where two top notices intersect or a phone shows more than two; `check.mjs --only=toplane` stages the mix.
 What hangs above the column is measured since 17Q (`topChrome`, `pushUnder`): the gold bar, its tabs (two rows of them on a phone), the battles' rows, a battle's

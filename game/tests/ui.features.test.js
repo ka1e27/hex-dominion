@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { awardOrder, swiftLabel, CROWN_SLOTS } from '../ui/crownRow.js';
+import { awardOrder, swiftLabel, crownTip, CROWN_SLOTS } from '../ui/crownRow.js';
 import { drawCrownPips } from '../render/crownPips.js';
 import { CROWN_KEYS } from '../config/crowns.js';
 
@@ -85,6 +85,17 @@ test('drawCrownPips: snaps pips to device pixels at DPR 2 (crisp outlines)', () 
   // of a device pixel (0.5 css px) once the pip centre was snapped and the half-widths are added
   const cx = firstMove[1] + 0.5 * 11;
   assert.equal(Math.round(cx * 2) / 2, cx, `pip centre ${cx} is on a device pixel`);
+});
+
+test('the first victory\'s line about crowns names what is missing, and promises no more to who has them all (PLAN-PHASE17 17AE)', () => {
+  const tip = (swift, unbroken) => crownTip({ victory: true, swift, unbroken });
+  const asks = (text) => ({ faster: /\bfaster\b/.test(text), whole: /without losing/.test(text) });
+  assert.deepEqual(asks(tip(false, false)), { faster: true, whole: true });
+  assert.deepEqual(asks(tip(false, true)), { faster: true, whole: false }, 'no settlement was lost');
+  assert.deepEqual(asks(tip(true, false)), { faster: false, whole: true }, 'it was fast enough');
+  assert.deepEqual(asks(tip(true, true)), { faster: false, whole: false });
+  assert.match(tip(true, true), /all three crowns/i);
+  assert.equal(new Set([tip(false, false), tip(false, true), tip(true, false), tip(true, true)]).size, 4);
 });
 
 test('drawCrownPips: total > count also draws the missing slots, dimmer', () => {

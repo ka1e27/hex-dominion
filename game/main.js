@@ -791,11 +791,18 @@ function boot() {
   const toastUpdate = ui.toasts.update;
   const toastQueue = []; // { toast, at }
   let toastTimer = 0;
+  /** Takes the notices `is` names off this list. */
+  function dropWaiting(is) {
+    toastQueue.splice(0, toastQueue.length, ...toastQueue.filter((q) => !(q.toast && is(q.toast))));
+  }
   /** goto.battle: a celebration still waiting behind a phone's leader banner is dropped with the ones on screen (it would come out over the field). */
   function dropQueuedCelebrations() {
-    const keep = toastQueue.filter((q) => !(q.toast && (q.toast.seal || String(q.toast.className || '').includes('is-deed'))));
-    toastQueue.splice(0, toastQueue.length, ...keep);
+    dropWaiting((t) => t.seal || String(t.className || '').includes('is-deed'));
   }
+  // A notice that is taken away is taken off this list, too, and one said anew takes its older copy's place (postToast): an offer that its envelope had brought at
+  // once, already answered, came back when the rival had finished, with buttons that did nothing (PLAN-PHASE17 17AE).
+  const { dismissId } = ui.toasts;
+  ui.toasts.dismissId = (id) => { dropWaiting((t) => t.id === id); dismissId(id); };
   function flushToasts() {
     if (ui.leaderBanner.isShowing()) return;
     clearInterval(toastTimer);
@@ -841,6 +848,7 @@ function boot() {
     postToast(toast);
   };
   function postToast(toast) {
+    if (toast && toast.id != null) dropWaiting((t) => t.id === toast.id);
     // an update to a toast already on screen (a raid's countdown) changes it in place: it adds nothing, so it never waits for the banner
     const live = toast && toast.id != null && [...ui.toasts.el.children].some((n) => n.dataset.id === String(toast.id) && !n.classList.contains('is-out'));
     // `now`: the answer to a press (a power refused: "Iron Will...") never waits out a leader's line, or the press seems to do nothing for 3 s

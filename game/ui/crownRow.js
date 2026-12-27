@@ -38,6 +38,14 @@ export function awardOrder(earned) {
   return CROWN_SLOTS.filter((s) => earned[s.key]).map((s) => s.key);
 }
 
+/** The one line about crowns on the first victory's card: how the ones that are missing are earned (a later win: a region's crowns stay as they were won). */
+export function crownTip({ swift, unbroken }) {
+  if (swift && unbroken) return 'Fast, and no settlement lost: that earns all three crowns.';
+  if (unbroken) return 'Win faster next time for all three crowns.';
+  if (swift) return 'Win without losing a settlement next time for all three crowns.';
+  return 'Win faster, or without losing a settlement, for more crowns.';
+}
+
 /** What the row says when nobody hands it texts: the names only (the hints are copy from game/config/crowns.js, passed in as data). */
 const NO_TEXTS = Object.freeze({ victory: { label: 'Victory', hint: '' }, unbroken: { label: 'Unbroken', hint: '' } });
 

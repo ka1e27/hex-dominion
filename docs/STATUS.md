@@ -912,7 +912,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   Gate (on 4fbf0d5): npm 1314, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED
   (2842 ok, no console errors), `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED (451 ok, offline reload included). Still on
   claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
-- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17Y; branch only):
+- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17AE; branch only):
   - A deploy never strands a returning player: one late or failed file left "Charting the continent…" on screen for ever
     (reproduced with the live version cached and this branch deployed). One cache per deploy, a boot guard, late modules asked
     for again (17K). A realm the live version saved opens whole: 427 of 427 saves of 11 realms, and the 233 battles they were saved
@@ -1010,6 +1010,10 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - A save code takes the results of the challenges along (17AD, live too). Settings tells an iPhone's player to move to the Home Screen by it, and every
     scenario star, the days in a row and the banners stayed behind. An import takes away none that are there. Codes work both ways with the live version.
     On a phone the hint about a world event no longer stands half under the offer it points at when a long notice lies below it (live too).
+  - Two fresh readers went through 17X to 17AD (17AE): six faults, none of which loses anything, three of them made by those chapters. On a phone an offer
+    that was answered or closed while a rival spoke does not come back behind him, nor does "A Boon awaits" once the Boon is taken (live too). The
+    Harvest's offer does come back after "The festival costs ... gold" (live too). On big desktop screens, looked at for the first time, everything holds together; the first victory's card no longer promises more crowns to
+    whoever has just won all three (live too).
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.

@@ -256,6 +256,34 @@ test('two records made one: nothing of either is lost, and joining the same one 
   assert.equal(R.joinRecords({ bestStreak: 9 }, { bestStreak: 12 }).bestStreak, 12);
 });
 
+// A pasted code is text from outside: one entry that was no battle in one day's score threw, and with it every star and day of the code was gone, without a word (17AE).
+test('one broken value in a record a code brought never throws, and takes nothing else with it', () => {
+  const full = R.defaultRecord();
+  for (const d of [20261001, 20261002]) R.recordDailyResult(full, { date: d, met: true, sec: 600, crowns: 4 }, d);
+  R.recordScenarioResult(full, { id: 'gatekeeper', met: true, stars: 2, sec: 100, crowns: 1, gold: 5, risen: 1, goal: 'x', held: [true, false, true] });
+  Object.assign(full, { rewarded: [20261001], banners: { unlocked: ['plain', 'ashenBone'], selected: 'ashenBone' } });
+  full.daily[20261001].first.battles = [{ kind: 'attack', won: true }]; // (never stored by the game itself)
+  const places = [];
+  const walk = (o, path) => { for (const k of Object.keys(o)) { places.push([...path, k]); if (o[k] && typeof o[k] === 'object') walk(o[k], [...path, k]); } };
+  walk(full, []);
+  assert.ok(places.length > 45, `${places.length} places`);
+  const days = (r) => Object.keys(r.daily).length;
+  for (const path of places) {
+    for (const bad of [null, undefined, true, -1, 1e308, NaN, 'x', '', [], [null], [[]], {}, { a: null }, { length: 3 }]) {
+      const raw = structuredClone(full);
+      const last = path.at(-1);
+      path.slice(0, -1).reduce((o, k) => o[k], raw)[last] = bad;
+      const where = `${path.join('.')} = ${JSON.stringify(bad)}`;
+      let one = null;
+      assert.doesNotThrow(() => { one = R.joinRecords(R.defaultRecord(), raw); }, where);
+      assert.deepEqual(R.deserializeRecord(R.serializeRecord(one)), one, `${where}: what comes out is valid`);
+      if (path[0] !== 'daily') assert.equal(days(one), 2, `${where}: the days are there`);
+      if (path[0] !== 'scenarios') assert.equal(R.totalStars(one), 2, `${where}: the stars are there`);
+      if (path[0] === 'daily' && path.length > 2) assert.equal(days(one), 2, `${where}: the day itself is there`);
+    }
+  }
+});
+
 test('the main-game reward: +1 Renown for today\'s Daily, once per date, never for a past day', () => {
   const rec = R.defaultRecord();
   const main = createGame(5, generateWorld(5), 0);

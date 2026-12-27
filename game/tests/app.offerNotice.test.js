@@ -19,7 +19,7 @@ function setup(gold = 1e6) {
   const ui = { toasts: { update: (t) => { said.push(t); if (t.id) up.add(t.id); }, dismissId: (id) => up.delete(id), has: (id) => up.has(id) } };
   const manager = { list: () => [], busy: () => ({ regions: new Set(), sites: new Set() }) };
   const loop = createEventsLoop({ getState: () => state, getWorld: () => world, manager, ui, services: {}, isActive: () => true });
-  return { state, loop, said, last: () => said[said.length - 1] };
+  return { state, loop, said, last: () => said[said.length - 1], offered: () => up.has('world-event'), close: () => up.delete('world-event') };
 }
 
 const ANSWERS = [
@@ -57,4 +57,53 @@ test('an offer that nobody answered is news when it is over', () => {
   assert.equal(pendingEvent(state), null);
   assert.match(last().message, /without a festival/);
   assert.ok(!last().now, 'no press asked for it');
+});
+
+test('the Harvest offer comes back after "The festival costs ... gold", unless the player has asked for it, and closed it, meanwhile (PLAN-PHASE17 17AE)', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const seconds = (loop, n) => { for (let i = 0; i < n; i++) { loop.tick(1); t.mock.timers.tick(1000); } };
+  const poor = () => {
+    const p = setup(0);
+    const ev = p.loop.devOffer('harvest');
+    p.loop.tick(1);
+    p.press = () => { p.close(); return p.loop.answer(ev.id, 'accept'); }; // (a press on a notice's button takes the notice away)
+    return p;
+  };
+  const a = poor();
+  assert.equal(a.press(), false);
+  assert.match(a.last().message, /^The festival costs .+ gold\.$/);
+  assert.equal(a.offered(), false);
+  seconds(a.loop, 2);
+  assert.equal(a.offered(), false, 'what it costs is said first');
+  seconds(a.loop, 1);
+  assert.equal(a.offered(), true, 'then the offer is there again');
+  assert.equal(a.last().action.label.startsWith('Hold the festival'), true);
+  seconds(a.loop, 3);
+  assert.equal(a.offered(), true, 'and stays, counting down');
+
+  const b = poor();
+  b.press();
+  seconds(b.loop, 1);
+  assert.equal(b.loop.reopen(), true, 'by its envelope it is there at once');
+  assert.equal(b.offered(), true);
+  b.close();
+  seconds(b.loop, 4);
+  assert.equal(b.offered(), false, 'closed after that, it stays closed');
+
+  const c = poor();
+  c.press();
+  seconds(c.loop, 1);
+  c.loop.answer(c.state.worldEvents.pending.id, 'decline');
+  seconds(c.loop, 4);
+  assert.equal(c.offered(), false, 'and one that was answered does not come back');
+
+  const d = poor();
+  d.press();
+  d.loop.answer(d.state.worldEvents.pending.id, 'decline');
+  assert.equal(d.loop.devOffer('merchant').kind, 'merchant');
+  seconds(d.loop, 1);
+  assert.equal(d.offered(), true);
+  d.close();
+  seconds(d.loop, 4);
+  assert.equal(d.offered(), false, 'nor does it bring back another offer that was closed meanwhile');
 });

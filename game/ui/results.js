@@ -3,7 +3,7 @@
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
 import { shortNumber, formatClock, formatRate } from './format.js';
-import { createCrownRow } from './crownRow.js';
+import { createCrownRow, crownTip } from './crownRow.js';
 import { watchDialog } from './dialogs.js';
 
 const DEFAULT_TIPS = [
@@ -80,7 +80,7 @@ export function createResults({ onContinue, onRetry, onBackToMap, onCrown, crown
       });
       // under them one static line, not a coach bubble: the card sits above the coach layer
       const tip = data.crownsKept ? h('p.results-crown-tip.results-crowns-kept', {}, 'Its crowns stay as first won: a retake earns none.')
-        : data.firstVictory ? h('p.results-crown-tip', {}, 'Win faster, or without losing a settlement, for more crowns.') : null;
+        : data.firstVictory ? h('p.results-crown-tip', {}, crownTip(data.crowns)) : null;
       bodyEl.appendChild(h('div.results-crowns', {}, crownRow.el, tip));
     }
     // Two to a row, and "killed" always beside "lost": the clock fills an odd row of gains before them, or follows them.

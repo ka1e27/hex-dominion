@@ -152,7 +152,10 @@ export function createRenderer(canvas) {
    */
   function beginFrame(camera, shake) {
     const now = Date.now(); // it goes on while a phone or a computer sleeps
-    if (world && Math.abs(now - lookedAt) > LOOK_MS) { lookedAt = now; lookForLosses(terrain.pictures); } else if (told) lookedAt = now;
+    if (world && Math.abs(now - lookedAt) > LOOK_MS) {
+      lookedAt = now;
+      if (!lookForLosses(terrain.pictures)) { makeRoom(); lookForLosses(terrain.pictures); } // the page is full: what is not in view goes first
+    } else if (told) lookedAt = now;
     if (losses() !== lossesSeen) bakeAgain();
     if (refusals() !== refusalsSeen) makeRoom();
     camera.resize(cssW, cssH);

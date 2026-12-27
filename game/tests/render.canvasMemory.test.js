@@ -11,6 +11,8 @@ let living = 0; // pixels of the canvases that have a context
 let peak = 0;
 let limit = Infinity;
 let refused = 0;
+let asked = 0;
+let turnsAway = () => false; // (n) => true: the n-th canvas is refused, although the next one fits (land gave way in between, or the browser cleaned up)
 let made = 0;
 const all = new Set();
 let lostDrawn = 0; // pictures that were drawn although the browser had lost them
@@ -31,7 +33,8 @@ class Canvas extends EventTarget {
   }
   getContext() {
     if (this.#ctx) return this.#ctx;
-    if (living + this.#w * this.#h > limit) { refused += 1; return null; }
+    asked += 1;
+    if (living + this.#w * this.#h > limit || turnsAway(asked)) { refused += 1; return null; }
     living += this.#w * this.#h;
     made += 1;
     peak = Math.max(peak, living);
@@ -99,7 +102,7 @@ beforeEach(() => {
   all.clear();
   assert.equal(living, 0);
   setHandheld(false);
-  peak = 0; limit = Infinity; refused = 0; made = 0; lostDrawn = 0;
+  peak = 0; limit = Infinity; refused = 0; made = 0; lostDrawn = 0; turnsAway = () => false;
 });
 /** What the game itself believes that its canvases hold. */
 const ALLOWANCE = 48e6;
@@ -342,6 +345,26 @@ test('whatever a page may hold, no frame ever fails; what does not fit is left o
   limit = Infinity;
   setHandheld(true);
   assert.deepEqual(places.map((f) => frames(f, 40)), whole, 'and with room again everything is there');
+});
+
+test('one canvas refused while the next one fits: that picture is missing for a frame, never the frame with it', () => {
+  const renderer = createRenderer(new Canvas());
+  renderer.resize(PHONE.w, PHONE.h, 2);
+  renderer.setWorld(world);
+  const camera = cameraOf(PHONE, 40);
+  const frames = (n) => { let last = 0; for (let i = 0; i < n; i += 1) last = frame(renderer, camera); return last; };
+  const whole = frames(40);
+  for (const every of [2, 3, 5, 7]) {
+    renderer.dispose();
+    clearSpriteCaches();
+    refused = 0;
+    turnsAway = (n) => n % every === 0;
+    assert.ok(frames(12) <= whole);
+    assert.ok(refused > 12, `every ${every}th: ${refused} were refused`);
+    turnsAway = () => false;
+    assert.equal(frames(40), whole, 'and with room again everything is there');
+  }
+  renderer.dispose();
 });
 
 test('a page that was refused once keeps clear of that from then on', () => {
@@ -590,8 +613,18 @@ test('the little things of the living map give theirs back', () => {
   for (const make of makers) {
     for (limit = 0; limit < 90e3; limit += 1000) { const sprite = make(); assert.ok(sprite === null || sprite.canvas.width > 0); sprites.clear(); }
     limit = Infinity;
+    const first = asked;
     assert.ok(make().canvas.width > 0);
+    const parts = asked - first; // a wisp of smoke is painted from eight puffs
     sprites.clear();
+    for (let k = 1; k <= parts; k += 1) { // one of them refused, and the others fit
+      const last = asked + k;
+      turnsAway = (n) => n === last;
+      assert.equal(make(), null, `${k} of ${parts}`);
+      assert.ok(make().canvas.width > 0, 'asked for again, it is there');
+      sprites.clear();
+    }
+    turnsAway = () => false;
   }
 });
 
@@ -772,5 +805,35 @@ test('a look at the pictures: land may give way to it, it may be refused, and a 
   assert.ok(parts.length > 3);
   parts.at(-1).lost = true;
   assert.equal(look(), 1, 'a single lost part is enough');
+
+  // lost while the page is full: what is not in view makes room, and the same frame looks and paints them again
+  const lostWhileFull = (holds) => {
+    for (const p of renderer.terrain.pictures()) p.lost = true;
+    limit = living; refused = 0;
+    assert.equal(look(), 1, `the look is not put off for another five seconds (${holds})`);
+    assert.equal(refused, 1);
+    limit = Infinity;
+    setHandheld(true);
+    rest(renderer.terrain, camera);
+  };
+  renderer.beginFrame(camera); rest(renderer.terrain, camera);
+  const near = renderer.terrain.pictures().length;
+  tour(renderer.terrain, camera);
+  camera.x = world.bounds.maxX / 2; camera.y = world.bounds.maxY / 2;
+  rest(renderer.terrain, camera);
+  assert.ok(renderer.terrain.pictures().length > near, 'more land is kept than is in view');
+  lostWhileFull('land out of view held the room');
+  assert.equal(renderer.terrain.pictures().length, near);
+  const bare = living;
+  frame(renderer, camera);
+  assert.ok(living - bare > 2e5, `${living - bare}`);
+  lostWhileFull('glows and settlements did');
+  // and when what is in view fills the page by itself, it asks twice and then waits for its next turn
+  renderer.beginFrame(camera);
+  limit = living; refused = 0;
+  assert.equal(look(), 0);
+  const twice = refused;
+  for (let i = 0; i < 5; i += 1) { clock += 16; renderer.beginFrame(camera); }
+  assert.deepEqual([twice, refused], [2, 2]);
   renderer.dispose();
 });

@@ -52,6 +52,15 @@ test('a code brings the challenges of the copy it was made in: they are kept, st
   assert.deepEqual([Object.keys(other.now().daily).length, Object.keys(other.now().scenarios).sort()], [3, ['gatekeeper', 'kingmaker']], 'where there were some, both are kept');
 });
 
+test('a banner that only both records together earn is there at once, and said (PLAN-PHASE17 17AE)', async () => {
+  const p = page({ stored: won({ days: [20261005, 20261006, 20261007, 20261008] }) });
+  await p.mode.takeRecord(won({ days: [20261001, 20261002, 20261003, 20261004] }));
+  assert.deepEqual(p.now().banners.unlocked, ['plain', 'ember'], 'eight days in a row');
+  assert.deepEqual(p.notices.map((n) => n.message), ['New banner style: Ember. Choose it in Settings.']);
+  await p.mode.takeRecord(won({ days: [20261001] }));
+  assert.equal(p.notices.length, 1, 'once');
+});
+
 test('a code without challenges leaves those that are there as they are', async () => {
   const mine = won({ days: [20261001], stars: { gatekeeper: 2 }, banner: 'gilded' });
   const p = page({ stored: mine });
