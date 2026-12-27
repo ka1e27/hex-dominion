@@ -1,0 +1,37 @@
+/* Plain colours for a browser that cannot mix them (PLAN-PHASE17 17W): `color-mix()` came with Safari 16.2 and Chrome 111, and an iPhone 6s or 7 has no newer
+   Safari than 15. There a mix with a variable in it is not skipped in favour of an earlier line: the ground goes clear (a rival's banner had its words on the
+   bare map), a frame goes away or takes the colour of the words. So every ground and frame that is mixed in another sheet is said here once more, plainly:
+   gold, green and orange are the same colours, a faction's own is a full frame on a grey ground. Words take the colour of those around them, glows may go.
+   After every component, before the sheets for one kind of screen. game/tests/ui.safari.test.js keeps this sheet and the others together. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .chron-row[data-highlight='1'] { border-left-color: rgba(245, 196, 81, 0.7); }
+  .chron-chip { background: rgba(245, 196, 81, 0.16); border: 1px solid rgba(245, 196, 81, 0.34); }
+  .leader-card { background: rgba(14, 17, 26, 0.9); border: 1px solid var(--leader-color); }
+
+  .owner-chip { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--chip-color, #9a927f); }
+  .matchup-chip.diff-easy { background: rgba(111, 207, 151, 0.18); }
+  .matchup-chip.diff-fair { background: rgba(199, 214, 106, 0.18); }
+  .matchup-chip.diff-hard { background: rgba(242, 161, 84, 0.18); }
+  .matchup-chip.diff-deadly { color: #f18686; background: rgba(235, 87, 87, 0.18); }
+  .intel-chip[data-type='keep'] { background: rgba(245, 196, 81, 0.14); border-color: rgba(245, 196, 81, 0.42); }
+  .intel-chip[data-type='fort'], .intel-chip[data-type='tower'] { background: rgba(242, 161, 84, 0.14); border-color: rgba(242, 161, 84, 0.42); }
+  .intel-chip[data-weak='1'] { border-color: rgba(243, 234, 215, 0.55); }
+  .intel-sabotage-btn:disabled { background: rgba(255, 255, 255, 0.03); border-color: rgba(255, 255, 255, 0.1); }
+  .works-chip { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--works-tint); }
+
+  .region-row[data-kind='frontier'] { border-color: rgba(245, 196, 81, 0.35); }
+  .region-row-emblem { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--chip-color, #9a927f); }
+  .rival-portrait { background: #2b2e38; }
+  .trophy-banner { background: var(--chip-color, #c63932); }
+
+  .council-buymax.is-on { background: rgba(111, 207, 151, 0.22); border-color: rgba(111, 207, 151, 0.55); }
+  .council-notice { background: rgba(242, 161, 84, 0.12); border: 1px solid rgba(242, 161, 84, 0.45); }
+  .boon-card-warn::before { background: #be3c5e; }
+  .boon-card-icon { background: rgba(0, 0, 0, 0.35); }
+  .boon-chip { border: 1.5px solid var(--edge); }
+
+  .toast-success { border-color: rgba(111, 207, 151, 0.45); }
+  .toast-warning { border-color: rgba(242, 161, 84, 0.45); }
+  .power-rule { border: 1px solid rgba(242, 161, 84, 0.55); }
+  .devpanel-speed.is-on { background: rgba(111, 207, 151, 0.25); }
+}

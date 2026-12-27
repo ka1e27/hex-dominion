@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17V). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17W). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -918,6 +918,24 @@ The check of a deployed page failed once, on a busy machine: it clicked a region
   there. On a page of 320x460 three hints lie over something, at any text size. A press on the words reaches what is under them, so nothing is out of reach.
 - **The hint tour** (`tools/hints.mjs`) goes on at Larger text and at any size now (`--text=larger`, `--only=390x664`): 390x664 is what Safari leaves a page on a common iPhone, with its bars.
 
+## 17W. What the last fresh read found (ninth round)
+Two readers who had not seen the round's code went through all of it, one the interface, one the scenes and the rules. No crash, no lost save, no battle that depends on the machine, no bonus counted
+twice. Four small faults, the first of this round's own making, the others in the live version too:
+
+| Before → now | |
+|---|---|
+| A battle opened by a press on Attack, with others running | framed without its own row in the list of battles: a settlement could lie under that row, and the view moved once more after landing (58 px on a tablet, 8 px on a desktop) → framed for every row at once |
+| A settlement of yours falls while it is selected, or while a send is drawn from it | the forecast went on for its new owner ("Reinforce +73" on the enemy's fort) and letting go did nothing → it is selected no more, and such a send ends (one drawn from several goes on with the others) |
+| The Admiral's Broadside on a land continent | took its troops with nothing to see or hear → the cannon, the shake, the flashes and the number each settlement lost, as among islands |
+| A browser that cannot mix colours (an iPhone 6s or 7: no Safari after 15) | the words of a rival's banner on the bare map, chips without a ground, white frames → plain colours |
+
+- **The rows wait for a press, except here.** The list of battles does not change while a finger or the mouse button is down (17L). The press that opens a battle is still down when that battle is framed, so its own row was not
+  there to be counted. `services.battleRows` lays the rows out at once now (`now`); nothing under the finger is the list's.
+- **Broadside had asked for the sea.** Its damage needs a settlement by the coast, which every continent has; its picture and its sound asked for an arena with lanes and a Tide.
+- **`styles/components/nomix.css`** says every mixed ground and frame once more in plain colours, for a browser that has no `color-mix()` and no other. Gold, green and orange are the same as before; a faction's own colour
+  is a full frame on a grey ground. A mix with a variable in it is not skipped by such a browser: the whole line counts as not said, so no earlier line helps. A unit test keeps the sheet and the others
+  together in both directions. Tried in Chrome with the function's name taken away in every sheet, not on such a phone.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -943,4 +961,5 @@ The check of a deployed page failed once, on a busy machine: it clicked a region
 - `node tools/check.mjs --only=desktop,phone,panels` (17U: the sound that comes back, nothing marked, the way out of a browser that forgets), and with `--engine=webkit` whatever an iPhone's player
   sees: `panels,goldbar,dialogs,options,toplane,battleline,sideways,textaudit`
 - `node tools/check.mjs --only=desktop,phone,battleline`, `node tools/hints.mjs --only=320x568`, `node tools/hints.mjs --only=390x844,740x310,768x1024 --text=larger` (17V)
+- `node tools/check.mjs --only=robust,battleline,phase12` (17W)
 - the full `node tools/check.mjs`

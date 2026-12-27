@@ -712,7 +712,8 @@ last one Tab moves focus on, so the keyboard is never trapped.
 of yours is outnumbered by what marches at it; still under Reduce Motion), built once per run and patched in place; the chip's name says everything. Beside it
 the **Captain** toggle (`setAuto`; not called "Auto": the battle HUD's Auto is the supply-line switch). Shown on the map with one or more battles, in a battle
 with two or more. `main.js updateTray()` feeds it 4x a second. Over a battle on a phone (battletray.css) it is one line: the other runs' chips (name and bar only) and
-the watched run's Captain toggle; every part is still in the DOM, so a check must count what has `getClientRects()`.
+the watched run's Captain toggle; every part is still in the DOM, so a check must count what has `getClientRects()`. No row comes or goes during a press, except with `update({ now: true })`
+(17W): `services.battleRows()` asks for the rows of a battle whose opening press may still be down.
 
 **On the map:** crossed swords over every region being fought over (`render/battleMarkers.js`); incoming war bands marching keep to keep with their
 strength (`render/warBands.js`, from `state.frontier.incoming`); occupied regions hatched in the occupier's colour (`render/occupation.js`) with a hatched
@@ -1165,6 +1166,10 @@ The coach's tail (`tailSpot` in ui/coach.js) stands at the middle of its target,
 `calledName(name)` (meta/generals.js) is the one word a General goes by where there is no room for more: the first that is no honorific (`GENERALS.honorifics`).
 A world is generated again from its seed at every load, and three tests pin existing worlds byte for byte: a region's name is never corrected afterwards.
 
+**A mixed ground or frame needs a plain partner** (PLAN-PHASE17 17W): whatever sheet says `background` or `border…` with `color-mix()`, `styles/components/nomix.css` says it once more for the same
+selector in plain colours, inside `@supports not (color: color-mix(…))`. With a variable in it an old Safari does not skip such a line for an earlier one, it takes it as not said (a clear ground, no
+frame). `ui.safari.test.js` compares the two both ways; `color`, shadows and glows need none. To look at it: copy the game, rename `color-mix(` in every sheet, open it in Chrome.
+
 **A set of tabs stands still** (PLAN-PHASE17 17S): choosing one moves none of them, nor what stands by them (`still` in tools/textAuditChecks.mjs plays every set). The War Council hangs
 from the bottom of an upright phone, so it has one height for its three tabs (`height: min(72%, 40.5rem)` in council.css, `auto` again on a low screen); its hint where the best value
 is has a fixed place in the toolbar (`flex-basis` 5.5rem, 4.2rem on a low screen), so the rows are the same with words in it and without.
@@ -1272,7 +1277,8 @@ Spec: `docs/PLAN-PHASE12.md`. Pure API: `docs/briefs/phase12-hookup.md`.
 
 **Battle** (`scenes/battleSea.js`, drawing in `render/seaMarks.js` / `render/seaFx.js`): lanes (bright in your colour when `laneRoute` says you can sail it,
 in the raider's when its longships can, faint otherwise), a pier at every port site, a squad with `squad.lane` drawn as a longboat (badge below), a squad on
-a ford wading (ripples), a drag whose route is a lane shows the lane under the arrow.
+a ford wading (ripples), a drag whose route is a lane shows the lane under the arrow. Events and what flies (`onEvent`, `drawAir`) are for every arena: Broadside reaches the coast of a land continent,
+whose arena has no `sea` (17W). Only the ground's drawing asks for `arena.sea`.
 
 | Event | What it shows |
 |---|---|

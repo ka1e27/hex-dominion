@@ -81,7 +81,7 @@ export function createBattleSea(deps) {
   }
 
   function onEvent(ev, nowMs) {
-    if (!has()) return false;
+    if (!battle) return false; // (not `has`: Broadside reaches a land continent's coast too, and its arena has no `sea`)
     const fx = renderer.fx;
     switch (ev.type) {
       case 'tideRising': {
@@ -205,7 +205,7 @@ export function createBattleSea(deps) {
   }
 
   function drawAir(t, nowMs) {
-    if (!has()) return;
+    if (!battle) return;
     flushPops(nowMs);
     if (!flashes.length) return;
     const keep = [];

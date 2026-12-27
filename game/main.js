@@ -1048,7 +1048,7 @@ function boot() {
 
   /** The tray's view data, a few times a second: every run, its share of the troops, its clock, a threatened settlement of ours. */
   let trayAtMs = -1e9;
-  function updateTray(force = false) {
+  function updateTray(force = false, now = false) {
     const nowMs = performance.now();
     if (!force && nowMs - trayAtMs < 250) return;
     trayAtMs = nowMs;
@@ -1059,6 +1059,7 @@ function boot() {
     const focusedId = services.battles.focusedId;
     ui.tray.update({
       visible,
+      now,
       // (a saved battle that is broken inside, e.g. a null squad, waits in the manager until Continue clears it: robust 4 under --cpu=4 caught a tray
       // refresh in that window; the tray skips what it cannot read rather than throwing every frame)
       runs: runs.filter((r) => r && r.battle && Array.isArray(r.battle.sites) && Array.isArray(r.battle.squads)).map((r) => {
@@ -1085,7 +1086,7 @@ function boot() {
   }
 
   /** The running battles' rows as they stand over the battle that is being opened (its HUD is up), laid out now: the scene frames the battle clear of them. */
-  services.battleRows = () => { updateTray(true); syncUiFlags(); return ui.tray.el.hidden ? null : ui.tray.el.getBoundingClientRect(); };
+  services.battleRows = () => { updateTray(true, true); syncUiFlags(); return ui.tray.el.hidden ? null : ui.tray.el.getBoundingClientRect(); };
 
   // --- the Codex (PLAN-PHASE8 §8B) ---------------------------------------------------------------------------------------------------------
   // Loaded on first use (import(): nothing of it is in the boot graph). Settings > Codex opens it at its first page, a panel's "?" at that panel's topic.

@@ -189,7 +189,8 @@ the enemy).
 - **Drag** from one of your settlements to any settlement: sends a share of its garrison
   (default 50%; 25/50/75/100% selectable with the HUD or keys 1–4).
 - **Tap/click** your settlements to select several, then tap a target to send from all of
-  them. Shift-drag (desktop) lassos. `A` selects all. Right-click / Esc clears.
+  them. Shift-drag (desktop) lassos. `A` selects all. Right-click / Esc clears. A settlement that falls is
+  selected no more, and a send being drawn goes on without it.
 - Sending to your own settlement reinforces it.
 - **Supply lines (auto-send):** a standing order from one of your settlements to any
   settlement. While it stands, the source automatically sends half its troops along its

@@ -912,7 +912,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   Gate (on 4fbf0d5): npm 1314, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED
   (2842 ok, no console errors), `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED (451 ok, offline reload included). Still on
   claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
-- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17V; branch only):
+- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17W; branch only):
   - A deploy never strands a returning player: one late or failed file left "Charting the continent…" on screen for ever
     (reproduced with the live version cached and this branch deployed). One cache per deploy, a boot guard, late modules asked
     for again (17K). A realm the live version saved opens whole: 427 of 427 saves of 11 realms, and the 233 battles they were saved
@@ -973,8 +973,12 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     "FORCED MA..."; and on an iPhone 6s or 7, whose last Safari is a 15, a Siege's clock and buttons stood still. All three are gone.
   - What lies over the map lets a finger through (17V). The first lesson, "Drag to move the map", stopped every drag that began on its own words, and a click
     on a region under a hint was lost (both in the live version too); "Paused" and a battle's banners took the presses meant for the field on half of their
-    ground, and so did the reason of a refused send. At Larger text on a small phone "Attack!" lay over the income and the bounty of the card. The tour of the hints runs at Larger text now, and at
-    the sizes a phone's browser really leaves a page.
+    ground, and so did the reason of a refused send. At Larger text on a small phone "Attack!" lay over the income and the bounty of the card. The tour of the
+    hints runs at Larger text now, and at the sizes a phone's browser really leaves a page.
+  - Two fresh readers of the whole round found no crash, no lost save and no wrong number, and four small faults (17W): a battle opened by a press was framed
+    without its own row in the list of battles; a settlement that fell stayed selected, and a send drawn from it promised "Reinforce" for the enemy; the
+    Admiral's Broadside took its troops on a land continent with nothing to see or hear; and a browser without `color-mix()` (an iPhone 6s or 7) had a rival's
+    words on the bare map.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.

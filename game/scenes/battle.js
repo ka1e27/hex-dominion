@@ -370,6 +370,7 @@ export function createBattleScene(services) {
       sfx.play('capture');
       tutorial.notify('capture');
     } else if (ev.from === PLAYER_OWNER) {
+      dropSource(ev.site);
       sfx.play('lost');
       siteFlash.set(ev.site, nowMs + 700);
       fx.spawn('shockwave', p.x, p.y, { color: ACCENTS.bad, growth: 1.8, duration: 0.5, thickness0: 0.07 });
@@ -380,6 +381,12 @@ export function createBattleScene(services) {
     if (isKeep && ev.to === PLAYER_OWNER && site && siteTile(site).region === regionId) {
       speak(world.regions[regionId].isCapital ? 'decapitation' : 'keepLost', battle.arena.enemyFaction, regionId);
     }
+  }
+
+  /** A settlement of ours fell: it is selected no more, and a send being drawn from it ends. The forecast went on for its new owner ("Reinforce +73" on an enemy's fort), and letting go did nothing. */
+  function dropSource(siteId) {
+    selection.delete(siteId);
+    if (drag && drag.kind === 'send' && drag.from.includes(siteId)) { drag.from = drag.from.filter((id) => id !== siteId); redrawDrag(); }
   }
 
   function handlePowerEvent(ev) {

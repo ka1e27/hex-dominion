@@ -24,6 +24,7 @@ import { ensureWorldEvents } from '../meta/eventsState.js';
 import { SEA_FACTION, FORD, ARCHIPELAGO, LANE } from '../config/sea.js';
 import { neighborIndices } from '../world/terrain.js';
 import { createBattle, step, issue } from '../battle/sim.js';
+import { createBattleSea } from '../scenes/battleSea.js';
 import { bestFreeGeneral, nearestFreeGeneral, recruitChampion } from '../meta/generals.js';
 
 const digest = (w) => createHash('sha1').update(JSON.stringify(w)).digest('hex').slice(0, 16);
@@ -292,6 +293,38 @@ test('Broadside reaches every coast, a land continent\'s too, where the arena ha
     }
   }
   assert.ok(coasts >= 2, `${coasts} coasts on land`);
+});
+
+test('Broadside is seen and heard on a land continent as it is among islands: the cannon, the flashes and every troop lost (PLAN-PHASE17 17W)', () => {
+  for (const w of [generateWorld(7, { dynasty: 3 }), archWorld(3)]) {
+    const where = w.archipelago ? 'islands' : 'land';
+    const { s, admiral } = withAdmiral(w, 7);
+    const battles = w.regions.filter((x) => x.faction > 1 && x.neighbors.some((n) => s.owner[n] === 0)).map((r) => {
+      const player = playerBattleStats(s, w, r.id, { commander: admiral.id });
+      const enemy = enemyBattleStats(w, s, r.id);
+      return createBattle(buildArena(w, s.owner, r.id, player, enemy), player, enemy);
+    });
+    const b = battles.find((x) => x.sites.some((site) => site.owner !== 0 && site.coastal && site.troops > 20));
+    const heard = [];
+    const said = [];
+    let drawn = 0;
+    const sea = createBattleSea({
+      camera: { zoom: 40, worldToScreen: (x, y) => ({ x, y }) }, siteWorldPos: (site) => ({ x: site.id, y: 0 }), reduceMotion: () => false,
+      renderer: { fx: { spawn: (kind, _x, _y, o) => { if (kind === 'floatText') said.push(o.text); }, shake: () => heard.push('shake') } }, sfx: { play: (name) => heard.push(name) },
+      ctx: new Proxy({}, { get: (_t, k) => (k === 'fill' ? () => { drawn += 1; } : () => {}), set: () => true }),
+    });
+    sea.reset(b);
+    issue(b, { type: 'ability', owner: 0, ability: 'broadside' });
+    let lost = 0;
+    for (let i = 0; i < 240; i++) {
+      step(b, 0.05);
+      for (const ev of b.events.splice(0)) { if (ev.type === 'broadsideHit') lost += ev.count; sea.onEvent(ev, i * 50); }
+      sea.drawAir(i * 0.05, i * 50);
+    }
+    assert.deepEqual(heard, ['fireball', 'shake'], `${where}: one salvo is heard and felt`);
+    assert.ok(drawn > 0, `${where}: its flashes are drawn`);
+    assert.ok(lost > 0 && said.reduce((n, t) => n - Number(t.replace('−', '-')), 0) === lost, `${where}: ${lost} troops lost, and the numbers over the settlements say ${said.join(' ') || 'nothing'}`);
+  }
 });
 
 test('the Admiral is nobody\'s first choice far from the sea (PLAN-PHASE17 17O)', () => {

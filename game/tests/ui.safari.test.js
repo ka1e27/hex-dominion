@@ -83,6 +83,23 @@ test('a canvas that cannot draw round corners learns it before anything is drawn
   assert.equal(new New().roundRect(), 'its own');
 });
 
+test("a browser that cannot mix colours has a plain ground and frame wherever the others have a mixed one: on an iPhone 7 a rival's banner had its words on the bare map (17W)", () => {
+  const PLAIN = '../styles/components/nomix.css';
+  const plain = readFileSync(new URL(PLAIN, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').trim();
+  assert.match(plain, /^@supports not \(color: color-mix\(in srgb, red, blue\)\) \{[^@]*\}$/, 'it is told to such a browser only');
+  assert.equal(plain.split('color-mix(').length, 2, 'and mixes nothing itself');
+  const said = (file, wanted) => blocksOf(file).flatMap(([list, declarations]) => list.split(',').flatMap((selector) => declarations.filter(([, value]) => wanted.test(value)).map(([name]) => [selector.trim(), name, file])));
+  const mixed = SHEETS.filter((file) => file !== PLAIN).flatMap((file) => said(file, /color-mix\(/));
+  const has = (rows, [selector, name]) => rows.some(([s, n]) => s === selector && n === name);
+  const needed = mixed.filter(([, name]) => /^(background|border)/.test(name)); // words take the colour of those around them, a glow may go
+  assert.ok(needed.length >= 38, `the scan finds the mixed colours (${needed.length})`);
+  assert.deepEqual(needed.filter((row) => !has(said(PLAIN, /./), row)).map((row) => row.join(' ')), [], 'a mixed ground or frame with no plain one');
+  assert.deepEqual(said(PLAIN, /./).filter((row) => !has(mixed, row)).map((row) => row.join(' ')), [], 'a plain colour for something no sheet mixes');
+  const order = [...readFileSync(new URL('../styles/main.css', import.meta.url), 'utf8').matchAll(/@import url\('\.\/((?:components\/)?[\w-]+\.css)'\)/g)].map((m) => `../styles/${m[1]}`);
+  for (const file of new Set(mixed.map((row) => row[2]))) assert.ok(order.indexOf(file) >= 0 && order.indexOf(file) < order.indexOf(PLAIN), `${file} comes before the plain colours`);
+  assert.ok(order.indexOf(PLAIN) < order.indexOf('../styles/components/options.css'), 'and the sheets for a screen or a choice after them');
+});
+
 test('no button is left to the browser to paint: "Play" in the list of challenges had no ground of its own, a grey of 4.5 to 1 in Chrome and 1.5 to 1 in Safari', () => {
   const ui = readdirSync(new URL('../ui/', import.meta.url)).filter((f) => f.endsWith('.js'));
   const plain = ui.flatMap((f) => [...readFileSync(new URL(`../ui/${f}`, import.meta.url), 'utf8').matchAll(/h\(['`]button\.btn(?!\.btn-|-icon|\.\$\{)[^'`]*/g)].map(([made]) => `${f}: ${made}`));

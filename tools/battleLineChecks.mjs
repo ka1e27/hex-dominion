@@ -2,7 +2,7 @@
 // buttons beside it, and what hangs under it: "Paused", the name of an ability and of a fallen champion, the other running battles, the news, a rival's words.
 // Every line there can be is whole on every window at every text size; nothing lies over another; and a battle begins with each of its settlements clear of all
 // of it, alone and with two others running. Run by tools/check.mjs (`--only=battleline`); BATTLELINE_ONLY=360x740|768x1024|1280x720 runs one of its three pages.
-import { makeOpen } from './robustChecks.mjs';
+import { makeOpen, LOOK } from './robustChecks.mjs';
 import { overSnow, weakWords, wordContrast } from './contrast.mjs';
 
 /** The longest thing each kind of battle writes under its clock (scenes/battleFeatures.js, scenes/battleThrone.js). */
@@ -105,8 +105,12 @@ async function battleLine(open, BASE, ok, sleep, allErrors, { width, height, mob
   const text = async (size) => { await q((s) => window.__hd.setOption('textSize', s), size); await sleep(250); };
   const frames = () => q(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const free = (n) => q(async (k) => { const P = await import(new URL('game/meta/progression.js', document.baseURI).href); const hd = window.__hd; return P.frontier(hd.state, hd.world).filter((r) => P.attackable(hd.state, hd.world, r) && !hd.battles.list().some((b) => b.regionId === r)).slice(0, k); }, n);
-  const live = async (id) => { // held still from its first moment on
-    await q((r) => window.__hd.startBattle(r), id);
+  const live = async (id, press) => { // held still from its first moment on; `press`: begun as a player does it, whose press on Attack is hardly over when the battle is framed
+    if (press) {
+      await q((r) => window.__hd.selectRegion(r), id);
+      await sleep(LOOK);
+      if (!(await t.clickText('.region-card button', 'Attack'))) return false;
+    } else await q((r) => window.__hd.startBattle(r), id);
     const up = await t.waitFor((r) => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live' && window.__hd.battle && window.__hd.battle.arena.regionId === r, 20000, id);
     await q(() => { for (const b of window.__hd.battles.list()) window.__hd.battles.setGate(b.id, () => true); });
     return up;
@@ -124,7 +128,7 @@ async function battleLine(open, BASE, ok, sleep, allErrors, { width, height, mob
     let small = 1;
     for (const [i, id] of ids.entries()) {
       await text(i % 2 ? 'larger' : 'normal');
-      if (!(await live(id))) { bad.push(`region ${id} did not begin`); continue; }
+      if (!(await live(id, rows))) { bad.push(`region ${id} did not begin`); continue; }
       let a = await q(SITES);
       for (let k = 0, was = ''; k < 20 && JSON.stringify(a.at) !== was; k++) { was = JSON.stringify(a.at); await sleep(100); a = await q(SITES); }
       await q(() => window.dispatchEvent(new Event('resize')));
@@ -132,7 +136,10 @@ async function battleLine(open, BASE, ok, sleep, allErrors, { width, height, mob
       const b = await q(SITES);
       shown += a.at.length;
       most = Math.max(most, ...a.at.map((p, k) => Math.hypot(p[0] - b.at[k][0], p[1] - b.at[k][1])));
-      if (rows) { // the same battle as if the others' rows were not there
+      if (rows) {
+        const [counted, there] = await q(() => [Math.round(window.__counted), Math.round(document.querySelector('.battle-tray').getBoundingClientRect().height)]);
+        if (counted !== there) bad.push(`region ${id}: framed for ${counted} px of rows, and there are ${there}`);
+        // the same battle as if the others' rows were not there
         const zoom = () => q(async () => { window.dispatchEvent(new Event('resize')); await new Promise((r) => setTimeout(r, 60)); return window.__hd.camera.zoom; });
         const beside = await zoom();
         await q(() => { const sv = window.__hd.services; window.__rows = sv.battleRows; sv.battleRows = () => null; });
@@ -163,6 +170,12 @@ async function battleLine(open, BASE, ok, sleep, allErrors, { width, height, mob
     const [a, b] = await free(2);
     await text('normal');
     for (const id of [a, b]) { await live(id); await toMap(); }
+    await q(() => { // how much of the rows the view was framed for: what the scene was told first, after the press that began the battle
+      const sv = window.__hd.services;
+      const real = sv.battleRows;
+      window.addEventListener('pointerdown', () => { window.__counted = null; }, true);
+      sv.battleRows = () => { const r = real(); if (window.__counted == null) window.__counted = r ? r.height : 0; return r; };
+    });
     if (width > 960) await resize(961, 700); // (where the rows come nearest to a battle on a desktop)
     const three = await begins(await free(6), true);
     ok(three.battles >= 4 && !three.bad.length, tag(`and ${three.battles} more, clear of two other battles' rows as well (${three.shown} settlements${three.bad.length ? `; ${three.bad.join('; ')}` : ''})`));

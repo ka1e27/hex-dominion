@@ -124,7 +124,7 @@ game/
             musicConductor.js musicPatterns.js musicTheory.js musicStinger.js musicIntensity.js musicDsp.js
                                         the pure half: timeline, seeded patterns, theory, stingers, battle -> intensity, samples
             musicVoices.js              WebAudio voice builders for the conductor's note events
-  styles/   tokens.css base.css main.css + components/*.css      design tokens, reset, one file per component family; lowscreen.css re-places them all on a low, wide screen, narrowscreen.css fits them into less than 360 px
+  styles/   tokens.css base.css main.css + components/*.css      design tokens, reset, one file per component family; lowscreen.css re-places them all on a low, wide screen, narrowscreen.css fits them into less than 360 px, nomix.css has the plain colours for a browser without `color-mix()`
   tests/    *.test.js fixtures/         node:test, no browser (npm test); files are named <area>.<topic>.test.js
 docs/       DESIGN.md ARCHITECTURE.md   what / how (source of truth)
             INTEGRATION-NOTES.md MUSIC.md PLAYFEEL.md STATUS.md BACKLOG.md briefs/ img/ legacy/

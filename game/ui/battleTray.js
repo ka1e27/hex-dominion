@@ -53,14 +53,15 @@ export function createBattleTray({ onSelect, onAuto, onCommander } = {}) {
   const setAttr = (node, k, v) => { if (node.getAttribute(k) !== v) node.setAttribute(k, v); };
 
   /**
-   * @param {{ visible: boolean, runs: { id: number, regionName: string, kind: 'attack'|'defense', share: number, clock: string, threatened?: boolean, focused?: boolean, auto?: boolean, autoLabel?: string }[] }} data
+   * @param {{ visible: boolean, now?: boolean, runs: { id: number, regionName: string, kind: 'attack'|'defense', share: number, clock: string, threatened?: boolean, focused?: boolean, auto?: boolean, autoLabel?: string }[] }} data
    */
   function update(data) {
     if (!data) return;
     let runs = data.runs || [];
     const want = new Set(runs.map((r) => r.id));
     // A chip that comes or goes moves the others (a battle ends by itself), so during a press the tray stays as it is: the next update, a moment later, sees to it.
-    const hold = (runs.some((r) => !chips.has(r.id)) || chips.size !== want.size) && pressing();
+    // Not with `now`: a press opens another battle, which is framed clear of all the rows, its own too.
+    const hold = !data.now && (runs.some((r) => !chips.has(r.id)) || chips.size !== want.size) && pressing();
     if (hold) runs = runs.filter((r) => chips.has(r.id));
     else for (const [id, e] of chips) if (!want.has(id)) { e.row.remove(); chips.delete(id); }
     runs.forEach((r, i) => {

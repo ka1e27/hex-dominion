@@ -112,7 +112,7 @@ export function makeOpen(launch, sleep) {
 }
 
 export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
-  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle ==');
+  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected ==');
   const URL0 = `${BASE}/index.html?dev=1`;
   const open = makeOpen(launch, sleep);
 
@@ -569,6 +569,72 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       ok(false, `robust 5: unexpected error: ${err && err.message}`);
     } finally {
       allErrors.push(...c.unexpected().map((e) => `[robust 5] ${e}`));
+      await c.page.close();
+    }
+  }
+
+  // ---- 6. one of your settlements falls while it is selected, or while a send is drawn from it (PLAN-PHASE17 17W) -----------------------------------------
+  {
+    const c = await open(`${URL0}&seed=7`, { width: 1280, height: 720 });
+    const q = (fn, ...a) => c.page.eval(fn, ...a);
+    try {
+      ok(await c.atTitle(), 'robust 6: boots');
+      await q(() => window.__hd.reseed(7));
+      ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 6: a session starts');
+      await q(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.conquerRegions(4); hd.startBattle(hd.challengeNext()); });
+      ok(await c.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000), 'robust 6: a battle goes live');
+      // a settlement in reach of theirs, in view: it is given to us, with a small garrison, as often as it is asked for
+      const pick = await q(async () => {
+        const { canRoute } = window.__sim = await import(new URL('game/battle/sim.js', document.baseURI).href);
+        const hd = window.__hd;
+        const seen = hd.siteInfo().filter((s) => s.x > 60 && s.x < innerWidth - 60 && s.y > 130 && s.y < innerHeight - 190);
+        const pairs = [];
+        for (const mine of seen.filter((s) => s.type !== 'camp' && s.type !== 'keep')) {
+          const site = hd.battle.sites[mine.id];
+          const was = site.owner;
+          site.owner = 0;
+          for (const foe of seen) if (foe.owner === hd.battle.arena.enemyFaction && foe.id !== mine.id && canRoute(hd.battle, foe.owner, foe.id, mine.id)) pairs.push({ mine, foe, far: Math.hypot(foe.x - mine.x, foe.y - mine.y) });
+          site.owner = was;
+        }
+        return pairs.sort((a, b) => a.far - b.far)[0] || null;
+      });
+      ok(!!pick, `robust 6: (control) a ${pick && pick.mine.type} in reach of one of theirs`);
+      const ours = () => q((id) => { Object.assign(window.__hd.battle.sites[id], { owner: 0, troops: 9, assault: null }); }, pick.mine.id);
+      const attacked = () => q((p) => { const b = window.__hd.battle; b.sites[p.foe.id].troops = 300; window.__sim.issue(b, { type: 'send', owner: p.foe.owner, from: p.foe.id, to: p.mine.id, fraction: 0.5 }); }, pick);
+      const fell = () => c.waitFor((id) => window.__hd.battle.sites[id].owner !== 0, 25000, pick.mine.id);
+      const at = (s) => q((id) => { const p = window.__hd.siteInfo()[id]; return [p.x, p.y]; }, s.id);
+
+      await ours();
+      await c.press(...await at(pick.mine));
+      ok(await c.waitFor((id) => window.__hd.selection().includes(id), 2000, pick.mine.id), 'robust 6: a click selects it');
+      await attacked();
+      ok(await fell(), 'robust 6: they take it');
+      await sleep(150);
+      ok((await q(() => window.__hd.selection())).length === 0, 'robust 6: it is selected no more');
+
+      await ours();
+      const [x0, y0] = await at(pick.mine);
+      const [x1, y1] = await at(pick.foe);
+      await c.page.mouse('mouseMoved', x0, y0, 'none', 0);
+      await c.page.mouse('mousePressed', x0, y0, 'left', 1);
+      for (let i = 1; i <= 8; i++) { await c.page.mouse('mouseMoved', x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, 'left', 1); await sleep(16); }
+      const drawn = () => q(() => { const e = document.querySelector('.tooltip:not(.is-note)'); const d = window.__hd.dragInfo(); return { outcome: d && d.outcome, says: e && !e.hidden ? e.textContent : '' }; });
+      const held = await drawn();
+      ok(!!held.outcome && /^Send \d/.test(held.says), `robust 6: (control) a send drawn from it to theirs is foretold ("${held.says}")`);
+      await attacked();
+      ok(await fell(), 'robust 6: they take it again, under the drag');
+      await sleep(500);
+      const gone = await drawn();
+      ok(!gone.outcome && !gone.says, `robust 6: the arrow and its forecast end with it, and do not go on for its new owner (${gone.outcome || 'no outcome'}, "${gone.says}")`);
+      const sent = await q(() => window.__hd.battle.stats.sent);
+      await c.page.mouse('mouseReleased', x1, y1, 'left', 0);
+      await sleep(300);
+      ok(await q((n) => window.__hd.battle.stats.sent === n && !window.__hd.dragInfo(), sent), 'robust 6: letting go sends nothing');
+      ok(c.unexpected().length === 0, `robust 6: no console errors${c.unexpected().length ? `: ${c.unexpected()[0]}` : ''}`);
+    } catch (err) {
+      ok(false, `robust 6: unexpected error: ${err && err.message}`);
+    } finally {
+      allErrors.push(...c.unexpected().map((e) => `[robust 6] ${e}`));
       await c.page.close();
     }
   }
