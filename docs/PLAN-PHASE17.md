@@ -1260,6 +1260,13 @@ A fresh reader, who knew nothing but the documents, went through the code of 17A
 - **A card at the side, at the land's eastern edge** (the live version as well). The camera's limit pulled the map back towards the card, as in the south on a phone: with the map drawn small, 8 to 10% of
   the regions on an upright tablet and in half a laptop's screen, by up to 97 px (683×768; 4% of the names were partly under the card there), 2% at 1024 px wide, none from 1280. The eastern limit goes
   by what the card leaves free, too (`camera.cover(right, bottom)`).
+- **The first words a player reads** (the live version as well) broke in the middle of one: "Idle conquest on a living hex world. Real-", and "time battles. ..." on the next line, on every screen 375 to 393 px
+  wide: most iPhones. A line of the title ends where a sentence ends now, from 320 px up; at Larger text a long sentence breaks into two halves instead of leaving one word alone. A scan of every other screen of
+  the text audit found no second word broken like that.
+- **The size of text that most people have** was the one the audit left out on an upright phone. There, at 360 px, two faults were to be seen (both in the live version as well): the longest names of
+  regions lost their last letters beside "almost no chance", "No battle needed" or "No passable border" in the Regions list (about one region in 1300, one in 130 among the walled off), and in a Duel or on
+  Holy Ground the line across the greyed powers lay over half of a level number. The name has the row's room first now, and what stands beside it takes two lines if it must; powers that cannot be used show
+  no level. The narrower phone is audited at the usual size, too.
 - **Left as they are:** a page of the old version that a browser still holds may wait for Google's letters once more, as the live version does (reasoned, not seen); under a finger that lies still, and during a
   conquest's flood, the map may be drawn 30 to 41 times a second.
 - **Three scripted new players** (22 minutes in real time each, a desktop and two phones): no error, never stuck, 8 to 13 battles, no more interruptions than planned. One lost the same Fair region five times in
@@ -1267,8 +1274,10 @@ A fresh reader, who knew nothing but the documents, went through the code of 17A
   same player, their numbers nudged by up to 4%: of those that read Fair (73%), three in four were won every time and one in twelve never. Whoever lost there won the next try at the same strength 19% of the
   time (Easy 46%, Hard 25%) if they fought the same way. A person may fight another way, and the defeat's card says what broke the attack; the region's card says the same odds again. An idea for later
   (docs/BACKLOG.md), not for this round: it would change what the odds promise.
-- Tests: scenes.cardRoom (a card that opens during a flight, a column at the eastern edge), camera, ui.forecast, battle.forecast. Browser: `ROBUST_ONLY=10` (a window whose size changes thirty times, a notch of the
-  wheel), `ROBUST_ONLY=11` (to another battle and back, two quick arrow keys, a click on the mists, another realm). 64 of 64 mutations of 17AJ and 17AK are caught by the unit tests.
+- Tests: scenes.cardRoom (a card that opens during a flight, a column at the eastern edge), camera, ui.forecast, battle.forecast. Browser: `ROBUST_ONLY=10` (a window whose size changes thirty times, a
+  notch of the wheel), `ROBUST_ONLY=11` (to another battle and back, two quick arrow keys, a click on the mists, another realm). `TEXTAUDIT_ONLY=390x844` (the title's lines at six widths),
+  `TEXTAUDIT_ONLY=360x740` (the usual size). 64 mutations of 17AJ and 17AK are caught by the unit tests, 28 in the browser, none is missed.
+- Part 10 had never run in Safari's engine: a press there waited behind the page's own promise, and three checks failed. The page records its frames by itself now, and the part passes in both engines.
 
 ## QA
 - `npm test`
@@ -1312,5 +1321,5 @@ A fresh reader, who knew nothing but the documents, went through the code of 17A
 - `node tools/check.mjs --base=hex-dominion --only=deploy` (17AH: every other server is silent)
 - `ROBUST_ONLY=10 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AI)
 - `ROBUST_ONLY=11 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AJ)
-- `ROBUST_ONLY=10,11 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AK)
+- `ROBUST_ONLY=10,11 node tools/check.mjs --only=robust` and `TEXTAUDIT_ONLY=upright node tools/check.mjs --only=textaudit`, both with `--engine=webkit` too (17AK)
 - the full `node tools/check.mjs`

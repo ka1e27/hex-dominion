@@ -572,7 +572,8 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   Regions list uses (`app/regionsList.js regionSummary`). Enter and Space act only once the cursor has been used from the keyboard (a mouse player's Space does nothing new).
   The map follows the ring when it leaves what the bars and an open card leave free (`cardRoom.reveal`), and `setSelected` takes the cursor to every region whose card opens (17AJ).
 - **Regions list** (`ui/regionsPanel.js`, HUD button "Regions"): every revealed region as one button named by a sentence; frontier first (easiest first, walled-off last), then yours.
-  Choosing a row closes the panel and opens the card exactly like a map click. `world.js` keeps it fresh once a second while open.
+  Choosing a row closes the panel and opens the card exactly like a map click. `world.js` keeps it fresh once a second while open. A row's room goes to its name first (17AK): the
+  name's side gives way a million times faster than the status beside it (`flex-shrink`), but never below the width of the name; only then does the status take a second line.
 - Battle: arrows move a ring between settlements (`battle.js moveSiteCursor`), Enter selects/deselects one of yours or sends to another from the selection (or from the War Camp when nothing is
   selected; Auto turns it into a supply line), an armed power targets the cursor site; the live region says what Enter would do (`previewSend` words). `activateSite` is the one function a click
   and Enter share. Dev hooks: `__hd.mapCursor()`, `__hd.siteCursor()`, `__hd.regionHintBox(id)`, `__hd.hintOutline()`.
@@ -1534,7 +1535,7 @@ robust 4 for the autosave; the phone raid toast may wait out a leader's banner (
 staged by a small script of its own (`SCENES`), every press from the same state of the game. It compares the page and the state before, 0.28 s and 1.7 s after the press, leaves out what changes by
 itself, and lists what does nothing (`NOTHING`) or is back a moment later (`UNDONE`: the ✕ of a raid's notice, 17Y). A new panel or notice wants a line in `SCENES`.
 
-**Large / Larger text audit** (`tools/textAuditChecks.mjs`, `--only=textaudit`): 360x740 and 390x844 touch phones, each at Large and Larger: Settings,
+**Large / Larger text audit** (`tools/textAuditChecks.mjs`, `--only=textaudit`): 360x740 and 390x844 touch phones, each at Large and Larger, the first at the usual size too (17AK): Settings,
 Realm, Generals, War Council, Regions, the Codex list and a page, every Challenges hub tab, the five world-event offers, the Merchant's deals, a Duel's HUD
 and results card, the Boon draft (opened from the HUD chip), a Relic claim with the longest Relic text, every ceremony page (Dynasty VII after a Crown:
 the Ascension picker and both Crown choices), the ending's Chronicle and credits. `auditPanel` measures every text run by its Range boxes (clipped by a

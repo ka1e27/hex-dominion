@@ -41,6 +41,7 @@
   border-radius: 12px;
   background: rgba(12, 15, 24, 0.6); /* the tagline too sits straight on the map */
 }
+.title-tagline span { display: inline-block; text-wrap: balance; } /* three sentences: a line ends between them, not in the middle of "Real-time" (most iPhones) */
 
 .title-actions {
   display: flex;
@@ -65,6 +66,7 @@
 @media (max-width: 480px) {
   .title-screen { gap: var(--sp-5); }
 }
+@media (max-width: 343px) { .title-tagline { font-size: var(--fs-sm); } } /* its longest sentence on one line, on 320 px too */
 
 /* A phone on its side: the logo and the buttons sit side by side instead of stacked, and the version label goes to the corner, away from Settings. */
 @media (max-height: 520px) and (min-width: 540px) {

@@ -1,5 +1,5 @@
 // Phase 15B: the Large and Larger text audit (PLAN-PHASE15 §15B.2), run by tools/check.mjs (`--only=textaudit`). On a 360x740 and a 390x844 phone (touch) at
-// Large and at Larger, and on two phones held sideways (PLAN-PHASE17 17Q) at the usual size and at Larger, every panel and dialog the checks can reach is
+// Large and at Larger (the first at the usual size too), and on two phones held sideways (PLAN-PHASE17 17Q) at the usual size and at Larger, every panel and dialog the checks can reach is
 // opened and audited by auditPanel below: no text clipped or cut by an ellipsis, nothing off the screen that cannot be scrolled to, every control reachable and
 // on top. The stage is set with dev hooks; the panels open by real presses where a player opens them (the HUD buttons, Settings rows, the Boon chip, the
 // ceremony's Next). Shots: screenshots/phase15/ unless PHASE15_SHOTS=0.
@@ -376,6 +376,21 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
   const SETTINGS = '.hud .btn-icon[aria-label="Settings"]';
   try {
     ok(await t.atTitle(), tag('boots'));
+    if (!late && width === 390) { // the first words of the game, at the widths phones have: "... on a living hex world. Real-", and "time battles. ..." on the next line
+      for (const [w, s] of [[320, 'normal'], [360, 'normal'], [375, 'normal'], [390, 'normal'], [393, 'normal'], [430, 'normal'], [375, 'larger']]) {
+        await t.page.send('Emulation.setDeviceMetricsOverride', { width: w, height, deviceScaleFactor: 1, mobile: true });
+        await q((to) => { window.__hd.setOption('textSize', to); return document.fonts.ready.then(() => true); }, s);
+        await sleep(200);
+        const lines = await q(() => {
+          const out = []; let y = null; const r = document.createRange(); const words = document.createTreeWalker(document.querySelector('.title-tagline'), NodeFilter.SHOW_TEXT);
+          for (let n = words.nextNode(); n; n = words.nextNode()) for (let i = 0; i < n.length; i += 1) { r.setStart(n, i); r.setEnd(n, i + 1); const b = r.getClientRects()[0]; if (!b || !b.width) continue; if (y === null || Math.abs(b.top - y) > 4) { out.push(''); y = b.top; } out[out.length - 1] += n.data[i]; }
+          return out.map((l) => l.trim());
+        });
+        const whole = s === 'normal' ? lines.length <= 3 && lines.every((l) => l.endsWith('.')) : lines.every((l) => l.includes(' ')) && lines.filter((l) => l.endsWith('.')).length === 3;
+        ok(lines.length > 1 && whole, `text audit, the title ${w} px wide, ${s} text: ${s === 'normal' ? 'a line ends where a sentence ends' : 'no word stands on a line of its own, each sentence begins a line'} (${lines.join(' / ')})`);
+      }
+      await t.page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+    }
     if (!late) for (size of sizes) { await q((s) => window.__hd.setOption('textSize', s), size); await audit('the title', '.title-screen', '00-title'); }
     await q(() => window.__hd.setOption('textSize', 'normal'));
     ok(await t.clickText('button', 'New Realm'), tag('New Realm'));
@@ -429,6 +444,13 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
         }
       });
       await panel('Regions', '.hud-regions', '.regions', '.regions-close', '05-regions', async () => {
+        const rows = await q(() => [...document.querySelectorAll('.region-row')].filter((e) => e.getClientRects().length && e.querySelector('.region-row-chance')).map((e) => { // (17AK)
+          const words = (s) => { const r = document.createRange(); r.selectNodeContents(e.querySelector(s)); return [...r.getClientRects()].filter((b) => b.width > 0.5); };
+          const [name] = words('.region-row-name'); const says = words('.region-row-chance'); const [box, by] = ['.region-row-main', '.region-row-status'].map((s) => e.querySelector(s).getBoundingClientRect());
+          return { what: `${e.querySelector('.region-row-name').textContent}, ${e.querySelector('.region-row-chance').textContent}`, lines: says.length, spare: Math.round(box.width - name.width), ragged: says.some((b) => Math.abs(b.right - by.right) > 1), over: Math.round(10 * (by.right - e.getBoundingClientRect().right + parseFloat(getComputedStyle(e).paddingRight) + parseFloat(getComputedStyle(e).borderRightWidth))) / 10 };
+        }));
+        const odd = rows.filter((r) => (r.lines > 1 && r.spare > 1) || r.ragged || r.over > 0.5);
+        ok(rows.length > 0 && !odd.length, tag(`Regions: what stands beside a name takes two lines only where the name needs the room, and stays inside its row (${rows.filter((r) => r.lines > 1).length} of ${rows.length} take two)${odd.length ? `; not: ${JSON.stringify(odd.slice(0, 3))}` : ''}`));
         if (!(await shown('.rivals-strip .grudge-meter'))) { ok(late, tag('a rival is left to hold a Grudge')); return; }
         const m = await q(() => { const e = document.querySelector('.rivals-strip .grudge-meter'); const r = (s) => e.querySelector(s).getBoundingClientRect(); const [word, num, bar, all] = [r('.grudge-label'), r('.grudge-value'), r('.grudge-track'), e.getBoundingClientRect()]; return { line: Math.round(Math.abs(word.top - num.top)), end: Math.round(all.right - num.right), bar: Math.round(bar.width) }; });
         ok(m.line <= 2 && Math.abs(m.end) <= 1 && m.bar >= 60, tag(`a rival's Grudge has its number at the end of its line, and a bar of ${m.bar} px (${m.line} px lower, ${m.end} px from the end)`));
@@ -800,8 +822,9 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
   } finally { await t.page.close(); }
 }
 
-/** Held upright at Large and Larger; held sideways (17Q) at the size most people have too: there it is the height that is short, whatever the text. */
-const PHONES = [[360, 740, ['large', 'larger']], [390, 844, ['large', 'larger']], [740, 310, ['normal', 'larger']], [844, 340, ['normal', 'larger']]];
+/** Held upright at Large and Larger, the narrower one at the size most people have too (17AK: two faults were to be seen there and nowhere else). Held sideways (17Q) at
+ *  that size and at Larger: there it is the height that is short, whatever the text. */
+const PHONES = [[360, 740, ['normal', 'large', 'larger']], [390, 844, ['large', 'larger']], [740, 310, ['normal', 'larger']], [844, 340, ['normal', 'larger']]];
 /** The narrowest (17S): an older iPhone SE, a phone whose whole display is zoomed, a window at 400 % zoom; and a folded one. */
 const NARROW = [320, 568];
 const FOLDED = [280, 653];

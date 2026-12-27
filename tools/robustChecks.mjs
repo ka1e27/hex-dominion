@@ -989,26 +989,38 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   if (wants(10)) {
     const m = await open(`${URL0}&seed=7`, { width: 390, height: 844, mobile: true });
     const q = (fn, ...a) => m.page.eval(fn, ...a);
-    /** The frames of the next `ms`, the ones the game drew, and those of them it left out after `from`: when `does` was done, or a key, the mouse or a finger came. */
-    const watch = (ms, does = '') => q((wait, act) => new Promise((done) => {
-      const { services, camera } = window.__hd;
-      const all = []; const drawn = [];
-      let from = Infinity;
-      const touched = () => { from = Math.min(from, performance.now()); };
-      for (const type of ['keydown', 'pointermove', 'pointerdown']) window.addEventListener(type, touched, { capture: true, once: true });
-      const start = performance.now();
-      if (act === 'fly') camera.flyTo({ x: camera.x + 2, y: camera.y, zoom: camera.zoom }, 700);
-      requestAnimationFrame(function each(now) {
-        all.push(now);
-        if (services.time.nowMs === now) {
-          drawn.push(now);
-          if (act === 'wheel' && drawn.length === 1) document.getElementById('world').dispatchEvent(new WheelEvent('wheel', { clientX: 200, clientY: 520, deltaY: -40, bubbles: true, cancelable: true }));
-          if (act && from === Infinity) from = now;
-        }
-        if (now - start < wait) requestAnimationFrame(each);
-        else done({ all: all.length, drawn: drawn.length, from, left: all.filter((at) => at > from && !drawn.includes(at)).length, nearest: Math.min(...drawn.slice(1).map((at, i) => at - drawn[i])) });
-      });
-    }), ms, does);
+    /**
+     * The frames of the next `ms`, the ones the game drew, and those of them it left out after `from`: when `does` was done, or a key, the mouse or a finger came
+     * (`press`). The page writes them down by itself, for Safari's engine does one thing at a time (tools/webkit.js): a press would wait until the watch was over.
+     */
+    const watch = async (ms, does = '', press = null) => {
+      await q((act) => {
+        const { services, camera } = window.__hd;
+        const all = []; const drawn = [];
+        let from = Infinity;
+        let on = true;
+        const touched = () => { from = Math.min(from, performance.now()); };
+        for (const type of ['keydown', 'pointermove', 'pointerdown']) window.addEventListener(type, touched, { capture: true, once: true });
+        if (act === 'fly') camera.flyTo({ x: camera.x + 2, y: camera.y, zoom: camera.zoom }, 700);
+        requestAnimationFrame(function each(now) {
+          if (!on) return;
+          all.push(now);
+          if (services.time.nowMs === now) {
+            drawn.push(now);
+            if (act === 'wheel' && drawn.length === 1) document.getElementById('world').dispatchEvent(new WheelEvent('wheel', { clientX: 200, clientY: 520, deltaY: -40, bubbles: true, cancelable: true }));
+            if (act && from === Infinity) from = now;
+          }
+          requestAnimationFrame(each);
+        });
+        window.__watched = () => {
+          on = false;
+          return { all: all.length, drawn: drawn.length, touched: Number.isFinite(from), left: all.filter((at) => at > from && !drawn.includes(at)).length, nearest: Math.min(...drawn.slice(1).map((at, i) => at - drawn[i])) };
+        };
+      }, does);
+      if (press) { await sleep(300); await press(); }
+      await sleep(ms);
+      return q(() => window.__watched());
+    };
     const untouched = async () => { await m.waitFor(() => !window.__hd.camera.isMoving(), 8000); await sleep(5600); };
     try {
       ok(await m.atTitle(), 'robust 10: the title');
@@ -1046,19 +1058,16 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
         'a finger': () => m.press(195, 500),
       };
       for (const [what, press] of Object.entries(presses)) {
-        const seen = watch(1400);
-        await sleep(300);
-        await press();
-        const after = await seen;
-        ok(Number.isFinite(after.from) && after.left === 0, `robust 10: ${what} wakes it: from then on no frame is left out (${after.left})`);
+        const after = await watch(1100, '', press);
+        ok(after.touched && after.left === 0, `robust 10: ${what} wakes it: from then on no frame is left out (${after.left})`);
         await q(() => window.__hd.selectRegion(null));
         await untouched();
       }
       const flight = await watch(700, 'fly');
-      ok(flight.left === 0, `robust 10: nor on a flight of the camera (${flight.left})`);
+      ok(flight.touched && flight.left === 0, `robust 10: nor on a flight of the camera (${flight.left})`);
       await untouched();
       const notch = await watch(700, 'wheel');
-      ok(notch.left === 0, `robust 10: nor after a notch of the mouse wheel (${notch.left})`);
+      ok(notch.touched && notch.left === 0, `robust 10: nor after a notch of the mouse wheel (${notch.left})`);
       ok(await q(async () => {
         const hd = window.__hd;
         const { frontier } = await import(new URL('game/meta/progression.js', document.baseURI).href);
@@ -1067,7 +1076,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       }) && await m.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 15000), 'robust 10: a battle');
       await sleep(6000);
       const fight = await watch(800, 'look');
-      ok(fight.left === 0, `robust 10: which is never at rest, though nobody touches it (${fight.left} frames left out)`);
+      ok(fight.touched && fight.left === 0, `robust 10: which is never at rest, though nobody touches it (${fight.left} frames left out)`);
     } catch (err) {
       ok(false, `robust 10: unexpected error: ${err && err.message}`);
     } finally {

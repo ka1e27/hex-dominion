@@ -23,7 +23,7 @@ export function createTitle({ onContinue, onNewRealm, onSettings, onChallenges }
     h('div.title-logo-wrap', {},
       crownEl,
       h('h1.title-logo', {}, 'HEX', h('br'), 'DOMINION'),
-      h('p.title-tagline', {}, 'Idle conquest on a living hex world. Real-time battles. Paint the map in your colour.'),
+      h('p.title-tagline', {}, h('span', {}, 'Idle conquest on a living hex world.'), ' ', h('span', {}, 'Real-time battles.'), ' ', h('span', {}, 'Paint the map in your colour.')),
     ),
     h('div.title-actions', {},
       continueBtn,
