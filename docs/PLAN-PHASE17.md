@@ -1084,11 +1084,16 @@ challenges is stored beside it, so whoever moved left every scenario star, the d
 - **Not in the code:** the device's own options (text size and the like), and a challenge that is being played.
 - **How long a code gets:** 427 saves made by the live version give 15,180 characters in the middle and 38,572 at most (a realm in a battle). All stars add 2,351, a month of Dailies 8,790, 400 days of them 84,138. The limit is 262,144.
 
+**A hint under its own notice**, found by the same checks in Safari's engine: on a phone the hint about a world event points at the offer's button. With a long notice below the offer there was no room there, and the hint went up, 29 px of it under the
+offer, which lies over it. All notices counted for next to nothing in its way, because they go by themselves; the one a hint points into stays until it is answered, and counts like a panel now. The hint stands below, clear of the offer.
+
 **Checks that judged wrong**, found by running all of them on this code:
 - The deploy's own run would have failed every time since 17X: the guard against replaced words also watched the old game's page (`classic.html`), which stays as it was. It leaves that page alone now.
 - On a crowded machine three checks of the panels section pressed or looked after the few seconds they are about, and the sideways tour had used up the two flights of its hint. Now the page itself notes what a notice shows and what was there when a
   press began, a press that came too late is made again, and the tour begins the hint anew. Each still fails when the rule it guards is undone.
 - The region card's icons carry their name again (`data-glyph`), with 17AC's count beside it: a check reads the name.
+- The envelope's check (section `goals`) pressed the offer's ✕ within 0.3 s of the offer's coming, which the game takes for a press that was on its way to something else. It looks first now, as a player does.
+- What drives Safari's engine (`tools/webkit.js`) kept a list of its own in the page under a name the M key's check used too, and emptied it at every call: that check saw nothing there. The list has a name of its own now.
 
 ## QA
 - `npm test`
@@ -1124,5 +1129,5 @@ challenges is stored beside it, so whoever moved left every scenario star, the d
 - `ROBUST_ONLY=8 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AB: a phone and a tablet that may hold 224 MB of canvases, and a page that may hold 60; the check refuses new ones past that, as Safari did, and counts a dropped
   one for good)
 - `ROBUST_ONLY=9,4 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AC: every canvas of the page emptied, with the browser's word and without; a saved battle that is broken)
-- `node tools/check.mjs --only=panels,challenges,variety`, `node tools/check.mjs --base=hex-dominion --only=deploy` (17AD)
+- `node tools/check.mjs --only=panels,challenges,variety,goals`, the same with `--engine=webkit`, `node tools/check.mjs --base=hex-dominion --only=deploy` (17AD)
 - the full `node tools/check.mjs`

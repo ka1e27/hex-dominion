@@ -145,11 +145,23 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     await q(() => window.__hd.selectRegion(null));
 
     // 8b. V5 + 7. world events
+    // (on a phone a long notice stands under the offer at first and leaves no room there: the hint went up, half under the offer it points at. PLAN-PHASE17 17AD)
+    if (mobile) {
+      await t.waitFor(() => !document.querySelector('.toasts > .toast'), 20000);
+      await q(() => window.__hd.services.ui.toasts.update({ id: 'long-news', type: 'info', message: 'News that takes seven lines of a phone. '.repeat(6), duration: 20000 }));
+    }
     const merchant = await q(() => window.__hd.offerEvent('merchant'));
     ok(!!merchant && merchant.kind === 'merchant', tag('a Merchant is offered'));
     await sleep(900);
     ok(await t.waitFor(() => { const c = document.querySelector('.coach'); return !!c && !c.hidden && /a world event/i.test(c.textContent); }, 8000), tag('V5: the world-event hint points at the offer'));
     ok(await q(() => /deal|merchant/i.test(document.querySelector('.toast[data-id="world-event"]')?.textContent || '')), tag('the Merchant toast is up with its countdown'));
+    if (mobile) {
+      const both = await t.waitFor(() => { const c = document.querySelector('.coach'); return !c.hidden && !!document.querySelector('.toast[data-id="world-event"]:not(.is-out)') && !!document.querySelector('.toast[data-id="long-news"]:not(.is-out)'); }, 10000);
+      await sleep(400);
+      const under = await q(() => { const r = (sel) => document.querySelector(sel).getBoundingClientRect(); const b = r('.coach-bubble'); const o = r('.toast[data-id="world-event"]:not(.is-out)'); return Math.round(Math.max(0, Math.min(b.bottom, o.bottom) - Math.max(b.top, o.top))); });
+      ok(both && under === 0, tag(`with a long notice below the offer no part of the hint is under the offer (${both ? `${under} px` : 'the two were never up together'})`));
+      await q(() => document.querySelector('.toast[data-id="long-news"] .toast-close')?.click());
+    }
     // the toast moves when a leader's banner (the neighbour grumbling about the caravan) slides in above it: press once it has stood still
     const seeDeals = '.toast[data-id="world-event"]:not(.is-out) .toast-action:not(.toast-secondary)';
     const stillAt = async () => { let prev = null; for (let i = 0; i < 20; i++) { const c = await centre(seeDeals); if (c && prev && Math.abs(c.x - prev.x) < 1 && Math.abs(c.y - prev.y) < 1) return c; prev = c; await sleep(150); } return prev; };

@@ -1009,6 +1009,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     notices now, by the browser's event or, in Safari, by a look every five seconds, and paints everything again before the next frame.
   - A save code takes the results of the challenges along (17AD, live too). Settings tells an iPhone's player to move to the Home Screen by it, and every
     scenario star, the days in a row and the banners stayed behind. An import takes away none that are there. Codes work both ways with the live version.
+    On a phone the hint about a world event no longer stands half under the offer it points at when a long notice lies below it (live too).
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.

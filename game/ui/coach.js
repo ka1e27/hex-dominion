@@ -261,6 +261,8 @@ export function createCoach({ onDismiss, selfTick = true, obstacles } = {}) {
     };
     for (const o of (obstacles ? obstacles() : [])) { if (typeof o === 'function') add(o()); else addEl(o); } // an element, or a function giving a box
     for (const o of (data.avoid || [])) { if (typeof o === 'function') add(o()); else addEl(o); }
+    const notice = held && held.closest('.toast'); // it lies over the hint, and the one the hint points into stays until it is answered (main.js counts the notices for next to nothing: they go by themselves)
+    if (notice) add(boxOfEl(notice));
     return out;
   }
 

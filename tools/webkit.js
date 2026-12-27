@@ -24,10 +24,10 @@ const inits = new Map(); // what a page runs first (Page.addScriptToEvaluateOnNe
 const COARSE = /\((?:any-)?pointer:\s*coarse\)|\(hover:\s*none\)/g;
 const FINE = /\((?:any-)?pointer:\s*fine\)|\(hover:\s*hover\)/g;
 const asPhone = (css) => css.replace(COARSE, '(min-width: 0px)').replace(FINE, '(max-width: 0px)');
-/** In the page, before anything else: what it says to its console and throws is kept for the next `eval`; bindings too. */
+/** In the page, before anything else: what it says to its console and throws is kept for the next `eval`, which empties the list; bindings too. (A name no check takes for its own: a check's `__said` was emptied with it.) */
 const LISTEN = () => {
-  window.__said = [];
-  const tell = (method, params) => window.__said.push({ method, params });
+  window.__wkSaid = [];
+  const tell = (method, params) => window.__wkSaid.push({ method, params });
   const thrown = (text) => tell('Runtime.exceptionThrown', { exceptionDetails: { text } });
   addEventListener('error', (e) => thrown(`${e.message || `not loaded: ${e.target && (e.target.src || e.target.href)}`} ${e.filename || ''}:${e.lineno || ''}`), true);
   addEventListener('unhandledrejection', (e) => thrown(`rejection: ${(e.reason && (e.reason.stack || e.reason.message)) || e.reason}`));
@@ -175,7 +175,7 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
     const text = fn.toString().replace(/\bimport\(/g, 'window.__import(');
     const list = args.map((a) => (a === undefined ? 'undefined' : JSON.stringify(a))).join(',');
     const got = JSON.parse(await call('POST', `${s}/execute/async`, {
-      script: `const done = arguments[arguments.length - 1]; const said = () => (window.__said ? window.__said.splice(0) : []); const high = parent.innerHeight;
+      script: `const done = arguments[arguments.length - 1]; const said = () => (window.__wkSaid ? window.__wkSaid.splice(0) : []); const high = parent.innerHeight;
         (async () => (${text})(${list}))().then((v) => done(JSON.stringify({ v, high, said: said() })), (x) => done(JSON.stringify({ x: String(x) + ' ' + String((x && x.stack) || ''), high, said: said() })));`,
       args: [],
     }));

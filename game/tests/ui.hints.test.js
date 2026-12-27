@@ -304,3 +304,13 @@ test('a hint stands near its target if it can, at any width, and further off onl
   assert.deepEqual(long(), { wide: 280, top: 387 });
   assert.deepEqual(long(wall(300, 400), wall(100, 250)), { wide: 304, top: 410 }, 'too low a place for three lines: flatter, as wide as the screen lets it be');
 }));
+
+// PLAN-PHASE17 17AD: on a phone, with a long notice under the offer, there was no room below, and the hint went above the button: half of it lay under the offer it is about.
+test('a hint never stands under the notice it points into: that one stays until it is answered', () => onSmallPhone(({ Item, createCoach, show }) => {
+  const offer = new Item('div', [8, 60, 304, 119]);
+  const button = offer.appendChild(new Item('button', [170, 130, 130, 44], { closest: (s) => (s === '.toast' ? offer : null) }));
+  const coach = createCoach({ selfTick: false });
+  const notices = (to) => ({ x: 0, y: 52, w: 320, h: to + 20 - 52, weight: 0.03 }); // all of them, as main.js counts them
+  assert.ok(show(coach, 'An offer, in two lines.', button, [notices(179)]).top >= 199, 'alone: under it, clear of it');
+  assert.ok(show(coach, 'An offer, in two lines.', button, [notices(400)]).top >= 179, 'with a long one below it: under that one, which goes by itself, and not under the offer');
+}));
