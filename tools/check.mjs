@@ -59,6 +59,13 @@ const launch = async (opts) => {
   if (flags.tz && flags.tz !== 'true') await page.send('Emulation.setTimezoneOverride', { timezoneId: flags.tz });
   return page;
 };
+/** In the page: what a press on the reason of a refused send would reach. */
+const TIP_PRESS = () => {
+  const r = document.querySelector('.tooltip-text').getBoundingClientRect();
+  if (r.width < 1) return 'it is gone';
+  const got = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+  return got && got.tagName === 'CANVAS' ? 'field' : `${got && got.className}`;
+};
 const { robustChecks, LOOK } = await import('./robustChecks.mjs');
 const { keepsakeChecks } = await import('./keepsakeChecks.mjs');
 const { playtestChecks } = await import('./playtestChecks.mjs');
@@ -725,6 +732,7 @@ async function variant(name, { width, height, mobile }) {
         ok(!!heldB && heldB.tip === NO_ROUTE_TEXT, `the tooltip says why ("${heldB && heldB.tip}")`);
         ok(await waitFor((id) => window.__hd.supplyInfo().refused === id, 1500, plan.blocked.id), 'letting go there is refused (the target shakes)');
         ok(await waitFor((t) => { const e = document.querySelector('.tooltip'); return !!e && !e.hidden && e.textContent === t; }, 1500, NO_ROUTE_TEXT), 'and the tooltip explains it over the target');
+        { const got = await page.eval(TIP_PRESS); ok(got === 'field', `and a press on its words reaches the field under them (${got})`); }
       } else console.log('  note: every settlement on screen had a route; the no-route case was not exercised here (tools/hints.mjs and the unit tests cover it)');
     }
     // 5b. reload MID-battle: the fight resumes from the save ----------------------------------
@@ -1009,6 +1017,7 @@ async function variant(name, { width, height, mobile }) {
           ok(!!held && held.tip === NO_ROUTE_TEXT, `the tooltip says why ("${held && held.tip}")`);
           ok(await waitFor((id) => window.__hd.supplyInfo().refused === id, 1500, cut.site.id), 'letting go there is refused (the target shakes)');
           ok(await waitFor((t) => { const e = document.querySelector('.tooltip'); return !!e && !e.hidden && e.textContent === t; }, 1500, NO_ROUTE_TEXT), 'and the tooltip explains it over the target');
+          { const got = await page.eval(TIP_PRESS); ok(got === 'field', `and a press on its words reaches the field under them (${got})`); }
           ok(await page.eval(() => window.__hd.battle.stats.sent === 0), 'nothing was sent');
         }
       }

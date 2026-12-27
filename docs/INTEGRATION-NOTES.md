@@ -199,7 +199,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - `base.css`: `:where(#ui *) { pointer-events: auto }` is a ZERO-specificity default so a component's
   own `pointer-events: none` (`.coach`, `.tooltip`, ...) wins; `.passthrough, .battle-hud, .toasts,
   .coach-ring` are declared `none` there. **It turns the CONTENTS of such a layer back on**, one element at a time: words in it need
-  a rule of their own (the last one there: a hint, "Paused", a battle's banners), or they swallow the press meant for the map (17V). A global `[hidden] { display: none !important }` lives there too
+  a rule of their own (the last one there: a hint, "Paused", a battle's banners, the reason of a refused send), or they swallow the press meant for the map (17V). A global `[hidden] { display: none !important }` lives there too
   (the kit shows/hides panels with the `hidden` attribute).
 - Components: `createHud({onCouncil,onRealm,onSettings})`, `createRegionCard({onAttack,
   onSurrender})`, `createCouncil({onBuy,onBuyMax,onClose})`, `createBattleHud({onSendFraction,
@@ -394,12 +394,13 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   config (`upgrades.js` `effectText`; it used to type a base of 8 h). `ui.bonuscopy.test.js` ties both to `offlineEarnings`.
 
 ## Tutorial hints: placement, steps and icon buttons (PLAYFEEL §4; round of 2026-09-30)
-- **Placement is geometry, checked every frame** (`game/ui/coach.js`). `placeHint(bubbleSize, targetBox, viewport, { prefer, obstacles })` is pure and unit-tested
+- **Placement is geometry, checked every frame** (`game/ui/coach.js`). `placeHint(bubbleSize, targetBox, viewport, { prefer, far, obstacles })` is pure and unit-tested
   (`game/tests/ui.hints.test.js`): it tries below / above / right / left of the target (the `prefer` side first), puts the tail on the bubble edge facing the
   target (it slides along the edge, clear of the rounded corners), keeps the tail tip `TIP_GAP` = 4 px from the target box (contract: 8), never overlaps the target,
   keeps the bubble fully on screen (8 px margin) and, when a pressable control sits between bubble and target (the send-size row above a power button), holds the
   bubble back and lengthens the tail (`REACH_STEPS`, up to 68 px more) instead of covering the control. Obstacles are soft (overlap x 1000 in the score) so a hint is
-  always placed; the bubble width is squeezed (280 / 232 / 190 / 156) before anything is overlapped. Along the target's edge the bubble tries centred first, then slid as far either way as the
+  always placed; the bubble width is squeezed (280 / 232 / 190 / 172 / 156), then flattened (340: fewer lines), before anything is overlapped. Where every width covers something within that reach, all of them are tried again with `far`
+  (17V): every place that just fits before or behind an obstacle, up to `FAR` = 146 px away. It is taken when it is clear, or when it covers less of what stays (`covers`: a toast, which goes by itself, does not count). Along the target's edge the bubble tries centred first, then slid as far either way as the
   tail can still reach the box, so it can step aside from a toast or panel beside its target (the C3 hint beside an arriving toast at 768 px).
 - **Targets are live.** A hint's `target` is a function, never a snapshot: `{ el }`, `{ find }` (look the element up again each frame), `{ get }` (a box in screen px,
   e.g. a settlement's on-screen box from the camera), `{ find, get }` (a group: `get` for the box, `find` for the covered test) or `{ x, y }`. The coach re-reads it in

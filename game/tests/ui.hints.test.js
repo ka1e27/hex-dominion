@@ -212,8 +212,9 @@ test('a hint that points at a HUD button names one that is there', () => {
 async function onSmallPhone(fn) {
   class Item {
     constructor(tagName, box = [0, 0, 0, 0], more = {}) { Object.assign(this, { tagName, box, children: [], style: {}, dataset: {}, classList: { add() {} }, isConnected: true, hidden: false, scrollHeight: 0, clientHeight: 0, overflowY: 'visible' }, more); }
-    get offsetWidth() { return Math.min(280, parseFloat(this.style.maxWidth) || 280); }
-    get offsetHeight() { for (let p = this; p; p = p.parentElement) if (p.hidden) return 0; return /two lines/.test(this.children[0]?.textContent) ? 65 : 43; }
+    get words() { return this.children[0]?.textContent || ''; }
+    get offsetWidth() { return Math.min(/three lines/.test(this.words) ? 400 : 280, parseFloat(this.style.maxWidth) || 280); }
+    get offsetHeight() { for (let p = this; p; p = p.parentElement) if (p.hidden) return 0; return /three lines/.test(this.words) ? (this.offsetWidth > 300 ? 75 : 98) : /two lines/.test(this.words) ? 65 : 43; }
     appendChild(c) { c.parentElement = this; this.children.push(c); return c; }
     setAttribute() {}
     addEventListener() {}
@@ -285,4 +286,7 @@ test('a hint stands near its target if it can, at any width, and further off onl
   assert.deepEqual(at(wall(418, 486), wall(330, 413, 0.03)), { wide: 280, bottom: 416 }, 'under a notice rather than a hair over a control');
   const least = at(wall(372, 486), wall(200, 330)); // 38 px between the two, and the bubble has 43
   assert.ok(least.wide === 156 && least.bottom >= 370 && least.bottom <= 375, `where no place is clear: the one that covers least, even further off (${JSON.stringify(least)})`);
+  const long = (...avoid) => { const { wide, top } = show(coach, 'three lines at 280 px, two at 304', power, avoid); return { wide, top }; };
+  assert.deepEqual(long(), { wide: 280, top: 387 });
+  assert.deepEqual(long(wall(300, 400), wall(100, 250)), { wide: 304, top: 410 }, 'too low a place for three lines: flatter, as wide as the screen lets it be');
 }));

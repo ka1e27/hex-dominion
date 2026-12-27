@@ -973,7 +973,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     "FORCED MA..."; and on an iPhone 6s or 7, whose last Safari is a 15, a Siege's clock and buttons stood still. All three are gone.
   - What lies over the map lets a finger through (17V). The first lesson, "Drag to move the map", stopped every drag that began on its own words, and a click
     on a region under a hint was lost (both in the live version too); "Paused" and a battle's banners took the presses meant for the field on half of their
-    ground. At Larger text on a small phone "Attack!" lay over the income and the bounty of the card. The tour of the hints runs at Larger text now, and at
+    ground, and so did the reason of a refused send. At Larger text on a small phone "Attack!" lay over the income and the bounty of the card. The tour of the hints runs at Larger text now, and at
     the sizes a phone's browser really leaves a page.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.

@@ -612,7 +612,7 @@ Everything is drawn procedurally on canvas: no image assets.
 - **The top of a battle:** its line (the region, the tug-of-war bar, the clock) is whole on every screen, and a twist or a boss has a row of its
   own under it. "Paused", an ability's name and a fallen champion come up under whatever stands there, never over it, in three lines at most on a
   phone held upright.
-- **What only says something takes no press:** a finger or a click on the words of a hint, on "Paused" or on a battle's banner reaches the map
+- **What only says something takes no press:** a finger or a click on the words of a hint, on "Paused", on a battle's banner or on the reason of a refused send reaches the map
   under it. Only their buttons can be pressed.
 - **A battle begins with every settlement in view**, clear of the controls and of the other battles' rows. When a row comes up later (a raid
   arrives) the view makes room, but not under a finger and not once the player has moved it.

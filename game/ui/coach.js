@@ -18,7 +18,7 @@ export const TAIL_HALF = 9; // half the tail's base
 export const TIP_GAP = 4; // px between the tail tip and the target box (contract: <= 8)
 const MARGIN = 8; // px the bubble keeps from the screen edge
 const ROUND = 14; // the bubble's corner radius the tail must stay clear of
-const WIDTHS = [280, 232, 190, 172, 156]; // bubble max-widths to try, widest first
+const WIDTHS = [280, 232, 190, 172, 156, 340]; // bubble max-widths to try, widest first; a flatter one (fewer lines) only where none of these is clear
 const REACH_STEPS = [0, 14, 30, 48, 68]; // extra tail length (px) to try when something pressable sits between the bubble and its target
 const FAR = 146; // the longest extra tail when no width is clear within that reach (`far`): a small phone at Larger text has three rows of buttons above the powers
 const CLEAR = 2; // px between the bubble and what it stays off
@@ -299,7 +299,7 @@ export function createCoach({ onDismiss, selfTick = true, obstacles } = {}) {
     if (!box || targetHidden(box)) { hide(); return; }
     const obs = obstacleBoxes(box);
     prepareToMeasure();
-    // the widest bubble that has a legal side AND covers no panel; narrower ones only when it must (the least-covering one when none is clear). Then one further off, if that one is
+    // the widest bubble that has a legal side AND covers no panel; narrower ones, then a flatter one, only when it must (the least-covering one when none is clear). Then one further off, if that one is
     // clear or covers less of what stays (never something that stays instead of a notice, which goes by itself).
     let placed = null;
     let size = null;

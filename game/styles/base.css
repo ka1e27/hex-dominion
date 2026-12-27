@@ -80,8 +80,8 @@ svg { display: block; flex-shrink: 0; }
 :where(#ui *) { pointer-events: auto; }
 .passthrough, .battle-hud, .toasts, .coach-ring { pointer-events: none; }
 /* What stands in a layer that lets presses through lets them through as well: the rule above had turned it back on. A finger on the words "Drag to move the map" moved nothing, and
-   "Paused" or a battle's banner took the press that was meant for the field under it. */
-.coach-text, .battle-paused-tag *, .battle-ability-banner *, .battle-champion-banner * { pointer-events: none; }
+   "Paused", a battle's banner or the reason of a refused send took the press that was meant for the field under it. */
+.coach-text, .tooltip *, .battle-paused-tag *, .battle-ability-banner *, .battle-champion-banner * { pointer-events: none; }
 
 /* A pinch that starts on the game's own chrome (HUD, cards, panels, modals, toasts) must never zoom the PAGE: the viewport stays user-scalable for
    accessibility (pinching the page itself is still possible outside the game), and the MAP zooms from the canvas, which owns its touches
