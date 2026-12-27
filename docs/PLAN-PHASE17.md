@@ -1266,7 +1266,7 @@ A fresh reader, who knew nothing but the documents, went through the code of 17A
 - **The size of text that most people have** was the one the audit left out on an upright phone. There, at 360 px, two faults were to be seen (both in the live version as well): the longest names of
   regions lost their last letters beside "almost no chance", "No battle needed" or "No passable border" in the Regions list (about one region in 1300, one in 130 among the walled off), and in a Duel or on
   Holy Ground the line across the greyed powers lay over half of a level number. The name has the row's room first now, and what stands beside it takes two lines if it must; powers that cannot be used show
-  no level. The narrower phone is audited at the usual size, too.
+  no level. The narrower phone is audited at the usual size, too. The same audit, run once on three tablets (768×1024, 820×1180, 1180×820) and two desktops (1440×900, 1920×1080), found nothing.
 - **Left as they are:** a page of the old version that a browser still holds may wait for Google's letters once more, as the live version does (reasoned, not seen); under a finger that lies still, and during a
   conquest's flood, the map may be drawn 30 to 41 times a second.
 - **Three scripted new players** (22 minutes in real time each, a desktop and two phones): no error, never stuck, 8 to 13 battles, no more interruptions than planned. One lost the same Fair region five times in
@@ -1278,6 +1278,8 @@ A fresh reader, who knew nothing but the documents, went through the code of 17A
   notch of the wheel), `ROBUST_ONLY=11` (to another battle and back, two quick arrow keys, a click on the mists, another realm). `TEXTAUDIT_ONLY=390x844` (the title's lines at six widths),
   `TEXTAUDIT_ONLY=360x740` (the usual size). 64 mutations of 17AJ and 17AK are caught by the unit tests, 28 in the browser, none is missed.
 - Part 10 had never run in Safari's engine: a press there waited behind the page's own promise, and three checks failed. The page records its frames by itself now, and the part passes in both engines.
+- One false alarm less: the reading of how far words stand out takes two or three pictures, and a notice that left between them had letters of 1 to 1 (seen in Safari's engine). What is too weak is read once
+  more now, until two readings agree; a word that is really too weak is told as before.
 
 ## QA
 - `npm test`

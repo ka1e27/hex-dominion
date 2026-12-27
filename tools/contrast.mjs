@@ -81,8 +81,21 @@ const measure = async (withWords, without, unfaded, lines) => {
   });
 };
 
-/** Measures every line of words under `rootSel` of an open page (`page.eval` and `page.send`, tools/cdp.js). */
+/**
+ * Measures every line of words under `rootSel` of an open page (`page.eval` and `page.send`, tools/cdp.js). What is too weak is read once more, until two readings
+ * agree: a notice that left while the pictures were taken was on the first of them only, and its letters had 1 to 1 (Safari's engine, PLAN-PHASE17 17AK).
+ */
 export async function wordContrast(page, rootSel) {
+  for (let last = [], go = 1; ; go += 1) {
+    const lines = await readContrast(page, rootSel);
+    const weak = lines.filter((l) => weakWords([l]).length).map((l) => `${l.where} ${l.text}`);
+    if (go === 4 || weak.every((l) => last.includes(l))) return lines;
+    last = weak;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
+async function readContrast(page, rootSel) {
   const lines = await page.eval(wordLines, rootSel);
   if (!lines.length) return [];
   const picture = async () => (await page.send('Page.captureScreenshot', { format: 'png' })).data;
