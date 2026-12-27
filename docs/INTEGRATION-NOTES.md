@@ -120,7 +120,7 @@ only dropped still counts until the garbage collector comes by, minutes later. S
 - **After a loss** (the browser's graphics process was started again: every canvas is blank for good) `losses()` has changed: by the event `contextrestored` of any canvas that `contextOf` has seen, or by
   a look at the land's parts (`lookForLosses`, every 5 s where the browser has no such event, and in every browser after 5 s without a frame; it answers false when there is no room for its
   own small canvas: `makeRoom()`, and once more). `renderer.beginFrame` then drops everything baked, and the frame bakes what it needs. **Whatever paints a canvas once and keeps it** outside these caches (the rival's seal, the icons of the region card) has `losses()` in the key
-  it paints by. A part of the land must stay opaque in its middle, or it is taken for lost.
+  it paints by, and in whatever decides that it is asked at all (the card's `update` leaves out data it has shown already). A part of the land must stay opaque in its middle, or it is taken for lost.
 - `terrain.stats().holes` says how many parts of the last frame's view were not there. `render.canvasMemory.test.js` holds each of these rules; `ROBUST_ONLY=8` plays a
   phone, a tablet and a page that may hold only 60 MB, with dropped canvases counted for good; `ROBUST_ONLY=9` empties every canvas of a running page.
 
@@ -336,8 +336,9 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - **Battle scene**: `battleThreat.js` (pure) says what becomes of each threatened player site, like `previewSend`: both play
   the battle on, on a scratch copy (PLAN-PHASE17 17N); `−14 · holds` / `falls, 6 short` chips under the badge, at ~4 Hz.
   The scene never plays one in one go: `createThreatWatch` (chips) and `createForecast().work(dt)` (the held drag) take a frame's
-  share each (17AG). A forecast played in pieces needs a scratch copy of its own (`trialOf(battle, use)`): another one asked
-  meanwhile would play on in the middle of it.
+  share each (17AG); the last answer stands meanwhile, but another outcome is shown before its number is known. A forecast
+  played in pieces needs a scratch copy of its own (`trialOf(battle, use)`): another one asked meanwhile would play on in the
+  middle of it.
   `arenaOwnership.js` (pure): nearest-site Voronoi owner per tile, capture ripple, surrender cascade, victory flood.
   `render/arenaLayer.js`: live territory + a soft hex-outline dim mask baked once per battle.
   Enemy squads draw a dashed route to their target (`units.drawIntent`).
@@ -1512,7 +1513,8 @@ console errors at the end.
 **Check staging (made robust, not weaker):** `robustChecks.mjs settledCentre(look, sleep, page)` aims at an element once two looks 120 ms apart agree (a toast's
 or the results card's entrance animation moved buttons under presses made the instant they appeared) and, given the page, once it can be seen and its entrance
 has run (17Y: a new notice stands still and unseen until the page's next frame, up to a second in Safari's engine on a busy machine); used by `makeOpen`'s
-`clickText`/`clickSel` and every section's local `pressSel`. The hint monitor returns 'pending' (no verdict) while its own lazy imports load (a slow page showed W2 first). The Relic claim
+`clickText`/`clickSel` and every section's local `pressSel`. `look(page, sleep)` stands before a press on something that has just come up: half a second
+from when the page has drawn it, as the press rule (17L) counts too; a slow page makes a card long before it shows it (17AI). The hint monitor returns 'pending' (no verdict) while its own lazy imports load (a slow page showed W2 first). The Relic claim
 check records the claim's first and last frames in the page and proves the press ended it early. The raid countdown check waits for the tick: the countdown
 counts ACTIVE seconds stepped by the frame clock, whose dt is clamped to 0.25 s (`input/clock.js MAX_DT`), so at 2-3 frames a second (1440x900 at --cpu=4
 on the software rasteriser) game time runs slower than the wall clock, by design (open question for the lead); the frontier check's unwatched-battle

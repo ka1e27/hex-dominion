@@ -180,6 +180,21 @@ test('the region card: in a challenge a region does not pay "forever", and where
   assert.deepEqual(rows(), [true]);
 });
 
+test('the icon on a region\'s card that the browser lost (17AC) is painted again, although nothing else on the card changes where no gold is paid', () => {
+  let painted = 0;
+  FakeElement.prototype.getContext = () => new Proxy({}, { get: (_, k) => (k === 'clearRect' ? () => { painted += 1; } : () => {}), set: () => true });
+  try {
+    const card = ui.createRegionCard();
+    const data = { ...frontier, inChallenge: true, income: 0, bounty: 0, features: { type: { id: 'goldmine', name: 'Gold Mine', text: '' } } };
+    for (let second = 0; second < 3; second++) card.update(data);
+    assert.equal(painted, 1, 'once');
+    const icon = find(card.el, 'region-card-feature-glyph').find((e) => e.listeners.contextrestored);
+    for (const told of icon.listeners.contextrestored) told({ currentTarget: { width: 40 } });
+    for (let second = 0; second < 3; second++) card.update(data);
+    assert.equal(painted, 2, 'and once more');
+  } finally { delete FakeElement.prototype.getContext; }
+});
+
 // --- the result cards ----------------------------------------------------------------------------------------------------------
 /** The words of a result card, without the line for a screen reader (it is filled a moment later). */
 function result(data) {

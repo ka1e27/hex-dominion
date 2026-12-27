@@ -6,14 +6,15 @@ import { NO_ROUTE_TEXT } from './timing.js';
 /**
  * Plays a forecast on for a frame's share, FORECAST.frameShare. A whole one in one frame made a slow phone's battle stumble five times a second.
  * @param {Generator} play @param {number} dt the frame's length in seconds @param {() => number} now real time in ms
- * @returns {*} its answer once it is done, undefined until then
+ * @returns {{ done: boolean, value: * }} value: the last it said in this share, if anything
  */
 export function playOn(play, dt, now) {
   const until = now() + FORECAST.frameShare * dt * 1000;
+  let said;
   for (;;) {
     const { done, value } = play.next();
-    if (done) return value;
-    if (now() >= until) return undefined;
+    if (value) said = value;
+    if (done || now() >= until) return { done, value: said };
   }
 }
 
@@ -26,7 +27,7 @@ export function createForecast(now) {
   let next = null; // the one that will replace it, under way: { at, play }
   return {
     /**
-     * The same question gets the same answer for FORECAST.refreshMs; then a new one is begun, and the old one stands until that is done (work). A
+     * The same question gets the same answer for FORECAST.refreshMs; then a new one is begun, and the old one stands until that knows better (work). A
      * new question (another settlement, size or source) is answered at once, only how many troops a failing send lacks comes some frames later.
      */
     ask(battle, from, to, fraction, opts = null) {
@@ -41,12 +42,13 @@ export function createForecast(now) {
       } else if (!next && now() - last.at >= FORECAST.refreshMs) next = begin();
       return last.forecast;
     },
-    /** Once a frame of `dt` seconds. @returns {boolean} there is a new answer */
+    /** Once a frame of `dt` seconds. @returns {boolean} there is a new answer: a whole one, or another outcome than the last, whose number follows */
     work(dt) {
-      const forecast = next && playOn(next.play, dt, now);
-      if (!forecast) return false;
-      Object.assign(last, { at: next.at, forecast });
-      next = null;
+      if (!next) return false;
+      const { done, value } = playOn(next.play, dt, now);
+      if (!done && (!value || value.outcome === last.forecast.outcome)) return false;
+      last.forecast = value;
+      if (done) { last.at = next.at; next = null; }
       return true;
     },
     /** Nobody asks any more: the same question asked later is a new one. */

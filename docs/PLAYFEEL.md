@@ -157,3 +157,4 @@ columns) covering every control above.
 - No per-frame allocation in hot paths; no full redraw of every hex per frame.
 - Phones: cap DPR at 2, reduce particles by half when the frame time exceeds 20 ms for a
   second (adaptive quality).
+- A map nobody touches rests at 30 to 41 pictures a second (DESIGN §7.7); that pace does not count for the rule above.

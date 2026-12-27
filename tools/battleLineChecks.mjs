@@ -2,7 +2,7 @@
 // buttons beside it, and what hangs under it: "Paused", the name of an ability and of a fallen champion, the other running battles, the news, a rival's words.
 // Every line there can be is whole on every window at every text size; nothing lies over another; and a battle begins with each of its settlements clear of all
 // of it, alone and with two others running. Run by tools/check.mjs (`--only=battleline`); BATTLELINE_ONLY=360x740|768x1024|1280x720 runs one of its three pages.
-import { makeOpen, LOOK } from './robustChecks.mjs';
+import { makeOpen, look } from './robustChecks.mjs';
 import { overSnow, weakWords, wordContrast } from './contrast.mjs';
 
 /** The longest thing each kind of battle writes under its clock (scenes/battleFeatures.js, scenes/battleThrone.js). */
@@ -108,7 +108,7 @@ async function battleLine(open, BASE, ok, sleep, allErrors, { width, height, mob
   const live = async (id, press) => { // held still from its first moment on; `press`: begun as a player does it, whose press on Attack is hardly over when the battle is framed
     if (press) {
       await q((r) => window.__hd.selectRegion(r), id);
-      await sleep(LOOK);
+      await look(t.page, sleep);
       if (!(await t.clickText('.region-card button', 'Attack'))) return false;
     } else await q((r) => window.__hd.startBattle(r), id);
     const up = await t.waitFor((r) => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live' && window.__hd.battle && window.__hd.battle.arena.regionId === r, 20000, id);

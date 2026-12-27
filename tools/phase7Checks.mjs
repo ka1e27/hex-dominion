@@ -12,7 +12,7 @@
 //   9. no console errors
 //   A page of its own (`heldScenario`): a brand-new realm where the Boons wait their turn (one new thing at a time): two wins that each bring a Boon give two Boons.
 import { mkdir } from 'node:fs/promises';
-import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
+import { makeOpen, settledCentre, look } from './robustChecks.mjs';
 
 const OUT = 'screenshots/phase7';
 
@@ -168,7 +168,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     // 6. Decide later: the chip; the chip reopens; a replaced offer gets the note
     await q(() => { window.__hd.offerBoons('battle'); window.__hd.services.boons.openPending(); });
     ok(await t.waitFor(() => { const d = document.querySelector('.boon-draft'); return !!d && !d.hidden; }, 3000), tag('an offer opens'));
-    await sleep(LOOK);
+    await look(t.page, sleep);
     ok(await pressSel('.boon-later'), tag('a press on Later'));
     ok(await t.waitFor(() => { const c = document.querySelector('.hud-boon-chip'); return !!c && !c.hidden && c.getClientRects().length; }, 3000), tag('the "Boon pending" chip is on the HUD'));
     await sleep(400);
@@ -347,7 +347,7 @@ async function heldScenario(open, BASE, ok, sleep, allErrors, { width, height, m
       ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag(`the ${n} battle is live`));
       await q(() => { window.__hd.battles.list()[0].labelAtAttack = 'Fair'; window.__hd.winBattle(); }); // (a first ring often reads Easy, which brings no Boon)
       await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.dataset.result === 'victory'; }, 30000);
-      await sleep(LOOK + 900);
+      await look(t.page, sleep, 900);
       await t.clickText('.results-action', 'Continue');
       ok(await t.waitFor(() => window.__hd.scene === 'world' && !!window.__hd.state.boons2.pending, 12000), tag(`the ${n} win leads to the map, with an offer made`));
       await sleep(900);
@@ -362,10 +362,10 @@ async function heldScenario(open, BASE, ok, sleep, allErrors, { width, height, m
       const told = await t.waitFor((w) => [...document.querySelectorAll('.toast')].some((e) => e.textContent.trim().startsWith(w)), 15000, word);
       const o = await offered();
       ok(told && o.toasts.length === 1, tag(`and one word: ${o.toasts.join(' | ') || 'none'}`));
-      await sleep(LOOK);
+      await look(t.page, sleep);
       await t.clickSel('.hud-boon-chip');
       ok(await t.waitFor(() => { const d = document.querySelector('.boon-draft'); return !!d && !d.hidden; }, 4000), tag('a press on the chip opens it'));
-      await sleep(LOOK + 500);
+      await look(t.page, sleep, 500);
       const d = await offered();
       ok(d.draft.length === 3 && !d.note && d.draft.every((id) => !d.owned.includes(id)), tag(`three cards, and no word of a missed pick (${d.draft.join(', ')}${d.note ? `; ${d.note}` : ''})`));
       await t.clickSel(`.boon-card[data-boon="${d.draft[0]}"]`);

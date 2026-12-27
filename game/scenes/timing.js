@@ -40,6 +40,10 @@ export const WORLD_SCENE = Object.freeze({
   heldWelcomeDelayMs: 1400, // PLAN-PHASE17 17I: a Welcome-back card that waited out a battle shows no sooner than this after the map is back (the pull-back, VICTORY.pullBackMs, then a breath)
 });
 
+// The map (and the title) rests when nobody has touched it for a while and its camera stands still (main.js, input/clock.js): 30 to 41 pictures a second, whatever the screen can
+// do, spare a phone's battery and a laptop's fans. (23: no usual screen has a whole number of frames close to it, so the step is always the same.)
+export const MAP_REST = Object.freeze({ afterMs: 5000, everyMs: 23 });
+
 // Phase 10A: when hints may speak (game/app/tutorial.js, game/app/tutorialRules.js; facts from game/scenes/world.js)
 export const HINT_PACE = Object.freeze({
   attackHintDelaySec: 2.5, // W3 "Attack!" only once the card has been open this long: a player who presses Attack on their own never needs it

@@ -12,7 +12,7 @@
 //      "{Leader}'s champion has fallen!"; won -> the Trophy (toast, Realm wall), the grudge back to 0
 //   9. the Realm panel: the Deeds grid; an earned Deed's toast
 //  10. the hint monitor's verdict on Q1 / Q2
-import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
+import { makeOpen, settledCentre, look } from './robustChecks.mjs';
 import { TOASTS_DIGEST } from '../game/scenes/timing.js';
 
 async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
@@ -191,7 +191,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     // 6. the envelope pip
     await q(() => window.__hd.offerEvent('duel'));
     ok(await t.waitFor(() => !!document.querySelector('.toast.is-event .toast-close'), 12000), tag('a Duel is offered'));
-    await sleep(LOOK); // (a press within 0.3 s of a notice that came by itself is not taken for one on it)
+    await look(t.page, sleep);
     ok(await pressSel('.toast.is-event .toast-close'), tag('a real press closes the offer'));
     ok(await t.waitFor(() => { const p = document.querySelector('.hud-event-pip'); return !!p && !p.hidden; }, 4000), tag('the envelope pip shows while the offer is open'));
     ok(await pressSel('.hud-event-pip'), tag('a real press on the pip'));

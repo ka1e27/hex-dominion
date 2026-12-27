@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17AH). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17AI). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -1066,7 +1066,8 @@ has none, up to 26.3 at least ([caniuse](https://caniuse.com/mdn-api_offscreenca
 - **How the game knows** (`render/canvas.js`): every canvas tells it by that event. Where the browser has no such event the game looks for itself every five seconds: it draws one pixel of each part of the map side by side and reads them. A part
   is opaque all over, so a blank pixel is a lost picture. Every browser is looked at this way after five seconds without a frame, by the wall clock, because a phone's own clock stands still while it sleeps. One look takes 0.4 ms in Chrome and 7 to
   18 ms in Safari's engine on this machine.
-- **What it does then:** everything baked is dropped before the next frame, which paints what it needs again. The rival's seal and the icons of the region card, painted once each, are painted again as well.
+- **What it does then:** everything baked is dropped before the next frame, which paints what it needs again. The rival's seal and the icons of the region card, painted once each, are painted again as well. (The icons waited until something else on
+  the card had changed, which a slow page may not bring for seconds, and a challenge that pays no gold never. The checks on a slowed page found that, 17AI: they are painted at the card's next look, once a second.)
 - **Tried** with a real kill of Chrome's graphics process, by hand, and by emptying every canvas of the running page in Chrome and in Safari's engine, with the browser's word and without it (a permanent check: 82 % of the map looked different on
   the code before, 0 % now). Not on a real iPhone.
 - **A slip of 17AB, never live:** a battle's shade was built in the first frame and no longer when the battle opened. A saved battle whose land is broken was therefore no longer refused when it was opened ("you are back on the map"): it ended
@@ -1168,10 +1169,14 @@ called them cheap, from a measurement outside the browser. In the page, in milli
   are missing follows some frames later: "Send 30 … not enough", then ", 12 short".
 - **The tutorial's gold arrow** asked every settlement four times a second, each time with that number, which nobody sees there. It plays
   each once now (`{ short: false }`).
+- **A battle that turns under a resting finger.** The last whole answer stood until the number was there too, so an arrow stayed green for a
+  while after the send had begun to fail (a fresh reader's doubt, 17AI). Another outcome is shown as soon as it is known now, its number
+  follows. Worked out on real battles, a drag held on the closest call at a processor four times slower: green although the send would
+  fail in 0.5 to 0.7% of the frames, now in 0.3 to 0.5 (0.1 to 0.2 when a forecast took a single frame).
 - **Measured**, a held drag at a processor four times slower, three runs of each in turn: in nine of ten frames with a forecast in them it
   took up to 13 to 16 ms, now 7 to 8; the longest 25 to 32, now 14 to 17; altogether 61 to 68 ms a second, now 49 to 52.
 - Tests: battle.forecast (played in pieces through whole battles, while orders are given and others ask, both say what they would have said
-  at once), ui.forecast (the share of a frame, the rest between two, a new question, none any more); 26 of 26 mutations are caught.
+  at once), ui.forecast (the share of a frame, the rest between two, a new question, none any more, a battle that turns); 31 of 31 mutations are caught.
   Browser (desktop, phone): the number of missing troops comes, and a settlement that is marched on has its chip, until they are gone.
   No browser check had ever looked at a chip. Both fail when the scene's part is taken out.
 
@@ -1198,6 +1203,22 @@ script too. Measured on this machine, Google's servers kept silent:
 - Tests: page (no file of the page and no stylesheet names another server; both typefaces are there, preloaded, licensed), render.labels (measured
   once, and again after the letters), sw (letters come with an update; a portal's page in place of them is not kept), bootGuard (letters that do
   not come are no failure); 10 of 10 mutations are caught. Browser: in `--base` no other server ever answers. The old page does not start there.
+
+## 17AI. A map nobody touches rests (ninth round)
+The map lives (smoke, carts, clouds, the sea), so it is painted anew in every frame the screen asks for: 60 times a second on most phones, 120 to 240 on others
+and on many desktops. An idle game is left open for hours, and all that time it ran the processor, the battery and the fans for nobody.
+- **It rests now**: once nobody has touched anything for five seconds and the camera stands still, the next picture comes 23 ms after the last at the earliest.
+  That is 30 to 41 a second on every usual screen, always in the same step (23 lies far enough from every whole number of their frames).
+- **Anything wakes it before the very next frame**: a key, the mouse, a finger, a camera that moves (a flight, a drag that glides out). A battle never
+  rests. The title does: it paints the same map, and its picture drifts only five to eight pixels a second.
+- **Measured** on this machine, which has no graphics card and gets to 40 to 55 pictures a second at most: ten regions, nobody touches anything, all processes of
+  the browser together. A phone's screen: 48 to 54 pictures a second at 115 to 118% of a processor core, now 30 at 73 to 80%. A desktop's (1440×900): 39 at 127%,
+  now 29 at 97%. A screen that keeps up is spared half of its pictures (60 Hz) to five sixths of them (240 Hz). While the flame of a conquest streak burns, the
+  browser puts the screen together 60 times a second all the same, as for any endless animation in view, and it takes 84 to 88%; it goes out with the streak.
+- The ambient layer thins out when frames run long. A resting map's are long by choice, so they do not count, and its smoke and carts stay.
+- Tests: input (every kind of screen from 30 to 360 Hz: all frames awake, 30 to 41 evenly spaced ones at rest; what wakes it). Browser (`ROBUST_ONLY=10`): the
+  browser's frames against the ones that were drawn, at rest on the map and the title, after a key, the mouse and a finger, on a flight and in a battle; a slow machine proves less
+  there, but never fails. 21 of 21 mutations are caught.
 
 ## QA
 - `npm test`
@@ -1239,4 +1260,5 @@ script too. Measured on this machine, Google's servers kept silent:
   two pages that are its own)
 - `node tools/check.mjs --only=desktop,phone`, and `--engine=webkit --only=desktop,phone` (17AG)
 - `node tools/check.mjs --base=hex-dominion --only=deploy` (17AH: every other server is silent)
+- `ROBUST_ONLY=10 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AI)
 - the full `node tools/check.mjs`

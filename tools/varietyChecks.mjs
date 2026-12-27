@@ -10,7 +10,7 @@
 //   7. world events: the Merchant's deals (a real press buys the Renown), a Duel declined, the Plague acknowledged; a Duel lost (no occupation)
 //      and a Duel won (Renown)
 //   8. the tutorial hints V1-V5, measured by tools/hintMonitor.js (placed, never covering their target)
-import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
+import { makeOpen, settledCentre, look } from './robustChecks.mjs';
 
 const P = 0; // PLAYER_FACTION / PLAYER_OWNER
 
@@ -179,7 +179,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     // on a phone an offer waits behind a leader's banner, and the one before it may still be sliding out: look for the one that is meant, and at it, before it is pressed
     const offerUp = async (word) => {
       const up = await t.waitFor((w) => [...document.querySelectorAll('.toast[data-id="world-event"]:not(.is-out) .toast-action')].some((b) => b.getClientRects().length && new RegExp(w, 'i').test(b.closest('.toast').textContent)), 12000, word);
-      await sleep(LOOK);
+      await look(t.page, sleep);
       return up;
     };
     const duel1 = await q(() => window.__hd.offerEvent('duel'));

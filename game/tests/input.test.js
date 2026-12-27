@@ -1,6 +1,7 @@
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { createClock, createPaidClock, createFixedStepper } from '../input/clock.js';
+import { createClock, createPaidClock, createRest, createFixedStepper } from '../input/clock.js';
+import { MAP_REST } from '../scenes/timing.js';
 import {
   tapThreshold, normalizeWheelDelta, wheelZoomFactor,
   pinchMidpoint, pinchSpread, velocityFromSamples, LONG_PRESS_MS, createInput,
@@ -62,6 +63,56 @@ describe('createPaidClock', () => {
     assert.equal(paid.take(), 0);
     wall += 1000;
     assert.equal(paid.take(), 1);
+  });
+});
+
+describe('createRest: the map that nobody touches', () => {
+  /** The frames of a screen with `hz` from `from` on for a second (their stamps are a little off, as a browser's are): the ones that are drawn. */
+  const drawnIn = (rest, hz, from) => {
+    const at = Array.from({ length: hz }, (_, i) => from + i * (1000 / hz) + (i % 3) * 0.15);
+    return { at, drawn: at.filter((ms) => rest.draws(ms)) };
+  };
+
+  test('awake, every frame is drawn; at rest 30 to 41 a second on every screen, evenly, and all of a slow one\'s', () => {
+    for (const hz of [30, 60, 75, 90, 100, 120, 144, 165, 240, 360]) {
+      const rest = createRest(MAP_REST);
+      rest.wake(1000);
+      const awake = drawnIn(rest, hz, 1000);
+      assert.deepEqual(awake.drawn, awake.at, `${hz} Hz, just touched`);
+      assert.equal(rest.resting(1000 + MAP_REST.afterMs), false);
+      const { at, drawn } = drawnIn(rest, hz, 1000 + MAP_REST.afterMs + 1000);
+      assert.ok(drawn.length >= 30 && drawn.length <= 42, `${hz} Hz at rest: ${drawn.length} a second`);
+      const steps = new Set(drawn.slice(1).map((ms, i) => at.indexOf(ms) - at.indexOf(drawn[i])));
+      assert.equal(steps.size, 1, `${hz} Hz at rest: the same step each time (${[...steps]})`);
+    }
+  });
+
+  test('it begins awake, however long the page took to load', () => {
+    const rest = createRest({ afterMs: 5000, everyMs: 23 });
+    assert.deepEqual([12000, 12008, 17000, 17008].map(rest.draws), [true, true, true, false]);
+  });
+
+  test('a touch wakes it before the very next frame, and it rests again when nothing more comes', () => {
+    const rest = createRest({ afterMs: 5000, everyMs: 23 });
+    rest.wake(0);
+    assert.deepEqual([6000, 6008, 6016].map(rest.draws), [true, false, false]);
+    rest.wake(6020);
+    assert.deepEqual([6024, 6032, 11020].map(rest.draws), [true, true, true]);
+    assert.deepEqual([11028, 11036, 11044].map(rest.draws), [false, false, true]);
+  });
+
+  test('so does a camera that moves, in any way; one that stands still lets it rest', () => {
+    const rest = createRest({ afterMs: 5000, everyMs: 23 });
+    const camera = { x: 1, y: 2, zoom: 14 };
+    rest.seen(0, camera);
+    for (let ms = 1000; ms <= 5000; ms += 1000) rest.seen(ms, camera);
+    assert.equal(rest.resting(5001), true);
+    for (const [i, way] of ['x', 'y', 'zoom'].entries()) {
+      const at = 20000 * (i + 1);
+      camera[way] += 0.01;
+      rest.seen(at, camera);
+      assert.deepEqual([rest.resting(at + 5000), rest.resting(at + 5001)], [false, true], way);
+    }
   });
 });
 

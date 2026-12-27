@@ -8,7 +8,7 @@
 //   6. the tray at phone width: on screen, clear of the battle HUD, touch targets >= 44 px
 //
 // Usage: await frontierChecks({ launch, BASE, ok, sleep, allErrors })
-import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
+import { makeOpen, settledCentre, look } from './robustChecks.mjs';
 import { defenseScenario } from './defenseChecks.mjs';
 
 async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
@@ -154,7 +154,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       ok(await t.clickText('button', 'Continue'), `frontier ${name}: Continue`);
       ok(await t.waitFor((id) => { const r = document.querySelector('.results-card'); return window.__hd.scene === 'battle' && window.__hd.battles.focusedId === id && !!r && r.getClientRects().length > 0 && !r.closest('[hidden]'); }, 15000, sec && sec.id),
         `frontier ${name}: the reload opens the won battle's results card, not the first battle`);
-      await sleep(LOOK);
+      await look(t.page, sleep);
       ok(await t.clickText('.results-card button', 'Continue'), `frontier ${name}: its Continue`);
       ok(await t.waitFor((r) => window.__hd.state.owner[r] === 0 && window.__hd.battles.list().length === 1, 15000, sec && sec.region), `frontier ${name}: the region is taken, one battle left`);
     }

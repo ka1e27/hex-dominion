@@ -41,8 +41,10 @@ export function createThreatWatch(now, everyMs) {
   let at = -Infinity;
   return (battle, dt) => {
     if (!play && now() - at >= everyMs) { at = now(); play = threatSlices(battle, 'chips'); }
-    const done = play && playOn(play, dt, now);
-    if (done) { threats = done; play = null; }
+    if (play) {
+      const { done, value } = playOn(play, dt, now);
+      if (done) { threats = value; play = null; }
+    }
     return threats;
   };
 }

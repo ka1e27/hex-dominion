@@ -13,7 +13,7 @@
 //      its bar -> the region is ours with the Victory crown only, and the toast says so
 //   8. Cartographer: a Fair region too; 8b. a Quick Conquest that is lost says what it cost (the wound, the streak, Fortune Favours' price) and which contract it fulfilled
 //   9. in a battle a locked power names Iron Will, not the War Council; no console errors
-import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
+import { makeOpen, settledCentre, look } from './robustChecks.mjs';
 
 async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
   const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile });
@@ -212,7 +212,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       // a Fair march can be lost: "resolves" is the overlay gone with the region ours, or the "march failed" card
       ok(await t.waitFor((id) => document.querySelector('.quick-overlay').hidden && (window.__hd.state.owner[id] === 0 || !!document.querySelector('.modal-backdrop.is-quick-loss')), 20000, fair.id), tag('it resolves (conquered, or the march-failed card)'));
       const lossCard = await q(() => !!document.querySelector('.modal-backdrop.is-quick-loss'));
-      if (lossCard) { await sleep(LOOK); await pressSel('.modal-backdrop.is-quick-loss .btn-secondary'); }
+      if (lossCard) { await look(t.page, sleep); await pressSel('.modal-backdrop.is-quick-loss .btn-secondary'); }
     }
 
     // 8b. a Quick Conquest that is lost costs what any lost battle costs, and says so: its card promised "Nothing else is lost" while the General was wounded, the streak
@@ -256,7 +256,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       ok(now.gold < had.gold * 0.95 && now.wounded === 1 && now.streak === 0, tag(`it cost gold, a wound and the streak (${JSON.stringify(had)} -> ${JSON.stringify(now)})`));
       const words = await q(() => document.querySelector('.is-quick-loss .modal-body').textContent);
       ok(!/nothing|no harm|lost:/i.test(words), tag(`the card promises nothing that is not so ("${words}")`));
-      await sleep(LOOK);
+      await look(t.page, sleep);
       ok(await pressSel('.modal-backdrop.is-quick-loss .btn-secondary'), tag('Back to the map'));
       // (on a phone a rival's line may speak first; two notices are the most it shows at once)
       const said = await t.waitFor(() => { const w = window.__told || (window.__told = new Set()); for (const e of document.querySelectorAll('.toast .toast-message')) w.add(e.textContent); const all = [...w].join(' | '); return /is wounded and rests/.test(all) && /Fortune Favours: the loss cost/.test(all) && /4 conquests in a row/.test(all) && /Capture 2 forts/.test(all) ? all : false; }, 12000);

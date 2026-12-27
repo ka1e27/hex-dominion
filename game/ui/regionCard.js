@@ -113,7 +113,7 @@ export function createRegionCard({
   }
   function paintGlyph(c, kind, id) {
     const key = `${kind}:${id}`;
-    const lost = String(losses()); // painted again when the browser lost it (what a card with an icon shows changes every second: it holds the realm's gold)
+    const lost = String(losses()); // painted again when the browser lost it (update)
     if (c.dataset.glyph === key && c.dataset.lost === lost) return;
     const ctx = contextOf(c);
     if (!ctx) return;
@@ -470,8 +470,8 @@ export function createRegionCard({
 
   function update(data) {
     if (!data) return;
-    // Nothing visible changed (a gold tick, the 1 s refresh): leave the DOM alone entirely.
-    const sig = JSON.stringify(data);
+    // Nothing visible changed (a gold tick, the 1 s refresh), nor were the icons lost: leave the DOM alone entirely.
+    const sig = JSON.stringify([data, losses()]);
     if (sig === lastSig) return;
     lastSig = sig;
 

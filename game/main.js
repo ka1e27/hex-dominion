@@ -6,7 +6,7 @@ import { createCamera } from './render/camera.js';
 import { createRenderer } from './render/renderer.js';
 import { setHandheld } from './render/canvas.js';
 import { createInput } from './input/pointer.js';
-import { createClock, createPaidClock } from './input/clock.js';
+import { createClock, createPaidClock, createRest } from './input/clock.js';
 import { createSfx } from './audio/sfx.js';
 import { createMusic } from './audio/music.js';
 
@@ -74,7 +74,7 @@ import { dynastyStarText } from './app/perkInfo.js';
 import { FEATURES as MAP_FEATURES } from './config/features.js';
 import { FEATURES } from './app/features.js';
 import { PLAYER_OWNER } from './battle/owner.js';
-import { BOOT, WORLD_SCENE, TOASTS_DIGEST, HINT_PACE } from './scenes/timing.js';
+import { BOOT, WORLD_SCENE, TOASTS_DIGEST, HINT_PACE, MAP_REST } from './scenes/timing.js';
 
 import { loadFrom, exportCode, importCode, recordOfCode, SAVE_KEY } from './meta/save.js';
 import { offlineEarnings } from './meta/economy.js';
@@ -1435,6 +1435,10 @@ function boot() {
   let errorLogAt = 0;
   let lastProsperityMs = 0;
   let qualityAtMs = 0;
+  // Whatever a player does wakes the map before its next frame, and so does a camera that moves (a flight, a drag that glides out). A battle never rests; the title
+  // does, for all its camera moves: the picture drifts five to eight pixels a second.
+  const rest = createRest(MAP_REST);
+  for (const type of ['pointerdown', 'pointermove', 'keydown']) window.addEventListener(type, () => rest.wake(performance.now()), { capture: true, passive: true });
 
   // Layout flags on #ui for the CSS (Phase 8 perf): the panels used to be placed by `#ui:has(...)` rules, and ANY change inside #ui (the gold counter, a
   // badge) made the browser re-match them and restyle the toasts, the tray and the leader banner every frame. These attributes carry the same facts and are
@@ -1595,6 +1599,8 @@ function boot() {
   let overlayAt = 0;
 
   function frame(nowMs) {
+    const resting = rest.resting(nowMs);
+    if (!rest.draws(nowMs)) { requestAnimationFrame(frame); return; }
     const dt = clock.tick(nowMs);
     const rawDt = lastNowMs ? Math.min(2, Math.max(0, (nowMs - lastNowMs) / 1000)) : 0;
     lastNowMs = nowMs;
@@ -1639,6 +1645,7 @@ function boot() {
       perf.battleMs = m1 - t0;
       perf.metaMs = (t0 - m0) + (m2 - m1);
       sceneManager.frame(dt, tAccum, nowMs);
+      if (sceneManager.name === 'world') rest.seen(nowMs, camera); else if (sceneManager.name === 'battle') rest.wake(nowMs);
       updateTray();
       syncUiFlags(); // BEFORE the coach measures: a toast or the tray moving with a flag must be where the hint looks for it this frame
       ui.coach.tick(); // the hint follows its target: placed against this frame's final camera
@@ -1656,8 +1663,8 @@ function boot() {
       acc.n++; acc.cpu += perf.cpuMs; acc.cpuMax = Math.max(acc.cpuMax, perf.cpuMs);
       acc.meta += perf.metaMs; acc.metaMax = Math.max(acc.metaMax, perf.metaMs);
       acc.dt += rawDt * 1000; acc.dtMax = Math.max(acc.dtMax, rawDt * 1000);
-      perf.frameMs += (rawDt * 1000 - perf.frameMs) * 0.06;
       perf.worstMs = Math.max(perf.worstMs * 0.995, rawDt * 1000);
+      if (!resting) perf.frameMs += (rawDt * 1000 - perf.frameMs) * 0.06; // (a resting map's frames are long by choice)
       // Adaptive quality for the ambient layer (2 s hold so it never flaps): thin it out when frames run long.
       if (renderer.ambient && qualityLock == null && nowMs - qualityAtMs > 2000) {
         if (perf.frameMs > 24) { renderer.ambient.setQuality(0); qualityAtMs = nowMs; }

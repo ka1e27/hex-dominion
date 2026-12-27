@@ -718,6 +718,9 @@ The map is the progress bar: you should *see* your empire grow and work.
   the battle arena while a battle is on.
 - **Reduce Motion:** no birds, static windmills, fewer smoke puffs, caravans still move
   (slowly).
+- **Rest:** an idle game stays open for hours. Once nobody has touched the map (or the title) for five seconds and its camera stands still, it is drawn
+  30 to 41 times a second instead of as often as the screen can (60 to 240), which spares a phone's battery and a laptop's fans. A key, the
+  mouse or a finger wakes it before the next picture. Battles never rest.
 
 ---
 

@@ -10,7 +10,7 @@
 //   5. an Ascension 1 founding through the ceremony (real presses on the picker and Found): state.ascension === 1
 //   6. no console errors
 import { mkdir } from 'node:fs/promises';
-import { makeOpen, LOOK } from './robustChecks.mjs';
+import { makeOpen, look } from './robustChecks.mjs';
 
 const OUT = 'screenshots/phase13';
 
@@ -141,7 +141,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     // 3. the ending: Continue -> the map; it plays on its own once the map is calm (tour, the Chronicle, the credits), by real presses
     await q(() => window.__hd.crown.devForget());
     ok(await t.waitFor(() => { const b = [...document.querySelectorAll('.results-card .btn-primary')].find((e) => e.getClientRects().length && !e.closest('[hidden]')); return !!b; }, 15000), tag('the results card is up'));
-    await sleep(LOOK);
+    await look(t.page, sleep);
     await t.clickSel('.results-card .btn-primary');
     ok(await t.waitFor(() => window.__hd.scene === 'world', 20000), tag('Continue -> the map'));
     ok(await t.waitFor(() => window.__hd.crown.playing && window.__hd.crown.view?.phase === 'tour', 30000), tag('the ending starts on its own: the camera tour'));
@@ -166,7 +166,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     // a replay is skipped with Escape (Reduce Motion on: cuts, no drift)
     await q(() => { window.__hd.state.settings.reduceMotion = true; window.__hd.crown.devForget(); });
     ok(await t.waitFor(() => window.__hd.crown.playing, 10000), tag('a toppled Throne not yet seen plays again'));
-    await sleep(600);
+    await look(t.page, sleep);
     await t.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await t.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     ok(await t.waitFor(() => !window.__hd.crown.playing && window.__hd.crown.view.el.hidden, 3000), tag('Escape skips it'));

@@ -12,7 +12,7 @@
 //   g. lost (its notice, closed with its x, stays closed; Go on the region's card is answered) and retaken again, now holding the crowns of its retake: the victory card shows those, not awarded, with no "+25%" and a line that
 //      says a retake earns none (it awarded the battle's own crowns, none of them credited, PLAN-PHASE17 17J); the stored crowns are unchanged
 
-import { settledCentre, LOOK } from './robustChecks.mjs';
+import { settledCentre, look } from './robustChecks.mjs';
 
 export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
   const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile });
@@ -133,7 +133,7 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     await sleep(800);
     await q(() => window.__hd.loseBattle());
     ok(await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.dataset.result === 'occupied'; }, 12000), `defense ${name}: lost: "Region lost"`);
-    await sleep(LOOK);
+    await look(t.page, sleep);
     ok(await t.clickText('.results-action', 'Back to Map'), `defense ${name}: Back to Map`);
     ok(await t.waitFor(() => window.__hd.scene === 'world', 8000), `defense ${name}: on the map`);
     const occ = await q((to) => { const s = window.__hd.state; const o = s.occupation[to]; return { owner: s.owner[to], by: o ? o.by : null, forts: o ? JSON.stringify(o.forts) : '', works: o ? JSON.stringify(o.works) : '', pros: o ? o.prosperity : -1 }; }, T);
@@ -201,7 +201,7 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     await sleep(800);
     await q(() => window.__hd.loseBattle());
     ok(await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.dataset.result === 'occupied'; }, 12000), `defense ${name}: lost again`);
-    await sleep(LOOK);
+    await look(t.page, sleep);
     ok(await t.clickText('.results-action', 'Back to Map'), `defense ${name}: Back to Map again`);
     ok(await t.waitFor((to) => window.__hd.scene === 'world' && window.__hd.state.owner[to] !== 0, 8000, T), `defense ${name}: occupied again`);
     await q((to) => window.__hd.selectRegion(to), T);

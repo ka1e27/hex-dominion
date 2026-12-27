@@ -5,7 +5,7 @@
 // and a desktop, whose window is made small as well: `hung`. TOPLANE_ONLY=768x1024 (or desktop, phone) runs one of them. Screenshots go to screenshots/phase8/ unless
 // PHASE8_SHOTS=0.
 import { mkdir } from 'node:fs/promises';
-import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
+import { makeOpen, settledCentre, look } from './robustChecks.mjs';
 import { TOASTS_DIGEST } from '../game/scenes/timing.js';
 
 const OUT = 'screenshots/phase8';
@@ -94,7 +94,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     const DECLINE = '.toast[data-id="world-event"]:not(.is-out) .toast-secondary';
     const rectOf = () => q((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, DECLINE);
     await t.waitFor((d) => !!document.querySelector(d), 4500, DECLINE);
-    await sleep(LOOK);
+    await look(t.page, sleep);
     const at = await settledCentre(rectOf, sleep, t.page); // (a notice that has not begun to slide in stands still as well)
     ok(!!at, tag('15B: the offer has settled'));
     await q(() => { window.__hd.state.settings.leaderVoices = true; }); // (a held line is dropped with voices off)
@@ -185,7 +185,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       await sleep(700);
       await q(() => { window.__hd.offerEvent('merchant'); });
       const asked = await there('.hud-event-pip', 3000) && await t.clickSel('.hud-event-pip') && await there(`${OFFER}.is-in`, 2000);
-      await sleep(LOOK);
+      await look(t.page, sleep);
       const done = await t.clickSel(`${OFFER} ${button}`) && await t.waitFor((s) => !document.querySelector(s), 2000, OFFER);
       const speaking = await q(() => { const { toasts, leaderBanner } = window.__hd.services.ui; toasts.update({ id: 'tl-after', type: 'info', icon: 'star', message: 'News that waited for him', duration: 6000 }); const on = leaderBanner.isShowing(); leaderBanner.hide(); return on; });
       const all = await there('.toast[data-id="tl-after"]', 8000);
@@ -200,10 +200,10 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       await q(() => { const hd = window.__hd; window.__HD_TEST_NO_PACING = true; hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'You will not keep it for long.', faction: hd.world.factions.find((x) => x.id > 1 && !x.absent), durationMs: 0 }); });
       await sleep(700);
       await q(() => { window.__hd.offerBoons(['engineers', 'bannermen', 'ironWill']); });
-      await sleep(LOOK);
+      await look(t.page, sleep);
       const waits = await q(() => window.__hd.services.ui.leaderBanner.isShowing() && !document.querySelector('.toast[data-id="boon-pending"]'));
       const chip = await t.clickSel('.hud-boon-chip') && await there('.boon-card', 3000);
-      await sleep(LOOK);
+      await look(t.page, sleep);
       const taken = await t.clickSel('.boon-card') && await t.waitFor(() => window.__hd.state.boons2.owned.length === 1 && !document.documentElement.hasAttribute('data-dialog'), 6000);
       const told = await t.waitFor(() => /Boon awaits/.test(document.querySelector('.toasts')?.textContent || ''), 2500);
       ok(waits && chip && taken && !told, tag(`a Boon taken by its chip while a rival speaks: no notice says afterwards that one awaits ${JSON.stringify({ waits, chip, taken, told })}`));

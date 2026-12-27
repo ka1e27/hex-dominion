@@ -13,6 +13,7 @@
 //   7. (PLAN-PHASE17 17AA) Hours away were never paid: a background tab closed later, a machine asleep with the game in front, a "hidden" told on waking.
 //   8. (PLAN-PHASE17 17AB) An iPhone or iPad up to iOS 16 stopped drawing the map after two looks around it: its caches held more canvases than Safari allows.
 //   9. (PLAN-PHASE17 17AC) A browser that lost what was painted on its canvases (its graphics process was started again) showed an empty sea until the page was reloaded.
+//  10. (PLAN-PHASE17 17AI) A map that nobody touches was drawn as often as the screen can, for as long as the game was open: it rests now, and any input wakes it.
 //
 // Usage: await robustChecks({ launch, BASE, ok, sleep, allErrors })
 
@@ -47,10 +48,14 @@ export async function settledCentre(look, sleep, page) {
 }
 
 /**
- * A look at a card before its button is pressed (ms). A press that begins within the first 0.3 s of a card that came up by itself, or a second one at the
- * same place on something new, is taken for a press that was on its way (game/ui/press.js): checks press as people do, once they have seen the card.
+ * A look at a card before its button is pressed: 0.5 s from when the page has drawn it, which takes a slow machine a while. A press that begins within the
+ * first 0.3 s of a card that came up by itself, or a second one at the same place on something new, is taken for a press that was on its way
+ * (game/ui/press.js): checks press as people do, once they have seen the card. `more`: ms on top.
  */
-export const LOOK = 500;
+export async function look(page, sleep, more = 0) {
+  await page.eval(() => new Promise((drawn) => { requestAnimationFrame(() => requestAnimationFrame(drawn)); }));
+  await sleep(500 + more);
+}
 
 export function makeOpen(launch, sleep) {
   return async function open(url, { width = 1280, height = 800, mobile = false, init } = {}) {
@@ -170,7 +175,7 @@ function blankCanvases() {
 }
 
 export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
-  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected, the hours away, the pictures the map keeps, and those the browser loses ==');
+  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected, the hours away, the pictures the map keeps, those the browser loses, and the map that nobody touches ==');
   const URL0 = `${BASE}/index.html?dev=1`;
   const open = makeOpen(launch, sleep);
   const wants = (n) => !process.env.ROBUST_ONLY || process.env.ROBUST_ONLY.split(',').includes(String(n)); // ROBUST_ONLY=7: that part alone
@@ -730,7 +735,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       const now = await facts();
       const paid = (now.gold - before.gold) / before.perSec / 3600;
       ok(re.test(says) && paid > hours * 0.99, `robust 7: ${name} (the card: "${says}", paid ${paid.toFixed(2)} h)`);
-      await sleep(LOOK);
+      await look(c.page, sleep);
       if (says) await c.clickText('.welcome-card button', 'Collect');
       await c.waitFor(() => { const e = document.querySelector('.welcome-card'); return !e || !!e.closest('[hidden]') || !e.getClientRects().length; }, 4000);
     };
@@ -863,7 +868,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
           window.__hd.winBattle();
         });
         await c.waitFor(visible('.results-card'), 20000, '.results-card');
-        await sleep(LOOK);
+        await look(c.page, sleep);
         await c.clickText('.results-action', 'Continue');
         return c.waitFor(() => window.__hd.scene === 'world', 12000);
       };
@@ -976,6 +981,72 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
     } finally {
       allErrors.push(...c.unexpected().slice(0, 3).map((e) => `[robust 9] ${e}`));
       await c.page.close();
+    }
+  }
+  // ---- 10. The map that nobody touches -------------------------------------------------------------------------------------------------------------------
+  // The browser's frames are held against the ones the game drew, so a slow machine (whose every frame is a long one) proves less, but never fails.
+  if (wants(10)) {
+    const m = await open(`${URL0}&seed=7`, { width: 390, height: 844, mobile: true });
+    const q = (fn, ...a) => m.page.eval(fn, ...a);
+    /** The frames of the next `ms`, the ones the game drew, and those of them it left out after `from`: when `does` was done, or a key, the mouse or a finger came. */
+    const watch = (ms, does = '') => q((wait, act) => new Promise((done) => {
+      const { services, camera } = window.__hd;
+      const all = []; const drawn = [];
+      let from = Infinity;
+      const touched = () => { from = Math.min(from, performance.now()); };
+      for (const type of ['keydown', 'pointermove', 'pointerdown']) window.addEventListener(type, touched, { capture: true, once: true });
+      const start = performance.now();
+      if (act === 'fly') camera.flyTo({ x: camera.x + 2, y: camera.y, zoom: camera.zoom }, 700);
+      requestAnimationFrame(function each(now) {
+        all.push(now);
+        if (services.time.nowMs === now) { drawn.push(now); if (act && from === Infinity) from = now; }
+        if (now - start < wait) requestAnimationFrame(each);
+        else done({ all: all.length, drawn: drawn.length, from, left: all.filter((at) => at > from && !drawn.includes(at)).length, nearest: Math.min(...drawn.slice(1).map((at, i) => at - drawn[i])) });
+      });
+    }), ms, does);
+    const untouched = async () => { await m.waitFor(() => !window.__hd.camera.isMoving(), 8000); await sleep(5600); };
+    try {
+      ok(await m.atTitle(), 'robust 10: the title');
+      await sleep(5600);
+      const title = await watch(1000);
+      ok(title.nearest >= 22 && title.drawn >= 4, `robust 10: the title, left open, is drawn in ${title.drawn} of ${title.all} frames, none sooner than ${title.nearest.toFixed(1)} ms after the one before (22 or more)`);
+      await q(() => { window.__hd.reseed(7); window.__hd.state.settings.hints = false; });
+      ok(await m.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 10: a realm');
+      await untouched();
+      const pace = await q(() => window.__hd.frameMs);
+      const still = await watch(1500);
+      ok(still.nearest >= 22 && still.drawn >= 4, `robust 10: a map nobody touches in ${still.drawn} of ${still.all}, none sooner than ${still.nearest.toFixed(1)} ms after the one before`);
+      ok(await q(() => window.__hd.frameMs) === pace, `robust 10: and is not taken for a slow page (the pace stays ${pace.toFixed(1)} ms): its smoke and its carts stay`);
+      const presses = {
+        'a key': async () => { for (const type of ['keyDown', 'keyUp']) await m.page.send('Input.dispatchKeyEvent', { type, key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 }); },
+        'the mouse': () => m.page.mouse('mouseMoved', 200, 520, 'none', 0),
+        'a finger': () => m.press(195, 500),
+      };
+      for (const [what, press] of Object.entries(presses)) {
+        const seen = watch(1400);
+        await sleep(300);
+        await press();
+        const after = await seen;
+        ok(Number.isFinite(after.from) && after.left === 0, `robust 10: ${what} wakes it: from then on no frame is left out (${after.left})`);
+        await q(() => window.__hd.selectRegion(null));
+        await untouched();
+      }
+      const flight = await watch(700, 'fly');
+      ok(flight.left === 0, `robust 10: nor on a flight of the camera (${flight.left})`);
+      ok(await q(async () => {
+        const hd = window.__hd;
+        const { frontier } = await import(new URL('game/meta/progression.js', document.baseURI).href);
+        hd.startBattle(frontier(hd.state, hd.world)[0]);
+        return true;
+      }) && await m.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 15000), 'robust 10: a battle');
+      await sleep(6000);
+      const fight = await watch(800, 'look');
+      ok(fight.left === 0, `robust 10: which is never at rest, though nobody touches it (${fight.left} frames left out)`);
+    } catch (err) {
+      ok(false, `robust 10: unexpected error: ${err && err.message}`);
+    } finally {
+      allErrors.push(...m.unexpected().slice(0, 3).map((e) => `[robust 10] ${e}`));
+      await m.page.close();
     }
   }
 }

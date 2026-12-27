@@ -86,6 +86,40 @@ test('a resting pointer asks a few times a second, and the last answer stands un
   assert.equal(forecast.work(FRAME), false, 'and it rests again');
 });
 
+test('a battle that turns under a resting pointer changes the arrow as soon as that is known, not only once the number of troops is', () => {
+  const c = clock();
+  c.step = 1;
+  const forecast = createForecast(c.now);
+  const b = field();
+  const ask = () => forecast.ask(b, [0], 2, 0.5);
+  /** The next forecast, frame by frame: after how many the answer was another one each time, and what it said then. */
+  const next = () => {
+    c.ms += FORECAST.refreshMs;
+    const told = [];
+    for (let n = 1, was = ask(); told.at(-1)?.short == null && n < 200; n++) {
+      const fresh = forecast.work(FRAME);
+      const is = ask();
+      assert.equal(is !== was, fresh, 'the scene draws the arrow anew when there is something new to show');
+      if (fresh) told.push({ n, outcome: is.outcome, short: is.short });
+      was = is;
+    }
+    return told;
+  };
+  b.sites[2].troops = 5;
+  assert.equal(ask().outcome, 'capture');
+  b.sites[2].troops = 60; // help has come
+  const told = next();
+  assert.deepEqual(told.map((p) => [p.outcome, p.short > 0]), [['fail', false], ['fail', true]], 'first that, then the number');
+  const [turned, whole] = told;
+  const another = createForecast(c.now);
+  another.ask(b, [0], 2, 0.5);
+  const number = finish(another); // the frames it takes from the outcome to the number
+  assert.ok(whole.n > turned.n && whole.n - turned.n <= number + 1, `after ${turned.n} frames, the number after ${whole.n}: the same play goes on for it (${number})`);
+  b.sites[2].troops = 62;
+  const still = next();
+  assert.deepEqual([still.length, still[0].short > whole.short], [1, true], 'it still fails: the old number stands until the new one is known');
+});
+
 test('another question, or none for a while, ends the one under way', () => {
   const c = clock();
   c.step = 1;
