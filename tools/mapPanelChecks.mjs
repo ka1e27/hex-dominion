@@ -94,12 +94,12 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
     ok(!/maximum-scale/.test(forPhones.line) && forPhones.note === (forPhones.safari ? 'Dock' : ''), say(`what only an iPhone needs is said to no other browser (${JSON.stringify(forPhones)})`)); // (Safari on a Mac forgets a realm too: there it is the Dock)
 
     // --- 2. M twice
-    // (The page itself notes what the notice says, the moment it says it: on a crowded machine a look from here comes after the notice has gone. The second press may come too late as well:
-    // then it makes a notice of its own, and tells nothing about this one. Once more)
+    // (The page itself notes what the notice says, the moment it says it, and presses M for the second time while the notice stands: on a crowded machine whatever comes from here comes too late)
     await p.eval(async (src) => {
       const { icon } = await import(src);
       const shape = (name) => icon(name, 18).innerHTML;
       let was = null;
+      window.__said = [];
       window.__saidBy = new MutationObserver(() => {
         const n = document.querySelector('.toast[data-id="sound-toggle"]');
         const words = n?.querySelector('.toast-message').textContent; // (empty for a moment, so that a screen reader hears the new ones)
@@ -107,16 +107,13 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
         const got = n.querySelector('.icon, svg')?.innerHTML;
         window.__said.push({ words, icon: got === shape('sound-off') ? 'off' : got === shape('sound-on') ? 'on' : '?', same: n === was });
         was = n;
+        if (window.__said.length === 1) setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', code: 'KeyM', bubbles: true })), 200);
       });
       window.__saidBy.observe(document.body, { subtree: true, childList: true, characterData: true });
     }, `${BASE}/game/ui/icons.js`);
-    let said = [];
-    for (let i = 0; i < 4 && !said[1]?.same; i++) {
-      await p.eval(() => { window.__said = []; });
-      for (const n of [1, 2]) { await t.key('m', 'KeyM'); await t.waitFor((k) => window.__said.length >= k, 8000, n); }
-      said = await p.eval(() => window.__said);
-    }
-    await p.eval(() => window.__saidBy.disconnect());
+    await t.key('m', 'KeyM');
+    await t.waitFor(() => window.__said.length > 1, 8000);
+    const said = await p.eval(() => { window.__saidBy.disconnect(); return window.__said; });
     ok(said.length === 2 && said[1].same && /^Sound off/.test(said[0].words) && said[0].icon === 'off' && said[1].words === 'Sound on' && said[1].icon === 'on', say(`M, then M again: the icon goes with the words (${JSON.stringify(said)})`));
 
     // --- 3. Copy, play on, Copy
