@@ -1,6 +1,7 @@
 // Phase 9 (PLAN-PHASE9 §9A, §9B, §9C): the lasting record of the challenge modes, stored by the app under CHALLENGE_MODE.recordKey
-// (its own key: it survives a New Realm and never rides in the realm's save). Daily results (best, first attempt, attempts, played on
-// its own day), scenario stars, the banner unlocks and the chosen banner, the Daily reward dates. Pure: dates are passed in.
+// (its own key: it survives a New Realm and never rides in the realm's save; a save code takes it along, joinRecords below). Daily results
+// (best, first attempt, attempts, played on its own day), scenario stars, the banner unlocks and the chosen banner, the Daily reward dates.
+// Pure: dates are passed in.
 //
 //   record = { v:1, daily: { [yyyymmdd]: DailyRec }, scenarios: { [id]: ScenarioRec }, banners: { unlocked: string[], selected },
 //              rewarded: number[], bestStreak }
@@ -92,6 +93,27 @@ export function dailyStreak(history, today) {
   let n = 0;
   for (; done(d) && n < 100000; d = addDays(d, -1)) n += 1;
   return n;
+}
+
+/**
+ * Two records made one (PLAN-PHASE17 17AD): `here`, and the one a save code brought from another copy of the game. Nothing of either is lost: every day,
+ * star, best, banner and claimed reward of both, and a streak their days make together. Of a day or scenario in both, the first try stays the one that
+ * is here. The banner chosen there comes with the realm. The same code again changes nothing. Returns a new, valid record; junk brings nothing. Never throws.
+ */
+export function joinRecords(here, brought) {
+  const a = sanitizeRecord(here);
+  const b = sanitizeRecord(brought);
+  const both = (x, y) => ({ attempts: Math.max(x.attempts, y.attempts), first: x.first, best: compareScores(x.best, y.best) <= 0 ? x.best : y.best });
+  const daily = { ...b.daily };
+  for (const [d, r] of Object.entries(a.daily)) daily[d] = daily[d] ? { ...both(r, daily[d]), onDay: r.onDay || daily[d].onDay } : r;
+  const scenarios = { ...b.scenarios };
+  for (const [id, r] of Object.entries(a.scenarios)) scenarios[id] = scenarios[id] ? { ...both(r, scenarios[id]), stars: Math.max(r.stars, scenarios[id].stars) } : r;
+  return sanitizeRecord({
+    daily, scenarios,
+    banners: { unlocked: [...a.banners.unlocked, ...b.banners.unlocked], selected: b.banners.selected === 'plain' ? a.banners.selected : b.banners.selected },
+    rewarded: [...a.rewarded, ...b.rewarded],
+    bestStreak: Math.max(a.bestStreak, b.bestStreak, ...Object.keys(daily).map((d) => dailyStreak(daily, Number(d)))),
+  });
 }
 
 /**

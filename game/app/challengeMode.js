@@ -29,11 +29,12 @@ export function bannerOfRaw(raw) {
 
 /**
  * @param {{ storage, container, services, ui, goto, applyWorld, autosave, sceneName: () => string, isActive: () => boolean,
- *   getSession: () => boolean, setSession: (on: boolean) => void, today?: () => number, onEntryChange?: () => void }} deps
+ *   getSession: () => boolean, setSession: (on: boolean) => void, today?: () => number, onEntryChange?: () => void, importKit?: () => Promise<object> }} deps
  */
 export function createChallengeMode(deps) {
   const { storage, container, services, ui, goto, applyWorld, autosave } = deps;
   const today = deps.today || (() => localToday());
+  const importKit = deps.importKit || (() => import('./challengeKit.js'));
   let kit = null;
   let kitLoading = null;
   let record = null;
@@ -56,7 +57,7 @@ export function createChallengeMode(deps) {
   function loadKit() {
     if (kit) return Promise.resolve(kit);
     if (!kitLoading) {
-      kitLoading = import('./challengeKit.js').then((k) => {
+      kitLoading = importKit().then((k) => {
         kit = k;
         record = kit.deserializeRecord(read(CHALLENGE_MODE.recordKey));
         setBannerStyle(record.banners.selected);
@@ -95,6 +96,28 @@ export function createChallengeMode(deps) {
     try { const o = JSON.parse(raw); if (!o || typeof o !== 'object' || Array.isArray(o)) return record; } catch { return record; }
     record = kit.deserializeRecord(raw);
     return record;
+  }
+  /** The record as a save code takes it along (Settings > Export): as stored, or the newer one in memory when its last write failed. Null where there is none. */
+  function recordForCode() {
+    if (recordAhead) return record;
+    try { return JSON.parse(read(CHALLENGE_MODE.recordKey)); } catch { return null; }
+  }
+  /**
+   * The record a save code brought (Settings > Import) joined with the one here: neither loses anything. PLAN-PHASE17 17AD: the code held the realm only, so
+   * whoever moved to the copy on the Home Screen, as Settings tells an iPhone's player to, left every star, the days in a row and the banners behind.
+   */
+  async function takeRecord(brought) {
+    if (!brought) return;
+    try {
+      await loadKit();
+    } catch (err) {
+      console.warn('[challenges] could not load:', err);
+      ui.toasts.update({ type: 'warning', icon: 'trophy', message: 'The challenge results in the code could not be read (offline?). Import the code again.', duration: 8000, now: true });
+      return;
+    }
+    record = kit.joinRecords(freshRecord(), brought);
+    saveRecord();
+    setBannerStyle(record.banners.selected);
   }
   function toastBanners(ids) {
     for (const id of ids) {
@@ -364,7 +387,7 @@ export function createChallengeMode(deps) {
   }
 
   return {
-    loadKit, preload, openHub, play, resume, retry, leave, confirmLeave, tick, clockRunning, unlocked, chooseBanner,
+    loadKit, preload, openHub, play, resume, retry, leave, confirmLeave, tick, clockRunning, unlocked, chooseBanner, recordForCode, takeRecord,
     get active() { return active(); },
     get kit() { return kit; },
     get record() { return record; },

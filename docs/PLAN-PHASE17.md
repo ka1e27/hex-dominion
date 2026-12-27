@@ -1072,6 +1072,24 @@ has none, up to 26.3 at least ([caniuse](https://caniuse.com/mdn-api_offscreenca
 - **A slip of 17AB, never live:** a battle's shade was built in the first frame and no longer when the battle opened. A saved battle whose land is broken was therefore no longer refused when it was opened ("you are back on the map"): it ended
   every frame with an error. It is built on opening again, and a unit test holds that now, not only the browser check that found it.
 
+## 17AD. A save code takes everything along (ninth round)
+Settings tells an iPhone's player, whose browser may delete the realm after a week without a visit, to put the game on the Home Screen and to bring the realm over with the save code (17U). The code held the realm only. What is won in the
+challenges is stored beside it, so whoever moved left every scenario star, the days in a row and the banners behind, without a word. In the live version too.
+
+- **The code takes the challenges' record along** (`exportCode(state, record)`, `recordOfCode(code)`). Codes work both ways between the live version and this one: the live version leaves the record out, and a code without one changes nothing of
+  the record that is here.
+- **An import loses nothing that is there** (`joinRecords`, pure): every day, star, best result, banner and claimed reward of both. Of a day or a scenario played in both copies the first try stays the one that is here, and a streak that the days
+  of both make together counts. The same code again changes nothing, no Daily pays twice, and the banner chosen in the other copy flies at once.
+- **Without a connection** the challenges' part of the game may not load at that moment. The realm is in, and a notice says that the results could not be read and to import the code again.
+- **Not in the code:** the device's own options (text size and the like), and a challenge that is being played.
+- **How long a code gets:** 427 saves made by the live version give 15,180 characters in the middle and 38,572 at most (a realm in a battle). All stars add 2,351, a month of Dailies 8,790, 400 days of them 84,138. The limit is 262,144.
+
+**Checks that judged wrong**, found by running all of them on this code:
+- The deploy's own run would have failed every time since 17X: the guard against replaced words also watched the old game's page (`classic.html`), which stays as it was. It leaves that page alone now.
+- On a crowded machine three checks of the panels section pressed or looked after the few seconds they are about, and the sideways tour had used up the two flights of its hint. Now the page itself notes what a notice shows and what was there when a
+  press began, a press that came too late is made again, and the tour begins the hint anew. Each still fails when the rule it guards is undone.
+- The region card's icons carry their name again (`data-glyph`), with 17AC's count beside it: a check reads the name.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -1106,4 +1124,5 @@ has none, up to 26.3 at least ([caniuse](https://caniuse.com/mdn-api_offscreenca
 - `ROBUST_ONLY=8 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AB: a phone and a tablet that may hold 224 MB of canvases, and a page that may hold 60; the check refuses new ones past that, as Safari did, and counts a dropped
   one for good)
 - `ROBUST_ONLY=9,4 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AC: every canvas of the page emptied, with the browser's word and without; a saved battle that is broken)
+- `node tools/check.mjs --only=panels,challenges,variety`, `node tools/check.mjs --base=hex-dominion --only=deploy` (17AD)
 - the full `node tools/check.mjs`

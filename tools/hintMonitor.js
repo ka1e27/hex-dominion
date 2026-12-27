@@ -401,7 +401,7 @@ export function installHintMonitor() {
  * own press on it changes is its own affair (OWN_MS).
  */
 export function installShiftGuard() {
-  if (window.__shiftGuard) return;
+  if (window.__shiftGuard || /\/classic\.html$/.test(location.pathname)) return; // (the v1 game stays as it was: the deploy section asks only that it still opens)
   window.__shiftGuard = true;
   const SHIFT_MAX = 2;
   const INTERACTIVE = 'button, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], a[href], input, select, textarea, summary, label[for]';

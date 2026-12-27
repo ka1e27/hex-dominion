@@ -206,6 +206,56 @@ test('the record: streaks (practice and missed days), first vs best, stars, bann
   }
 });
 
+// PLAN-PHASE17 17AD: Settings tells an iPhone's player to move by the save code (the browser may delete what it keeps after a week), and the code held the realm only: every star,
+// the days in a row and the banners stayed behind. The code brings this record along now, and an import joins it with the one that is there.
+test('two records made one: nothing of either is lost, and joining the same one again changes nothing', () => {
+  const run = (rec, d, sec, met = true) => R.recordDailyResult(rec, { date: d, met, sec, crowns: 4 }, d);
+  const star = (rec, id, stars, sec) => R.recordScenarioResult(rec, { id, met: true, stars, sec, crowns: 1, gold: 0, goal: 'x', held: [0, 1, 2].map((i) => i < stars) });
+  const here = R.defaultRecord();
+  const brought = R.defaultRecord();
+  for (let d = 20261001; d <= 20261006; d++) run(brought, d, 600); // six days in the browser...
+  run(here, 20261006, 700, false); // ... a bad try of the sixth and the seventh in the copy on the Home Screen
+  run(here, 20261007, 500);
+  run(brought, 20261006, 550);
+  star(here, 'gatekeeper', 1, 90);
+  star(brought, 'gatekeeper', 3, 200);
+  star(here, 'dragonHunt', 2, 80);
+  star(brought, 'kingmaker', 2, 70);
+  here.rewarded = [20261007];
+  brought.rewarded = [20261006, 20261005];
+  here.banners = { unlocked: ['plain', 'gilded'], selected: 'gilded' };
+  brought.banners = { unlocked: ['plain', 'ashenBone'], selected: 'ashenBone' };
+  const kept = JSON.stringify([here, brought]);
+
+  const one = R.joinRecords(here, brought);
+  assert.equal(JSON.stringify([here, brought]), kept, 'neither is written to');
+  assert.deepEqual(Object.keys(one.daily).map(Number), [1, 2, 3, 4, 5, 6, 7].map((d) => 20261000 + d), 'every day of both');
+  const sixth = one.daily[20261006];
+  assert.equal(sixth.onDay, true, 'a day done in one of them is done');
+  assert.equal(sixth.best.sec, 550, 'the better best');
+  assert.equal(R.joinRecords(brought, here).daily[20261006].best.sec, 550, 'whichever side it is on');
+  assert.deepEqual([sixth.first.met, sixth.first.sec], [false, 700], 'the first try stays the one that is here');
+  assert.equal(one.daily[20261001].first.sec, 600, 'or comes along where there is none');
+  assert.equal(sixth.attempts, 2, 'the attempts of the one with more');
+  assert.equal(R.dailyStreak(one.daily, 20261007), 7);
+  assert.equal(one.bestStreak, 7, 'days of both can make a streak that neither had');
+  assert.deepEqual(R.syncBanners(R.joinRecords(here, brought), null), ['ember'], 'and it earns its banner');
+  assert.deepEqual(Object.fromEntries(Object.entries(one.scenarios).map(([id, r]) => [id, r.stars])), { gatekeeper: 3, dragonHunt: 2, kingmaker: 2 }, 'the more stars of each');
+  assert.deepEqual(one.scenarios.gatekeeper.best.held, [true, true, true], 'with the run that won them');
+  assert.equal(R.joinRecords(brought, here).scenarios.gatekeeper.stars, 3);
+  assert.deepEqual(one.rewarded, [20261007, 20261006, 20261005], 'no reward is paid a second time');
+  assert.deepEqual(one.banners, { unlocked: ['plain', 'gilded', 'ashenBone'], selected: 'ashenBone' }, 'the banners of both, and the one flown over the realm that comes');
+
+  assert.deepEqual(R.joinRecords(one, brought), one, 'the same code once more');
+  assert.deepEqual(R.joinRecords(R.defaultRecord(), brought), R.sanitizeRecord(brought), 'an empty copy of the game takes it as it is');
+  const none = R.joinRecords(here, R.defaultRecord());
+  assert.deepEqual(none, R.sanitizeRecord(here), 'one with nothing in it takes nothing away, the banner chosen here neither');
+  for (const junk of [null, 'x', 5, [], { daily: 'x', scenarios: [], banners: { unlocked: 'x', selected: 'frost' }, rewarded: [1], bestStreak: 'x' }]) assert.deepEqual(R.joinRecords(here, junk), none, 'junk neither');
+  const old = R.joinRecords({ bestStreak: 12 }, { bestStreak: 9 });
+  assert.equal(old.bestStreak, 12, 'the best streak of either, though its days are no longer kept');
+  assert.equal(R.joinRecords({ bestStreak: 9 }, { bestStreak: 12 }).bestStreak, 12);
+});
+
 test('the main-game reward: +1 Renown for today\'s Daily, once per date, never for a past day', () => {
   const rec = R.defaultRecord();
   const main = createGame(5, generateWorld(5), 0);

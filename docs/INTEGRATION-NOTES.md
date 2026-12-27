@@ -202,7 +202,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   counters — the integration layer updates battlesWon/Lost, surrenders, settlementsTaken,
   troopsSent), `difficulty`, `perkTotals`, `canFoundDynasty`,
   `foundDynasty(state, newSeed, world?)`.
-- `save.js`: `serialize, deserialize, exportCode, importCode, saveTo(storage, state),
+- `save.js`: `serialize, deserialize, exportCode, importCode, recordOfCode, saveTo(storage, state),
   loadFrom(storage), hasValidOwnerTable`, key `'hexdominion.v2'`. **`deserialize`, `importCode` and
   `loadFrom` return `null` for anything that is not JSON, not an object or has no valid owner table**
   (a non-empty array of non-negative integers) — never a blank default state. Missing OPTIONAL
@@ -1094,7 +1094,8 @@ unchanged) and the realm's pair waits parked; `leaveSandbox` points back at the 
   paying its +1 Renown (`claimDailyReward`), saved at once with `autosave.save({ force: true })`. The realm is saved right before it is parked, so its save
   equals the parked state (the check compares both).
 - skipped: the world-events loop, the Bounty Board hooks (`goals.tick`, `onConquest`, `onFinished`, `onProsperity`), prosperity ticks, offline earnings on
-  `visibilitychange`, Found a Dynasty (hidden; `onFoundDynasty` refuses), a champion's recruitment card. The Codex and Settings > Export read the REALM.
+  `visibilitychange`, Found a Dynasty (hidden; `onFoundDynasty` refuses), a champion's recruitment card. The Codex and Settings > Export read the REALM; the code
+  takes the challenges' record along (`challengeMode.recordForCode()`), and an import joins it with the one that is there (`takeRecord` -> `joinRecords`; PLAN-PHASE17 17AD).
 - settings: the challenge state's `settings` IS the realm's object (a change made in a challenge is the player's); Settings hides the save code and Reset
   inside a challenge (an import or a reset leaves the challenge first).
 

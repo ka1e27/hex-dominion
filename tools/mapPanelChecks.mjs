@@ -14,7 +14,8 @@
 //   phone   10. a label tapped in a dialog explains itself there and then, over the dialog      11. a slow tap on a region opens its card
 //           12. a scouted region's card is whole on a 390 x 844 screen, and as tall with the gold for a Sabotage as without it (17O)
 //           13. on an iPhone the page does not zoom into a chosen box by itself, and Settings says that its browser may delete the realm; nowhere else is any of it (17U)
-//               and the way out Settings names works: Copy here, Import in an empty copy of the game
+//               and the way out Settings names works: Copy here, Import in an empty copy of the game,
+//               the results of the challenges with it (PLAN-PHASE17 17AD)
 import { makeOpen } from './robustChecks.mjs';
 
 async function begin(open, url, opts, sleep) {
@@ -29,12 +30,18 @@ async function begin(open, url, opts, sleep) {
   };
   /** A press near the left edge of `sel` held for `ms`, as when a timer changes the panel under it. */
   t.holdEdge = async (sel, ms) => {
-    const at = await p.eval((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); const r = e.getBoundingClientRect(); return { x: r.left + 6, y: r.top + r.height / 2 }; }, sel);
+    const at = await p.eval((s) => {
+      const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!e) return null;
+      window.__down = null; addEventListener('pointerdown', (ev) => { window.__down = { on: e.contains(ev.target), copied: [...document.querySelectorAll('.settings-import-msg')].some((m) => m.textContent === 'Copied') }; }, { capture: true, once: true });
+      const r = e.getBoundingClientRect(); return { x: r.left + 6, y: r.top + r.height / 2 };
+    }, sel);
+    if (!at) return {};
     await p.mouse('mouseMoved', at.x, at.y, 'none', 0);
     await p.mouse('mousePressed', at.x, at.y, 'left', 1);
     await sleep(ms);
     await p.mouse('mouseReleased', at.x, at.y, 'left', 0);
     await sleep(150);
+    return p.eval(() => window.__down || {});
   };
   /** A double click in the middle of `sel`, as a browser takes it for one: it marks the word there, where words can be marked. Returns what is marked, or null with nothing to click. */
   t.marks = async (sel) => {
@@ -87,20 +94,30 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
     ok(!/maximum-scale/.test(forPhones.line) && forPhones.note === (forPhones.safari ? 'Dock' : ''), say(`what only an iPhone needs is said to no other browser (${JSON.stringify(forPhones)})`)); // (Safari on a Mac forgets a realm too: there it is the Dock)
 
     // --- 2. M twice
-    const mute = () => p.eval(async (src) => {
+    // (The page itself notes what the notice says, the moment it says it: on a crowded machine a look from here comes after the notice has gone. The second press may come too late as well:
+    // then it makes a notice of its own, and tells nothing about this one. Once more)
+    await p.eval(async (src) => {
       const { icon } = await import(src);
-      const n = document.querySelector('.toast[data-id="sound-toggle"]');
       const shape = (name) => icon(name, 18).innerHTML;
-      const got = n?.querySelector('.icon, svg')?.innerHTML;
-      return n && { words: n.querySelector('.toast-message').textContent, icon: got === shape('sound-off') ? 'off' : got === shape('sound-on') ? 'on' : '?' };
+      let was = null;
+      window.__saidBy = new MutationObserver(() => {
+        const n = document.querySelector('.toast[data-id="sound-toggle"]');
+        const words = n?.querySelector('.toast-message').textContent; // (empty for a moment, so that a screen reader hears the new ones)
+        if (!words || words === window.__said.at(-1)?.words) return;
+        const got = n.querySelector('.icon, svg')?.innerHTML;
+        window.__said.push({ words, icon: got === shape('sound-off') ? 'off' : got === shape('sound-on') ? 'on' : '?', same: n === was });
+        was = n;
+      });
+      window.__saidBy.observe(document.body, { subtree: true, childList: true, characterData: true });
     }, `${BASE}/game/ui/icons.js`);
-    await t.key('m', 'KeyM');
-    await sleep(350);
-    const m1 = await mute();
-    await t.key('m', 'KeyM');
-    await sleep(350);
-    const m2 = await mute();
-    ok(/^Sound off/.test(m1?.words) && m1.icon === 'off' && m2?.words === 'Sound on' && m2.icon === 'on', say(`M, then M again: the icon goes with the words (${JSON.stringify([m1, m2])})`));
+    let said = [];
+    for (let i = 0; i < 4 && !said[1]?.same; i++) {
+      await p.eval(() => { window.__said = []; });
+      for (const n of [1, 2]) { await t.key('m', 'KeyM'); await t.waitFor((k) => window.__said.length >= k, 8000, n); }
+      said = await p.eval(() => window.__said);
+    }
+    await p.eval(() => window.__saidBy.disconnect());
+    ok(said.length === 2 && said[1].same && /^Sound off/.test(said[0].words) && said[0].icon === 'off' && said[1].words === 'Sound on' && said[1].icon === 'on', say(`M, then M again: the icon goes with the words (${JSON.stringify(said)})`));
 
     // --- 3. Copy, play on, Copy
     await p.eval(() => { window.__clip = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.__clip.push(x); } }, configurable: true }); });
@@ -127,15 +144,17 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
     ok(copies.made.length === 2 && copies.made[1] === copies.now && copies.made[0] < copies.now && emptied, say(`Copy copies the realm as it is now (regions in the codes: ${copies.made.join(', then ')}; now ${copies.now})`));
 
     // --- 3b. the note goes after 2.5 s and the buttons beside it widen: not under a press
-    const note = () => p.eval(() => [...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent === 'Copied'));
-    await t.waitFor(() => ![...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent), 4000);
-    await t.clickSel('.settings-copy');
-    await t.waitFor(() => [...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent === 'Copied'), 3000);
-    await p.sleep(600); // (by the clock: in Safari's engine `sleep` is longer; and early, for there a press takes its time to come as well)
-    const noted = await note();
-    await t.holdEdge('.settings-copy', 2400);
-    const held = await p.eval(() => window.__clip.length);
-    ok(noted && held === 4, say(`Copy held while its note was due to go: the press counts (${held - 2} copies for 2 presses)`));
+    let noted = false; let copied = 0;
+    for (let i = 0; i < 4 && !noted; i++) { // (a crowded machine may press after the note has gone: once more)
+      await t.waitFor(() => ![...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent), 4000);
+      await t.clickSel('.settings-copy');
+      await t.waitFor(() => [...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent === 'Copied'), 3000);
+      await p.sleep(600); // (by the clock: in Safari's engine `sleep` is longer; and early, for there a press takes its time to come as well)
+      const n = await p.eval(() => window.__clip.length);
+      noted = !!(await t.holdEdge('.settings-copy', 2400)).copied;
+      copied = await p.eval((k) => window.__clip.length - k, n);
+    }
+    ok(noted && copied === 1, say(`Copy held while its note was due to go: the press counts (${copied} copied${noted ? '' : ', the note had gone'})`));
 
     // --- 4. the key dialog while it waits for a key
     const keyDialog = () => t.seen('.keybind-modal');
@@ -213,10 +232,12 @@ async function realm(open, BASE, ok, sleep, allErrors) {
     ok(lower === 2 && built.forts === 1 && !built.choosing, say(`"Build..." on the lower empty slot: ${built.forts} fortification, and back at the list`));
 
     // --- 6a. "Demolish?" takes itself back after 6 s: not under a press on its button
-    await t.clickSel('.works-more');
-    await p.sleep(3000);
-    const asked = await t.seen('.works-demolish');
-    await t.holdEdge('.works-demolish', 3600);
+    let asked = false;
+    for (let i = 0; i < 4 && !asked; i++) { // (a crowded machine may press after the question has gone: once more)
+      await t.clickSel('.works-more');
+      await p.sleep(3000);
+      asked = !!(await t.holdEdge('.works-demolish', 3600)).on;
+    }
     const left = await p.eval((id) => (window.__hd.state.forts[id] || []).filter(Boolean).length, home);
     ok(asked && left === 0, say(`Demolish held while its question was due to go: the press counts (${left} fortifications left)`));
 
@@ -411,6 +432,11 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     const forgets = await p.eval(() => { const e = document.querySelector('.settings-forgets'); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); const box = document.querySelector('.settings-body').getBoundingClientRect(); return { words: e.textContent, whole: r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom && e.scrollWidth <= e.clientWidth }; });
     ok(forgets && forgets.whole && /may delete your realm after a week/.test(forgets.words) && /Home Screen/.test(forgets.words), say(`Settings says that an iPhone's browser may delete the realm, and what helps (${JSON.stringify(forgets)})`));
     // the way out it names: the code copied here opens the same realm in an empty copy of the game, which is what one on the Home Screen begins as (and that one has no such note)
+    // What was won in the challenges comes along (PLAN-PHASE17 17AD): it is stored beside the realm, and the code held the realm only.
+    const RECORD = 'hexdominion.v2.record';
+    const day = { attempts: 1, first: { met: true, sec: 600, crowns: 4 }, best: { met: true, sec: 600, crowns: 4 }, onDay: true };
+    const stars = (n) => ({ attempts: 1, stars: n, first: null, best: { met: true, sec: 90, crowns: 1, stars: n, gold: 0, risen: 0, goal: 'x' } });
+    await p.eval((k, r) => localStorage.setItem(k, r), RECORD, JSON.stringify({ v: 1, daily: { 20261001: day, 20261002: day }, scenarios: { gatekeeper: stars(3) }, banners: { unlocked: ['plain', 'ashenBone'], selected: 'ashenBone' }, rewarded: [20261002], bestStreak: 2 }));
     await p.eval(() => { window.__clip = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.__clip.push(x); } }, configurable: true }); });
     await t.clickSel('.settings-copy');
     await sleep(200);
@@ -420,14 +446,31 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     try {
       await home.atTitle();
       const before = await home.page.eval(() => ({ saves: Object.keys(localStorage).filter((k) => /"owner"/.test(localStorage.getItem(k))).length, note: !!document.querySelector('.settings-forgets') }));
+      const imported = async () => {
+        await sleep(400);
+        await home.page.eval((c) => { const e = document.querySelector('textarea.settings-code:not([readonly])'); e.value = c; e.scrollIntoView({ block: 'center' }); }, code);
+        await sleep(200);
+        await home.clickText('.settings button', 'Import');
+        return home.waitFor(() => window.__hd.scene === 'world' && document.querySelector('.settings').hidden, 15000);
+      };
+      /** The challenges' results as they are stored, and the banner that flies. */
+      const won = () => home.page.eval(async (k) => {
+        const S = await import(new URL('game/render/sprites.js', document.baseURI).href); const r = JSON.parse(localStorage.getItem(k)) || { daily: {}, scenarios: {} };
+        return { days: Object.keys(r.daily).length, stars: Object.values(r.scenarios).reduce((n, x) => n + x.stars, 0), streak: r.bestStreak, flies: S.getBannerStyle() };
+      }, RECORD);
       await home.clickText('.title-btn', 'Settings');
-      await sleep(400);
-      await home.page.eval((c) => { const e = document.querySelector('textarea.settings-code:not([readonly])'); e.value = c; e.scrollIntoView({ block: 'center' }); }, code);
-      await sleep(200);
-      await home.clickText('.settings button', 'Import');
-      const there = await home.waitFor(() => window.__hd.scene === 'world', 15000);
+      const there = await imported();
       const now = await home.page.eval(realmOf);
+      const came = await won();
       ok(before.saves === 0 && !before.note && there && now === was, say(`the code opens the same realm in an empty copy of the game (${before.saves} saves before, ${there ? 'the map is up' : 'no map'}, ${now === was ? 'the same realm' : 'another realm'}${before.note ? ', and that copy too says it forgets' : ''})`));
+      ok(came.days === 2 && came.stars === 3 && came.streak === 2 && came.flies === 'ashenBone', say(`and with it what was won in the challenges: days, stars, the banner (${JSON.stringify(came)})`));
+      // where some were won meanwhile, the code takes none of them away
+      await home.page.eval((k, r) => localStorage.setItem(k, r), RECORD, JSON.stringify({ v: 1, daily: { 20261003: day }, scenarios: { dragonHunt: stars(1) }, banners: { unlocked: ['plain'], selected: 'plain' }, rewarded: [], bestStreak: 1 }));
+      await sleep(600);
+      await home.clickSel('.hud .btn-icon[aria-label="Settings"]');
+      await home.waitFor(() => !document.querySelector('.settings').hidden, 4000);
+      const again = await imported() && await won();
+      ok(again.days === 3 && again.stars === 4 && again.streak === 3, say(`an import where others were won keeps both (${JSON.stringify(again)})`));
     } finally {
       allErrors.push(...home.unexpected());
       await home.page.close();

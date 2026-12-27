@@ -111,11 +111,13 @@ export function createRegionCard({
     return c;
   }
   function paintGlyph(c, kind, id) {
-    const key = `${kind}:${id}:${losses()}`; // painted again when the browser lost it (what a card with an icon shows changes every second: it holds the realm's gold)
-    if (c.dataset.glyph === key) return;
+    const key = `${kind}:${id}`;
+    const lost = String(losses()); // painted again when the browser lost it (what a card with an icon shows changes every second: it holds the realm's gold)
+    if (c.dataset.glyph === key && c.dataset.lost === lost) return;
     const ctx = contextOf(c);
     if (!ctx) return;
     c.dataset.glyph = key;
+    c.dataset.lost = lost;
     ctx.clearRect(0, 0, 40, 40);
     if (kind === 'type') drawTypeIcon(ctx, id, 20, 20, 34);
     else if (kind === 'ashen') { ctx.beginPath(); ctx.arc(20, 20, 19, 0, Math.PI * 2); ctx.fillStyle = '#2c2b33'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(169,223,214,0.7)'; ctx.stroke(); drawEmblem(ctx, id, 20, 21, 26, '#e6dcc4'); }

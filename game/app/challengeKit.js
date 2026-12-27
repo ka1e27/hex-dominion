@@ -5,7 +5,7 @@ import { createChallengeGame, challengeWorld, challengeSpecOf, tickChallenge, re
 import { goalProgress, goalText, challengeResult } from '../meta/challengeGoals.js';
 import {
   deserializeRecord, serializeRecord, dailyStreak, recordDailyResult, recordScenarioResult, challengesUnlocked, totalStars, syncBanners, bannerList,
-  selectBanner, claimDailyReward, rewardClaimed, shareData, shareText, dailyCalendar, crownRatingOf,
+  selectBanner, claimDailyReward, rewardClaimed, shareData, shareText, dailyCalendar, crownRatingOf, joinRecords,
 } from '../meta/challengesState.js';
 import { dailySpec } from '../meta/daily.js';
 import { scenarioSpec, scenarioList } from '../meta/scenarios.js';
@@ -26,7 +26,7 @@ import { formatClock } from '../ui/format.js';
 export {
   createChallengeGame, challengeWorld, challengeSpecOf, tickChallenge, recordChallengeBattle, noteChallengeEvents, serializeChallenge, deserializeChallenge,
   goalProgress, challengeResult, deserializeRecord, serializeRecord, recordDailyResult, recordScenarioResult, challengesUnlocked, syncBanners, bannerList,
-  selectBanner, claimDailyReward, shareData, shareText, dailySpec, scenarioSpec, createChallengeHub, createChallengeResult, createGoalTracker,
+  selectBanner, claimDailyReward, joinRecords, shareData, shareText, dailySpec, scenarioSpec, createChallengeHub, createChallengeResult, createGoalTracker,
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

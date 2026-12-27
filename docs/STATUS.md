@@ -1007,6 +1007,8 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - The map comes back when the browser loses it (17AC, live too). When its graphics process is started again (a driver that fails, a laptop that wakes up, a
     phone app in the background) every picture the map keeps is blank for good, and the player saw an empty sea until the page was loaded again. The game
     notices now, by the browser's event or, in Safari, by a look every five seconds, and paints everything again before the next frame.
+  - A save code takes the results of the challenges along (17AD, live too). Settings tells an iPhone's player to move to the Home Screen by it, and every
+    scenario star, the days in a row and the banners stayed behind. An import takes away none that are there. Codes work both ways with the live version.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.

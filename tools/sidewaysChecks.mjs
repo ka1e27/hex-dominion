@@ -202,10 +202,10 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     const opens = await spotOf();
     ok(told && opens.ok, tag(`the realm opens with the region the first hints are about in view, clear of the HUD (${opens.say})`));
     await q(() => { // when the view sets out by itself: how long the map had stood still (in the game's own frames: a busy machine makes everything here late)
-      const w = (window.__sets = { still: 0, after: [] }); let was = null; let at = ''; // (`still` 0: not moved by hand yet, the realm's opening glide may still run)
+      const w = (window.__sets = { still: 0, after: [], n: 0 }); let was = null; let at = ''; // (`still` 0: not moved by hand yet, the realm's opening glide may still run; `n`: its flights since the hint began)
       const tick = (now) => {
         const c = window.__hd.camera; const f = c._flight; const here = `${c.x},${c.y},${c.zoom}`;
-        if (f && f !== was && w.still) { w.after.push(Math.round(now - w.still)); w.flight = f; } if (!f && at && here !== at) w.still = now; was = f; at = here; if (w.after.length < 8) requestAnimationFrame(tick);
+        if (f && f !== was && w.still) { w.after.push(Math.round(now - w.still)); w.flight = f; w.n += 1; } if (!f && at && here !== at) w.still = now; was = f; at = here; if (w.after.length < 8) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     });
@@ -213,13 +213,23 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     await sleep(500);
     await pinch();
     const sets = await t.waitFor(() => window.__sets.after.length > 0, 5000);
-    let stopped = false; // its flight ended before its time. (On a busy machine it may have set out before the pinch, which stopped it, or arrive before the gesture comes: it sets out again)
+    // A flight that was cut short is made once more, and only once (HINT_PACE.frameRestSec). On a busy machine one was spent between the two gestures above, or arrived before the next one
+    // came: the hint begins anew after a look into Settings, with two flights to make
+    const anew = async () => {
+      await q(() => { window.__sets.n = 0; });
+      await t.clickSel('.hud .btn-icon[aria-label="Settings"]');
+      await shown('.settings', 4000);
+      await sleep(500);
+      await t.clickSel('.settings-close');
+    };
+    let stopped = false; // its flight ended before its time
     for (let i = 0; i < 4 && !stopped; i++) {
       if (await t.waitFor(() => !!window.__hd.camera._flight, 3000)) {
         await drag(-width * 0.2, 0, 3);
         stopped = await q(() => { const f = window.__sets.flight; return window.__hd.camera._flight !== f && f.elapsed < f.ms; });
-      } else await drag(-width * 0.35, -height * 0.4);
+      } else { await drag(-width * 0.35, -height * 0.4); await anew(); }
     }
+    if (await q(() => window.__sets.n) > 1) await anew();
     const after = await q(() => window.__sets.after);
     ok(sets && after[0] >= 480, tag(`the view sets out for the hinted region once the map has stood still for half a second, not between two gestures (after ${after[0]} ms)`));
     ok(stopped, tag('the next gesture stops it'));

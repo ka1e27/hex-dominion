@@ -282,7 +282,8 @@ Pure API (all take `now` explicitly where time matters):
 - `difficulty(state, world, regionId) → { power, strength, ratio, label, surrender }`;
 - `canFoundDynasty(state)`, `foundDynasty(state, newSeed)`;
 - `save.js`: `serialize(state) → string`, `deserialize(string) → GameState` (validates,
-  migrates by `version`), `exportCode(state)`, `importCode(str)`; storage is injected:
+  migrates by `version`), `exportCode(state, record?)`, `importCode(str)`, `recordOfCode(str)`
+  (the challenges' record a code takes along); storage is injected:
   `saveTo(storage, state)`, `loadFrom(storage)` with key `'hexdominion.v2'`.
 
 ## 6. Battle contract (`game/battle/*`)

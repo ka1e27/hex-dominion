@@ -1,10 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SAVE_KEY, serialize, deserialize, migrate, exportCode, importCode, saveTo, loadFrom, hasValidOwnerTable,
+  SAVE_KEY, serialize, deserialize, migrate, exportCode, importCode, recordOfCode, saveTo, loadFrom, hasValidOwnerTable, MAX_IMPORT_CHARS,
 } from '../meta/save.js';
 import { createGame, resetRegions } from '../meta/state.js';
 import { makeWorld } from './meta.fixtures.js';
+import { defaultRecord, recordDailyResult } from '../meta/challengesState.js';
+import { addDays } from '../meta/dates.js';
+import { RECORD } from '../config/challenges.js';
 
 function memoryStorage() {
   const map = new Map();
@@ -103,6 +106,23 @@ test('importCode: never throws on completely invalid input, and returns null for
   assert.equal(importCode(''), null);
   assert.equal(importCode('garbage!!'), null);
   assert.equal(importCode('aGVsbG8gd29ybGQ='), null, 'valid base64 of non-JSON text is not a save');
+});
+
+test('a code takes the challenges\' record along, beside the realm and never in it (PLAN-PHASE17 17AD)', () => {
+  const state = createGame(5, makeWorld(), 4321);
+  const record = defaultRecord();
+  for (let i = 0, d = 20260101; i < RECORD.historyMax; i++, d = addDays(d, 1)) recordDailyResult(record, { date: d, met: true, sec: 1234.5, crowns: 12, rating: 3 }, d); // as long as it gets
+  const code = exportCode(state, record);
+  assert.deepEqual(importCode(code), state, 'the realm is what it was, with nothing added');
+  assert.deepEqual(recordOfCode(code), record);
+  assert.deepEqual(recordOfCode(`${code.slice(0, 40)}\n ${code.slice(40)}\n`), record, 'pasted with line breaks');
+  assert.equal(recordOfCode(exportCode(state)), null, 'a code made before has none');
+  assert.equal(Buffer.from(exportCode(state, null), 'base64').toString(), serialize(state), 'and where no challenge was played it is the code it was');
+  const added = code.length - exportCode(state).length;
+  assert.ok(added < MAX_IMPORT_CHARS / 2, `a year of Dailies (${added} characters) leaves room for the largest realm`);
+  for (const junk of ['', null, '!!!', 'aGVsbG8gd29ybGQ=']) assert.equal(recordOfCode(junk), null);
+  const huge = code + ' '.repeat(MAX_IMPORT_CHARS);
+  assert.deepEqual([importCode(huge), recordOfCode(huge)], [null, null], 'over the limit nothing is decoded, not even a good code');
 });
 
 test('saveTo/loadFrom: round trips through injected storage', () => {

@@ -727,7 +727,8 @@ The map is the progress bar: you should *see* your empire grow and work.
   the player on the loading screen: the game loads again by itself once, then says what happened and offers "Try again".
 - Save in `localStorage` (new key, independent of v1), autosave every 5 s and on hide; the
   in-progress battle is saved too, so a reload resumes the fight. Export/import save string
-  in settings.
+  in settings: it takes the results of the challenges along, and an import takes away none
+  that are there.
 - `?dev=1` enables a developer panel (grant gold, reveal map, win/lose battle, speed ×8,
   reseed).
 

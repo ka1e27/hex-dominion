@@ -444,28 +444,40 @@ function base64ToBytes(b64) {
 /** Longest import string accepted (characters, whitespace included): many times a realistic late-game save code. */
 export const MAX_IMPORT_CHARS = 262144;
 
-/** @param {import('./state.js').GameState} state @returns {string} */
-export function exportCode(state) {
-  return bytesToBase64(utf8Encode(serialize(state)));
+/**
+ * @param {import('./state.js').GameState} state
+ * @param {object|null} [record] the challenges' lasting record (meta/challengesState.js). It is stored beside the realm, but a code is how a player moves to
+ *   another copy of the game, so it comes along (PLAN-PHASE17 17AD). An importCode that does not know it, an older version's, leaves it out.
+ * @returns {string}
+ */
+export function exportCode(state, record = null) {
+  return bytesToBase64(utf8Encode(serialize(record ? { ...state, challengeRecord: record } : state)));
+}
+
+/** What a code holds, as JSON. Tolerant of whitespace/newlines a user might introduce copy-pasting it; junk becomes junk, or throws. */
+function jsonOfCode(code) {
+  // a real save code is 10 to 40 KB, a year of Dailies 80 more; a pasted novel (or a hostile megabyte) is refused before it is decoded
+  if (String(code).length > MAX_IMPORT_CHARS) return null;
+  return utf8Decode(base64ToBytes(String(code).replace(/\s+/g, '')));
 }
 
 /**
- * Tolerant of whitespace/newlines a user might introduce copy-pasting the
- * code. Returns null (never throws) on anything unrecoverable, including a
+ * The realm in a code. Returns null (never throws) on anything unrecoverable, including a
  * decodable string that is not a save (no valid owner table).
  * @param {string} code
  * @returns {import('./state.js').GameState|null}
  */
 export function importCode(code) {
-  try {
-    // a real save code is a few KB; a pasted novel (or a hostile megabyte) is refused before it is decoded
-    if (String(code).length > MAX_IMPORT_CHARS) return null;
-    const cleaned = String(code).replace(/\s+/g, '');
-    const json = utf8Decode(base64ToBytes(cleaned));
-    return deserialize(json);
-  } catch {
-    return null;
-  }
+  try { return deserialize(jsonOfCode(code)); } catch { return null; }
+}
+
+/**
+ * The challenges' record a code brings along, as it stands in the code (joinRecords makes it valid), or null when it has none. Never throws.
+ * @param {string} code
+ * @returns {unknown}
+ */
+export function recordOfCode(code) {
+  try { return JSON.parse(jsonOfCode(code)).challengeRecord ?? null; } catch { return null; }
 }
 
 // --- Injected storage --------------------------------------------------------

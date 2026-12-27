@@ -76,7 +76,7 @@ import { FEATURES } from './app/features.js';
 import { PLAYER_OWNER } from './battle/owner.js';
 import { BOOT, WORLD_SCENE, TOASTS_DIGEST, HINT_PACE } from './scenes/timing.js';
 
-import { loadFrom, exportCode, importCode, SAVE_KEY } from './meta/save.js';
+import { loadFrom, exportCode, importCode, recordOfCode, SAVE_KEY } from './meta/save.js';
 import { offlineEarnings } from './meta/economy.js';
 import { resolveAway, awayReportText } from './meta/frontier.js';
 import { offlineCapHours } from './app/income.js';
@@ -561,12 +561,13 @@ function boot() {
         if (!v) ui.leaderBanner.hide();
         autosave.saveSettings();
       },
-      onExport: () => exportCode(container.main().state),
+      onExport: () => exportCode(container.main().state, services.challenge.recordForCode()),
       onImport: (code) => {
         const parsed = importCode(code);
         if (!parsed) return false;
         if (container.inSandbox) services.challenge.leave({ silent: true }); // the import replaces the REALM: the challenge ends first
         if (!container.replaceState(parsed)) return false;
+        services.challenge.takeRecord(recordOfCode(code));
         services.crown.realmReplaced();
         sessionStarted = true;
         applyWorld();
