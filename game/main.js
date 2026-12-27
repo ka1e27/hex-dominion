@@ -1026,7 +1026,7 @@ function boot() {
   services.onQuickReady = () => { if (sceneManager.name === 'world') worldScene.devRefreshCard(); };
   services.sceneName = () => sceneManager.name;
   services.onGoalsChanged = (opts) => { if (sceneManager.name === 'world') worldScene.onGoalsChanged?.(opts); };
-  services.battles.on('finished', (id, out, snapshot) => { if (!container.inSandbox) services.goals.onFinished(snapshot, out); }); // no Bounty Board in a challenge
+  services.battles.on('finished', (id, out, snapshot) => services.goals.onFinished(snapshot, out)); // (in a challenge too: a lost attack kept its streak there; goals.js keeps the board out, PLAN-PHASE17 17AF)
   prosperityHook = (ups) => { if (!container.inSandbox) services.goals.onProsperity(ups); };
   // Phase 9 (docs/PLAN-PHASE9.md): the Daily Challenge and the Scenarios, played on a sandboxed {state, world} the container points at
   services.challenge = createChallengeMode({

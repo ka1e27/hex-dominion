@@ -28,12 +28,10 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
     return state.tutorial.seen;
   };
   const isSeen = (id) => !!seenMap()[id];
-  const enabled = () => {
-    const state = getState();
-    return !!state && !state.tutorial.done && state.settings.hints !== false;
-  };
+  // (none in a challenge: its `done` stops the first tutorial alone, and Kingmaker spoke of a Relic "for your dynasty"; PLAN-PHASE17 17AF)
+  const hintsOn = () => { const state = getState(); return !!state && !state.challenge && state.settings.hints !== false; };
+  const enabled = () => hintsOn() && !getState().tutorial.done;
   // a step marked `afterDone` (Phase 5: Quick Conquest, a dynasty-II feature) may still show once the first tutorial is done (founding a dynasty sets `done`)
-  const hintsOn = () => { const state = getState(); return !!state && state.settings.hints !== false; };
   const allowed = (def) => (def && def.afterDone ? hintsOn() : enabled());
 
   function markSeen(id) {

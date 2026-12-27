@@ -613,8 +613,8 @@ Everything is drawn procedurally on canvas: no image assets.
 - **Notices stay on the screen:** a phone shows two at most, and when both are long their column scrolls. A Relic's claim and a Duo's reveal have the
   screen to themselves, as a dialog has: what comes in meanwhile comes out after them.
 - **A challenge speaks for itself alone** (a Daily or a scenario, PLAN-PHASE9): its realm ends with it, so its panels and cards promise nothing that only the realm keeps (Deeds, Trophies, the Reliquary, records, a founding,
-  the Bounty Board, the Treasury, Prosperity with time). Where it pays no gold, nothing there speaks of gold: no income, bounty or reward, nothing for sale, no coins. A loss that ends it says so, before a battle is given up
-  and on its card, which then offers no Retry.
+  the Bounty Board, the Treasury, Prosperity with time). Where it pays no gold, nothing there speaks of gold: no income, bounty or reward, nothing for sale, no coins, no streak. A loss that ends it says so, before a battle is
+  given up and on its card, which then offers no Retry. No hints show there. What its battles say of themselves holds: a lost attack ends its streak as it ends the realm's.
 - **The answer to a press comes at once:** a power refused, an instruction, what a tapped thing is, an offer its envelope brings back, what an
   accepted offer brought. It waits behind no other news and no rival's words.
 - **What is closed stays closed.** The countdown of a war band does not come back once its ✕ was pressed: the band still marches on the map, the
@@ -1024,6 +1024,7 @@ The Phase 4 problem: there was no goal between "this battle" and "this continent
 - **Conquest Streak:** conquests within 8 active minutes of each other multiply gold bounty: ×1.1 / 1.2 / 1.3 (capped at ×1.3; ×1.5 made the first dynasty too fast).
   - A won defense refreshes the window.
   - A lost or retreated *attack* breaks it (a defense retreat does not, PLAN-PHASE5 §5E).
+  - All it does is raise bounties: where no gold is paid (five of the six scenarios) it counts in silence, with no flame and no word (PLAN-PHASE17 17AF).
   - It shows as a flame chip under the gold.
 - **Deeds:** 12 deeds with 29 tiers, kept forever in `state.generals.deeds` (they survive dynasties and New Realm). Each earned tier gives a small capped permanent bonus, about +10% power-equivalent in total. Shown in the Realm panel.
 - **Grudges and Vendettas:**

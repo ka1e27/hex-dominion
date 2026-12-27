@@ -1130,13 +1130,22 @@ Found by reading every panel and card inside a challenge, word by word, against 
   said "Retake it from the map" or offered Retry, a moment before the challenge's own result. The question and the card say "That loss ends the challenge." now, and the card's one button leads to the map (`lossEnds`, `afterLoss`).
 - **A coin over a region says what that region pays** in three seconds, as its card has it. It was the income the region would have without prosperity, upgrades or perks: in a late realm a fraction of its pay.
 - **The Codex** says what rests in a challenge, and how many scenarios are pure battles.
+- **A lost attack kept its streak** (found by a second reader, as the next two). The question before a retreat, the flame and the Codex say that it ends there; in a challenge the whole end of a battle was skipped, to keep the Bounty Board out. It ends
+  there now as in the realm, and the board keeps itself out (`goals.js guard`). Where no gold is paid a streak does nothing, since all it does is raise bounties: flame, question and notice named "bounty ×1.1" of a bounty of 0, and are left out there.
+- **Three more words from the realm:** in Kingmaker, once its War Council had been opened and a Relic lay next door, a hint meant for later dynasties said "claim it for your dynasty"; the Bandit Hold of Many Fronts promised "bounty x2", and afterwards
+  that it was paid; a region that gave itself up was told with "+0 gold". No hint shows in a challenge now, and the two others name what there is.
+- **A question that names an end names that alone:** where a retreat ends the challenge, it no longer speaks of the General's wound and the streak as well. Both end with it.
+- **"Rearguard: the streak holds."** came after every retreat with that Boon, in the realm too, also where there was no streak to hold. It is said where the flame burns.
 
-**Left as they are:** a region's perk is named there too ("+12% gold income" is a fact of the land); a challenge's own Deeds still count inside it; the gold bar shows its 0.
+**Left as they are:** a region's perk is named there too ("+12% gold income" is a fact of the land, as a Gold Mine's "+25% income while held" is); a challenge's own Deeds still count inside it; the gold bar shows its 0; a defense lost within the last
+half second of Hold the Line can still count as held.
 
-**Checks that judged wrong**, seen in Safari's engine on a busy machine: `robust` read a notice after it had gone (it is up for 5.2 s), and `sideways` lost the battle it was measuring. The first reads the notice while it is up, the second holds its battle
-still. `panels` took a page that stood still for a second or two for a fault, twice: its second M came when the notice (2.2 s) was over, its press on Copy when the note under it had gone. The page now notes by its own clock whether it was in time, and is
-asked again when it was not; the wait before the press on Copy gets shorter with each try. `challenges` gave two seconds of the challenge's clock 8 to 15 s of the machine's; a frame adds at most a quarter of a second, so it waits up to 45 s now. The one screen with a notch cannot be made in that engine and is left out there. And the guard that watches every button of every check took the Pause button for one that
-is rebuilt without need: giving up, trying again and giving up again within five seconds stops and starts the battle four times. A real change that a press elsewhere brings is no longer counted, once for each press; the guard has a test of its own at the
+**Checks that judged wrong**, seen in Safari's engine on a busy machine: `robust` read a notice after it had gone (it is up for 5.2 s), and `sideways` lost the battle it was measuring. The first reads the notice while it is up, the second holds
+its battle still. `panels` took a page that stood still for a second or two for a fault, twice: its second M came when the notice (2.2 s) was over, its press on Copy when the note under it had gone. The page now notes by its own clock whether it
+was in time, and is asked again when it was not; the wait before the press on Copy gets shorter with each try. `challenges` gave two seconds of the challenge's clock 8 to 15 s of the machine's; a frame adds at most a quarter of a second, so it
+waits up to 45 s now. `textaudit` measures how far words stand out from two pictures, one with them and one without: taken at two moments of the golden glow of a ready power, they gave its name 4.4 to 1, which has 5.4 to 6.1 at any one moment.
+What pulses stands still now while the pictures are taken. The one screen with a notch cannot be made in that engine and is left out there. And the guard that watches every button of every check took the Pause button for one that is rebuilt
+without need: giving up, trying again and giving up again within five seconds stops and starts the battle four times. A real change that a press elsewhere brings is no longer counted, once for each press; the guard has a test of its own at the
 start of `presses`.
 
 ## QA
@@ -1175,5 +1184,6 @@ start of `presses`.
 - `ROBUST_ONLY=9,4 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AC: every canvas of the page emptied, with the browser's word and without; a saved battle that is broken)
 - `node tools/check.mjs --only=panels,challenges,variety,goals`, the same with `--engine=webkit`, `node tools/check.mjs --base=hex-dominion --only=deploy` (17AD)
 - `node tools/check.mjs --only=desktop,toplane,variety`, and `--engine=webkit --only=toplane,variety,robust` (17AE)
-- `node tools/check.mjs --only=challenges,goals,codex`, the same with `--engine=webkit`, `TEXTAUDIT_ONLY=cards node tools/check.mjs --only=textaudit`, `PRESSES_ONLY=guard node tools/check.mjs --only=presses` (17AF)
+- `node tools/check.mjs --only=challenges,goals,codex`, the same with `--engine=webkit`, `TEXTAUDIT_ONLY=cards node tools/check.mjs --only=textaudit`, `PRESSES_ONLY=guard node tools/check.mjs --only=presses` (17AF; `CHALLENGES_ONLY=panels,nogold` runs the
+  two pages that are its own)
 - the full `node tools/check.mjs`

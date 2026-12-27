@@ -1,4 +1,5 @@
 // Real-browser checks for Phase 9 (docs/PLAN-PHASE9.md): the Daily Challenge and the Scenarios, run by tools/check.mjs (`--only=challenges`).
+// CHALLENGES_ONLY=desktop|resume|retry|panels|nogold|phone (one or several) runs those of its six pages alone.
 // Real presses for what a player presses (Settings > Challenges, Play, Continue, Copy, Back, the tracker's Leave, the banner style); dev hooks only to set
 // the stage (a realm with a conquest), to start and win battles fast, and to read state. Screenshots go to screenshots/phase9/ unless PHASE9_SHOTS=0.
 //   Desktop (1440x900, mouse), "today" pinned to a capital Daily (?today=):
@@ -15,12 +16,13 @@
 //   leaves it resumable, the hub opening on its card's Resume (built, never drawn), resumed where it stood; the record another tab wrote meanwhile is
 //   not put back by this tab's next write (it was: a finished Daily lost).
 //   Desktop again, PLAN-PHASE17 17J: a retreat counts as lost in a "Win n battles with at most m lost" Daily even when Retry follows (Retry dropped
-//   the battle unapplied, so the goal could never fail); the loss that ends the Daily says so on its card, which offers no Retry (17AF): only the map,
-//   and the Daily's result card.
+//   the battle unapplied, so the goal could never fail); the loss that ends the Daily says so, and only that, in the question before it and on its card,
+//   which offers no Retry (17AF): only the map, and the Daily's result card.
 //   Desktop again, PLAN-PHASE17 17AF: inside Kingmaker, one battle in, no panel promises what only the realm can keep: no Bounty Board, no Treasury, no
-//   Prosperity counted down to, a Realm panel of the challenge alone; after its Leave the realm's own are back, the board's first contracts too.
-//   And in Hold the Line, a pure battle that pays no gold: no card, panel or result card speaks of gold or sells anything for it; its region given up in
-//   a raid says before and after that the loss ends the challenge, and offers no retaking.
+//   Prosperity counted down to, a Realm panel of the challenge alone; an attack given up ends the streak, as it says; after its Leave the realm's own are
+//   back, the board's first contracts too.
+//   And in Hold the Line, a pure battle that pays no gold: no card, panel, notice or result card speaks of gold, a streak or a bounty, or sells anything for
+//   it; its region given up in a raid says before and after that the loss ends the challenge, and offers no retaking. Nor does the Bandit Hold of Many Fronts.
 //   Phone (390x844, touch): from the TITLE, the hub fits the screen, a past day plays as practice, a reload mid-run offers it again in the Calendar
 //   (17I) and it resumes, the tracker's Leave (confirmed) returns to the title, the realm's save untouched; the abandoned run counts as an attempt.
 //   No console errors anywhere.
@@ -429,11 +431,13 @@ async function retryCountsInDaily(open, BASE, ok, sleep, allErrors) {
       ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live' && window.__hd.battles.list().length === 1, 20000), tag(`battle ${i} runs`));
       await sleep(500);
       const last = i > goal.max;
+      await q(() => { const s = window.__hd.state; s.streak = { v: 1, count: 2, lastAt: s.frontier.activeSec, best: 2 }; }); // (two in a row: there is a streak to end)
       ok(await t.clickSel('.battle-retreat'), tag(`retreat ${i}: a press on Retreat`));
       ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag(`retreat ${i}: it asks`));
       await sleep(400);
       const ask = await read('.modal-panel');
       ok(/That loss ends the challenge\./.test(ask) === last, tag(`retreat ${i}: the question ${last ? 'says that it ends the challenge' : 'speaks of no end'} ("${ask}")`));
+      ok(/will be wounded/.test(ask) === !last && /ends your conquest streak/.test(ask) === !last, tag(`retreat ${i}: it ${last ? 'names that end alone, no wound and no streak' : 'names the wound and the streak'}`));
       ok(await t.clickSel('.modal-actions button', 'Retreat'), tag(`retreat ${i}: Retreat`));
       ok(await t.waitFor(resultUp, 10000), tag(`retreat ${i}: its card`));
       await sleep(700);
@@ -464,7 +468,7 @@ async function retryCountsInDaily(open, BASE, ok, sleep, allErrors) {
 /** PLAN-PHASE17 17AF: what the panels say inside a challenge, and again in the realm once it is left. Real presses on the HUD and on the panels' own close buttons. */
 async function panelsInside(open, BASE, ok, sleep, allErrors) {
   const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width: 1440, height: 900 });
-  const { q, shot, regionCard } = helpers(t, sleep, 'desktop-17af');
+  const { q, shot, read, regionCard } = helpers(t, sleep, 'desktop-17af');
   const tag = (s) => `challenges 17AF: ${s}`;
   /** The words of a panel as they are read (what is hidden is left out), after a press on its HUD button; closed again by its own ✕. */
   const panel = async (name, tab) => {
@@ -521,6 +525,27 @@ async function panelsInside(open, BASE, ok, sleep, allErrors) {
     const card = await home();
     ok(/^Prosperity: newly held/.test(card.line) && !/next in/.test(card.line) && !card.slots.length, tag(`a region's card counts down to no Prosperity ("${card.line}", ${card.slots.length} slots that say when)`));
 
+    // two conquests in a row, then an attack given up: the streak ends there as in the realm (the question said so, and it went on, and every later bounty with it)
+    const flame = () => q(() => { const c = document.querySelector('.hud-streak'); return !c || c.hidden || !c.getClientRects().length ? '' : c.querySelector('.hud-streak-text').textContent; });
+    await q(() => window.__hd.conquerRegions(1));
+    ok(await t.waitFor(() => { const c = document.querySelector('.hud-streak'); return !!c && !c.hidden && c.getClientRects().length > 0; }, 4000) && /^×1\.1 · 2$/.test(await flame()), tag(`the streak's flame burns ("${await flame()}")`));
+    await q(() => window.__hd.startBattle(window.__hd.challengeNext()));
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000), tag('an attack runs'));
+    await sleep(500);
+    ok(await t.clickSel('.battle-retreat'), tag('a press on its Retreat'));
+    ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag('it asks'));
+    await sleep(400);
+    const costs = await read('.modal-panel');
+    ok(/Retreating ends your conquest streak\. \(2 in a row, bounty ×1\.1\)/.test(costs), tag(`and names the streak it ends ("${costs}")`));
+    ok(await t.clickSel('.modal-actions button', 'Retreat'), tag('Retreat'));
+    ok(await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.getClientRects().length > 0; }, 20000), tag('its card'));
+    await sleep(700);
+    ok(await t.clickSel('.results-action', 'Back to Map'), tag('Back to Map'));
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 15000), tag('the map'));
+    await sleep(500);
+    const streak = await q(() => window.__hd.state.streak.count);
+    ok(streak === 0 && (await flame()) === '', tag(`the streak is over, and its flame out (${streak}, "${await flame()}")`));
+
     ok(await t.clickSel('.gt-leave'), tag("the tracker's Leave"));
     ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag('it asks first'));
     ok(await t.clickSel('.modal-actions button', 'Leave'), tag('Leave'));
@@ -566,8 +591,19 @@ async function withoutGold(open, BASE, ok, sleep, allErrors) {
     const before = await regionCard(theirs);
     ok(/Income \+\S+ forever/.test(before) && /Bounty \S+ gold/.test(before) && /Scout/.test(before), tag(`a card of the realm speaks of gold ("${before.slice(0, 160)}…")`));
 
+    const runs = (id) => t.waitFor((i) => window.__hd.challenge.active && window.__hd.scene === 'world' && !!window.__hd.state.challenge && window.__hd.state.challenge.id === i, 10000, id);
+    await q(() => window.__hd.challenge.play('scenario', 'manyFronts'));
+    ok(await runs('manyFronts'), tag('Many Fronts runs'));
+    await sleep(900);
+    const camp = await q(() => window.__hd.world.regions.find((r) => r.type === 'bandit').id);
+    const hold = await regionCard(camp);
+    ok(/Bandit Hold/.test(hold) && /\+2 Renown/.test(hold) && !GOLD.test(hold), tag(`its Bandit Hold promises Renown and no bounty (it says ${says(hold)}: "${hold}")`));
+    await q((i) => { window.__hd.state.owner[i] = 0; }, camp);
+    const taken = await regionCard(camp);
+    ok(/Bandit Hold/.test(taken) && /Its Renown is yours/.test(taken) && !GOLD.test(taken), tag(`nor, once it is taken, that one was paid (it says ${says(taken)}: "${taken}")`));
+
     await q(() => window.__hd.challenge.play('scenario', 'holdTheLine'));
-    ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world' && !!window.__hd.state.challenge, 10000), tag('Hold the Line runs'));
+    ok(await runs('holdTheLine'), tag('Hold the Line runs'));
     await sleep(900);
     const next = await q(() => window.__hd.challengeNext());
     const front = await regionCard(next);
@@ -630,6 +666,37 @@ async function withoutGold(open, BASE, ok, sleep, allErrors) {
     const flown = await q(() => window.__fx.filter((k) => k === 'coins').length);
     ok(flown === 0, tag(`and no coins fly to a purse that gets none (${flown})`));
 
+    // a region that surrenders, the second conquest in a row: no "+0 gold", no flame, and the next Retreat names no streak (all a streak does is raise bounties)
+    const yields = await q(async (src) => {
+      const { difficulty } = await import(src);
+      const { state, world } = window.__hd;
+      return world.regions.find((r) => state.owner[r.id] !== 0 && r.neighbors.some((n) => state.owner[n] === 0) && difficulty(state, world, r.id).surrender)?.id ?? null;
+    }, `${BASE}/game/meta/progression.js`);
+    ok(yields != null, tag(`a region there would surrender (${yields})`));
+    await q((i) => window.__hd.selectRegion(i), yields);
+    await sleep(700);
+    ok(await t.clickText('.region-card button', 'Accept Surrender'), tag('a press on Accept Surrender'));
+    ok(await t.waitFor(() => [...document.querySelectorAll('.toast-message')].some((e) => /surrendered!/.test(e.textContent)), 4000), tag('it is told'));
+    const told = await q(() => [...document.querySelectorAll('.toast-message')].map((e) => e.textContent).find((x) => /surrendered!/.test(x)));
+    ok(/^\S.* surrendered!$/.test(told), tag(`with no word of gold ("${told}")`));
+    await sleep(1200);
+    const row = await q(() => { const c = document.querySelector('.hud-streak'); return { count: window.__hd.state.streak.count, flame: !!c && !c.hidden && c.getClientRects().length > 0 }; });
+    ok(row.count === 2 && !row.flame, tag(`two in a row, and no flame that promises more bounty (${JSON.stringify(row)})`));
+    await q(() => window.__hd.startBattle(window.__hd.challengeNext()));
+    ok(await live(), tag('one more attack'));
+    await sleep(500);
+    ok(await t.clickSel('.battle-retreat'), tag('a press on its Retreat'));
+    ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag('it asks'));
+    await sleep(400);
+    const q2 = await read('.modal-panel');
+    ok(/Retreat\?/.test(q2) && !/streak|bounty/i.test(q2), tag(`and speaks of no streak ("${q2}")`));
+    ok(await t.clickSel('.modal-actions button', 'Retreat'), tag('Retreat'));
+    ok(await cardUp(), tag('its card'));
+    await sleep(700);
+    ok(await t.clickSel('.results-action', 'Back to Map'), tag('Back to Map'));
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 15000), tag('back on its map'));
+    await sleep(500);
+
     await q(() => { const c = window.__hd.state.challenge; c.activeSec = Math.max(c.activeSec, 29); }); // its first raid, due at 0:30
     ok(await t.waitFor(() => window.__hd.battles.list().some((b) => b.kind === 'defense'), 40000), tag('the first raid is here'));
     await sleep(500);
@@ -673,10 +740,7 @@ export async function challengeChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log("\n== challenges: the hub, a Daily to completion, the share line, a scenario's stars, the realm untouched, banner styles, the phone ==");
   await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
-  await desktop(open, BASE, ok, sleep, allErrors);
-  await replaceResumeTwoTabs(open, BASE, ok, sleep, allErrors);
-  await retryCountsInDaily(open, BASE, ok, sleep, allErrors);
-  await panelsInside(open, BASE, ok, sleep, allErrors);
-  await withoutGold(open, BASE, ok, sleep, allErrors);
-  await phone(open, BASE, ok, sleep, allErrors);
+  const parts = { desktop, resume: replaceResumeTwoTabs, retry: retryCountsInDaily, panels: panelsInside, nogold: withoutGold, phone };
+  const only = process.env.CHALLENGES_ONLY ? process.env.CHALLENGES_ONLY.split(',') : Object.keys(parts); // CHALLENGES_ONLY=panels,nogold: those parts alone
+  for (const [name, part] of Object.entries(parts)) if (only.includes(name)) await part(open, BASE, ok, sleep, allErrors);
 }

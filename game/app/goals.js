@@ -20,6 +20,7 @@ import { renownPoints } from '../meta/renownState.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { recordChronicle } from '../meta/chronicle.js';
 import { edictMods } from '../meta/edicts.js';
+import { paysGold } from '../meta/economy.js';
 import { boonMods } from '../meta/boonsState.js';
 import { STREAK } from '../config/streak.js';
 import { DEED_COPY } from '../config/deeds.js';
@@ -76,9 +77,12 @@ export function createGoals({ getState, getWorld, ui, services }) {
   }
 
   // --- the Conquest Streak ------------------------------------------------------------------------------------------------------
+  /** Does a streak do anything here? Not under Bounty Hunters (PLAN-PHASE5 §5A), nor where no gold is paid: all it does is raise bounties (PLAN-PHASE17 17AF). */
+  const streakPays = () => edictMods(getState()).streak !== false && paysGold(getState());
+
   /** For the HUD's flame chip (null hides it). */
   function streakData() {
-    if (edictMods(getState()).streak === false) return null; // Bounty Hunters (PLAN-PHASE5 §5A): no Conquest Streak, no chip
+    if (!streakPays()) return null;
     const s = streakInfo(getState());
     if (!s.visible) return null;
     const pacer = services.pacer; // Phase 10A: the chip is a new system; it waits its turn (the streak itself counts all along)
@@ -92,15 +96,16 @@ export function createGoals({ getState, getWorld, ui, services }) {
    * a retreat (streak.js onStreakBroken): the confirmation said it would end (PLAN-PHASE17 17J).
    */
   function retreatWarning() {
-    if (edictMods(getState()).streak === false || boonMods(getState()).rearguard) return '';
+    if (!streakPays() || boonMods(getState()).rearguard) return '';
     const s = streakInfo(getState());
     if (!(s.count >= 1)) return '';
     return s.count >= 2 ? `${STREAK.copy.retreatWarning} (${s.count} in a row, bounty ×${s.mult.toFixed(1)})` : STREAK.copy.retreatWarning;
   }
 
   function streakEnded(res) {
-    // Phase 8: Rearguard keeps the streak through a retreat (onStreakBroken returns kept: true)
-    if (res && res.kept) { ui.toasts.update({ id: 'streak-end', type: 'info', icon: 'boonRetreat', message: 'Rearguard: the streak holds.', duration: 2800 }); return; }
+    if (!streakPays()) return;
+    // Phase 8: Rearguard keeps the streak through a retreat (onStreakBroken returns kept: true); said where one burns (it was said of none as well, PLAN-PHASE17 17AF)
+    if (res && res.kept) { if (streakInfo(getState()).visible) ui.toasts.update({ id: 'streak-end', type: 'info', icon: 'boonRetreat', message: 'Rearguard: the streak holds.', duration: 2800 }); return; }
     if (!res || !(res.was >= 2)) return;
     const word = STREAK.copy.broken[res.reason] || STREAK.copy.broken.lost;
     ui.toasts.update({ id: 'streak-end', type: 'info', icon: 'flame', message: `${word}: ${res.was} conquests in a row.`, duration: 3200 });
@@ -223,7 +228,8 @@ export function createGoals({ getState, getWorld, ui, services }) {
     return res;
   }
 
-  const guard = (fn) => { try { return fn() || []; } catch (err) { console.warn('[bounties] a hook failed:', err); return []; } };
+  // (a challenge has no board, not even one that an older version opened in a run it saved: no contract pays into its score)
+  const guard = (fn) => { if (inChallenge()) return []; try { return fn() || []; } catch (err) { console.warn('[bounties] a hook failed:', err); return []; } };
   const onConquest = (regionId, result) => claim(guard(() => bountyOnConquest(getState(), getWorld(), regionId, result)));
   const onProsperity = (ups) => (ups && ups.length ? claim(guard(() => bountyOnProsperity(getState(), getWorld(), ups))) : null);
   const onFortBuilt = (regionId, type) => claim(guard(() => bountyOnFortBuilt(getState(), getWorld(), regionId, type)));
@@ -231,7 +237,7 @@ export function createGoals({ getState, getWorld, ui, services }) {
   const onBattleEnd = (run, result, summary) => claim(guard(() => bountyOnBattleEnd(getState(), getWorld(), run, result, summary)));
 
   /**
-   * A finished battle (battles.js 'finished'): the board hears it; a lost or retreated attack breaks the streak; a Vendetta's
+   * A finished battle (battles.js 'finished'), in a challenge too: the board hears it; a lost or retreated attack breaks the streak; a Vendetta's
    * end hangs a Trophy (or not) and its leader speaks; a Duel's end gets its leader's line.
    */
   function onFinished(snapshot, out) {

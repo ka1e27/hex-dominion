@@ -722,11 +722,11 @@ export function createBattleScene(services) {
     manager.retreat(run.id);
   }
 
-  /** The attack's Retreat confirmation: a retreat is a lost battle (PLAN-PHASE17 17J), so it names the commander's wound and the streak it ends. */
+  /** The attack's Retreat confirmation: a retreat is a lost battle (PLAN-PHASE17 17J), so it names the commander's wound and the streak it ends; or the challenge it ends, and with it both. */
   function attackRetreatBody() {
     const g = run && run.commander ? generalById(container.get().state, run.commander) : null;
-    const w = streakWarning();
-    return ['Your War Camp falls back. Squads already in the field will be lost.', g ? `${g.name} will be wounded, as in a defeat.` : '', w, challengeEnd()].filter(Boolean).join(' ');
+    const costs = challengeEnd() ? [challengeEnd()] : [g ? `${g.name} will be wounded, as in a defeat.` : '', streakWarning()];
+    return ['Your War Camp falls back. Squads already in the field will be lost.', ...costs].filter(Boolean).join(' ');
   }
 
   // --- input ----------------------------------------------------------------------

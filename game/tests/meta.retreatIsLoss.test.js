@@ -50,3 +50,32 @@ test('under Rearguard a retreat keeps the streak, so the Retreat confirmation do
   assert.equal(onStreakBroken(state, 'retreat').kept, true, 'as the retreat keeps it');
   assert.equal(streakInfo(state).count, 2);
 });
+
+/** A realm with that many conquests in a row, its goals, and what they say. */
+function row(conquests, extra) {
+  const world = generateWorld(5);
+  const state = Object.assign(createGame(5, world, 0), extra);
+  state.streak = { v: 1, count: conquests, lastAt: conquests ? 0 : null, best: conquests };
+  const said = [];
+  const goals = createGoals({ getState: () => state, getWorld: () => world, ui: { toasts: { update: (t) => said.push(t.message) } }, services: {} });
+  return { state, said, goals };
+}
+
+test('Rearguard says that the streak holds where one burns, and nothing where there is none', () => {
+  for (const n of [0, 1, 2, 5]) {
+    const { state, said, goals } = row(n, { boons2: { owned: ['rearguard'] } });
+    goals.onFinished({ kind: 'attack', result: 'retreat', regionId: 3 }, null);
+    assert.deepEqual(said, n >= 2 ? ['Rearguard: the streak holds.'] : [], `${n} in a row: ${said.join(' | ')}`);
+    assert.equal(streakInfo(state).count, n, 'and it is as it was');
+  }
+});
+
+test('Bounty Hunters has no Conquest Streak: no flame, no warning, no word of one', () => {
+  for (const edict of [null, { id: 'bountyHunters', challenges: [] }]) {
+    const { said, goals } = row(3, { edict });
+    assert.equal(!!goals.hudData().streak, !edict, 'the flame');
+    assert.equal(goals.retreatWarning() !== '', !edict, 'the question before a retreat');
+    goals.onFinished({ kind: 'attack', result: 'lose', regionId: 3 }, null);
+    assert.deepEqual(said, edict ? [] : ['Streak broken: 3 conquests in a row.']);
+  }
+});

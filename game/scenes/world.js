@@ -271,7 +271,7 @@ export function createWorldScene(services) {
     const pays = paysGold(state); // a scenario that is a pure battle pays no gold and sells nothing: its cards offer nothing that costs gold or brings it (PLAN-PHASE17 17AF)
     if (ownerFactionId === PLAYER_FACTION) {
       return {
-        id: regionId, name: region.name, tier: region.tier, owned: true, owner, perk, features: withSea(featureRows(region, true), state, world, regionId, true),
+        id: regionId, name: region.name, tier: region.tier, owned: true, owner, perk, features: withSea(featureRows(region, true, pays), state, world, regionId, true),
         income: effectiveRegionIncome(state, world, region),
         crowns: region.tier === 0 ? undefined : getCrowns(state, regionId),
         parSec: parFor(world, regionId, state),
@@ -297,7 +297,7 @@ export function createWorldScene(services) {
       owned: false,
       owner,
       perk,
-      features: withThrone(withSea(withRelic(withFallen(featureRows(region, false), state, world, regionId), regionId), state, world, regionId, false), state, world, regionId),
+      features: withThrone(withSea(withRelic(withFallen(featureRows(region, false, pays), state, world, regionId), regionId), state, world, regionId, false), state, world, regionId),
       inChallenge: !!services.inChallenge?.(),
       income: effectiveRegionIncome(state, world, region),
       bounty: conquestBounty(state, world, regionId), // what winning pays: the conquest bounty, or a retake's share (the payout's own function)
@@ -324,12 +324,13 @@ export function createWorldScene(services) {
     goldmine: `+${Math.round(MAP_FEATURES.rewards.goldmine.income * 100)}% income while held`, monastery: `Scouts regions within ${MAP_FEATURES.rewards.monastery.scoutHops}`, bandit: 'Its bounty and Renown are yours',
     ruins: 'Its Renown is yours', dragon: 'The Dragon is slain: Dragonscale is yours',
   });
-  /** The card's type / twist / boss rows: null when the region has neither. A twist only matters to an attack (frontier cards). */
-  function featureRows(region, owned) {
+  /** The card's type / twist / boss rows: null when the region has neither. A twist only matters to an attack (frontier cards). `pays` false: a scenario without gold (a Bandit Hold's bounty is none there). */
+  function featureRows(region, owned, pays) {
     const c = MAP_FEATURES.copy;
     const out = {};
     if (region.type && c.typeNames[region.type]) {
-      out.type = { id: region.type, name: c.typeNames[region.type], text: owned ? OWNED_TYPE_TEXT[region.type] || '' : c.typeText[region.type] };
+      const texts = owned ? { ...OWNED_TYPE_TEXT, ...(pays ? {} : { bandit: OWNED_TYPE_TEXT.ruins }) } : { ...c.typeText, ...(pays ? {} : c.typeTextNoGold) };
+      out.type = { id: region.type, name: c.typeNames[region.type], text: texts[region.type] || '' };
       if (region.type === 'dragon' && !owned) out.boss = true;
     }
     if (region.twist && !owned && c.twistNames[region.twist]) out.twist = { id: region.twist, name: c.twistNames[region.twist], text: c.twistText[region.twist] };
@@ -896,7 +897,7 @@ export function createWorldScene(services) {
     services.onDeeds?.({ kind: 'attack', regionId, result, crownAward }); // Renown and a recruited champion (DESIGN 10.11, 10.12)
     applyConquestVisuals(regionId, beforeRevealed, gained, { oldOwner });
     if (result.decapitated) services.speak('decapitation', oldOwner, regionId); // before the toast: the leader shows first on a phone
-    ui.toasts.update({ type: 'success', icon: 'flag', message: `${world.regions[regionId].name} surrendered! +${shortNumber(gained)} gold` });
+    ui.toasts.update({ type: 'success', icon: 'flag', message: `${world.regions[regionId].name} surrendered!${gained > 0 ? ` +${shortNumber(gained)} gold` : ''}` });
     setSelected(null);
     services.autosave.save();
   }

@@ -92,12 +92,19 @@ export async function wordContrast(page, rootSel) {
     return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))));
   }, css);
   const NO_WORDS = '*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; transition: none !important; }';
+  // What pulses stands still while the pictures are taken: at two moments of a ready power's golden glow its name was read as 4.4 to 1, and has 5.4 to 6.1 at any one of them (PLAN-PHASE17 17AF).
+  await page.eval(() => { window.__held = document.getAnimations().filter((a) => a.animationName && a.playState === 'running'); for (const a of window.__held) a.pause(); });
   const withWords = await picture();
   await style(NO_WORDS);
   const without = await picture();
   let unfaded = null;
   if (lines.some((l) => l.fade < 1)) { await style(`${NO_WORDS} [data-faded] { opacity: 1 !important; }`); unfaded = await picture(); }
-  await page.eval(() => { document.getElementById('word-contrast').remove(); for (const e of document.querySelectorAll('[data-faded]')) delete e.dataset.faded; });
+  await page.eval(() => {
+    document.getElementById('word-contrast').remove();
+    for (const e of document.querySelectorAll('[data-faded]')) delete e.dataset.faded;
+    for (const a of window.__held) if (a.playState === 'paused') a.play();
+    delete window.__held;
+  });
   return page.eval(measure, withWords, without, unfaded, lines);
 }
 

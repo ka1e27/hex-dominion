@@ -836,10 +836,11 @@ its reward, a defense lost -> occupied (forts, works, frozen prosperity moved), 
   frontier loop (throttled to 400 ms): `tickStreak`, `drainDeedNews` (a stamped toast + a Chronicle line per tier; held back while a battle is on screen),
   `drainGrudgeNews` (the `grudge` voice) and `ensureBounties` every 2 s. The battle manager's `'finished'` event calls `goals.onFinished(snapshot, out)`:
   `onBattleEnd` with `snapshot.summary` (`battles.js finish` builds it with `battleSummaryFor`), the streak, a Vendetta's end (Trophy toast, voice lines),
-  a Duel's voice line. `main.js onDeeds` calls `goals.onConquest` for every conquest (a surrender too); the world scene calls `onProsperity` (Festivals),
-  `onFortBuilt`, `onScout`. **Rule:** every hook's completions go straight to `claim()` (`claimCompleted` + a seal-stamped toast + a Chronicle line).
+  a Duel's voice line. In a challenge too (PLAN-PHASE17 17AF: skipped there, a lost attack kept its streak); `goals.js guard` keeps the board out. `main.js onDeeds` calls
+  `goals.onConquest` for every conquest (a surrender too); the world scene calls `onProsperity` (Festivals), `onFortBuilt`, `onScout`. **Rule:** every hook's completions go straight to `claim()` (`claimCompleted` + a seal-stamped toast + a Chronicle line).
 - **The streak breaks only on an ATTACK lost or retreated** (Phase 5 §5E): a retreat from a defense already costs the region, so it costs no streak, and the
-  defense's "Abandon?" confirm carries no streak warning. The attack's Retreat confirm adds `goals.retreatWarning()` while a streak is alive.
+  defense's "Abandon?" confirm carries no streak warning. The attack's Retreat confirm adds `goals.retreatWarning()` while a streak is alive. `streakPays()` is false under Bounty
+  Hunters and where no gold is paid (17AF): the chip, the warning and the word at its end are left out there; the streak itself counts.
 - **UI choice (§2.2): the Bounty Board is the top of the Regions panel** (`regionsPanel.js` board, one row per slot, built once per slot and patched; the
   Reroll press survives refreshes). The HUD's Regions button carries a dot while a contract on the board is unseen (`hudData().boardNews`; opening the panel
   calls `markBoardSeen`). `wasUnlocked` is what the first look of a session found: a board still shut (also one that waits for the pacer's turn, below) lights the dot when it
@@ -1094,7 +1095,7 @@ unchanged) and the realm's pair waits parked; `leaveSandbox` points back at the 
 - autosave: `getState` is always `container.main().state` and `canSave` is false, so the realm's save is never written; the ONE exception is today's Daily
   paying its +1 Renown (`claimDailyReward`), saved at once with `autosave.save({ force: true })`. The realm is saved right before it is parked, so its save
   equals the parked state (the check compares both).
-- skipped: the world-events loop, the Bounty Board (its hooks `goals.tick`, `onConquest`, `onFinished`, `onProsperity`, and the board itself: `goals.js inChallenge()`), prosperity ticks, offline earnings on
+- skipped: the world-events loop, the Bounty Board (`goals.tick`, and `goals.js inChallenge()` for the board and all its hooks), hints (`tutorial.js hintsOn`, 17AF), prosperity ticks, offline earnings on
   `visibilitychange`, Found a Dynasty (hidden; `onFoundDynasty` refuses), a champion's recruitment card. The Codex and Settings > Export read the REALM; the code
   takes the challenges' record along (`challengeMode.recordForCode()`), and an import joins it with the one that is there (`takeRecord` -> `joinRecords`, then `syncBanners`; PLAN-PHASE17 17AD).
 - said (PLAN-PHASE17 17AF): nothing there promises what only the realm keeps. `services.inChallenge()` in the scenes, `state.challenge` in the pure code: the Realm panel (`inChallenge`: its note, no lifetime records, no founding; `deeds`, `trophies`,
@@ -1102,9 +1103,10 @@ unchanged) and the realm's pair waits parked; `leaveSandbox` points back at the 
   `prosperityLevel` and `prosperityAt` (none by time), the claim of a Relic (`challenge`), the Boon strip.
 - without gold (17AF): `paysGold(state)` (meta/economy.js, from the challenge's `incomeMult`) is false in a pure battle. The scenes then leave out what costs gold or brings it: the cards' `prosperity`, `works`, `forts` and `intel` (a region scouted by a
   Monastery or a Relic keeps its report, `offers: false`: no Sabotage), the "best value", the retreat's and the defeat's advice to buy (`defeatTip(..., { canBuy })`), the coins of a win. `regionCard` and `results` show income, bounty and reward only when
-  they are more than 0, so nothing has to tell them; `council.update({ notice })` is a line on every tab (`powersNotice`, Iron Will's, is on Powers alone).
+  they are more than 0, so nothing has to tell them; `council.update({ notice })` is a line on every tab (`powersNotice`, Iron Will's, is on Powers alone). A Bandit Hold's card has
+  `FEATURES.copy.typeTextNoGold`, the notice of a surrender names gold only when some came.
 - a loss that ends it (17AF): `lossEnds(state, world, spec, kind)` (meta/challengeGoals.js) asks `goalFailed` of a log with one more loss in it; `challengeMode.afterLoss(kind)` answers 'ends', 'over' (it had ended while this battle went on) or null.
-  scenes/battle.js says it in the question before a battle is given up and on the card, which gets `final` (no Retry).
+  scenes/battle.js says it in the question before a battle is given up (in place of the wound and the streak, which end with it) and on the card, which gets `final` (no Retry).
 - settings: the challenge state's `settings` IS the realm's object (a change made in a challenge is the player's); Settings hides the save code and Reset
   inside a challenge (an import or a reset leaves the challenge first).
 

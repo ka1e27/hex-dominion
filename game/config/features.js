@@ -92,6 +92,7 @@ export const FEATURES = Object.freeze({
       ruins: 'An Ancient Tower defends it; +5 Renown',
       dragon: 'A Dragon guards it; +10 Renown and Dragonscale',
     }),
+    typeTextNoGold: Object.freeze({ bandit: 'Veteran Bandit Camp; +2 Renown' }), // in a scenario that pays no gold (PLAN-PHASE17 17AF)
     twistText: Object.freeze({
       night: 'Towers see half as far; garrisons hidden until scouted',
       blizzard: 'Marches 30% slower; Firestorm +50%',
