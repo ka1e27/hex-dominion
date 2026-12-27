@@ -14,6 +14,7 @@
 //   8. (PLAN-PHASE17 17AB) An iPhone or iPad up to iOS 16 stopped drawing the map after two looks around it: its caches held more canvases than Safari allows.
 //   9. (PLAN-PHASE17 17AC) A browser that lost what was painted on its canvases (its graphics process was started again) showed an empty sea until the page was reloaded.
 //  10. (PLAN-PHASE17 17AI) A map that nobody touches was drawn as often as the screen can, for as long as the game was open: it rests now, and any input wakes it.
+//  11. (PLAN-PHASE17 17AJ) On an upright phone a chosen region lay under its own card: a new player's first one always, later those in the south of the land.
 //
 // Usage: await robustChecks({ launch, BASE, ok, sleep, allErrors })
 
@@ -175,7 +176,7 @@ function blankCanvases() {
 }
 
 export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
-  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected, the hours away, the pictures the map keeps, those the browser loses, and the map that nobody touches ==');
+  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected, the hours away, the pictures the map keeps, those the browser loses, the map that nobody touches, and a region beside its card ==');
   const URL0 = `${BASE}/index.html?dev=1`;
   const open = makeOpen(launch, sleep);
   const wants = (n) => !process.env.ROBUST_ONLY || process.env.ROBUST_ONLY.split(',').includes(String(n)); // ROBUST_ONLY=7: that part alone
@@ -1047,6 +1048,186 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
     } finally {
       allErrors.push(...m.unexpected().slice(0, 3).map((e) => `[robust 10] ${e}`));
       await m.page.close();
+    }
+  }
+  // ---- 11. A region and its card on an upright phone -----------------------------------------------------------------------------------------------------
+  if (wants(11)) {
+    const c = await open(`${URL0}&seed=7`, { width: 390, height: 664, mobile: true });
+    const q = (fn, ...a) => c.page.eval(fn, ...a);
+    const finger = (type, x, y) => c.page.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    /** A finger goes down at (x, y), moves by (dx, dy) and rests there: a map dragged so does not glide on when it is lifted. */
+    const drag = async (x, y, dx, dy) => {
+      await finger('touchStart', x, y);
+      for (let i = 1; i <= 8; i += 1) { await finger('touchMove', x + (dx * i) / 8, y + (dy * i) / 8); await sleep(20); }
+      await sleep(250);
+    };
+    /** Where the name of a region is, once the map has come to rest (it slides back within its limits after a flight), and where its card begins. */
+    const at = (id) => q(async (r) => {
+      const hd = window.__hd;
+      const { regionLabelAnchors } = await import(new URL('game/scenes/worldLayers.js', document.baseURI).href);
+      const a = regionLabelAnchors(hd.world)[r];
+      const frame = () => new Promise((done) => { requestAnimationFrame(done); });
+      let last = Infinity;
+      for (let still = 0, i = 0; still < 6 && i < 400; i += 1) {
+        await frame();
+        still = !hd.camera.isMoving() && Math.abs(hd.camera.y - last) * hd.camera.zoom < 0.05 ? still + 1 : 0;
+        last = hd.camera.y;
+      }
+      const p = hd.camera.worldToScreen(a.x, a.y);
+      const dock = document.querySelector('.hd-dock');
+      return { x: p.x, y: p.y, card: dock.hidden ? null : dock.getBoundingClientRect().top, past: hd.camera.y - hd.world.bounds.maxY };
+    }, id);
+    const clear = (p) => p.card !== null && p.y > 80 && p.y < p.card - 12;
+    const said = (p) => `its name at ${Math.round(p.y)}, the card from ${Math.round(p.card)}`;
+    const HINT = (re) => new RegExp(re).test(document.querySelector('.coach:not([hidden]) .coach-text')?.textContent || '');
+    try {
+      ok(await c.atTitle(), 'robust 11: the title on a phone');
+      ok(await c.clickText('button', 'New Realm') && await c.waitFor(() => window.__hd.scene === 'world', 40000), 'robust 11: New Realm');
+      const first = await q(async () => {
+        const { tutorialRegionId } = await import(new URL('game/meta/intel.js', document.baseURI).href);
+        window.__hd.state.tutorial.seen.W0 = true; window.__hd.state.tutorial.seen.W1 = true;
+        return tutorialRegionId(window.__hd.state, window.__hd.world);
+      });
+      ok(await c.waitFor(HINT, 12000, 'glowing region'), 'robust 11: “Tap a glowing region”');
+      const glows = await at(first);
+      await c.press(glows.x, glows.y);
+      const opened = await at(first);
+      ok(clear(opened), `robust 11: a new player's first region stays in sight above its card (tapped at ${Math.round(glows.y)}; ${said(opened)})`);
+      ok(await c.waitFor(HINT, 12000, '^Attack!'), 'robust 11: “Attack!” comes up in the card');
+      await sleep(600);
+      const lesson = await at(first);
+      ok(lesson.card < opened.card - 60, `robust 11: (control) and the card grows for it (from ${Math.round(opened.card)} to ${Math.round(lesson.card)})`);
+      ok(clear(lesson), `robust 11: the region is still in sight above it (${said(lesson)})`);
+
+      const [south, ...rest] = await q(async () => {
+        const hd = window.__hd;
+        const { frontier } = await import(new URL('game/meta/progression.js', document.baseURI).href);
+        const { regionLabelAnchors } = await import(new URL('game/scenes/worldLayers.js', document.baseURI).href);
+        hd.selectRegion(null); hd.state.settings.hints = false; hd.state.tutorial.done = true; hd.state.settings.leaderVoices = false;
+        hd.conquerRegions(6); hd.grantGold(1e5);
+        const a = regionLabelAnchors(hd.world);
+        return frontier(hd.state, hd.world).filter((r) => !hd.state.intel[r]?.scouted).sort((p, r) => a[r].y - a[p].y);
+      });
+      await sleep(4500);
+      const show = async (id) => { // the player moves the map until the region is in the middle of the screen, as far as it goes, and taps its name
+        await q(async (r) => {
+          const { regionLabelAnchors } = await import(new URL('game/scenes/worldLayers.js', document.baseURI).href);
+          const { camera, world } = window.__hd;
+          const a = regionLabelAnchors(world)[r];
+          camera.cancelFlight(); camera.x = a.x; camera.y = a.y;
+          for (const b of document.querySelectorAll('.toasts .toast-close')) b.click();
+        }, id);
+        await sleep(400);
+        const p = await at(id);
+        await c.press(p.x, p.y);
+        await sleep(500);
+        return at(id);
+      };
+      const edge = await show(south);
+      ok(clear(edge) && edge.past > 2.1, `robust 11: a region at the southern edge does not slide back under its card (${said(edge)}; the map ${edge.past.toFixed(1)} past the land)`);
+      await q(() => window.__hd.selectRegion(null));
+      await sleep(300);
+      const closed = await at(south);
+      ok(closed.past < 2.05, `robust 11: the card closed, the map comes back inside its limit (${closed.past.toFixed(2)} past the land)`);
+      await c.page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }); // a longer phone, whose card has room to grow
+      await sleep(400);
+      const long = await show(south);
+      ok(clear(long), `robust 11: nor on a longer phone (${said(long)})`);
+
+      const other = await q(async (ids) => { // the one with the lowest card: scouted, it is a good deal higher
+        const high = [];
+        for (const id of ids) {
+          window.__hd.selectRegion(id);
+          await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+          high.push([id, document.querySelector('.hd-dock').offsetHeight]);
+        }
+        window.__hd.selectRegion(null);
+        return high.sort((p, r) => p[1] - r[1])[0][0];
+      }, rest);
+      const scout = () => q(() => { const b = [...document.querySelectorAll('.hd-dock button')].find((n) => /^Scout/.test(n.textContent.trim())); b?.click(); return !!b; });
+      const before = await show(other);
+      await drag(60, 110, 0, before.card - 70 - before.y); // its name just above the card
+      const held = await at(other);
+      ok(clear(held) && await scout(), `robust 11: a region is scouted while a finger rests on the map (${said(held)})`);
+      await sleep(900);
+      const waits = await at(other);
+      ok(waits.y > waits.card, `robust 11: (control) its card grows over it (${said(waits)})`);
+      const slid = Math.hypot(waits.x - held.x, waits.y - held.y);
+      ok(slid < 1, `robust 11: the map does not move from under the finger (${slid.toFixed(1)} px)`);
+      await finger('touchEnd');
+      await sleep(500);
+      const room = await at(other);
+      ok(clear(room), `robust 11: the finger lifted, the region is in sight again (${said(room)})`);
+
+      await q((id) => { window.__hd.selectRegion(null); delete window.__hd.state.intel[id]; }, other); // and once more, not scouted yet
+      const near = await show(other);
+      await drag(60, near.card - 14, 0, 40 - near.y);
+      const left = await at(other);
+      await finger('touchEnd');
+      await sleep(300);
+      const away = await at(other);
+      ok(Math.abs(away.y - left.y) < 1, `robust 11: a map that was held still stays where the finger left it (${(away.y - left.y).toFixed(1)} px)`);
+      ok(await scout() && away.y < 72, `robust 11: a region dragged out of sight (its name at ${Math.round(away.y)}) is scouted`);
+      await sleep(900);
+      const stays = await at(other);
+      const moved = Math.hypot(stays.x - away.x, stays.y - away.y);
+      ok(stays.card < away.card - 40 && moved < 1, `robust 11: its card grows (from ${Math.round(away.card)} to ${Math.round(stays.card)}), and the map stays where the player took it (${moved.toFixed(1)} px)`);
+      const far = await q((id) => { const { camera } = window.__hd; window.__hd.selectRegion(null); camera.x += 600 / camera.zoom; window.__hd.selectRegion(id); return true; }, other) && await at(other); // as a panel does
+      ok(clear(far) && far.x > 40 && far.x < 350, `robust 11: chosen in a panel while it is far off, it is brought into view (${Math.round(far.x)}, ${said(far)})`);
+    } catch (err) {
+      ok(false, `robust 11: unexpected error: ${err && err.message}`);
+    } finally {
+      allErrors.push(...c.unexpected().slice(0, 3).map((e) => `[robust 11] ${e}`));
+      await c.page.close();
+    }
+
+    // on a desktop the card stands at the side and hides no region of its own, but the arrow keys took the map's cursor under it
+    const d = await open(`${URL0}&seed=7`, {});
+    try {
+      ok(await d.atTitle(), 'robust 11: the title on a desktop');
+      await d.page.eval(() => { const hd = window.__hd; hd.reseed(7); hd.state.settings.hints = false; hd.state.tutorial.done = true; });
+      await sleep(1500);
+      await d.page.eval(() => window.__hd.conquerRegions(12));
+      await sleep(4500);
+      const spot = (cursor) => d.page.eval(async (keys) => {
+        const hd = window.__hd;
+        const { regionLabelAnchors } = await import(new URL('game/scenes/worldLayers.js', document.baseURI).href);
+        const on = (id) => hd.camera.worldToScreen(regionLabelAnchors(hd.world)[id].x, regionLabelAnchors(hd.world)[id].y);
+        const dock = document.querySelector('.hd-dock');
+        if (keys) return { ...on(hd.mapCursor()), id: hd.mapCursor(), card: dock.hidden ? null : dock.getBoundingClientRect().left, map: [hd.camera.x, hd.camera.y] };
+        const far = (r) => Math.hypot(on(r.id).x - innerWidth * 0.35, on(r.id).y - innerHeight / 2);
+        const { id } = hd.world.regions.filter((r) => hd.state.owner[r.id] === 0).sort((p, r) => far(p) - far(r))[0];
+        return { ...on(id), id };
+      }, cursor);
+      await d.page.eval(() => { for (const b of document.querySelectorAll('.toasts .toast-close')) b.click(); }); // the news of twelve conquests lies over the map
+      await sleep(600);
+      const mine = await spot(false);
+      const keys = async (names) => {
+        const spots = [];
+        for (const key of names) {
+          for (const type of ['keyDown', 'keyUp']) await d.page.send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: { Escape: 27, ArrowRight: 39, ArrowUp: 38, ArrowDown: 40 }[key] });
+          await sleep(700);
+          spots.push(await spot(true));
+        }
+        return spots;
+      };
+      await d.press(mine.x, mine.y);
+      await sleep(1200);
+      const { card } = await spot(true);
+      const [shut, ...free] = await keys(['Escape', 'ArrowRight', 'ArrowRight', 'ArrowRight']); // its card closed again, that place is the map's
+      const still = free.every((p) => p.map.join() === shut.map.join());
+      ok(shut.card === null && still && free.some((p) => p.x > card), `robust 11: with no card open the cursor goes on to where a card would be, and the map stays (at ${free.map((p) => Math.round(p.x)).join(', ')}; the card was from ${Math.round(card)}; ${still ? 'still' : 'moved'})`);
+      await d.press(mine.x, mine.y);
+      await sleep(1200);
+      const seen = await keys(['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowRight']);
+      ok(shut.id === mine.id && seen[0].id === free[0].id, `robust 11: a region clicked with the mouse, the arrow keys go on from it, not from where the cursor had been (region ${mine.id}: ${shut.id}, then ${free[0].id}; clicked again: ${seen[0].id})`);
+      ok(new Set(seen.map((p) => p.id)).size > 2 && seen.every((p) => p.card > 700), `robust 11: (control) on they go with its card open (${new Set(seen.map((p) => p.id)).size} regions)`);
+      ok(seen.every((p) => p.x > 24 && p.x < p.card - 16 && p.y > 92 && p.y < 780), `robust 11: the map's cursor never goes under the card (at ${seen.map((p) => Math.round(p.x)).join(', ')}; the card from ${Math.round(seen[0].card)})`);
+    } catch (err) {
+      ok(false, `robust 11: unexpected error on a desktop: ${err && err.message}`);
+    } finally {
+      allErrors.push(...d.unexpected().slice(0, 3).map((e) => `[robust 11] ${e}`));
+      await d.page.close();
     }
   }
 }

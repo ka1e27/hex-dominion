@@ -158,6 +158,39 @@ describe('camera: pan clamp', () => {
     assert.ok(cam.x <= 100 + overWorld + 1e-6);
     assert.ok(!cam.isMoving(), 'inertia should have fully decayed by 3s');
   });
+
+  // A phone's card (scenes/cardRoom.js): a region at the southern edge has to be brought out from under it.
+  test('something lies over the bottom of the view: the southern edge comes up to the middle of what is left free, the other three as before', () => {
+    const cam = createCamera();
+    cam.resize(400, 600);
+    cam.setBounds({ minX: 0, minY: 0, maxX: 100, maxY: 50 }, 5);
+    cam.cover(400);
+    const near = (got, want, what) => assert.ok(Math.abs(got - want) < 0.01, `${what}: ${got.toFixed(2)}, not ${want}`);
+    for (const zoom of [10, 20]) { // the card is as high at every zoom: pixels, not hexes
+      cam.zoom = zoom;
+      cam.panBy(-100_000, -100_000);
+      const over = cam.worldToScreen(105, 55);
+      assert.ok(over.y < 100 && over.y >= 40 - 1e-6, `dragged further it gives way by at most 60 px: ${over.y}`);
+      advance(cam, 5);
+      near(cam.worldToScreen(105, 55).y, 100, `the southern edge at zoom ${zoom}: the middle of the 200 px above the card`);
+      near(cam.worldToScreen(105, 55).x, 200, 'the eastern edge: the middle of the view');
+      cam.panBy(100_000, 100_000);
+      advance(cam, 5);
+      near(cam.worldToScreen(-5, -5).y, 300, 'the northern edge');
+      near(cam.worldToScreen(-5, -5).x, 200, 'the western edge');
+    }
+    cam.panBy(0, -100_000);
+    advance(cam, 5);
+    cam.cover(0);
+    near(cam.worldToScreen(105, 55).y, 100, 'the card is gone: no jump');
+    advance(cam, 5);
+    near(cam.worldToScreen(105, 55).y, 300, 'the map comes back by itself');
+    cam.cover(400);
+    cam.setBounds({ minX: 0, minY: 0, maxX: 100, maxY: 50 }, 5); // another scene's limits
+    cam.panBy(0, -100_000);
+    advance(cam, 5);
+    near(cam.worldToScreen(105, 55).y, 300, 'new bounds know of no card');
+  });
 });
 
 describe('camera: flyTo', () => {

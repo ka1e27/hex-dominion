@@ -21,10 +21,12 @@ describes the code as built; fix the code or this file, never leave them disagre
 ## Camera (`game/render/camera.js`)
 - `createCamera({minZoom, maxZoom})`; fields `x, y, zoom, viewW, viewH, shakeX, shakeY`.
 - `resize, worldToScreen, screenToWorld, visibleBounds(margin), panBy, zoomAt(factor, sx, sy),
-  setBounds(bounds|null, padding), setZoomLimits, fitZoom(bounds, paddingPx),
+  setBounds(bounds|null, padding), cover(px), setZoomLimits, fitZoom(bounds, paddingPx),
   flyTo({x,y,zoom}|{bounds,padding}, ms, ease) → Promise<{cancelled}>, fitTo, cancelFlight,
   fling, isMoving, update(dt)`.
 - Pointerdown / pan / zoom cancels an in-flight `flyTo` (always resolves, never rejects).
+- `cover(px)`: a phone's card lies over so many px at the bottom of the view. The southern pan limit then goes by the middle of what it leaves free, or a region at that
+  edge slides back under its own card. `scenes/cardRoom.js` says it in every frame, before `update`; `setBounds` forgets it, so no other scene inherits it (17AJ).
 - **`camera.resize(w, h)` must be called whenever the canvas size changes and before anything asks
   `fitZoom`** (`main.js` does it in `doResize`, and `renderer.beginFrame` re-syncs it every frame).
 - **`fitZoom` TRAP:** it clamps its result to the CURRENT zoom limits. A scene entering with the
@@ -44,7 +46,7 @@ describes the code as built; fix the code or this file, never leave them disagre
   `onLongPress(...)` · `canStartDrag(wx,wy,{pointerType,button,shift,ctrl,alt}) →
   'send'|'lasso'|'pan'` (falsy = pan) · `onDragStart(kind, sx,sy,wx,wy)` (ORIGINAL down point) ·
   `onDragMove(kind, sx,sy,wx,wy)` · `onDragEnd(kind, sx,sy,wx,wy,{cancelled})` · `onCancel()` ·
-  `onKey(key, event)`. 'pan' drags are handled by the input layer itself (with fling).
+  `onKey(key, event)`. 'pan' drags are handled by the input layer itself (with fling, by the last 120 ms before the release: held still first, no glide).
 - Two fingers always become pan/pinch and cancel a send/lasso (`cancelled: true`).
 - `createClock().tick(nowMs) → dt` (clamped 0.25 s); `createFixedStepper(step, cap=12)
   .advance(dt, speed, stepFn) → alpha`. `alpha` is the fraction of the NEXT tick already elapsed.
@@ -275,7 +277,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   conquest: `clearRegionIntel` is called in `world.onSurrender` and `battle.onResultsContinue` right after
   `conquer()` (progression.js untouched; harmless if balance later calls it inside `conquer`), and on a new realm or
   dynasty through `resetRegions`. The difficulty bar does not move after a sabotage until balance applies
-  `sabotageTroopMult` in `enemyBattleStats`. After every purchase the camera nudges the region clear of the (taller) card.
+  `sabotageTroopMult` in `enemyBattleStats`. When a purchase makes the card higher, the map makes room for its region again (`scenes/cardRoom.js`, 17AJ).
 - Region card layout budget (phone sheet, 390 x 844): the owner chip sits in the header row (name, owner, tier),
   income and bounty share one wrapping row, rows use an 8 px gap below 640 px, bar labels read "Your power / Their
   strength" (weighted power, not troop counts), and the dock scrolls under its cap. Measured: unscouted 40 %,
@@ -565,6 +567,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   (`overlays.drawCursor`) to the revealed region that lies most nearly that way (neighbours preferred, 65 degree cone); `[` `]` cycle the regions you can attack (the list's order), Enter/Space
   open the card and put focus on its action, `+` `-` zoom, Shift+arrows pan; Escape from the card returns focus to the map. Every move is said through `announce` with the same sentence the
   Regions list uses (`app/regionsList.js regionSummary`). Enter and Space act only once the cursor has been used from the keyboard (a mouse player's Space does nothing new).
+  The map follows the ring when it leaves what the bars and an open card leave free (`cardRoom.reveal`), and `setSelected` takes the cursor to every region whose card opens (17AJ).
 - **Regions list** (`ui/regionsPanel.js`, HUD button "Regions"): every revealed region as one button named by a sentence; frontier first (easiest first, walled-off last), then yours.
   Choosing a row closes the panel and opens the card exactly like a map click. `world.js` keeps it fresh once a second while open.
 - Battle: arrows move a ring between settlements (`battle.js moveSiteCursor`), Enter selects/deselects one of yours or sends to another from the selection (or from the War Camp when nothing is

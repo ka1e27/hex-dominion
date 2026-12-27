@@ -94,6 +94,7 @@ export function createCamera({ minZoom = 0.01, maxZoom = 1000 } = {}) {
     _maxZoom: maxZoom,
     _bounds: null,
     _boundsPadding: 0,
+    _covered: 0,
     _flight: null, // { from:{x,y,zoom}, to:{x,y,zoom}, ms, elapsed, easeName, resolve }
     _vx: 0,
     _vy: 0, // fling inertia, screen px/s
@@ -160,7 +161,14 @@ export function createCamera({ minZoom = 0.01, maxZoom = 1000 } = {}) {
     setBounds(bounds, padding = 0) {
       cam._bounds = bounds ? { ...bounds } : null;
       cam._boundsPadding = padding;
+      cam._covered = 0;
     },
+
+    /**
+     * Something lies over so many CSS px at the bottom of the view (a phone's card), until the next `setBounds`: southwards it is the middle of
+     * what that leaves free which may not leave the bounds, or what is at that edge could not be brought out from under it.
+     */
+    cover(px) { cam._covered = px; },
 
     setZoomLimits(min, max) {
       cam._minZoom = min;
@@ -294,7 +302,7 @@ export function createCamera({ minZoom = 0.01, maxZoom = 1000 } = {}) {
         const pad = cam._boundsPadding || 0;
         const over = OVERSCROLL_PX / cam.zoom;
         cam.x = moveAxisSoft(cam.x, dxWorld, minX - pad, maxX + pad, over);
-        cam.y = moveAxisSoft(cam.y, dyWorld, minY - pad, maxY + pad, over);
+        cam.y = moveAxisSoft(cam.y, dyWorld, minY - pad, maxY + pad + cam._covered / 2 / cam.zoom, over);
       } else {
         cam.x += dxWorld;
         cam.y += dyWorld;
@@ -306,7 +314,7 @@ export function createCamera({ minZoom = 0.01, maxZoom = 1000 } = {}) {
       const { minX, minY, maxX, maxY } = cam._bounds;
       const pad = cam._boundsPadding || 0;
       cam.x = settleAxis(cam.x, minX - pad, maxX + pad, dt);
-      cam.y = settleAxis(cam.y, minY - pad, maxY + pad, dt);
+      cam.y = settleAxis(cam.y, minY - pad, maxY + pad + cam._covered / 2 / cam.zoom, dt);
     },
 
     _updateShake(dt) {

@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17AI). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17AJ). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -1224,6 +1224,29 @@ and on many desktops. An idle game is left open for hours, and all that time it 
   second after the page had made it, when nobody could have seen it yet and the press rule (17L) takes no notice (phase13's Escape in the founding ceremony, the ✕ of an offer in
   goals). Every such wait counts from when the page has drawn the thing now (`look` in tools/robustChecks.mjs). A third found a real fault, the icon that stayed away (17AC).
 
+## 17AJ. The region its card is about (ninth round)
+On a phone held upright a region's card covers more than half of the map, and often it covered the very region it was about. A picture of the first lesson showed it: a new player
+taps the region that glows, and it is gone under the card that asks them to attack it. The live version does the same.
+- **Why.** The map did make room when a card opened. But:
+  - The camera's limit keeps the middle of the screen over the land, so it pulled the map down again: a region in the south slid back under its card.
+  - Room was made once, and the card grows later: by 101 px when "Attack! Battles take a minute or two." gets its place above the button.
+  - The card's place was measured while it was still sliding in, 40 px too low.
+- **Measured before:** a new player's first region lay under its card in 10 of 10 new realms (390×844 and 390×664). After that, over 24 worlds with 668 regions: the names of 3 to 12% of
+  them at 390×844 and 8 to 19% at 390×664 and 360×740, by how near the map was; for 14 to 30% it moved up and slid back.
+- **Now** (`scenes/cardRoom.js`):
+  - The southern limit goes by what the card leaves free: the middle of that part stays over the land (`camera.cover`). The card closed, the map comes back by itself.
+  - When the card grows too near to a region that could be seen, the map makes room again. It waits for a finger that is down, and it leaves alone a map that the player has taken elsewhere.
+  - The card's place comes from the layout, which knows nothing of the slide-in.
+  - Where the free strip is too narrow for the usual 56 px of distance, the region goes to its middle: on 320×568 its name and its "Easy" stand in 34 px between the gold bar and the card.
+- **A card at the side** (a tablet, a phone held sideways, a desktop) hides none: the same 668 regions at nine screen sizes. Nothing changed there.
+- **The arrow keys, too** (found by reading). With a card open, the map's cursor went under it at 11 of 31 key presses at 1280×800 and 7 of 31 at 1024×768: the map followed it to the edges of the
+  screen, not to those of what the card leaves free. Now at none of 93 (768×1024 too). A cursor out of sight goes to the middle of the free part, as before to the middle of the screen.
+  And the arrow keys went on from where the cursor had been before, from home at first, whichever region had been clicked meanwhile: the cursor goes along with every card that opens now.
+- **Held still, the map stays** (the new check found it): the glide after a drag went by the finger's last movements, however long ago they were. A map that was moved, held still for a second and
+  let go flew on by 80 to 180 px, with a mouse every time. What came more than 120 ms before the finger was lifted does not count now. A map that is thrown glides as before.
+- Tests: scenes.cardRoom (the real camera, a card that opens, slides in, grows, shrinks and closes; a notch, a tablet, the smallest phone), camera, input. Browser (`ROBUST_ONLY=11`): real touches on a new
+  realm up to "Attack!", at the southern edge, with a finger resting on the map while the card grows, and on a map taken elsewhere; the arrow keys beside a desktop's card. 49 of 49 mutations are caught.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -1265,4 +1288,5 @@ and on many desktops. An idle game is left open for hours, and all that time it 
 - `node tools/check.mjs --only=desktop,phone`, and `--engine=webkit --only=desktop,phone` (17AG)
 - `node tools/check.mjs --base=hex-dominion --only=deploy` (17AH: every other server is silent)
 - `ROBUST_ONLY=10 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AI)
+- `ROBUST_ONLY=11 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AJ)
 - the full `node tools/check.mjs`

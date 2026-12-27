@@ -608,6 +608,10 @@ Everything is drawn procedurally on canvas: no image assets.
 - **What hangs under the gold bar** (a challenge's line with its Leave button, the streak's flame, a Boon or an offer left for later) takes a
   second row where one is too short for it. The running battles, the notices and an open region card start under whatever hangs above
   them, at every text size.
+- **The region a card is about stays in sight beside it.** On a phone held upright the card covers more than half of the map: the map moves until the region
+  stands above it, at the edge of the land too, and again when the card grows. It moves under no finger, and not once the player has taken it elsewhere.
+  The keyboard's cursor stays in sight beside an open card as well.
+- **The map stays where it is let go.** Thrown, it glides on; held still first, it does not.
 - **Notices never lie over an open region card** where there is room beside it: on a tablet and in a small window they stand in the middle
   of the map that the card leaves free. Only a phone held upright has no such room: there a notice may cover the card's title for a moment.
 - **Notices stay on the screen:** a phone shows two at most, and when both are long their column scrolls. A Relic's claim and a Duo's reveal have the
@@ -633,7 +637,8 @@ Everything is drawn procedurally on canvas: no image assets.
 ### 7.5a Accessibility (requirements, not nice-to-haves)
 - **Keyboard:** the whole core loop is playable without a pointer.
   - World: a **Regions** list panel in the HUD, which also serves as a realm overview for
-    everyone, plus an arrow-key map cursor (Enter opens the card).
+    everyone, plus an arrow-key map cursor (Enter opens the card). It goes along with a click: the
+    arrow keys go on from the region whose card was opened last.
   - Battle: an arrow-key site cursor. Enter selects your site or sends to another; a power
     armed with its hotkey takes the target under the cursor.
   - Every panel and dialog: focus moves in, Tab is trapped, Escape closes, focus is restored.

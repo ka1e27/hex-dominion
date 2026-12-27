@@ -53,11 +53,14 @@ export function pinchSpread(ax, ay, bx, by) {
 }
 
 /** Screen px/s velocity from a short history of {t (ms), sx, sy} samples,
- *  oldest first — used to hand `fling` a real release velocity. */
-export function velocityFromSamples(samples) {
-  if (!samples || samples.length < 2) return { vx: 0, vy: 0 };
-  const first = samples[0];
-  const last = samples[samples.length - 1];
+ *  oldest first — used to hand `fling` a real release velocity. What was longer
+ *  ago than the window when the finger was lifted (`releasedAt`) does not count:
+ *  a map that was held still stays where it is. */
+export function velocityFromSamples(samples, releasedAt) {
+  const recent = (samples || []).filter((p) => !(p.t < releasedAt - VELOCITY_WINDOW_MS));
+  if (recent.length < 2) return { vx: 0, vy: 0 };
+  const first = recent[0];
+  const last = recent[recent.length - 1];
   const dtSec = (last.t - first.t) / 1000;
   if (!(dtSec > 0)) return { vx: 0, vy: 0 };
   return { vx: (last.sx - first.sx) / dtSec, vy: (last.sy - first.sy) / dtSec };
@@ -285,7 +288,7 @@ export function createInput(canvas, camera, handlers = {}) {
         return;
       }
       const kind = drag.kind;
-      const v = kind === 'pan' ? velocityFromSamples(vHist) : null;
+      const v = kind === 'pan' ? velocityFromSamples(vHist, event.timeStamp) : null;
       endDragKind(kind, s.sx, s.sy, cancelled);
       if (kind === 'pan' && !cancelled) camera.fling(v.vx, v.vy);
       drag = null;

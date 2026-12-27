@@ -70,6 +70,7 @@ import { drawRelicMarks, relicMarkPos } from '../render/relicMarks.js';
 import {
   createSiteDrawer, pickLandTile, regionLabelAnchors, realmFraming, frameInRect, freeRect, openCameraLimits, unionBounds, HEX_MARGIN,
 } from './worldLayers.js';
+import { createCardRoom } from './cardRoom.js';
 
 const FOG_FADE_SEC = 1.6;
 const DERIVED_REFRESH_MS = 300;
@@ -721,6 +722,7 @@ export function createWorldScene(services) {
     ui.regionCard.dock.hidden = id == null;
     if (focusWasInCard) renderer.canvas.focus({ preventScroll: true }); // Escape, a surrender accepted, a Quick Conquest: back to the map cursor, not to nowhere
     if (id == null) return;
+    cursorId = id; // the arrow keys go on from here, however the card was opened
     const data = refreshRegionCard();
     if (opens) ui.regionCard.toTop();
     tutorial.notify('regionSelected');
@@ -736,35 +738,9 @@ export function createWorldScene(services) {
     nudgeSoon();
   }
 
-  function nudgeSoon() { if (!nudgeRaf) nudgeRaf = requestAnimationFrame(() => { nudgeRaf = 0; nudgeCameraClearOfCard(); }); }
-
-  /**
-   * After selecting a region, ease the camera just enough that it is not under the card (right
-   * column on desktop, bottom sheet on phones): the region's anchor must land inside the part of the
-   * screen the card leaves free, with a comfortable inset.
-   */
-  function nudgeCameraClearOfCard() {
-    if (selectedRegionId == null || ui.regionCard.dock.hidden) return;
-    const a = anchors[selectedRegionId];
-    if (!a) return;
-    const dock = ui.regionCard.dock.getBoundingClientRect();
-    const sheet = dock.width > renderer.cssWidth * 0.7;
-    const rect = mapRect();
-    // Use the card's real footprint, not the reserved default.
-    if (sheet) rect.y1 = Math.min(rect.y1, dock.top - 12);
-    else rect.x1 = Math.min(rect.x1, dock.left - 16);
-    const inset = 56;
-    const p = camera.worldToScreen(a.x, a.y);
-    const tx = Math.max(rect.x0 + inset, Math.min(rect.x1 - inset, p.x));
-    const ty = Math.max(rect.y0 + inset, Math.min(rect.y1 - inset, p.y));
-    if (Math.abs(tx - p.x) < 1 && Math.abs(ty - p.y) < 1) return;
-    // Aim for the middle of the free area, not just its edge, so the region sits comfortably.
-    const cx = (rect.x0 + rect.x1) / 2;
-    const cy = (rect.y0 + rect.y1) / 2;
-    const gx = tx + (cx - tx) * 0.5;
-    const gy = ty + (cy - ty) * 0.5;
-    camera.flyTo({ x: camera.x + (p.x - gx) / camera.zoom, y: camera.y + (p.y - gy) / camera.zoom, zoom: camera.zoom }, 420, 'outCubic');
-  }
+  // the chosen region stays in sight beside its card
+  const cardRoom = createCardRoom({ camera, dock: ui.regionCard.dock, free: () => mapRect({ reserveCard: false }), anchor: () => anchors[selectedRegionId], pressing });
+  function nudgeSoon() { if (!nudgeRaf) nudgeRaf = requestAnimationFrame(() => { nudgeRaf = 0; cardRoom.make(); }); }
 
   // --- conquest choreography ---------------------------------------------------------
   /** Region tiles ordered by distance from the keep; drives the flood. */
@@ -965,8 +941,6 @@ export function createWorldScene(services) {
     refreshRegionCard(); // the new numbers
     updateHud(performance.now(), { force: true }); // gold went down
     services.autosave.save();
-    // A scouted card is taller (the phone sheet grows by about 100 px): keep the region above it.
-    requestAnimationFrame(nudgeCameraClearOfCard);
   }
 
   function onScout(regionId) {
@@ -1218,7 +1192,6 @@ export function createWorldScene(services) {
 
   /** Opens a region's card from the keyboard or the list: the cursor goes there, the camera follows if it is out of sight, focus lands on the card's action. */
   function openRegion(id) {
-    cursorId = id;
     revealCursor(id);
     setSelected(id);
     queueMicrotask(() => focusCard());
@@ -1313,21 +1286,16 @@ export function createWorldScene(services) {
   const allRows = () => { const { state, world } = container.get(); return regionsListData(state, world, { revealAll: services.devRevealAll, commanderFor }); };
   const summaryOf = (id) => { const row = allRows().find((r) => r.id === id); return row ? row.summary : container.get().world.regions[id].name; };
 
-  /** The cursor starts on the open card's region, else the region the tutorial points at, else home; it never rests on a region that is still under the mists. */
+  /** The cursor starts on the region whose card was opened, else the one the tutorial points at, else home; it never rests on a region that is still under the mists. */
   function ensureCursor() {
     const { world } = container.get();
     if (cursorId >= 0 && seenRegion(cursorId)) return;
-    const pick = selectedRegionId != null ? selectedRegionId : hintRegionId();
+    const pick = hintRegionId();
     cursorId = pick >= 0 && seenRegion(pick) ? pick : world.startRegion;
   }
 
-  /** The camera follows the cursor when its region is out of sight (or under a bar). */
-  function revealCursor(id) {
-    const a = anchors[id];
-    if (!a) return;
-    const p = camera.worldToScreen(a.x, a.y);
-    if (p.x < 48 || p.y < 110 || p.x > renderer.cssWidth - 48 || p.y > renderer.cssHeight - 48) camera.flyTo({ x: a.x, y: a.y, zoom: camera.zoom }, 350);
-  }
+  /** The camera follows the cursor when its region is out of sight, under a bar or under an open card. */
+  function revealCursor(id) { if (anchors[id]) cardRoom.reveal(anchors[id]); }
 
   function setCursor(id) {
     cursorId = id;
@@ -1924,6 +1892,7 @@ export function createWorldScene(services) {
 
   // --- frame ----------------------------------------------------------------------
   function frame(dt, t, nowMs) {
+    cardRoom.follow();
     camera.update(dt);
     // PLAN-PHASE13: a toppled Throne's ending plays once the map is calm (no dialog, no conquest flood, not in a challenge)
     if (services.crown) services.crown.tick(nowMs, !flood && !document.documentElement.hasAttribute('data-dialog') && !services.inChallenge?.() && nowMs - enteredAtMs > 1200);

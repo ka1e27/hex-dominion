@@ -6,6 +6,7 @@ import {
   tapThreshold, normalizeWheelDelta, wheelZoomFactor,
   pinchMidpoint, pinchSpread, velocityFromSamples, LONG_PRESS_MS, createInput,
 } from '../input/pointer.js';
+import { createCamera } from '../render/camera.js';
 
 // ---------------------------------------------------------------------------
 // game/input/clock.js — pure, so exercised directly with synthetic timestamps.
@@ -244,7 +245,40 @@ describe('pointer.js pure helpers', () => {
       const samples = [{ t: 10, sx: 0, sy: 0 }, { t: 10, sx: 50, sy: 50 }];
       assert.deepEqual(velocityFromSamples(samples), { vx: 0, vy: 0 });
     });
+    test('what the finger did long before it was lifted does not count', () => {
+      const samples = [{ t: 0, sx: 0, sy: 0 }, { t: 50, sx: 50, sy: 0 }, { t: 100, sx: 60, sy: 0 }];
+      assert.deepEqual(velocityFromSamples(samples, 110), { vx: 600, vy: 0 });
+      assert.deepEqual(velocityFromSamples(samples, 160), { vx: 200, vy: 0 }, 'only the last 50 ms of the movement');
+      assert.deepEqual(velocityFromSamples(samples, 300), { vx: 0, vy: 0 });
+    });
   });
+});
+
+// PLAN-PHASE17 17AJ: the glide went by the last movements, however long ago they were: a map moved, held still for a second and let go flew on by 80 to 180 px.
+test('a map that is thrown glides on; one that was held still stays where it was let go', () => {
+  const realWindow = globalThis.window;
+  globalThis.window = { addEventListener() {}, removeEventListener() {} };
+  try {
+    const glide = (pointerType, heldMs) => {
+      const on = {};
+      const canvas = { style: {}, getBoundingClientRect: () => ({ left: 0, top: 0 }), addEventListener: (type, fn) => { on[type] = fn; }, removeEventListener() {} };
+      const camera = createCamera();
+      camera.resize(400, 300);
+      createInput(canvas, camera, {});
+      const at = (type, x, timeStamp) => on[type]({ type, timeStamp, pointerId: 1, pointerType, button: 0, clientX: x, clientY: 100 });
+      at('pointerdown', 300, 1000);
+      for (let i = 1; i <= 10; i += 1) at('pointermove', 300 - i * 16, 1000 + i * 16);
+      assert.equal(camera.x, 160, 'the map follows the finger');
+      at('pointerup', 140, 1160 + heldMs);
+      for (let i = 0; i < 180; i += 1) camera.update(1 / 60);
+      return camera.x - 160;
+    };
+    for (const by of ['mouse', 'touch', 'pen']) {
+      assert.ok(glide(by, 0) > 200 && Math.abs(glide(by, 0) - glide(by, 40)) < 1, `${by}: thrown (${glide(by, 0).toFixed(0)} px)`);
+      assert.equal(glide(by, 250), 0, `${by}: held still for a quarter of a second`);
+      assert.equal(glide(by, 1000), 0, `${by}: for a second`);
+    }
+  } finally { globalThis.window = realWindow; }
 });
 
 // PLAN-PHASE17 17L: a tap in the victory scene's first 0.7 s was meant for the battle. A slow phone hears of it 0.1 to 0.2 s late, and the scene was cut all the same.

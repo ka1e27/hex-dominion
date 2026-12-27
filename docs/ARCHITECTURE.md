@@ -91,6 +91,7 @@ game/
             flow.js timing.js           scene manager; every choreography timing constant
             title.js world.js battle.js the three scenes
             worldLayers.js              shared title/world helpers: y-sorted settlements, tile picking, framing
+            cardRoom.js                 the chosen region stays in sight beside its card (PLAN-PHASE17 17AJ); the scene calls `follow` in every frame
             arenaOwnership.js           what the player SEES owned inside an arena (capture ripple, flood) - pure
             battleForecast.js           what the drag and the spoken cursor say about a send, and how often they ask (previewSend) - pure
             battleThreat.js             which of the player's sites hold against the squads marching on them (plays the battle on, too) - pure
