@@ -27,7 +27,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     }
   };
   const centre = (sel) => q((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && !x.closest('[hidden]')); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }, sel);
-  const pressSel = async (sel) => { const c = await settledCentre(() => centre(sel), sleep); if (!c) return false; await press(c.x, c.y); return true; };
+  const pressSel = async (sel) => { const c = await settledCentre(() => centre(sel), sleep, t.page); if (!c) return false; await press(c.x, c.y); return true; };
   try {
     ok(await t.atTitle(), `frontier ${name}: boots`);
     ok(await t.clickText('button', 'New Realm'), `frontier ${name}: New Realm`);

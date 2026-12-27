@@ -254,7 +254,7 @@ async function battleLine(open, BASE, ok, sleep, allErrors, { width, height, mob
             const shown = [...document.querySelectorAll('.tray-row > *')].filter((n) => n.getClientRects().length);
             const boxes = shown.map((n) => n.getBoundingClientRect());
             const names = [...document.querySelectorAll('.tray-chip-name')].filter((n) => n.getClientRects().length);
-            const cut = names.filter((n) => { const was = n.textContent; n.textContent = name; const range = document.createRange(); range.selectNodeContents(n); const over = range.getBoundingClientRect().right - n.getBoundingClientRect().right; n.textContent = was; return over > 1; }).length;
+            const cut = names.filter((n) => { const words = n.firstChild; const was = words.data; words.data = name; const range = document.createRange(); range.selectNodeContents(n); const over = range.getBoundingClientRect().right - n.getBoundingClientRect().right; words.data = was; return over > 1; }).length; // (in place, as the game writes: the press guard reports words that are replaced)
             return {
               what: shown.map((n) => `${n.closest('.is-focused') ? 'watched' : 'other'} ${n.classList.contains('tray-chip') ? 'battle' : 'delegate'}`).sort().join(', '),
               least: Math.round(Math.min(...boxes.map((x) => Math.min(x.width, x.height)))),

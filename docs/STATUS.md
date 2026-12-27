@@ -912,7 +912,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   Gate (on 4fbf0d5): npm 1314, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED
   (2842 ok, no console errors), `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED (451 ok, offline reload included). Still on
   claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
-- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17X; branch only):
+- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17Y; branch only):
   - A deploy never strands a returning player: one late or failed file left "Charting the continent…" on screen for ever
     (reproduced with the live version cached and this branch deployed). One cache per deploy, a boot guard, late modules asked
     for again (17K). A realm the live version saved opens whole: 427 of 427 saves of 11 realms, and the 233 battles they were saved
@@ -982,6 +982,9 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - The old checks, run in Safari's engine, found clicks that bought nothing (17X, in the live version too): Safari drops a click when the text under the
     mouse was replaced since the press, even by the same words, and the War Council wrote every price again four times a second. Words on a control
     change in place now, everywhere, and the guard that watches every press of every check reports it if one does not.
+  - Three faults of the notices (17Y, all in the live version), one found by the same checks and two beside it: the ✕ of a raid's notice brought it back
+    within a second, as often as it was pressed; on a phone the envelope of a closed offer did nothing for up to 3.7 s while a rival spoke; and with the
+    phone held sideways an offer pushed a raid's "Go" below the screen after a rival had spoken.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.

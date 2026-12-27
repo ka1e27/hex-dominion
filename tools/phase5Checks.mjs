@@ -38,7 +38,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }, sel, txt || null);
   // the element is found, scrolled into view, measured again once settled, then pressed for real
-  const pressSel = async (sel, txt) => { const c2 = await settledCentre(() => centre(sel, txt), sleep); if (!c2) return false; await press(c2.x, c2.y); await sleep(250); return true; };
+  const pressSel = async (sel, txt) => { const c2 = await settledCentre(() => centre(sel, txt), sleep, t.page); if (!c2) return false; await press(c2.x, c2.y); await sleep(250); return true; };
   const text = (sel) => q((s) => { const e = document.querySelector(s); return e ? e.textContent : null; }, sel);
 
   try {

@@ -171,7 +171,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
         b.scrollIntoView({ block: 'center' });
         const r = b.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      }, buyIt.name), sleep);
+      }, buyIt.name), sleep, t.page);
       ok(!!pos, tag(`the ${buyIt.name} card has a Buy button`));
       if (pos) await press(pos.x, pos.y);
       await sleep(500);

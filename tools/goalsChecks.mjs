@@ -38,7 +38,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     const r = e.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }, sel, txt || null);
-  const pressSel = async (sel, txt) => { const c2 = await settledCentre(() => centre(sel, txt), sleep); if (!c2) return false; await press(c2.x, c2.y); return true; };
+  const pressSel = async (sel, txt) => { const c2 = await settledCentre(() => centre(sel, txt), sleep, t.page); if (!c2) return false; await press(c2.x, c2.y); return true; };
   const closePanels = () => q(() => { for (const s of ['.regions-close', '.realm-close']) { const b = document.querySelector(s); if (b && !b.closest('[hidden]')) b.click(); } });
 
   const HELPERS = () => {

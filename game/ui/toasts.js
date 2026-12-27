@@ -26,7 +26,9 @@ const iconOf = (toast) => toast.icon || DEFAULT_ICON[typeOf(toast)] || 'bell';
  * @property {string} [accent]  a colour for the toast's accent (`--toast-accent`, `--vendetta-color`): a Vendetta banner's pennant in the leader's colour
  * @property {string} [className]  extra classes on the toast ('is-event': a world event's wide toast, buttons under the words)
  * @property {string[]} [aliases]  ids this toast also answers to in has() / dismissId() (a merged toast: the shell's post-battle digest)
- * @property {boolean} [now]  the answer to a press (a power refused): it waits for no leader's banner and behind no other news, and never comes back later
+ * @property {boolean} [now]  the answer to a press (a power refused): it waits for no leader's banner and behind no other news, and never comes back later (an
+ *   offer that its envelope brought back does, like any offer)
+ * @property {() => void} [onClose]  its x was pressed (not a button, and not its time): news that is posted again every second (a raid's countdown) then stays away
  */
 
 export function createToasts() {
@@ -84,7 +86,7 @@ export function createToasts() {
   /** Off the screen before its time: it comes back with what is left of it. (The answer to a press does not: it would be old news.) */
   function stepBack(node) {
     const left = (node._dueMs ?? DEFAULT_DURATION_MS) - (node._held ? 0 : Date.now() - (node._armedAt ?? Date.now()));
-    if (left > 1200 && node._data && !node._data.now) enqueue({ ...node._data, message: node.dataset.message, duration: Math.max(2500, left) });
+    if (left > 1200 && node._data && !node.classList.contains('is-answer')) enqueue({ ...node._data, message: node.dataset.message, duration: Math.max(2500, left) });
     if (!held && mouseOn()) { dismiss(node); return; } // its room closes once the mouse has left the column
     clearTimeout(node._toastTimer);
     node.remove();
@@ -190,10 +192,10 @@ export function createToasts() {
       h('span.toast-message', { role: 'status', 'aria-live': 'polite' }, ''),
       secondaryBtn,
       actionBtn,
-      h('button.toast-close', { onClick: () => dismiss(node), 'aria-label': 'Dismiss' }, icon('close', 12)),
+      h('button.toast-close', { onClick: () => { dismiss(node); node._data.onClose?.(); }, 'aria-label': 'Dismiss' }, icon('close', 12)),
     );
     if (secondaryBtn) node.classList.add('has-two');
-    if (toast.now) node.classList.add('is-answer');
+    if (toast.now && !urgent(toast)) node.classList.add('is-answer'); // (an offer that its envelope brought back is an offer like any other)
     if (toast.accent) { node.style.setProperty('--toast-accent', toast.accent); node.style.setProperty('--vendetta-color', toast.accent); }
     if (toast.seal) { node.classList.add('is-sealed'); node.appendChild(h('span.toast-seal', { 'aria-hidden': 'true' }, icon(toast.seal, 18))); }
     if (toast.className) node.classList.add(...String(toast.className).split(' ').filter(Boolean)); // e.g. 'is-event': a world event's wide toast

@@ -205,7 +205,7 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
       const w = (window.__sets = { still: 0, after: [] }); let was = null; let at = ''; // (`still` 0: not moved by hand yet, the realm's opening glide may still run)
       const tick = (now) => {
         const c = window.__hd.camera; const f = c._flight; const here = `${c.x},${c.y},${c.zoom}`;
-        if (f && f !== was && w.still) w.after.push(Math.round(now - w.still)); if (!f && at && here !== at) w.still = now; was = f; at = here; if (w.after.length < 2) requestAnimationFrame(tick);
+        if (f && f !== was && w.still) { w.after.push(Math.round(now - w.still)); w.flight = f; } if (!f && at && here !== at) w.still = now; was = f; at = here; if (w.after.length < 8) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     });
@@ -213,10 +213,16 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     await sleep(500);
     await pinch();
     const sets = await t.waitFor(() => window.__sets.after.length > 0, 5000);
-    if (await q(() => window.__hd.camera.isMoving())) await drag(-width * 0.2, 0, 3); // (on a busy machine it may have set out between the two, and been stopped by the second)
+    let stopped = false; // its flight ended before its time. (On a busy machine it may have set out before the pinch, which stopped it, or arrive before the gesture comes: it sets out again)
+    for (let i = 0; i < 4 && !stopped; i++) {
+      if (await t.waitFor(() => !!window.__hd.camera._flight, 3000)) {
+        await drag(-width * 0.2, 0, 3);
+        stopped = await q(() => { const f = window.__sets.flight; return window.__hd.camera._flight !== f && f.elapsed < f.ms; });
+      } else await drag(-width * 0.35, -height * 0.4);
+    }
     const after = await q(() => window.__sets.after);
     ok(sets && after[0] >= 480, tag(`the view sets out for the hinted region once the map has stood still for half a second, not between two gestures (after ${after[0]} ms)`));
-    ok(!(await spotOf()).ok, tag('the next gesture stops it'));
+    ok(stopped, tag('the next gesture stops it'));
     await hinted('the hint after all that', 'glowing region', MAP);
     let spot = await spotOf();
     for (let i = 0; i < 25 && !spot.ok; i++) { await sleep(200); spot = await spotOf(); } // (the view sets out for it again once the map has stood still; on a busy machine it arrives after the words)
@@ -262,6 +268,19 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     await pressable("the merchant's buttons", '.toast.is-event:not(.is-out) button');
     await shot('04-map-notices');
     const speaks = () => q(() => { const hd = window.__hd; const f = hd.world.factions.find((x) => x.id > 1 && !x.absent); hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'Your borders grow fat. We will see how they hold.', faction: f, durationMs: 0 }); });
+    // a rival's words push the raid's notice down, and it stays there when they end (its Go must not slide from under a finger); an offer above it pushed it off
+    // the screen then, until the offer had gone
+    ok(await t.clickSel('.toast.is-event:not(.is-out) .toast-close') && await shown('.hud-event-pip', 3000), tag('the offer is closed: its envelope is there'));
+    await sleep(500); // (a line that comes with a press on a notice waits)
+    await speaks();
+    await sleep(900);
+    await q(() => window.__hd.services.ui.leaderBanner.hide());
+    await sleep(700);
+    ok(await t.clickSel('.hud-event-pip') && await shown('.toast.is-event:not(.is-out)', 900), tag('a press on the envelope brings the offer back'));
+    await sleep(700);
+    await placed('and both notices are on the screen', MAP);
+    const inLane = await q(() => { const n = document.querySelector('.toast.is-event:not(.is-out)').getBoundingClientRect(); const lane = document.querySelector('.toasts').getBoundingClientRect(); return [n.top - lane.top, lane.bottom - n.bottom].map(Math.round); });
+    ok(Math.min(...inLane) >= -1, tag(`the offer whole (${inLane.join(' and ')} px inside their column)`));
     await q(() => document.querySelector('.toast:not(.is-event):not(.is-out) .toast-close').click()); // the offer alone: the highest notice there is
     await sleep(500);
     await speaks();

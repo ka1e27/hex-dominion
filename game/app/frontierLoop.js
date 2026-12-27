@@ -21,6 +21,7 @@ import { tickFrontier, defenseRunFor, estimateDefense, borderingRivals, raidDept
 export function createFrontierLoop({ getState, getWorld, manager, ui, services, isActive }) {
   const goFor = new Set(); // raid ids the player pressed Go for: their defense opens on arrival
   const commanderFor = new Map(); // raid id -> the General assigned when it was announced (DESIGN 10.11: the free one nearest the region)
+  const closed = new Set(); // raid ids whose notice the player closed: the countdown does not bring it back (the band is on the map and on the region's card)
   let lastToastSec = -1;
 
   const secondsLeft = (raid) => Math.max(0, Math.ceil(raid.arriveAt - (getState().frontier ? getState().frontier.activeSec : 0)));
@@ -43,6 +44,7 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     const raid = (state.frontier && state.frontier.incoming || []).find((r) => r.id === raidId);
     if (raid) {
       goFor.add(raidId);
+      closed.delete(raidId); // Go on the region's card is answered by the notice: "You will be taken there."
       services.focusRegion?.(raid.toRegionId);
       services.tutorial?.notify('raidGo');
       return;
@@ -62,18 +64,20 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
   }
 
   function toastRaid(raid, { fresh = false } = {}) {
+    if (closed.has(raid.id)) return;
+    const onClose = () => closed.add(raid.id);
     if (raid.vendetta) {
       const f = getWorld().factions[raid.vendetta.faction];
       ui.toasts.update({
         id: `raid-${raid.id}`, type: 'warning', icon: 'pennant', className: 'is-vendetta', accent: f ? f.color : undefined,
-        message: vendettaText(raid), duration: (secondsLeft(raid) + 2) * 1000,
+        message: vendettaText(raid), duration: (secondsLeft(raid) + 2) * 1000, onClose,
         action: { label: 'Go', ariaLabel: `Go to ${getWorld().regions[raid.toRegionId]?.name || 'the region'} to meet the Vendetta`, onClick: () => { services.tutorial?.notify('vendettaGo'); go(raid.id); } },
       });
       if (fresh) services.tutorial?.notify('vendettaAnnounced');
       return;
     }
     ui.toasts.update({
-      id: `raid-${raid.id}`, type: 'warning', icon: 'sword', message: raidText(raid), duration: (secondsLeft(raid) + 2) * 1000,
+      id: `raid-${raid.id}`, type: 'warning', icon: 'sword', message: raidText(raid), duration: (secondsLeft(raid) + 2) * 1000, onClose,
       action: { label: 'Go', ariaLabel: `Go to ${getWorld().regions[raid.toRegionId]?.name || 'the region'}`, onClick: () => go(raid.id) },
     });
     if (fresh) services.tutorial?.notify('raidAnnounced');
@@ -229,5 +233,5 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     return raid;
   }
 
-  return { tick, go, incomingOn, secondsLeft, devRaid, devVendetta, commanderOf: (raidId) => commanderFor.get(raidId) ?? null, reset: () => { goFor.clear(); commanderFor.clear(); lastToastSec = -1; } };
+  return { tick, go, incomingOn, secondsLeft, devRaid, devVendetta, commanderOf: (raidId) => commanderFor.get(raidId) ?? null, reset: () => { goFor.clear(); commanderFor.clear(); closed.clear(); lastToastSec = -1; } };
 }

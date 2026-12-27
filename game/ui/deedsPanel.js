@@ -24,7 +24,6 @@ import { icon } from './icons.js';
  * @property {string} bonus         "+10% attack against them"
  */
 
-
 export function createDeedsSection() {
   const countEl = h('small', {}, '');
   const grid = h('div.deeds-grid', { role: 'list' });

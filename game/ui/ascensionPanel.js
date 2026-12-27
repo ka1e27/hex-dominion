@@ -13,7 +13,6 @@ import { icon } from './icons.js';
  * @property {string} [note]
  */
 
-
 export function createAscensionSection() {
   const summary = h('p.ascension-summary', {}, '');
   const note = h('p.ascension-note', {}, '');

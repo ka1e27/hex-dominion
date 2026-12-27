@@ -57,7 +57,7 @@ export async function through(base) {
     const url = new URL(req.url, at.origin);
     if (url.pathname === '/__frame') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      res.end('<!doctype html><body style="margin:0;background:#444"><iframe id="f" style="display:block;border:0" src="about:blank"></iframe>');
+      res.end('<!doctype html><body style="margin:0;background:#444"><iframe id="f" style="position:fixed;left:0;top:0;border:0" src="about:blank"></iframe>');
       return;
     }
     const touch = url.searchParams.get('__touch') === '1';
@@ -149,13 +149,21 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
   const outside = async () => { if (inside) { await call('POST', `${s}/frame`, { id: null }); inside = false; } };
   const element = async () => { frame ||= await call('POST', `${s}/element`, { using: 'css selector', value: '#f' }); return frame; };
   const inner = async () => { if (!inside) { await call('POST', `${s}/frame`, { id: await element() }); inside = true; } };
-  let bar = 0; // what the window's own row of buttons takes of its height
+  let bar = 0; // what the window's own rows take of its height: the one with its buttons, and one more once something was downloaded
+  let asked = [width, height]; // the frame
+  let high = height; // what the window has left for it, as the page last saw it
   /** The frame, and a window just as high: of one that is higher a picture has its lower part only, and black above it. */
   const size = async (w, h) => {
     await outside();
-    const window = () => call('POST', `${s}/window/rect`, { x: 0, y: 0, width: Math.max(700, w), height: h + bar });
-    await window();
-    if (!bar) { await sleep(300); bar = h - await call('POST', `${s}/execute/sync`, { script: 'return innerHeight', args: [] }); await window(); }
+    asked = [w, h];
+    for (let i = 0; i < 6; i++) { // (the window answers late when the machine is busy)
+      await call('POST', `${s}/window/rect`, { x: 0, y: 0, width: Math.max(700, w), height: h + bar });
+      await sleep(300);
+      const lacks = h - await call('POST', `${s}/execute/sync`, { script: 'return innerHeight', args: [] });
+      if (!lacks) break;
+      bar += lacks;
+    }
+    high = h;
     await call('POST', `${s}/execute/sync`, { script: 'const f = document.getElementById("f"); f.style.width = `${arguments[0]}px`; f.style.height = `${arguments[1]}px`;', args: [w, h] });
   };
   // one thing after the other: going into the frame and out of it must not mix
@@ -167,15 +175,18 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
     const text = fn.toString().replace(/\bimport\(/g, 'window.__import(');
     const list = args.map((a) => (a === undefined ? 'undefined' : JSON.stringify(a))).join(',');
     const got = JSON.parse(await call('POST', `${s}/execute/async`, {
-      script: `const done = arguments[arguments.length - 1]; const said = () => (window.__said ? window.__said.splice(0) : []);
-        (async () => (${text})(${list}))().then((v) => done(JSON.stringify({ v, said: said() })), (x) => done(JSON.stringify({ x: String(x) + ' ' + String((x && x.stack) || ''), said: said() })));`,
+      script: `const done = arguments[arguments.length - 1]; const said = () => (window.__said ? window.__said.splice(0) : []); const high = parent.innerHeight;
+        (async () => (${text})(${list}))().then((v) => done(JSON.stringify({ v, high, said: said() })), (x) => done(JSON.stringify({ x: String(x) + ' ' + String((x && x.stack) || ''), high, said: said() })));`,
       args: [],
     }));
     for (const { method, params } of got.said) for (const tell of listeners) tell(method, params);
+    high = got.high;
     if (got.x !== undefined) throw new Error(got.x);
     return got.v;
   };
   const act = (actions) => call('POST', `${s}/actions`, { actions });
+  /** A download gives the window one more row (120 px): the frame's lower part is out of reach then, so the window grows by as much. */
+  const room = async () => { if (high < asked[1]) { await size(...asked); await inner(); } };
   const pointer = (...steps) => act([{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: steps }]);
   const to = (x, y) => ({ type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y), origin: 'viewport' }); // (of the window, where the frame lies in the corner)
   const press = (button = 0) => ({ type: 'pointerDown', button });
@@ -205,6 +216,7 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
     'Page.captureScreenshot': async () => { await outside(); return { data: await call('GET', `${s}/element/${Object.values(await element())[0]}/screenshot`) }; },
     'Input.dispatchTouchEvent': async (p) => {
       await inner();
+      await room();
       const points = p.touchPoints || [];
       if (points.length > 1 || fingers.length) {
         if (p.type === 'touchStart') { fingers = points; await gesture('pointerdown', points); } else if (p.type === 'touchMove') { fingers = points; await gesture('pointermove', points); } else { await gesture(p.type === 'touchCancel' ? 'pointercancel' : 'pointerup', fingers); fingers = []; }
@@ -213,6 +225,7 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
     },
     'Input.dispatchMouseEvent': async (p) => {
       await inner();
+      await room();
       if (p.type === 'mousePressed' && p.modifiers) await act([{ type: 'key', id: 'keys', actions: modifiers(p, 'keyDown') }]);
       if (p.type === 'mouseWheel') await act([{ type: 'wheel', id: 'wheel', actions: [{ type: 'scroll', duration: 0, x: Math.round(p.x), y: Math.round(p.y), deltaX: Math.round(p.deltaX || 0), deltaY: Math.round(p.deltaY || 0), origin: 'viewport' }] }]);
       else if (p.button === 'right' && p.type !== 'mouseMoved') await rightButton(p.type === 'mousePressed' ? ['pointerdown', 'mousedown', 'contextmenu'] : ['pointerup', 'mouseup'], p);

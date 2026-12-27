@@ -727,7 +727,8 @@ retake it to restore its income, Prosperity II and 2 buildings" and its button r
 dialog). Announced raid -> a warning toast with **Go** and a live countdown (in place, once a second; on a phone the in-place update never waits behind a
 leader banner), then the leader line. **Go** before arrival flies the map to the region and opens its card; the defense opens itself on arrival. Arrived ->
 `defenseRunFor(state, world, raid, undefined, { nowMs, busy: manager.busy() })` + `manager.start`; unless Go was pressed, a toast "under attack: your
-Captain holds it [Go]". Dev/checks: `__hd.raid(toRegionId, { sec, first, mult })`.
+Captain holds it [Go]". The countdown posts the toast again every second, so it hears of the × by the toast's `onClose` and then leaves that raid alone (17Y);
+`go()`, which the region card's Go calls too, takes that back. Dev/checks: `__hd.raid(toRegionId, { sec, first, mult })`.
 **Fortifications panel:** the Works panel itself, parameterised (`createWorksPanel({ copy, iconFor })`, `createWorksChooser({ iconFor, listLabel })`), fed
 `fortsPanelData`; callbacks `onBuildFort / onUpgradeFort / onDemolishFort` -> `meta/forts.js` + `fortsToast`. **Away report:** `resolveAway` after
 `offlineEarnings` (boot and tab return), `awayReportText` on the welcome card (`.welcome-away`, a red rim when a region was lost; the card also shows for a
@@ -1128,7 +1129,7 @@ main.js) a new line waits (`heldLine`) and a banner already showing leaves; the 
 **The top lane (notices, never overlapping).** Owner: main.js `layoutTopLane()` (inside `syncUiFlags`, before the coach measures). One column under the top
 chrome: the leader banner first (placed by `leaderBanner.js`'s `below` rule), then the toasts (event offers first via `order: -1`, then everything else in
 arrival order). The toast column is pushed below the banner's layout box while it is in or fading out; it never moves UP under a pointer or while a toast
-with a button is on screen (THE CLICK RULE). Phones (< 768 px): at most two notices (`toasts.setMaxVisible`: 1 while the banner is in, else 2); a toast that
+with a button is on screen (THE CLICK RULE), unless it no longer fits with the gap (17Y: then only a press holds it). Phones (< 768 px): at most two notices (`toasts.setMaxVisible`: 1 while the banner is in, else 2); a toast that
 fires while the banner is up waits in main.js's `toastQueue` (dropped after 9 s); urgent toasts (an action button or `is-event`) take the slot of the newest
 ordinary toast. Callers `speak()` BEFORE `toasts.update()`. A toast with an `id` already on screen updates in place (no new notice).
 `tools/hintMonitor.js` fails any frame where two top notices intersect or a phone shows more than two; `check.mjs --only=toplane` stages the mix.
@@ -1139,7 +1140,7 @@ while one of them is pressed. The column does not close up while the mouse is on
 the left edge (`layoutLowLane`).
 A toast that answers a press (a refusal, an instruction, what a tapped `title` says) carries `now: true`: it waits for no banner, takes the slot of the newest
 ordinary toast at the cap, is one more beside nothing but urgent ones, comes first out of the queue and never goes back into it. It gets the class `is-answer`; on
-a low screen `layoutLowLane` scrolls the column to it. Words that replace one another share an `id` (`refused`, `aim`, `auto`). `setMaxVisible` is asked every
+a low screen `layoutLowLane` scrolls the column to it. An offer that its envelope brought back has `now` as well, but not that class: it leads the column, and it does go back into the queue (17Y). Words that replace one another share an `id` (`refused`, `aim`, `auto`). `setMaxVisible` is asked every
 frame, and a lower cap waits for a press on the column.
 The region card's dock starts under what reaches over its place: `layoutTopLane` measures the gold bar, each of its tabs and the battles' rows and sets
 `--dock-top` on `.hd-dock` (app.css; a phone's sheet takes its greatest height from it, a low screen has its own rule). Set as the card opens; after that not under a
@@ -1457,9 +1458,10 @@ console errors at the end.
   before Continue cleared the battle (a `frame error` each refresh). It now skips runs it cannot read and null sites / squads. Regression: robust 4 waits
   1.2 s on the title before Continue (deterministic without the fix at normal speed).
 
-**Check staging (made robust, not weaker):** `robustChecks.mjs settledCentre(look, sleep)` aims at an element once two looks 120 ms apart agree (a toast's
-or the results card's entrance animation moved buttons under presses made the instant they appeared); used by `makeOpen`'s `clickText`/`clickSel` and every
-section's local `pressSel`. The hint monitor returns 'pending' (no verdict) while its own lazy imports load (a slow page showed W2 first). The Relic claim
+**Check staging (made robust, not weaker):** `robustChecks.mjs settledCentre(look, sleep, page)` aims at an element once two looks 120 ms apart agree (a toast's
+or the results card's entrance animation moved buttons under presses made the instant they appeared) and, given the page, once it can be seen and its entrance
+has run (17Y: a new notice stands still and unseen until the page's next frame, up to a second in Safari's engine on a busy machine); used by `makeOpen`'s
+`clickText`/`clickSel` and every section's local `pressSel`. The hint monitor returns 'pending' (no verdict) while its own lazy imports load (a slow page showed W2 first). The Relic claim
 check records the claim's first and last frames in the page and proves the press ended it early. The raid countdown check waits for the tick: the countdown
 counts ACTIVE seconds stepped by the frame clock, whose dt is clamped to 0.25 s (`input/clock.js MAX_DT`), so at 2-3 frames a second (1440x900 at --cpu=4
 on the software rasteriser) game time runs slower than the wall clock, by design (open question for the lead); the frontier check's unwatched-battle

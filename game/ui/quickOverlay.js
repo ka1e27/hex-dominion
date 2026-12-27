@@ -3,7 +3,6 @@
 import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 
-
 export function createQuickOverlay() {
   const title = h('p.quick-title', {}, '');
   const sub = h('p.quick-sub', {}, '');

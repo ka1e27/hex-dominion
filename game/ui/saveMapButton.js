@@ -13,7 +13,6 @@ import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { pressSafeTimeout } from './press.js';
 
-
 /**
  * @param {{ onSave?: () => void, variant?: 'primary'|'secondary' }} [callbacks]
  */

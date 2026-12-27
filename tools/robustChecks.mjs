@@ -21,14 +21,23 @@ const EXPECTED = /^\[scene\] could not enter|battle resume failed|could not ente
  * Where an element IS once it has stopped moving: two looks 120 ms apart agree within 0.5 px (at most about 2 s), like a player who aims at a button
  * that has finished sliding in (a toast's or the results card's entrance). Phase 15B: on a slow page (--cpu) a press that landed mid-entrance moved
  * under the pointer and tripped the layout-shift guard. `look()` returns { x, y } or null.
+ * With `page` it must also be there to be seen: a notice stands unseen at the start of its entrance until the page's next frame (up to a second in
+ * Safari's engine on a busy machine), so it "stood still" before it had moved at all, and the press landed beside its button.
  */
-export async function settledCentre(look, sleep) {
+export async function settledCentre(look, sleep, page) {
+  const arrived = (at) => !page || page.eval((x, y) => {
+    for (let n = document.elementFromPoint(x, y); n; n = n.parentElement) {
+      if (Number(getComputedStyle(n).opacity) < 0.1) return false;
+      if (n.getAnimations().some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime < Infinity)) return false; // (a pulse never ends)
+    }
+    return true;
+  }, at.x, at.y);
   let prev = await look();
   for (let i = 0; i < 16 && prev; i++) {
     await sleep(120);
     const c = await look();
     if (!c) return null;
-    if (Math.abs(c.x - prev.x) < 0.5 && Math.abs(c.y - prev.y) < 0.5) return c;
+    if (Math.abs(c.x - prev.x) < 0.5 && Math.abs(c.y - prev.y) < 0.5 && (await arrived(c))) return c;
     prev = c;
   }
   return prev;
@@ -81,7 +90,7 @@ export function makeOpen(launch, sleep) {
         if (!b) return null;
         const r = b.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      }, sel, text), sleep);
+      }, sel, text), sleep, page);
       if (!pos) return false;
       await press(pos.x, pos.y);
       return true;
@@ -96,7 +105,7 @@ export function makeOpen(launch, sleep) {
         await new Promise((r) => setTimeout(r, 120));
         const r = el.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      }, sel, text || null), sleep);
+      }, sel, text || null), sleep, page);
       if (!pos) return false;
       await press(pos.x, pos.y);
       return true;

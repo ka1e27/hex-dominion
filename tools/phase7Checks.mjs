@@ -40,7 +40,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     const r = e.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }, sel, txt || null);
-  const pressSel = async (sel, txt) => { const c2 = await settledCentre(() => centre(sel, txt), sleep); if (!c2) return false; await press(c2.x, c2.y); await sleep(250); return true; };
+  const pressSel = async (sel, txt) => { const c2 = await settledCentre(() => centre(sel, txt), sleep, t.page); if (!c2) return false; await press(c2.x, c2.y); await sleep(250); return true; };
   const shown = (sel) => q((s) => { const e = document.querySelector(s); return !!e && !e.hidden && !e.closest('[hidden]') && e.getClientRects().length > 0; }, sel);
   const boons = () => q(() => JSON.parse(JSON.stringify(window.__hd.state.boons2)));
   const draftCards = () => q(() => [...document.querySelectorAll('.boon-draft .boon-card')].map((c) => ({ id: c.dataset.boon, frame: c.dataset.rarity, text: c.textContent })));

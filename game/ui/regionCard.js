@@ -55,7 +55,6 @@ const fortIcon = (type, size = 20) => uiIcon(FORT_ICONS[type] || 'shield', size)
  *   a varied map (DESIGN 10.13): the region type and battle twist rows
  */
 
-
 /** Swaps the icon inside `holder` only when the icon name changed. */
 function setIcon(holder, name, size) {
   if (holder.dataset.icon === name) return;

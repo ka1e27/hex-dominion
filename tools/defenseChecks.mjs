@@ -9,7 +9,7 @@
 //   e. a defense lost: "Region lost", the region is OCCUPIED (its fortification and Work move to the occupier, its prosperity is frozen)
 //   f. retaken: the card says Retake; a real press, a won battle, Continue: the region, its fortification, its Work and its prosperity are back;
 //      the victory card's income is what the region pays once retaken (it was read before, without the Prosperity, PLAN-PHASE17 17J)
-//   g. lost and retaken again, now holding the crowns of its retake: the victory card shows those, not awarded, with no "+25%" and a line that
+//   g. lost (its notice, closed with its x, stays closed; Go on the region's card is answered) and retaken again, now holding the crowns of its retake: the victory card shows those, not awarded, with no "+25%" and a line that
 //      says a retake earns none (it awarded the battle's own crowns, none of them credited, PLAN-PHASE17 17J); the stored crowns are unchanged
 
 import { settledCentre, LOOK } from './robustChecks.mjs';
@@ -30,7 +30,7 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     }
   };
   const centre = (sel) => q((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && !x.closest('[hidden]')); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
-  const pressSel = async (sel) => { const c = await settledCentre(() => centre(sel), sleep); if (!c) return false; await press(c.x, c.y); return true; };
+  const pressSel = async (sel) => { const c = await settledCentre(() => centre(sel), sleep, t.page); if (!c) return false; await press(c.x, c.y); return true; };
   const countdown = () => q(() => { const e = [...document.querySelectorAll('.toast')].find((x) => /arrives in/.test(x.textContent)); const m = e && e.textContent.match(/arrives in (\d+)/); return m ? +m[1] : null; });
   try {
     ok(await t.atTitle(), `defense ${name}: boots`);
@@ -78,7 +78,7 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     ok(await t.waitFor(() => { const c = document.querySelector('.region-card'); return !!c && c.getClientRects().length > 0 && /arrive in \d+ s/i.test(c.textContent); }, 3000), `defense ${name}: Go opens the region's card: the war band arrives in N s`);
 
     // b. it arrives: the defense opens (Go was pressed)
-    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live' && window.__hd.battles.list().some((r) => r.kind === 'defense'), 25000), `defense ${name}: on arrival the defense opens`);
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live' && window.__hd.battles.list().some((r) => r.kind === 'defense'), 60000), `defense ${name}: on arrival the defense opens`); // (the countdown runs in active seconds: see above)
     const d = await q(() => { const r = window.__hd.battles.focused(); return r ? { kind: r.kind, region: r.regionId, site0Owner: r.battle.sites[0].owner, site0Type: r.battle.sites[0].type, mode: r.battle.mode, id: r.id } : null; });
     ok(!!d && d.kind === 'defense' && d.region === T && d.mode === 'defense', `defense ${name}: it is the defense of the region (mode ${d && d.mode})`);
     ok(!!d && d.site0Type === 'camp' && d.site0Owner !== 0, `defense ${name}: site 0 is the ENEMY war-band camp (owner ${d && d.site0Owner})`);
@@ -128,7 +128,7 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     ok(await t.waitFor(() => [...document.querySelectorAll('.toast')].some((e) => /marches on .+: arrives in \d+ s/.test(e.textContent) && e.querySelector('.toast-action')), 8000), `defense ${name}: its toast, with Go`);
     ok(await pressSel('.toast .toast-action'), `defense ${name}: Go again`);
     ok(await t.waitFor(() => [...document.querySelectorAll('.toast')].some((e) => /You will be taken there/.test(e.textContent)), 3000), `defense ${name}: Go is taken ("You will be taken there")`);
-    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 25000), `defense ${name}: the second defense opens`);
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 60000), `defense ${name}: the second defense opens`);
     await sleep(800);
     await q(() => window.__hd.loseBattle());
     ok(await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.dataset.result === 'occupied'; }, 12000), `defense ${name}: lost: "Region lost"`);
@@ -185,11 +185,18 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     const kept = await q((to) => JSON.stringify(window.__hd.state.crowns[to] || null), T);
     ok(kept !== 'null', `defense ${name}: the region holds the crowns of its retake (${kept})`);
     await t.waitFor(() => !document.querySelector('.toast'), 12000);
-    const raid3 = await q((to) => { window.__hd.state.frontier.cooldown = {}; return window.__hd.raid(to, { sec: 3 }); }, T);
+    const raid3 = await q((to) => { window.__hd.state.frontier.cooldown = {}; return window.__hd.raid(to, { sec: 10 }); }, T);
     ok(!!raid3, `defense ${name}: a third war band`);
     ok(await t.waitFor(() => [...document.querySelectorAll('.toast')].some((e) => /marches on .+: arrives in \d+ s/.test(e.textContent) && e.querySelector('.toast-action')), 8000), `defense ${name}: its toast, with Go`);
-    ok(await pressSel('.toast .toast-action'), `defense ${name}: Go`);
-    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 25000), `defense ${name}: the third defense opens`);
+    // its x: the countdown posts the notice again every second, and brought it back each time it was closed. Go on the region's card is there still, and is answered
+    ok(await pressSel('.toast[data-id^="raid-"]:not(.is-out) .toast-close'), `defense ${name}: a real press on its x`);
+    await sleep(2600);
+    const back3 = await q(() => [...document.querySelectorAll('.toast:not(.is-out)')].map((e) => e.dataset.message).find((x) => /marches on/.test(x)) || '');
+    ok(!back3, `defense ${name}: closed, it stays closed${back3 ? ` ("${back3}")` : ''}`);
+    await q((to) => window.__hd.selectRegion(to), T);
+    ok(await pressSel('.region-card [aria-label^="Go: be taken"]'), `defense ${name}: Go on the region's card`);
+    ok(await t.waitFor(() => [...document.querySelectorAll('.toast:not(.is-out)')].some((e) => /You will be taken there/.test(e.textContent)), 5000), `defense ${name}: which is answered ("You will be taken there")`);
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 60000), `defense ${name}: the third defense opens`);
     await sleep(800);
     await q(() => window.__hd.loseBattle());
     ok(await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.dataset.result === 'occupied'; }, 12000), `defense ${name}: lost again`);

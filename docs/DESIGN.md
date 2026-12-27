@@ -606,8 +606,10 @@ Everything is drawn procedurally on canvas: no image assets.
   of the map that the card leaves free. Only a phone held upright has no such room: there a notice may cover the card's title for a moment.
 - **Notices stay on the screen:** a phone shows two at most, and when both are long their column scrolls. A Relic's claim and a Duo's reveal have the
   screen to themselves, as a dialog has: what comes in meanwhile comes out after them.
-- **The answer to a press comes at once:** a power refused, an instruction, what a tapped thing is. It waits behind no other news and no
-  rival's words.
+- **The answer to a press comes at once:** a power refused, an instruction, what a tapped thing is, an offer its envelope brings back. It waits
+  behind no other news and no rival's words.
+- **What is closed stays closed.** The countdown of a war band does not come back once its ✕ was pressed: the band still marches on the map, the
+  region's card says when it comes and has a Go of its own, and its arrival is news again.
 - **A phone that is turned** keeps what its player was looking at in view: the chosen region beside its card, or the one the hint is about.
 - **Buttons that lie straight on the map** have a dark ground of their own: they read at 4.5:1 even over snow and cloud.
 - **The top of a battle:** its line (the region, the tug-of-war bar, the clock) is whole on every screen, and a twist or a boss has a row of its

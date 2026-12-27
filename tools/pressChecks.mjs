@@ -56,7 +56,7 @@ async function begin(open, url, opts, sleep) {
     e.scrollIntoView({ block: 'nearest' });
     const r = e.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  }, sel, text.toLowerCase()), sleep);
+  }, sel, text.toLowerCase()), sleep, p);
   t.doubleOn = async (sel, text, gap) => { const at = await t.at(sel, text); if (at) await t.double(at, gap); return !!at; };
   t.pressOn = async (sel, text) => { const at = await t.at(sel, text); if (at) { await t.press(at); await sleep(250); } return !!at; };
   /** A key that goes down `n` times (the first press and its repeats, 33 ms apart; `first` ms before those start) before it comes up. */

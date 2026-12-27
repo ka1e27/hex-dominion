@@ -50,12 +50,13 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
     return `${ev.text} ${left} s to answer.`;
   }
 
-  function toastOffer(ev) {
+  /** `now`: the player has asked for it (the envelope), so on a phone it does not wait until a rival has finished speaking. */
+  function toastOffer(ev, now = false) {
     if (closedId === ev.id && !ui.toasts.has?.(TOAST_ID)) return;
     const plague = ev.kind === 'plague';
-    if (ev.kind === 'deserters' || ev.kind === 'harvest' || ev.kind === 'shipwreck') { toastChoice(ev); return; }
+    if (ev.kind === 'deserters' || ev.kind === 'harvest' || ev.kind === 'shipwreck') { toastChoice(ev, now); return; }
     ui.toasts.update({
-      id: TOAST_ID, className: 'is-event', type: plague ? 'warning' : 'info', icon: ICONS[ev.kind] || 'bell', message: offerText(ev),
+      id: TOAST_ID, className: 'is-event', type: plague ? 'warning' : 'info', icon: ICONS[ev.kind] || 'bell', message: offerText(ev), now,
       duration: plague ? 12000 : (secondsLeft(ev) + 2) * 1000,
       // the Plague is news, already applied: one button to acknowledge it (meta/events.js: Accept and Decline only dismiss it)
       action: plague ? { label: 'OK', ariaLabel: 'Dismiss the news of the Plague', onClick: () => answer(ev.id, 'decline') }
@@ -65,10 +66,10 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
   }
 
   /** Phase 8: Deserters (two choices: weaken their next raid, or muster everywhere) and the Harvest Festival (opt-in, priced). */
-  function toastChoice(ev) {
+  function toastChoice(ev, now) {
     const c = EVENTS.copy;
     const dur = (secondsLeft(ev) + 2) * 1000;
-    const base = { id: TOAST_ID, className: 'is-event', type: 'info', icon: ICONS[ev.kind], message: offerText(ev), duration: dur };
+    const base = { id: TOAST_ID, className: 'is-event', type: 'info', icon: ICONS[ev.kind], message: offerText(ev), duration: dur, now };
     if (ev.kind === 'deserters') {
       ui.toasts.update({
         ...base,
@@ -387,7 +388,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
     const ev = pendingEvent(getState());
     if (!ev || ev.kind === 'plague') return false;
     closedId = null;
-    toastOffer(ev);
+    toastOffer(ev, true);
     services.sfx?.play('click', { volume: 0.6 });
     return true;
   }

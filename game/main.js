@@ -1463,8 +1463,8 @@ function boot() {
   };
   // THE CLICK RULE for the lane: a button must not move under a pointer. When the banner leaves, the column does NOT close up during a press (`clickDue`: until
   // its click has come), while the mouse is on a toast, or while one with a button (an offer, a raid's or a Vendetta's Go) is on screen: the gap stays until it
-  // is safe (the press went to the hint bubble that slid into the Go's place: goals check, Vendetta). Moving DOWN for a new banner happens at once (or the two
-  // would overlap), but for a press on the column itself.
+  // is safe (the press went to the hint bubble that slid into the Go's place: goals check, Vendetta), or until the column no longer fits with it. Moving DOWN for
+  // a new banner happens at once (or the two would overlap), but for a press on the column itself.
   /** A low screen: the battles' rows and the notices, each under what hangs above it, never over the send row. */
   function layoutLowLane(low) {
     const { el: trayEl } = ui.tray;
@@ -1562,7 +1562,8 @@ function boot() {
         if (low) push = Math.max(0, Math.min(push, laneEnd - ui.toasts.el.offsetHeight - toastsTop)); // over the banner rather than off the screen
       }
     }
-    if (push < lanePush ? clickDue() || ui.toasts.mouseOn() || ui.toasts.el.querySelector('.toast:not(.is-out) .toast-action') : clickDue(ui.toasts.el)) push = lanePush;
+    const past = low ? notices.offsetTop + notices.offsetHeight > laneEnd + 6 : !!laneRooms.get(notices); // an offer that joins a raid's Go, pushed down by a rival's words, put that off a phone held sideways
+    if (push < lanePush ? clickDue() || (!past && (ui.toasts.mouseOn() || notices.querySelector('.toast:not(.is-out) .toast-action'))) : clickDue(notices)) push = lanePush;
     if (Math.abs(push - lanePush) > 0.5) {
       lanePush = push;
       ui.toasts.el.style.marginTop = push ? `${push}px` : '';

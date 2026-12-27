@@ -119,6 +119,43 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       // (a phone shows one toast beside the banner: the news may wait its turn in the queue, but it is not lost)
       ok(await t.waitFor((m) => document.querySelector('.leader-banner').dataset.state === 'in' && (m ? window.__hd.services.ui.toasts.has('tl-15b') : !!document.querySelector('.toast[data-id="tl-15b"]')), 3000, mobile), tag(`15B: then the line is spoken and the toast ${mobile ? 'is shown or queued' : 'shows'} ${JSON.stringify(await q(() => ({ banner: document.querySelector('.leader-banner').dataset.state, toasts: [...document.querySelectorAll('.toasts > .toast')].map((n) => `${n.dataset.id}${n.className.includes('is-out') ? ' out' : ''}`), queued: window.__hd.services.ui.toasts.queued() })))}`));
     }
+
+    // An offer closed with its x and asked back by its envelope is the answer to a press, whoever speaks and whatever else has a button (on a phone it waited 3.6 s
+    // for the rival, and the envelope stood there as if nobody had touched it). But it is no passing word: after a dialog it is there again.
+    await q(() => {
+      const hd = window.__hd; const { toasts, leaderBanner } = hd.services.ui; hd.state.settings.leaderVoices = false; leaderBanner.hide();
+      for (const b of document.querySelectorAll('.toasts .toast-close')) b.click();
+      for (const r of hd.state.frontier.incoming.splice(0)) toasts.dismissId(`raid-${r.id}`); // (the Vendetta from the start, which waited in the queue: with it there are three buttons for a phone's two places)
+    });
+    await sleep(1200);
+    const OFFER = '.toast[data-id="world-event"]:not(.is-out)';
+    const there = (sel, ms) => t.waitFor((s) => { const n = document.querySelector(s); return !!n && !n.hidden; }, ms, sel);
+    await q(() => { const hd = window.__hd; hd.offerEvent('harvest'); hd.services.ui.toasts.update({ id: 'tl-go', type: 'warning', icon: 'sword', message: 'Raiders from Duskmere march on Winterborough: they strike in 12 s', duration: 60000, action: { label: 'Go', onClick() {} } }); });
+    ok(await there(`${OFFER}.is-in`, 4000) && await t.clickSel(`${OFFER} .toast-close`) && await there('.hud-event-pip', 3000), tag('an offer is closed with its x: its envelope is there'));
+    await sleep(500); // (a line that comes with a press on a notice waits)
+    await q(() => { const hd = window.__hd; hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'Your borders grow fat. We will see how they hold.', faction: hd.world.factions.find((x) => x.id > 1 && !x.absent), durationMs: 0 }); });
+    await sleep(700);
+    const lane0 = await q(LANE);
+    ok(lane0.lane[0] === 'banner' && await t.clickSel('.hud-event-pip') && await there(OFFER, 900), tag(`a press on it while a rival speaks beside a raid's Go brings the offer back at once (${lane0.lane.join(', ')}, then ${(await q(LANE)).lane.join(', ')})`));
+    await q(() => window.__hd.services.ui.leaderBanner.hide());
+    ok(await t.clickSel('.hud-btn[aria-label="War Council"]') && await t.waitFor((s) => !document.querySelector(s), 2000, OFFER), tag('a dialog opens: the offer steps back'));
+    ok(await t.clickSel('.council-close') && await there(OFFER, 3000), tag(`and is there again once the dialog has closed (${JSON.stringify(await q(() => { const n = window.__hd.services.ui.toasts; return { council: !document.querySelector('.council-close')?.closest('[hidden]') && !!document.querySelector('.council-close')?.offsetParent, held: n.isHeld(), queued: n.queued(), lane: [...n.el.children].map((x) => x.dataset.id) }; }))})`));
+    if (mobile) { // the smallest phone at Larger text: an offer joins the raid's notice while that still stands under the gap a rival's words have left; with the gap the two do not fit
+      await q(() => window.__hd.setOption('textSize', 'larger'));
+      await t.page.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 1, mobile });
+      await sleep(900);
+      const closed = await t.clickSel(`${OFFER} .toast-close`) && await there('.hud-event-pip', 3000);
+      await sleep(500);
+      await q(() => { const hd = window.__hd; hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'Your borders grow fat. We will see how they hold.', faction: hd.world.factions.find((x) => x.id > 1 && !x.absent), durationMs: 0 }); });
+      await sleep(900);
+      await q(() => window.__hd.services.ui.leaderBanner.hide());
+      await sleep(700);
+      const again = await t.clickSel('.hud-event-pip') && await there(OFFER, 900);
+      await sleep(700);
+      const fit = await q(() => { const c = document.querySelector('.toasts'); const end = Math.min(innerHeight, c.getBoundingClientRect().bottom); return [...c.querySelectorAll('.toast:not(.is-out)')].map((n) => ({ id: n.dataset.id, below: Math.round(n.getBoundingClientRect().bottom - end) })); });
+      ok(closed && again && fit.length === 2 && fit.every((n) => n.below <= 1), tag(`320x568 at Larger text: an offer beside a raid's notice, a rival having spoken: both are whole (${fit.map((n) => `${n.id} ${n.below > 0 ? `${n.below} px cut off` : 'whole'}`).join(', ')})`));
+    }
+    await q(() => { const e = window.__hd.state.worldEvents.pending; if (e) window.__hd.services.events.answer(e.id, 'decline'); });
   } catch (e) {
     ok(false, tag(`unexpected error: ${e && e.stack}`));
   } finally {
