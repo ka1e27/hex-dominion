@@ -107,10 +107,13 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 - It **follows its target every frame** as the camera pans, zooms or flies. It is never a
   position computed once.
 - It **never covers its target** or the thing the player must press. It flips side to stay
-  clear, and it stays fully on screen at every supported viewport (1280×720 up to 1920×1080,
-  390×844 portrait, 844×390 landscape, 768×1024).
+  clear, gets narrower, and only then stands further off with a longer pointer; it stays fully
+  on screen at every supported viewport (1280×720 up to 1920×1080, 390×844 portrait, 844×390
+  landscape, 768×1024).
 - It **hides while its target is off screen** or under another panel, and reappears when
   visible. It never points at empty map.
+- It **takes no press**: a drag, a pinch or a click on its words goes to what lies under them
+  (only its × can be pressed). "Drag to move the map" must not stop the very drag it asks for.
 - **At most one hint at a time.** A new hint waits at least 1.5 s after the previous one
   appeared.
 

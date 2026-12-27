@@ -168,6 +168,37 @@ test('placeHint: a control sitting between the bubble and its target is crossed 
   assert.ok(distPointBox({ x: p.tail.tipX, y: p.tail.tipY }, rally) <= 8);
 });
 
+// PLAN-PHASE17 17V: at Larger text on a 320 px phone a commander's ability and Auto stand above the send sizes, three rows of buttons over "Stuck? Rally everything at once.": it covered the ability.
+test('placeHint: a hint may stand further off, but only where it is asked to, and no further than it must', () => {
+  const v = { w: 320, h: 568 };
+  const rally = { x: 5, y: 482, w: 52, h: 73 };
+  const rows = [{ x: 104, y: 361, w: 44, h: 44 }, { x: 155, y: 357, w: 60, h: 52 }, { x: 64, y: 416, w: 192, h: 52 }, { x: 68, y: 482, w: 247, h: 73 }];
+  const at = (far, obstacles = rows) => placeHint({ w: 156, h: 98 }, rally, v, { prefer: 'above', far, obstacles });
+  assert.ok(at(false).overlap > 0, 'within the usual reach it covers the ability');
+  const p = at(true);
+  assert.equal(p.overlap, 0, JSON.stringify(p));
+  assert.ok(Math.abs(p.y + 98 - 355) < 0.1, `right above the highest row, not anywhere above it (it ends at ${p.y + 98})`);
+  assert.ok(Math.abs(p.tail.tipY - rally.y) <= 8 && p.tail.tipX + 7 <= 64, 'and the tail ends at Rally, past the rows');
+  assert.deepEqual(at(true, rows.slice(3)), at(false, rows.slice(3)), 'where the usual place is free, it is the same place');
+  // a place that just fits: the first lesson of a battle between the battle's line and the enemy's keep (360x640, Larger text), where a step more or less covered one of the two
+  const line = { x: 8, y: 60, w: 344, h: 52 };
+  const keep = { x: 171, y: 214, w: 44, h: 44 };
+  const camp = { x: 100, y: 283, w: 44, h: 44 };
+  const down = (o, by) => ({ ...o, y: o.y + by });
+  const lesson = (far, by = 0) => placeHint({ w: 280, h: 98 }, down(camp, by), { w: 360, h: 640 }, { far, obstacles: [line, keep, { x: 0, y: 330, w: 360, h: 310 }].map((o) => down(o, by)) });
+  assert.ok(lesson(false).overlap > 0, 'no step fits');
+  assert.ok(Math.abs(lesson(true).y - 114) < 0.1, JSON.stringify(lesson(true)));
+  for (let k = 0; k < 40; k++) assert.equal(lesson(true, k / 7).overlap, 0, `wherever on the screen the gap is (${k}/7 px lower)`);
+  // and a gap beside the target's middle, right next to it
+  const gap = [{ x: 0, y: 300, w: 130, h: 70 }, { x: 250, y: 300, w: 110, h: 70 }, { x: 0, y: 425, w: 360, h: 215 }];
+  const q = placeHint({ w: 112, h: 60 }, { x: 60, y: 380, w: 200, h: 44 }, { w: 360, h: 640 }, { far: true, prefer: 'above', obstacles: gap });
+  assert.ok(q.overlap === 0 && Math.abs(q.y - 306) < 0.1 && q.x >= 132 && q.x + 112 <= 248, JSON.stringify(q));
+  // under a notice, which goes by itself, rather than a hair over something that stays
+  const tight = [{ x: 0, y: 400, w: 320, h: 84 }, { x: 0, y: 340, w: 320, h: 58, weight: 0.03 }, { x: 0, y: 527, w: 125, h: 41 }, { x: 192, y: 486, w: 128, h: 82 }];
+  const r = placeHint({ w: 100, h: 40 }, { x: 130, y: 500, w: 60, h: 44 }, { w: 320, h: 568 }, { far: true, prefer: 'above', obstacles: tight });
+  assert.ok(r.covers === 0 && r.overlap > 0 && r.side === 'above', JSON.stringify(r));
+});
+
 // PLAN-PHASE17 17L: "Found a Dynasty" looked for a button named "Realm" ("Realm stats" in the HUD): picked, never shown, and every later calm hint waited behind it.
 test('a hint that points at a HUD button names one that is there', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -176,3 +207,82 @@ test('a hint that points at a HUD button names one that is there', () => {
   assert.ok(asked.length >= 2 && there.size >= 4, `${asked.length} asked for, ${there.size} in the HUD`);
   for (const label of asked) assert.ok(there.has(label), `"${label}" is not one of: ${[...there].join(', ')}`);
 });
+
+/** Runs `fn` with a page of elements that have a place and nothing else (what game/ui/coach.js and dom.js touch): 320x568, a bubble of 43 px for one line and 65 for two. */
+async function onSmallPhone(fn) {
+  class Item {
+    constructor(tagName, box = [0, 0, 0, 0], more = {}) { Object.assign(this, { tagName, box, children: [], style: {}, dataset: {}, classList: { add() {} }, isConnected: true, hidden: false, scrollHeight: 0, clientHeight: 0, overflowY: 'visible' }, more); }
+    get offsetWidth() { return Math.min(280, parseFloat(this.style.maxWidth) || 280); }
+    get offsetHeight() { for (let p = this; p; p = p.parentElement) if (p.hidden) return 0; return /two lines/.test(this.children[0]?.textContent) ? 65 : 43; }
+    appendChild(c) { c.parentElement = this; this.children.push(c); return c; }
+    setAttribute() {}
+    addEventListener() {}
+    getBoundingClientRect() { const [left, top, width, height] = this.box; return { left, top, width, height, right: left + width, bottom: top + height }; }
+    getClientRects() { return [this.box]; }
+    closest() { return null; }
+    contains(o) { for (let p = o; p; p = p.parentElement) if (p === this) return true; return false; }
+    querySelectorAll() { return this.children.flatMap((c) => [c, ...c.querySelectorAll()]).filter((c) => c.tagName === 'button' || c.tagName === 'select'); }
+  }
+  const names = ['document', 'window', 'Node', 'getComputedStyle'];
+  const real = names.map((n) => [n, Object.getOwnPropertyDescriptor(globalThis, n)]);
+  const put = (n, value) => Object.defineProperty(globalThis, n, { value, configurable: true, writable: true });
+  let target = null;
+  try {
+    put('Node', Item);
+    put('getComputedStyle', (e) => ({ overflowY: e.overflowY, getPropertyValue: () => '' }));
+    put('window', { innerWidth: 320, innerHeight: 568 });
+    put('document', {
+      createElement: (t) => new Item(t), createElementNS: (_ns, t) => new Item(t), createTextNode: (t) => new Item('#text', undefined, { textContent: t }),
+      getElementById: () => null, elementFromPoint: () => target, body: new Item('body'), documentElement: new Item('html'),
+    });
+    const { createCoach } = await import('../ui/coach.js');
+    /** Shows a hint above `at` and says where it stands. */
+    const show = (coach, text, at, avoid = []) => {
+      target = at;
+      coach.update({ visible: true, text, target: { find: () => at }, prefer: 'above', avoid: avoid.map((o) => () => o) });
+      const top = parseFloat(coach.bubble.style.top);
+      return { wide: coach.bubble.offsetWidth, top, bottom: top + coach.bubble.offsetHeight };
+    };
+    fn({ Item, createCoach, show });
+  } finally {
+    for (const [n, d] of real) { if (d) Object.defineProperty(globalThis, n, d); else delete globalThis[n]; }
+  }
+}
+
+// PLAN-PHASE17 17V: on a 320 px phone the region card's list is short and scrolls. Its drop-down of commanders, below the list's edge where nobody sees it, pushed "Attack!" 30 px up, onto the card's rows.
+test('a hint keeps off the controls a player can see, not off one that its panel\'s list has scrolled away; and it says how high it will be before it shows', () => onSmallPhone(({ Item, createCoach, show }) => {
+  const card = new Item('div', [8, 128, 304, 432]);
+  const list = card.appendChild(new Item('div', [25, 145, 270, 250], { overflowY: 'auto', scrollHeight: 340, clientHeight: 250 })); // its lower edge: 395
+  list.appendChild(new Item('button', [25, 300, 124, 44]));
+  const row = list.appendChild(new Item('div', [25, 440, 270, 44]));
+  const commanders = row.appendChild(new Item('select', [136, 440, 159, 44]));
+  const attack = card.appendChild(new Item('button', [25, 499, 270, 44]));
+  const coach = createCoach({ selfTick: false, obstacles: () => [card] });
+  const text = 'Attack! In two lines.';
+  assert.equal(coach.heightOf(text), 65, 'measured with its own words, while it is still hidden');
+  assert.equal(coach.el.hidden, true, 'and hidden it stays');
+  assert.notEqual(coach.bubble.children[0].textContent, text, 'the hint before it keeps its words');
+  assert.equal(show(coach, text, attack).bottom, 499 - 14, 'right above its button: the drop-down under the list\'s edge is in nobody\'s way');
+  list.box = [25, 145, 270, 290]; // a longer list: the first 10 px of the drop-down are in view
+  commanders.box = [136, 425, 159, 44];
+  assert.equal(show(coach, 'Attack!', attack).bottom, 499 - 14, 'only the part of it that can be seen counts');
+  list.box = [25, 145, 270, 340]; // and all of it
+  assert.ok(show(coach, 'Attack!', attack).bottom <= 425, 'clear of a drop-down that can be seen');
+}));
+
+// PLAN-PHASE17 17V: near its target and wide; else near and narrower; else further off; and a notice in the way, which goes by itself, is worth no control and no keep.
+test('a hint stands near its target if it can, at any width, and further off only to cover less of what stays', () => onSmallPhone(({ Item, createCoach, show }) => {
+  const power = new Item('button', [138, 499, 44, 44]);
+  const coach = createCoach({ selfTick: false });
+  const at = (...avoid) => { const { wide, bottom } = show(coach, 'Stuck?', power, avoid); return { wide, bottom }; };
+  const wall = (from, to, weight) => ({ x: 0, y: from, w: 320, h: to - from, weight });
+  assert.deepEqual(at(), { wide: 280, bottom: 485 });
+  assert.deepEqual(at({ x: 0, y: 380, w: 60, h: 105 }), { wide: 232, bottom: 485 }, 'narrower, and still right above its target');
+  assert.deepEqual(at(wall(380, 485)), { wide: 280, bottom: 378 }, 'nothing is clear near by: above what is in the way, at its full width');
+  assert.deepEqual(at(wall(380, 485, 0.03)), { wide: 280, bottom: 378 }, 'the same behind a notice');
+  assert.ok(at(wall(330, 485, 0.03)).bottom > 330, 'no room behind it within reach: under the notice');
+  assert.ok(at(wall(370, 485, 0.03), wall(250, 325)).bottom > 368, 'nor onto what stays, behind the notice');
+  assert.deepEqual(at(wall(418, 486), wall(330, 413, 0.03)), { wide: 280, bottom: 416 }, 'under a notice rather than a hair over a control');
+  const least = at(wall(372, 486), wall(200, 330)); // 38 px between the two, and the bubble has 43
+  assert.ok(least.wide === 156 && least.bottom >= 370 && least.bottom <= 375, `where no place is clear: the one that covers least, even further off (${JSON.stringify(least)})`);
+}));

@@ -1890,17 +1890,18 @@ export function createWorldScene(services) {
     const res = hintTarget(def);
     if (!res) { off(); return; }
     hintOutlineRegion = res.outline ?? -1; // the region the hint is about glows on the map (drawHintRegion)
-    // "Attack!" opens room for its bubble ABOVE the button, inside the card, so it covers no number the player is deciding on
+    // Step W3 says "Attack!": if the card in front of the player offers a surrender instead, say that.
+    const text = res.text || (def.id === 'W3' && cardOffersSurrender ? SURRENDER_HINT : (services.isTouch() && def.textTouch) || def.text);
+    const sig = `${def.id}|${res.key || ''}|${text}`;
+    // "Attack!" opens room for its bubble ABOVE the button, inside the card, so it covers no number the player is deciding on. A new hint is measured before it shows: the card's buttons move once, not twice.
     if (res.slot) {
-      hintSlotPx = Math.max(hintSlotPx, Math.min(130, Math.ceil(ui.coach.bubble.offsetHeight || 0) + 28));
+      hintSlotPx = Math.max(hintSlotPx, Math.min(130, Math.ceil(coachSig === sig ? ui.coach.bubble.offsetHeight : ui.coach.heightOf(text)) + 28));
       if (!hintRoom(hintSlotPx, res.slot === 'scout' ? 'scout' : 'footer')) { // held back by a press on the card: the bubble waits for its room
         if (coachSig !== 'off') { coachSig = 'off'; ui.coach.update({ visible: false }); }
         return;
       }
     } else hintRoom(0);
-    // Step W3 says "Attack!": if the card in front of the player offers a surrender instead, say that.
-    const text = res.text || (def.id === 'W3' && cardOffersSurrender ? SURRENDER_HINT : (services.isTouch() && def.textTouch) || def.text);
-    coachSig = `${def.id}|${res.key || ''}|${text}`;
+    coachSig = sig;
     revealHintTarget(`${coachSig}|${selectedRegionId}`, res.target);
     ui.coach.update({ visible: true, id: def.id, text, target: res.target, card: res.card, prefer: res.prefer, noRing: !!res.noRing });
   }

@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-25** (17A's kill rule, 17C to 17U). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17V). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -891,6 +891,29 @@ itself that no game wants. The game was opened, played and measured in that engi
   by unit tests (`ui.safari.test.js`, `audio.sfx.test.js`).
 - **Left as it is:** the grey flash of a tapped control, where the control has no pressed look of its own.
 
+## 17V. What lies over the map lets a finger through (ninth round)
+The check of a deployed page failed once, on a busy machine: it clicked a region and nothing opened. The click had landed on the words of a hint that had just come up.
+
+| Before → now | |
+|---|---|
+| A drag that begins on the words "Drag to move the map" | moved nothing → moves the map (an 87 px drag: 0 px → 106 to 110 px) |
+| A click on a region, under the words of a hint | lost → opens the region |
+| "Paused", an ability's banner, a fallen champion's banner: how much of each took the presses meant for the field | 47 to 52% → nothing |
+| "Attack! Battles take a minute or two." on a phone of 320 or 360 px, Larger text | over the income and the bounty of the card → right above its button |
+| The room the card opens for that hint | opened in two steps, moving the buttons twice → once |
+
+- **How it came.** What lies over the map lets presses through, and one line of the base style turns them on again for whatever stands in the interface: words too. A hint's bubble, "Paused" and the
+  battle's banners were meant to be passed through, and the padding round their words was; the words were not. They say so themselves now. Only what is made to be pressed takes a press, such as a hint's ×.
+  The live version has the same fault. The very first lesson of the game asks for a drag, stands in the middle of the map, and stopped every drag that began on it.
+- **Looked for everywhere:** a grid of presses over the map, a battle, the hints and the challenges on three screens. What still takes one without being seen is left on purpose: the gaps between the battle's
+  own buttons (a finger that misses a button should not send troops), and a card or a notice in the moment it comes up.
+- **A hint keeps off what can be seen.** Under a small phone's card the list of commanders was scrolled out of sight, below the edge of the card's list. The hint made way for it all the same, 30 px up, and lay on the
+  rows the player was to read. It makes way for the part of a control that shows.
+- **The room for it is measured before it shows,** with its own words. The card had assumed 84 px, and opened more a frame later.
+- **A hint may stand further off,** when every place near by, at every width, would cover something: at Larger text a phone of 320 px has three rows of buttons over the powers, and "Stuck? Rally everything at once." lay on
+  a commander's ability. It looks at every place that just fits then, not at a few steps. A notice in the way counts for little (it goes by itself): a hint waits under one rather than move onto a control or the enemy's keep.
+- **The hint tour** (`tools/hints.mjs`) goes on at Larger text and at any size now (`--text=larger`, `--only=390x664`): 390x664 is what Safari leaves a page on a common iPhone, with its bars.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -915,4 +938,5 @@ itself that no game wants. The game was opened, played and measured in that engi
   screen of theirs)
 - `node tools/check.mjs --only=desktop,phone,panels` (17U: the sound that comes back, nothing marked, the way out of a browser that forgets), and with `--engine=webkit` whatever an iPhone's player
   sees: `panels,goldbar,dialogs,options,toplane,battleline,sideways,textaudit`
+- `node tools/check.mjs --only=phone,battleline`, `node tools/hints.mjs --only=320x568`, `node tools/hints.mjs --only=390x844,740x310,768x1024 --text=larger` (17V)
 - the full `node tools/check.mjs`

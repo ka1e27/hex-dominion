@@ -89,6 +89,11 @@ const HUNG = () => {
   const news = parts.find((p) => p.what === 'news');
   const gap = news ? news.t - Math.max(...parts.filter((p) => p !== news && !brief(p) && p.l < news.r && p.r > news.l && p.t < news.t).map((p) => p.b)) : 0;
   if (gap > 20) bad.push(`${Math.round(gap)} px of nothing over the news`);
+  for (const [what, sel] of [['Paused', '.battle-paused-tag'], ['ability', '.battle-ability-banner'], ['champion', '.battle-champion-banner']]) { // they stand over the field, and take no press that is meant for it
+    const r = [...document.querySelectorAll(`${sel} span`)].map((n) => n.getBoundingClientRect()).find((b) => b.width > 1);
+    const got = r && document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+    if (got && got.closest(sel)) bad.push(`${what} takes the press on its words`);
+  }
   return { bad, kinds: [...new Set(parts.map((p) => p.what))] };
 };
 

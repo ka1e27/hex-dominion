@@ -7,7 +7,9 @@
 //   5. the hint is hidden while its target is off screen or under a panel;
 //   6. at most one hint at a time;
 //   7. in a battle the bubble never covers an enemy keep;
-//   8. (not about hints) no toast ever overlaps an open dialog.
+//   8. (not about hints) no toast ever overlaps an open dialog;
+//   9. a press on the bubble's words reaches what is under them;
+//  10. the room a card opens for a bubble opens once, and the bubble stands inside it.
 // The box definitions are game/app/hintTargets.js (shared with the game). Browser only.
 import { siteBox, regionLabelBox, boxOfRect, unionBox, distPointBox, overlapArea, visibleFraction } from '../game/app/hintTargets.js';
 
@@ -229,6 +231,18 @@ export function installHintMonitor() {
     return 0;
   };
 
+  /** What a player can see of a control: a list that scrolls hides the rest of it. */
+  const seenBox = (ctl) => {
+    const b = ctl.getBoundingClientRect();
+    let [x0, y0, x1, y1] = [b.left, b.top, b.right, b.bottom];
+    for (let p = ctl.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (getComputedStyle(p).overflowY === 'visible') continue;
+      const q = p.getBoundingClientRect();
+      [x0, y0, x1, y1] = [Math.max(x0, q.left), Math.max(y0, q.top), Math.min(x1, q.right), Math.min(y1, q.bottom)];
+    }
+    return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
+  };
+
   function sample() {
     M.frames += 1;
     // no toast may ever overlap an open dialog (they queue while one is open: ui/toasts.js setHeld)
@@ -278,6 +292,10 @@ export function installHintMonitor() {
     if (br.left < -EPS || br.top < -EPS || br.right > innerWidth + EPS || br.bottom > innerHeight + EPS) {
       note(text, 'bubble off screen', `${Math.round(br.left)},${Math.round(br.top)} ${Math.round(br.right)},${Math.round(br.bottom)} in ${innerWidth}x${innerHeight}`);
     }
+    // a hint takes no press, only its x does: what lies under its words must get it (a finger on "Drag to move the map" moved nothing)
+    const words = coach.querySelector('.coach-text').getBoundingClientRect();
+    const taker = document.elementFromPoint(words.left + words.width / 2, words.top + words.height / 2);
+    if (taker && coach.contains(taker)) note(text, 'the hint takes a press that is meant for what is under it', String(taker.className));
     // the bubble must not sit over a control the player might press (other than what the hint is about): more than a quarter of it covered is a miss
     const expNow = expectedFor(text);
     const targetEls = Array.isArray(expNow) ? expNow.map((t) => t.el).filter(Boolean) : [];
@@ -285,7 +303,7 @@ export function installHintMonitor() {
       if (!isVisible(ctl) || ctl.closest('.coach') || ctl.closest('.results-card')) continue;
       if (targetEls.some((te) => te === ctl || te.contains(ctl) || ctl.contains(te))) continue;
       if (stackOf(ctl) > stackOf(coach)) continue; // a toast or banner stacked ABOVE the hint is not covered by it (the hint goes under it)
-      const cb = boxOfRect(ctl.getBoundingClientRect());
+      const cb = seenBox(ctl);
       if (cb.w < 4 || cb.h < 4) continue;
       if (overlapArea(bb0(br), cb, 0) > 0.25 * cb.w * cb.h) note(text, 'bubble covers a control', `${(ctl.getAttribute('aria-label') || ctl.textContent || ctl.className).toString().trim().slice(0, 30)} (${ctl.className}) at ${Math.round(cb.x)},${Math.round(cb.y)} ${Math.round(cb.w)}x${Math.round(cb.h)}; bubble ${Math.round(br.left)},${Math.round(br.top)} ${Math.round(br.width)}x${Math.round(br.height)}; toasts ${(() => { const t = document.querySelector('.toasts'); if (!t) return 'none'; const r = t.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} kids ${t.children.length}`; })()}`);
     }
@@ -333,6 +351,16 @@ export function installHintMonitor() {
         if (list) { const top = Math.max(rb.y, list.top); rb.h = Math.min(rb.y + rb.h, list.bottom) - top; rb.y = top; }
         if (rb.w < 4 || rb.h < 4) continue;
         if (overlapArea(bb, rb, -1) > 0) note(text, 'bubble covers card information', `${(row.className || row.tagName).toString().slice(0, 40)} at ${Math.round(rb.x)},${Math.round(rb.y)} ${Math.round(rb.w)}x${Math.round(rb.h)}; bubble ${Math.round(bb.x)},${Math.round(bb.y)} ${Math.round(bb.w)}x${Math.round(bb.h)}`);
+      }
+    }
+    // the room a card opens for a hint about one of its buttons (world.js hintRoom): the bubble stands inside it, and it opens once, at its full height (a second change moves the card's buttons again)
+    if (/^attack!|scout a region/i.test(text)) {
+      const room = [...document.querySelectorAll('.region-card-hintslot')].find((r) => isVisible(r) && Number(r.dataset.px) > 0);
+      if (room) {
+        const r = room.getBoundingClientRect();
+        if (bb.y < r.top - 1 || bb.y + bb.h > r.bottom + 1) note(text, 'bubble outside the room the card opened for it', `bubble ${Math.round(bb.y)} to ${Math.round(bb.y + bb.h)}, room ${Math.round(r.top)} to ${Math.round(r.bottom)}`);
+        if (h.room !== undefined && h.room !== room.dataset.px) note(text, 'the card\'s room for the hint changed while it was up', `${h.room} px, then ${room.dataset.px}`);
+        h.room = room.dataset.px;
       }
     }
     if (visibleFraction(best.t.box, innerWidth, innerHeight) < 0.5) note(text, 'hint visible while its target is off screen', `box ${Math.round(best.t.box.x)},${Math.round(best.t.box.y)}`);

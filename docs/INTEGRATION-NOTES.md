@@ -198,7 +198,8 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   0, pointer-events none; children opt in). `.reduce-motion` class on `<html>`.
 - `base.css`: `:where(#ui *) { pointer-events: auto }` is a ZERO-specificity default so a component's
   own `pointer-events: none` (`.coach`, `.tooltip`, ...) wins; `.passthrough, .battle-hud, .toasts,
-  .coach-ring` are declared `none` there. A global `[hidden] { display: none !important }` lives there too
+  .coach-ring` are declared `none` there. **It turns the CONTENTS of such a layer back on**, one element at a time: words in it need
+  a rule of their own (the last one there: a hint, "Paused", a battle's banners), or they swallow the press meant for the map (17V). A global `[hidden] { display: none !important }` lives there too
   (the kit shows/hides panels with the `hidden` attribute).
 - Components: `createHud({onCouncil,onRealm,onSettings})`, `createRegionCard({onAttack,
   onSurrender})`, `createCouncil({onBuy,onBuyMax,onClose})`, `createBattleHud({onSendFraction,
@@ -406,7 +407,9 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   While the target is off screen (< 50% visible) or something other than the map or the target itself is on top of its centre (a panel, the council), the hint is hidden
   and comes back when it is visible again. `card: true` is a small pointer-less card for hints about the map itself (pan/zoom). `avoid: [el | () => box]` adds more
   things to stay off (B1 passes the gold arrow and its destination settlement). Panels listed in main.js `obstacles` (HUD buttons, region card, send bar, council,
-  realm, toasts with content, the leader banner while showing) are avoided; a panel that HOLDS the target is expanded into its other pressable controls.
+  realm, toasts with content, the leader banner while showing) are avoided; a panel that HOLDS the target is expanded into its other pressable controls, each as far as it can be SEEN
+  (`seenPart`, 17V): on a small phone the card's list of commanders, scrolled out of view, pushed "Attack!" up over the income and the bounty.
+- **Room for a hint inside a card** (`hintRoom` in scenes/world.js) is opened once, at the bubble's own height: `coach.heightOf(text)` measures it before it shows. Any later change moves the card's buttons again.
 - **Shared target boxes** live in `game/app/hintTargets.js` (`siteBox`, `regionLabelBox`, `unionBox`, `distPointBox`, `overlapArea`, `visibleFraction`); the game and the
   monitor import the same maths, but the monitor resolves WHAT a hint points at independently, from the hint's text (`tools/hintMonitor.js expectedFor`).
 - **One hint at a time, new hint waits >= 1.5 s** (`COACH_MIN_SHOW_MS`, unchanged main.js wrapper). `tutorial.pick` returns one step; the coach shows one bubble.
@@ -415,7 +418,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   `tools/hintMonitor.js` measures after EVERY game frame (`__hd.afterFrame`): tip within 8 px of the target box, bubble not over its target, not over another
   control (> 25% of it), not over the B1 arrow destination, fully on screen, one coach, hidden while the target is off screen or covered. Any violation exits 1. A run prints
   one line per distinct hint with frames measured and the worst tip distance (about 4 px everywhere); screenshots `screenshots/game/hints-<tag>-<viewport>-NN-*.png`
-  (`--tag=before` runs against an older build without failing). `tools/check.mjs` runs the same monitor over the desktop and phone tutorial and fails on a miss.
+  (`--tag=before` runs against an older build without failing). `--text=larger` plays it at that text size (17V). `tools/check.mjs` runs the same monitor over the desktop and phone tutorial and fails on a miss.
 - **Landscape phones**: PLAN-PHASE17 17Q gave them a layout of their own (`styles/components/lowscreen.css`, `ui/screen.js` `LOW_SCREEN`): the powers stand at the right edge and
   `frameRect()` (scenes/battle.js) frames the battle between the top row and the send row (every other screen: "The top of a battle", below).
   The region card's Attack row stands outside the part that scrolls, so W3 can always point at it; Scout and Build are scrolled into view for their hints (`revealHintTarget`).

@@ -1,7 +1,7 @@
 // Tutorial hint placement, measured with REAL input at nine viewports (PLAYFEEL §4 "Hint placement rules").
 //
 //   npm start                                   # in another terminal
-//   node tools/hints.mjs [--only=1440x900,390x844] [--tag=after] [--seed=7] [--url=http://localhost:8080] [--out=screenshots/game] [--no-shots]
+//   node tools/hints.mjs [--only=1440x900,390x844] [--text=larger] [--tag=after] [--seed=7] [--url=http://localhost:8080] [--out=screenshots/game] [--no-shots]
 //
 // For each viewport it opens a fresh profile (hints on), plays the tutorial with real mouse or touch input (pan and zoom, region click, Attack, a drag from the
 // War Camp, send size, selection, Rally, pause and speed, Firestorm, the council, scouting, ...: it does what each hint asks) and, after EVERY frame,
@@ -43,6 +43,11 @@ const VIEWPORTS = [
   { name: '768x1024', w: 768, h: 1024, touch: true },
 ];
 const only = flags.only ? flags.only.split(',') : null;
+// any other size: --only=390x664 (an iPhone in Safari with its bars). Narrower than 1024 is a touch screen.
+for (const name of only || []) {
+  const m = /^(\d+)x(\d+)$/.exec(name);
+  if (m && !VIEWPORTS.some((v) => v.name === name)) VIEWPORTS.push({ name, w: +m[1], h: +m[2], touch: +m[1] < 1024 });
+}
 
 async function runViewport(vp) {
   const { w: W, h: H, touch } = vp;
@@ -139,6 +144,7 @@ async function runViewport(vp) {
   await page.goto(`${BASE}/index.html?dev=1&seed=${SEED}`);
   for (let i = 0; i < 150; i++) { if (await ev(() => !!window.__hd && window.__hd.scene === 'title').catch(() => false)) break; await sleep(100); }
   await ev(() => window.__hd.hideDev(true));
+  if (flags.text) await ev((size) => window.__hd.setOption('textSize', size), flags.text); // Settings > Text size: 'large' or 'larger'
   await ev(async () => { const m = await import(new URL('tools/hintMonitor.js', document.baseURI).href); m.installHintMonitor(); });
   await sleep(1800);
   await click('.title-actions button', 'New Realm');

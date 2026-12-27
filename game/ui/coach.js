@@ -20,6 +20,8 @@ const MARGIN = 8; // px the bubble keeps from the screen edge
 const ROUND = 14; // the bubble's corner radius the tail must stay clear of
 const WIDTHS = [280, 232, 190, 172, 156]; // bubble max-widths to try, widest first
 const REACH_STEPS = [0, 14, 30, 48, 68]; // extra tail length (px) to try when something pressable sits between the bubble and its target
+const FAR = 146; // the longest extra tail when no width is clear within that reach (`far`): a small phone at Larger text has three rows of buttons above the powers
+const CLEAR = 2; // px between the bubble and what it stays off
 const TAIL_SLIM = 7; // half the room the tail takes where it passes between two things: it is a triangle, wide only at the bubble
 
 /**
@@ -34,14 +36,24 @@ function tailSpot(mid, lo, hi, across) {
   return free.length ? free.reduce((p, q) => (Math.abs(q - mid) < Math.abs(p - mid) ? q : p)) : at;
 }
 
+/** What of box `b` lies inside box `by`, or null. Pure. */
+export function partInside(b, by) {
+  const x = Math.max(b.x, by.x);
+  const y = Math.max(b.y, by.y);
+  const w = Math.min(b.x + b.w, by.x + by.w) - x;
+  const hh = Math.min(b.y + b.h, by.y + by.h) - y;
+  return w > 0 && hh > 0 ? { x, y, w, h: hh } : null;
+}
+
 /**
  * Where to put a bubble of size `b` for a target box `t` in a viewport `v`. Pure.
  * @param {{ w: number, h: number }} b bubble size
  * @param {{ x: number, y: number, w: number, h: number }} t target box
  * @param {{ w: number, h: number, l?: number, r?: number }} v viewport; `l`/`r`: the left and right edges to keep to (a notch), else 0 and `w`
- * @param {{ prefer?: 'below'|'above'|'left'|'right', obstacles?: Array<{ x: number, y: number, w: number, h: number }> }} [opts]
- * @returns {{ side: 'below'|'above'|'left'|'right', x: number, y: number, tail: { x: number, y: number, len: number, side: 'up'|'down'|'left'|'right', tipX: number, tipY: number }, overlap: number } | null}
- *   `x, y` is the bubble's top-left; `tail.x/y` its top-left; `tail.side` the direction it points; null when no side can work at this size.
+ * @param {{ prefer?: 'below'|'above'|'left'|'right', far?: boolean, obstacles?: Array<{ x: number, y: number, w: number, h: number, weight?: number }> }} [opts]
+ *   `far`: look at every place within a longer reach that touches an obstacle, not at a few steps: if there is a clear one, it is found
+ * @returns {{ side: 'below'|'above'|'left'|'right', x: number, y: number, tail: { x: number, y: number, len: number, side: 'up'|'down'|'left'|'right', tipX: number, tipY: number }, overlap: number, covers: number } | null}
+ *   `x, y` is the bubble's top-left; `tail.x/y` its top-left; `tail.side` the direction it points; `overlap` the weighed px² it covers, `covers` those of things that stay; null when no side can work at this size.
  */
 export function placeHint(b, t, v, opts = {}) {
   const obstacles = opts.obstacles || [];
@@ -54,10 +66,18 @@ export function placeHint(b, t, v, opts = {}) {
   const horiz = tcx < v.w * 0.5 ? ['right', 'left'] : ['left', 'right'];
   const order = [...new Set([opts.prefer, ...auto, ...horiz].filter(Boolean))];
   let best = null;
+  // how far from the target's edge the bubble starts when it stands right behind, or right before, an obstacle
+  const heldBack = {
+    below: (o) => [o.y + o.h + CLEAR - t.y - t.h, o.y - CLEAR - b.h - t.y - t.h],
+    above: (o) => [t.y - o.y + CLEAR, t.y - o.y - o.h - CLEAR - b.h],
+    right: (o) => [o.x + o.w + CLEAR - t.x - t.w, o.x - CLEAR - b.w - t.x - t.w],
+    left: (o) => [t.x - o.x + CLEAR, t.x - o.x - o.w - CLEAR - b.w],
+  };
   order.forEach((side, rank) => {
     // The tail is TAIL_LEN long when the bubble can sit right next to the target. When a control is in between (the send-size row above a power
     // button), the bubble holds back and the tail reaches across it (up to 68 px more) so nothing pressable is covered.
-    for (const extra of REACH_STEPS) {
+    const steps = opts.far ? [0, ...obstacles.flatMap((o) => heldBack[side](o)).map((d) => d - TAIL_LEN - TIP_GAP)].filter((e) => e >= 0 && e <= FAR).sort((p, q) => p - q) : REACH_STEPS;
+    for (const extra of steps) {
       const reach = TAIL_LEN + TIP_GAP + extra;
       const len = TAIL_LEN + extra;
       const slack = 6; // the tip may sit this far beyond the box edge along it
@@ -70,7 +90,8 @@ export function placeHint(b, t, v, opts = {}) {
       const toHi = Math.min(span.max - span.size - MARGIN, span.hi + slack - ROUND);
       const centred = clamp(centre - span.size / 2, span.min + MARGIN, span.max - span.size - MARGIN);
       const along = [centred];
-      if (fromLo <= toHi) for (const c of [fromLo, toHi]) { const q = clamp(c, fromLo, toHi); if (!along.some((a) => Math.abs(a - q) < 1)) along.push(q); }
+      const beside = opts.far ? obstacles.flatMap((o) => (horizontal ? [o.x - CLEAR - b.w, o.x + o.w + CLEAR] : [o.y - CLEAR - b.h, o.y + o.h + CLEAR])) : [];
+      if (fromLo <= toHi) for (const c of [fromLo, toHi, ...beside]) { const q = clamp(c, fromLo, toHi); if (!along.some((a) => Math.abs(a - q) < 1)) along.push(q); }
       let clearHere = false;
       along.forEach((pos, ai) => {
         let x;
@@ -87,7 +108,7 @@ export function placeHint(b, t, v, opts = {}) {
         const boxOverlap = (o, pad) => {
           const w = Math.min(x + b.w, o.x + o.w + pad) - Math.max(x, o.x - pad);
           const hh = Math.min(y + b.h, o.y + o.h + pad) - Math.max(y, o.y - pad);
-          return w > 0 && hh > 0 ? w * hh : 0;
+          return w > 0.05 && hh > 0.05 ? w * hh : 0; // (side by side, give or take the arithmetic)
         };
         if (boxOverlap(t, 1) > 0) return;
         let tail;
@@ -112,15 +133,17 @@ export function placeHint(b, t, v, opts = {}) {
         }
         // soft rule: stay off the panels (a covered control is worth far more than a longer tail or a bubble off-centre)
         // an obstacle may carry a `weight` (default 1): a toast is on top of the hint and goes away by itself, so covering it costs next to nothing beside covering a control
-        const overlap = obstacles.reduce((sum, o) => sum + boxOverlap(o, 2) * (o.weight ?? 1), 0);
-        const score = overlap * 1000 + rank * 10 + extra * 0.4 + ai * 0.05;
-        if (!best || score < best.score) best = { side, x, y, tail, overlap, score };
+        let overlap = 0;
+        let covers = 0; // of it, what lies on things that stay
+        for (const o of obstacles) { const px = boxOverlap(o, CLEAR); overlap += px * (o.weight ?? 1); if (!(o.weight < 1)) covers += px; }
+        const score = (opts.far ? overlap + covers * 100 : overlap) * 1000 + rank * 10 + extra * 0.4 + ai * 0.05;
+        if (!best || score < best.score) best = { side, x, y, tail, overlap, covers, score };
         if (overlap === 0) clearHere = true;
       });
       if (clearHere) break; // the nearest clear spot on this side is the one to use
     }
   });
-  return best ? { side: best.side, x: best.x, y: best.y, tail: best.tail, overlap: best.overlap } : null;
+  return best ? { side: best.side, x: best.x, y: best.y, tail: best.tail, overlap: best.overlap, covers: best.covers } : null;
 }
 
 /** A target as the coach reads it each frame. */
@@ -205,6 +228,15 @@ export function createCoach({ onDismiss, selfTick = true, obstacles } = {}) {
 
   const PRESSABLE = 'button, [role="button"], a[href], input, select, textarea';
 
+  /** What a player can see of a control in a panel: the part its list has scrolled away is in nobody's way (17V: under a small phone's card the hidden list of commanders pushed "Attack!" up over the card's rows). */
+  function seenPart(ctl, panel) {
+    let box = boxOfEl(ctl);
+    for (let p = ctl.parentElement; box && p && panel.contains(p); p = p.parentElement) {
+      if (p.scrollHeight > p.clientHeight && getComputedStyle(p).overflowY !== 'visible') box = partInside(box, boxOfEl(p));
+    }
+    return box;
+  }
+
   /**
    * The boxes the bubble must stay off. A panel is one box, EXCEPT a panel that holds the target (the HUD bar round a HUD button): the bubble
    * may sit beside the target inside it, but never over that panel's other controls, which are listed one by one.
@@ -220,7 +252,7 @@ export function createCoach({ onDismiss, selfTick = true, obstacles } = {}) {
       if (held && x.contains(held)) {
         for (const ctl of x.querySelectorAll(PRESSABLE)) {
           if (!isShown(ctl) || ctl === held || held.contains(ctl) || ctl.contains(held) || el.contains(ctl)) continue;
-          add(boxOfEl(ctl));
+          add(seenPart(ctl, x));
         }
         return;
       }
@@ -242,6 +274,20 @@ export function createCoach({ onDismiss, selfTick = true, obstacles } = {}) {
     if (el.hidden) { el.hidden = false; el.style.visibility = 'hidden'; }
   }
 
+  /** How high the bubble will be with this text, before it shows: a card that opens room for it does so once, at the right height. */
+  function heightOf(text) {
+    const was = { hidden: el.hidden, text: textEl.textContent, maxWidth: bubble.style.maxWidth };
+    const { left, right } = uiEdges();
+    textEl.textContent = text;
+    bubble.style.maxWidth = `${Math.min(WIDTHS[0], right - left - 2 * MARGIN)}px`;
+    prepareToMeasure();
+    const px = bubble.offsetHeight;
+    textEl.textContent = was.text;
+    bubble.style.maxWidth = was.maxWidth;
+    if (was.hidden) hide();
+    return px;
+  }
+
   /** Re-read the target and place everything. Call it every frame (the shell does, at the end of the frame; or `selfTick`). */
   function tick() {
     if (!data || !data.visible || (!data.target && !data.card)) { hide(); return; }
@@ -253,17 +299,18 @@ export function createCoach({ onDismiss, selfTick = true, obstacles } = {}) {
     if (!box || targetHidden(box)) { hide(); return; }
     const obs = obstacleBoxes(box);
     prepareToMeasure();
-    // the widest bubble that has a legal side AND covers no panel; narrower ones only when it must (the least-covering one when none is clear)
+    // the widest bubble that has a legal side AND covers no panel; narrower ones only when it must (the least-covering one when none is clear). Then one further off, if that one is
+    // clear or covers less of what stays (never something that stays instead of a notice, which goes by itself).
     let placed = null;
     let size = null;
     let pick = null;
-    for (let i = 0; i < WIDTHS.length; i++) {
+    for (let n = 0; n < 2 * WIDTHS.length && !(pick && pick.p.overlap === 0); n++) {
+      const i = n % WIDTHS.length;
+      const far = n >= WIDTHS.length;
       bubble.style.maxWidth = `${Math.min(WIDTHS[i], edges.right - edges.left - 2 * MARGIN)}px`;
       const sz = { w: bubble.offsetWidth, h: bubble.offsetHeight };
-      const p = placeHint(sz, box, { w: vw, h: vh, l: edges.left, r: edges.right }, { prefer: data.prefer, obstacles: obs });
-      if (!p) continue;
-      if (!pick || p.overlap < pick.p.overlap) pick = { p, sz, i };
-      if (p.overlap === 0) break;
+      const p = placeHint(sz, box, { w: vw, h: vh, l: edges.left, r: edges.right }, { prefer: data.prefer, far, obstacles: obs });
+      if (p && (!pick || (far ? p.overlap === 0 || p.covers < pick.p.covers : p.overlap < pick.p.overlap))) pick = { p, sz, i };
     }
     if (pick) {
       placed = pick.p;
@@ -363,5 +410,5 @@ export function createCoach({ onDismiss, selfTick = true, obstacles } = {}) {
     stop();
   }
 
-  return { el, update, tick, destroy, get bubble() { return bubble; }, get tail() { return tail; } };
+  return { el, update, tick, heightOf, destroy, get bubble() { return bubble; }, get tail() { return tail; } };
 }
