@@ -986,7 +986,9 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     memory stay level.
   - Left for the user: squads at 0 troops (needs a balance pass), Training's XP reset, the desktop region card's slide, and
     whether Sabotage should be worth more on deep regions (about +3 to 4 points a step there).
-  Gate (checkpoint of 2026-12-26): npm 1441, checkpure ok, modulepreload up to date (291). The whole browser gate last ran on the code before 17U's
-  stylesheets: 7264 ok and one line of `toplane` whose limit was too tight (corrected since), `--base=/hex-dominion/` 481 ok, a11ycheck 152 ok,
-  iconcheck ok. It runs again before the round ends.
+  Gate (2026-12-27, on a frozen copy of f6efcd1): npm 1447, checkpure ok, modulepreload up to date (291), all 26 sections of check.mjs 7347 ok,
+  `--base=/hex-dominion/` 487 ok, a11ycheck 152 ok, iconcheck 30 ok, works-check 48 ok, the hint tour on ten screens (three of them at Larger text too)
+  278 ok: every hint placed. Nothing failed in 53 runs. The deploy's own checks take about 55 minutes on GitHub (rehearsed on the same steps).
+  Speed against the live version, measured in turn, twice each: the title after 3.26 to 3.39 s, before 3.17 to 3.19 (Fast 4G, a processor four times slower;
+  61 KB more to load), the map after 5.42 to 5.62 s, before 5.40 to 5.45; frames, meta tick and save size as before.
   Still on claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
