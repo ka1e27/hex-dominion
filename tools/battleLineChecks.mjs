@@ -147,8 +147,12 @@ async function battleLine(open, BASE, ok, sleep, allErrors, { width, height, mob
       if (rows) {
         const [counted, there] = await q(() => [Math.round(window.__counted), Math.round(document.querySelector('.battle-tray').getBoundingClientRect().height)]);
         if (counted !== there) bad.push(`region ${id}: framed for ${counted} px of rows, and there are ${there}`);
-        // the same battle as if the others' rows were not there
-        const zoom = () => q(async () => { window.dispatchEvent(new Event('resize')); await new Promise((r) => setTimeout(r, 60)); return window.__hd.camera.zoom; });
+        // the same battle as if the others' rows were not there (the view gets to its place with the next picture: until then the zoom is held between two limits, and says nothing)
+        const zoom = () => q(async () => {
+          window.dispatchEvent(new Event('resize'));
+          do await new Promise((r) => requestAnimationFrame(r)); while (window.__hd.camera.isMoving());
+          return window.__hd.camera.zoom;
+        });
         const beside = await zoom();
         await q(() => { const sv = window.__hd.services; window.__rows = sv.battleRows; sv.battleRows = () => null; });
         const alone = await zoom();

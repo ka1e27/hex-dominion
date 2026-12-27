@@ -1283,9 +1283,11 @@ A fresh reader, who knew nothing but the documents, went through the code of 17A
 - Part 10 had never run in Safari's engine: a press there waited behind the page's own promise, and three checks failed. The page records its frames by itself now, and the part passes in both engines.
 - One false alarm less: the reading of how far words stand out takes two or three pictures, and a notice that left between them had letters of 1 to 1 (seen in Safari's engine). What is too weak is read once
   more now, until two readings agree; a word that is really too weak is told as before.
-- And another, found when every section ran in Safari's engine on the final code: with two other battles running, a battle on a tablet was "smaller for rows that cover nothing (0.97)". The game counts a
-  settlement's whole picture: its flag a hex above its place, its number half a hex below, 0.7 to each side. The check of the battle line counted half of that height and nothing beside it. It measures the
-  same picture now. A game that makes room where no settlement lies is caught (0.72 to 0.86), and so is one that never makes any.
+- And another, found when every section ran in Safari's engine on the final code: with two other battles running, a battle on a tablet was "smaller for rows that cover nothing (0.97)". The check of the
+  battle line sets the window's size again and read the zoom 60 ms later, but a picture takes longer there when other pages run beside it, and until it is drawn the zoom is only held between its two limits
+  (45, on its way to 60). The check waits until the view has arrived now. And it measures what the game makes room for: a settlement's flag, its number and its sides, not just its place. By the narrower
+  measure it would have complained about 6 of 72 battles in other worlds; the game itself was never smaller without need. A game that makes room where no settlement lies is caught, and so is one that never
+  makes any.
 
 ## QA
 - `npm test`
