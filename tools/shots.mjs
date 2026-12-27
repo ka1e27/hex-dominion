@@ -193,7 +193,7 @@ async function tour(api, tag) {
     const s = JSON.parse(localStorage.getItem('hexdominion.v2'));
     s.lastSeen = Date.now() - 2 * 3600 * 1000;
     localStorage.setItem('hexdominion.v2', JSON.stringify(s));
-    // pagehide would re-stamp lastSeen with 'now' on the way out; hold the save still.
+    // pagehide would write the save again on the way out; hold it still.
     const orig = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) { if (k === 'hexdominion.v2') return undefined; return orig.call(this, k, v); };
   });
@@ -622,8 +622,7 @@ async function livingTour(api, tag) {
   await api.eval(() => {
     const s = window.__hd.state;
     for (let i = 0; i < s.prosperity.length; i++) s.prosperity[i] = 0;
-    s.lastSeen -= 3 * 3600 * 1000;
-    document.dispatchEvent(new Event('visibilitychange'));
+    window.__hd.away(3);
   });
   await sleep(1500);
   await shot('welcome-prospered');

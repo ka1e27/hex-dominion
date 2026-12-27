@@ -1,6 +1,6 @@
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { createClock, createFixedStepper } from '../input/clock.js';
+import { createClock, createPaidClock, createFixedStepper } from '../input/clock.js';
 import {
   tapThreshold, normalizeWheelDelta, wheelZoomFactor,
   pinchMidpoint, pinchSpread, velocityFromSamples, LONG_PRESS_MS, createInput,
@@ -33,6 +33,35 @@ describe('createClock', () => {
     const clock = createClock();
     clock.tick(1000);
     assert.equal(clock.tick(900), 0);
+  });
+});
+
+describe('createPaidClock', () => {
+  test('every frame takes the time since the one before: together exactly the time that passed', () => {
+    let wall = 1_000_000;
+    const paid = createPaidClock(() => wall);
+    let sum = 0;
+    for (const ms of [16, 17, 0, 250, 16]) { wall += ms; sum += paid.take(); assert.equal(paid.upTo, wall); }
+    assert.ok(Math.abs(sum - 0.299) < 1e-9);
+  });
+
+  test('while no frame comes (a hidden tab, a machine asleep) it stands: what a save is stamped with, and what is paid on the return, once', () => {
+    let wall = 1_000_000;
+    const paid = createPaidClock(() => wall);
+    wall += 3 * 3600 * 1000;
+    assert.equal(paid.upTo, 1_000_000);
+    assert.equal(paid.take(), 3 * 3600);
+    assert.equal(paid.upTo, wall);
+    assert.equal(paid.take(), 0);
+  });
+
+  test('a clock set back pays nothing, and the time after it as usual', () => {
+    let wall = 1_000_000;
+    const paid = createPaidClock(() => wall);
+    wall -= 3_600_000;
+    assert.equal(paid.take(), 0);
+    wall += 1000;
+    assert.equal(paid.take(), 1);
   });
 });
 

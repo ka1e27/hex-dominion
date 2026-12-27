@@ -5,7 +5,7 @@
 import { createCamera } from './render/camera.js';
 import { createRenderer } from './render/renderer.js';
 import { createInput } from './input/pointer.js';
-import { createClock } from './input/clock.js';
+import { createClock, createPaidClock } from './input/clock.js';
 import { createSfx } from './audio/sfx.js';
 import { createMusic } from './audio/music.js';
 
@@ -200,6 +200,9 @@ function boot() {
       return text ? { text, lost: report.lost.length } : null;
     } catch (err) { console.warn('[frontier] the away report failed:', err); return null; }
   }
+  // Up to when the realm is paid; a save is stamped with it (`autosave` below). It was stamped with the moment of saving: a tab left in the background and closed
+  // three hours later had "just been seen", and those hours were never paid (PLAN-PHASE17 17AA).
+  const paid = createPaidClock(() => Date.now());
   let bootProsperity = []; // level-ups the welcome card did not take (an absence too short for it)
   if (resumed) {
     // a save with no usable clock (sanitised to 0) was not away "since 1970": treat it as seen just now (no welcome-back for a clock that never ran)
@@ -347,7 +350,7 @@ function boot() {
   const autosave = createAutosave({
     storage,
     getState: () => container.main().state, // always the REALM: a challenge (Phase 9) is saved under its own key by app/challengeMode.js
-    now: () => Date.now(),
+    now: () => paid.upTo,
     // Only a tab that has ENTERED a session (Continue or New Realm) ever writes: a tab idling on the title, booted from a save, must not overwrite the progress of
     // the tab being played. While a challenge is played the parked realm is never written (its save stays byte-identical).
     canSave: () => sessionStarted && !container.inSandbox,
@@ -1239,6 +1242,8 @@ function boot() {
         services.pendingProsperity.push(...ups.map((u) => ({ ...u, epoch: container.epoch })));
         return ups.length;
       },
+      /** `hours` without a frame, settled now (the clock itself stays): the pay, the levels, the raids and the card of an absence. */
+      away: (hours) => settleAbsence(hours * 3600),
       reseed: (seed) => {
         container.reseed(seed);
         sessionStarted = true;
@@ -1378,16 +1383,19 @@ function boot() {
   // pagehide already covers bfcache navigations; this covers a hard close.
   window.addEventListener('beforeunload', () => autosave.save());
 
-  // Coming back to a tab that rAF had paused: credit the wall-clock gap once.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
-    // an untouched realm shown behind the title is not being played: nothing was earned there while the tab was away
-    if (!sessionStarted) return;
-    if (container.inSandbox) return; // a challenge earns nothing offline, and the parked realm is not touched (it is settled at its next load)
+  /**
+   * Time without a frame (a hidden tab, a locked phone, a laptop asleep) is paid at once, up to the cap, and told on the Welcome-back card. The frame loop
+   * notices it, on the first frame after it: what the browser says about it can come late, or not at all (PLAN-PHASE17 17AA).
+   * @returns {boolean} false: nobody's income (nothing was paid)
+   */
+  function settleAbsence(awaySec) {
+    if (container.inSandbox) return false; // a challenge earns nothing offline, and the parked realm is not touched (it is settled at its next load)
+    // an untouched realm shown behind the title is not being played: nothing was earned there while the tab was away. A saved one earns: a tab the browser had
+    // opened in the background and that was looked at hours later lost them at Continue
+    if (!sessionStarted && !hasSaveOnDisk()) return false;
     const { state, world } = cur();
-    if (!(state.lastSeen > 0)) state.lastSeen = Date.now();
-    const awaySec = Math.max(0, (Date.now() - state.lastSeen) / 1000);
-    const off = offlineEarnings(state, world, Date.now()); // paid with the levels at departure
+    state.lastSeen = paid.upTo - awaySec * 1000;
+    const off = offlineEarnings(state, world, paid.upTo); // paid with the levels at departure
     const ups = runProsperity(state, world, Date.now()); // levels gained while away, reported once
     const away = awayReport(state, world, awaySec);
     if ((off.seconds >= WORLD_SCENE.welcomeBackMinSec && off.gold > 0.05) || away) {
@@ -1402,7 +1410,8 @@ function boot() {
     } else if (ups.length) {
       services.pendingProsperity.push(...ups.map((u) => ({ ...u, epoch: container.epoch })));
     }
-  });
+    return true;
+  }
 
   applyWorld();
   mark('hd-baked');
@@ -1585,11 +1594,12 @@ function boot() {
     try {
       const m0 = performance.now();
       autosave.tick(dt);
-      // Idle income is wall-clock: use the unclamped gap (capped at 2 s; longer
-      // gaps are settled by the visibility handler / offline earnings).
+      // Idle income is wall-clock; a gap of more than 2 s is an absence.
+      const unpaidSec = paid.take();
+      const settled = unpaidSec > 2 && settleAbsence(unpaidSec);
       // A challenge earns on its own clock instead, second for second (PLAN-PHASE17 17I): with a dialog open or the battles paused its clock
-      // stood still and its gold kept coming, so Kingmaker scored the wait. It earns nothing offline either (the visibility handler).
-      const incomeSec = !container.inSandbox ? rawDt : services.challenge.clockRunning() ? dt : 0;
+      // stood still and its gold kept coming, so Kingmaker scored the wait. It earns nothing offline either (settleAbsence).
+      const incomeSec = container.inSandbox ? (services.challenge.clockRunning() ? dt : 0) : settled ? 0 : Math.min(2, unpaidSec);
       const pop = idleTicker.tick(devSpeedX8 ? incomeSec * 8 : incomeSec);
       if (pop) services.pendingIdlePop = { ...pop, epoch: container.epoch };
       if (sceneManager.name !== 'title') cur().state.stats.playSec += dt;

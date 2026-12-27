@@ -557,7 +557,10 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - `scenes/flow.js`: a scene whose `enter` throws is exited and the previous scene entered again (`reverted: true`); `main.js` toasts it. Attack is also guarded by `attackable` and the card shows
   "No passable border: conquer a neighbour first" (`attackBlock`); the tutorial picks only among `attackableFrontier`.
 - `app/stateContainer.js` keeps an `epoch` (boot, new realm, restart, dynasty, import): a pending welcome, prosperity cheer or idle pop carries its epoch and is dropped when it no longer matches.
-  Settings survive New Realm and restart. An untouched realm behind the title never "earns" (the visibility handler returns while `!sessionStarted`); a save with `lastSeen <= 0` counts as seen now.
+  Settings survive New Realm and restart. An untouched realm behind the title never "earns" (`settleAbsence` returns while there is neither a session nor a save); a save with `lastSeen <= 0` counts as seen now.
+- **Absences (PLAN-PHASE17 17AA).** `input/clock.js createPaidClock(now)` holds up to when the realm is paid (wall clock). The frame loop takes the seconds since the last frame (`paid.take()`) and pays them: up to 2 s as income, more
+  through `settleAbsence(sec)` (offline pay, Prosperity, the raids, one Welcome-back card or one more absence on the card that waits). There is no `visibilitychange` handler for it. `autosave` stamps `lastSeen` with `paid.upTo`,
+  never with the moment of saving. Dev hook: `__hd.away(hours)` settles an absence at once; to try the real thing move `Date.now` on and let a frame pass (`tools/robustChecks.mjs` part 7, `ROBUST_ONLY=7`).
 - `app/autosave.js`: every write carries a rising `saveSeq`; before writing, a tab reads the stored one and, if another tab has written since, stops for good and shows a persistent banner with
   Reload (the `storage` event tells an idle tab at once); a tab that never entered a session never writes. A failed write toasts once.
 - `meta/save.js`: `plausibleBattle` (version, arrays, arena region, tiles) decides whether a saved battle is kept; the resume path is wrapped (clears it and toasts "That saved battle couldn't be

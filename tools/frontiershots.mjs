@@ -124,8 +124,7 @@ async function run(variant) {
   await step('away report', async () => {
     // five hours away, out of grace: the gentle trickle of raids resolved on return, on the welcome card
     for (const r of await q(() => window.__hd.battles.list().map((x) => x.id))) await q((id) => window.__hd.battles.remove(id), r);
-    await q(() => { const s = window.__hd.state; s.frontier.activeSec = Math.max(s.frontier.activeSec, 3600); s.frontier.cooldown = {}; s.lastSeen = Date.now() - 5 * 3600 * 1000; });
-    await q(() => document.dispatchEvent(new Event('visibilitychange')));
+    await q(() => { const s = window.__hd.state; s.frontier.activeSec = Math.max(s.frontier.activeSec, 3600); s.frontier.cooldown = {}; window.__hd.away(5); });
     await t.waitFor(() => { const w = document.querySelector('.welcome-away'); return !!w && !w.hidden; }, 6000);
     await sleep(1200);
     await shot('away-report');

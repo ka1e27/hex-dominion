@@ -997,6 +997,9 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     panel could open on such a page. A Boon the game kept back ("one new thing at a time") was lost without a word when the next win brought another: in
     every later dynasty, and for a quick player in the first. Later dynasties keep nothing back now, and an offer kept back in the first is dealt
     afterwards ("Another Boon awaits").
+  - The hours away are always paid (17AA, live too). A background tab closed three hours after it was last looked at was saved as "seen" at that moment,
+    and the next visit said "You were away for 1m 2s"; a laptop asleep with the game in front, a phone that says "hidden" only when it wakes, and a
+    saved realm waiting behind the title lost their hours too. The game goes by when it last ran now, not by what the browser says.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.

@@ -265,6 +265,8 @@ async function variant(name, { width, height, mobile }) {
   /** A real drag a -> b; `onHold` runs while the pointer is still down over b (the preview is live), before the release;
    *  `releaseAt` lets go somewhere else instead (a cancelled send). */
   const dragTo = async (a, b, onHold, releaseAt) => {
+    // a notice that lies over the start for its few seconds would take the press: a player waits until it has gone, or closes it
+    for (let i = 0; i < 60 && await page.eval((x, y) => !!document.elementFromPoint(x, y)?.closest('.toast'), a.x, a.y); i++) await sleep(100);
     if (mobile) {
       await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a.x, y: a.y, id: 1 }] });
       // the first move already clears the tap threshold, as a finger that sets off on a drag does: a slow page (a CI runner, --cpu) handles one touchmove
@@ -934,8 +936,7 @@ async function variant(name, { width, height, mobile }) {
     await page.eval(() => {
       const st = window.__hd.state;
       for (let i = 0; i < st.prosperity.length; i++) st.prosperity[i] = 0; // the levels at DEPARTURE
-      st.lastSeen -= 3 * 3600 * 1000;
-      document.dispatchEvent(new Event('visibilitychange'));
+      window.__hd.away(3);
     });
     ok(await waitFor(() => { const p = document.querySelector('.welcome-prospered'); return !!p && !p.hidden && /prospered while you were away/.test(p.textContent); }, 5000),
       'the welcome-back card names the regions that prospered while away');

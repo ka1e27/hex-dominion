@@ -263,7 +263,7 @@ GameState = {
   settings: { sound, reduceMotion, reduceMotionSet, hints, speed (0.5|1|2|3), slowBattles, leaderVoices, music, musicVolume, sfxVolume },  // whitelisted and clamped on load
   saveSeq: number,            // rises with every write: two tabs must not overwrite each other (app/autosave.js)
   tutorial: { seen: { [stepId]: true }, done: boolean },   // a set of seen steps (W0..M4); an old { step, done } save is migrated by save.js
-  lastSeen: number,           // ms timestamp of last save (for offline earnings)
+  lastSeen: number,           // up to when the realm's income is paid, ms (stamped by every save; offline earnings start there)
   battle: BattleState | null, // in-progress battle, for resume
 }
 ```

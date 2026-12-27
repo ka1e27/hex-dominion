@@ -35,6 +35,24 @@ export function createClock() {
 }
 
 /**
+ * Up to when the realm's income has been paid, on the wall clock. Every frame takes the time since the one before and pays it; no frame comes while the
+ * page is hidden or the machine sleeps, so this is also when the game last ran: the moment a save is stamped with (`lastSeen`).
+ * @param {() => number} now  Date.now (performance.now stands still while most machines sleep)
+ * @returns {{ readonly upTo: number, take(): number }}  take(): the seconds not paid yet, for the caller to pay now (0 when the clock was set back)
+ */
+export function createPaidClock(now) {
+  let upTo = now();
+  return {
+    get upTo() { return upTo; },
+    take() {
+      const from = upTo;
+      upTo = now();
+      return Math.max(0, upTo - from) / 1000;
+    },
+  };
+}
+
+/**
  * A fixed-timestep accumulator for the battle sim (stepped at a constant
  * `stepSec` regardless of frame rate) that hands back an interpolation alpha
  * for rendering between the last two simulated states.

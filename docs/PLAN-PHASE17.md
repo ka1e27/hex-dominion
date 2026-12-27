@@ -1009,6 +1009,26 @@ leave nothing that a person should look at. What it found on the way, all of it 
   had seen the old ones. An offer that was shown and put off is replaced by the next one as ever, and the card says so.
 - **A Quick Conquest has no battle in the battle manager**, so nothing that listens for a finished battle hears of it: `scenes/world.js quickDone` says what `finishQuickConquest` returns, a win and a loss alike.
 
+## 17AA. The hours away (ninth round)
+The game promises gold "even while you are away", and paid it only when the browser had said in time that the page was hidden, and when it was opened again before it was closed. All four cases are in the live version too, seen in
+real tabs with the clock moved on (a realm of seven regions, 11.6 gold a second, a cap of two hours):
+
+| what the player does | before | now |
+|---|---|---|
+| leaves the game in a background tab, closes it three hours later, opens it again a minute after that | "You were away for 1m 2s", 832 gold | "You were away for 3h 1m", two hours' gold (the cap), 92.6K |
+| lets the laptop sleep for three hours with the game in front (not every browser tells the page) | nothing, and no word | the card, two hours' gold |
+| locks a phone that says "hidden" only once it wakes ([WebKit bug 207256](https://bugs.webkit.org/show_bug.cgi?id=207256)) | nothing, and no word | the same |
+| has the browser open its old tabs, looks at this one three hours later and presses Continue | paid up to the moment the tab was opened | the same |
+
+- **Why:** a save was stamped with the moment of saving (`lastSeen`), and every way of leaving saves once more. A tab that nobody had looked at for three hours was "seen" as it closed, and a phone's late "hidden" stamped the
+  moment it woke. The return itself was noticed only by the page's `visibilitychange`.
+- **The rule now:** the game knows up to when the realm is paid (`createPaidClock` in `input/clock.js`). Every frame takes the time since the one before; no frame comes while a page is hidden or a machine sleeps. A save is stamped
+  with that moment, whenever it is made, and the first frame after a gap of more than two seconds settles it (`settleAbsence` in `main.js`) as any absence: pay up to the cap, Prosperity, the raids, one card. What the browser says is
+  not asked any more. It is the wall clock, because `performance.now()` stands still on most machines while they sleep ([Firefox bug 1709767](https://bugzilla.mozilla.org/show_bug.cgi?id=1709767),
+  [WebKit bug 225610](https://bugs.webkit.org/show_bug.cgi?id=225610)).
+- **On the title** a saved realm is paid for its absence as well. The realm behind the title of a first visit is not, as before; nor is a challenge, nor the realm that waits for its end (17I).
+- **Paid once:** two seconds came on top of every return, and up to five that the frames had paid already; both are gone.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -1039,4 +1059,5 @@ leave nothing that a person should look at. What it found on the way, all of it 
 - `node tools/check.mjs --only=frontier,toplane,sideways`, and `--engine=webkit --only=goals,keepsakes` (17Y; `TOPLANE_ONLY=phone` and `SIDEWAYS_ONLY=740` run one screen of theirs)
 - `node tools/pressall.mjs` (17Z; about half an hour; `--only=raid,vendetta` for the ✕ alone), `node tools/check.mjs --only=phase7,options,dialogs` (17Z: the last two Boons, the key of a locked power, the order of the `?` card),
   `--only=phase5,codex` (Iron Will, a lost Quick Conquest, the pages after a founding), `PHASE7_ONLY=held node tools/check.mjs --only=phase7` (two Boons in a row while they wait their turn)
+- `ROBUST_ONLY=7,2 node tools/check.mjs --only=robust` (17AA: the hours away; one part of the section or several)
 - the full `node tools/check.mjs`

@@ -334,6 +334,9 @@ Three tabs, each item shows level, current → next effect, and cost (exponentia
   control. The balance harness showed that a returning player's active play sets the pace, and
   only cutting offline efficiency to about 10% would stretch a dynasty to a day, which would
   break the "pays you even while you're away" promise.
+- Away is any time without the game running: closed, in a background tab (closed later or not), on a locked phone, on a
+  machine asleep with the game in front, or behind the title of a saved realm. It is paid once, from the last moment the
+  game ran, and told on one card (PLAN-PHASE17 17AA).
 - **Powers:** unlock Firestorm / Bulwark / Forced March / Levy, then level each (bigger
   effect, shorter cooldown). Rally levels here too.
 

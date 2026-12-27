@@ -554,9 +554,8 @@ await nextRegionBattle(2);
 await nextRegionBattle(3);
 
 // 8. time away -----------------------------------------------------------------------------------------------------------------------
-note('simulating 3 h away (lastSeen moved back) and returning to the tab');
-await ev(() => { const s = window.__hd.state; s.lastSeen -= 3 * 3600 * 1000; });
-await ev(() => document.dispatchEvent(new Event('visibilitychange')));
+note('simulating 3 h away and returning to the tab');
+await ev(() => window.__hd.away(3));
 await settle(1500);
 await shot('welcome-back');
 note(`welcome: ${(await ev(() => document.querySelector('[class*="welcome"]')?.innerText.replace(/\s+/g, ' ')))}`);

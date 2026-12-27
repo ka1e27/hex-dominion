@@ -79,7 +79,7 @@ export const PLAYER_FACTION = 0;
  * @property {{ seen: Object<string, boolean>, done: boolean }} tutorial  the tutorial steps the player has seen or done (ids like 'W0', 'B1'; see
  *   scenes/timing.js TUTORIAL_STEPS); `done` switches every hint off. Saves from before this shape ({ step, done }) are migrated by save.js.
  * @property {number} saveSeq             rises with every write of the save: two tabs of the same origin must not overwrite each other (app/autosave.js)
- * @property {number} lastSeen            ms timestamp of last save
+ * @property {number} lastSeen            up to when its income is paid, ms (stamped by every save: when the game last ran)
  * @property {object[]} battles         every running battle (BattleRun[], ARCHITECTURE 10.2), for resume; replaces `battle`
  */
 

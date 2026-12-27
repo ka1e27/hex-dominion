@@ -10,6 +10,7 @@
 //   5. (PLAN-PHASE17 17J) A retreat is a lost battle: Retry dropped the battle unapplied (the streak kept, the General unwounded) and, after a reload,
 //      gave the retry to the Militia Captain; the retreat card said "No harm done."; a retreat confirmed under the pause waited unannounced; Pause then
 //      Map held every battle and the realm on a map that cannot lift it.
+//   7. (PLAN-PHASE17 17AA) Hours away were never paid: a background tab closed later, a machine asleep with the game in front, a "hidden" told on waking.
 //
 // Usage: await robustChecks({ launch, BASE, ok, sleep, allErrors })
 
@@ -121,14 +122,15 @@ export function makeOpen(launch, sleep) {
 }
 
 export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
-  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected ==');
+  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected, the hours away ==');
   const URL0 = `${BASE}/index.html?dev=1`;
   const open = makeOpen(launch, sleep);
+  const wants = (n) => !process.env.ROBUST_ONLY || process.env.ROBUST_ONLY.split(',').includes(String(n)); // ROBUST_ONLY=7: that part alone
 
   const visible = (sel) => (s) => { const e = document.querySelector(s); return !!e && !e.closest('[hidden]') && e.getClientRects().length > 0; };
 
   // ---- 1. Attack soft-lock ------------------------------------------------------------------------------------------------------------------------------
-  {
+  if (wants(1)) {
     const t = await open(`${URL0}&seed=3`);
     try {
       ok(await t.atTitle(), 'robust 1: the game boots');
@@ -198,7 +200,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   }
 
   // ---- 2. a welcome belongs to the realm it was made for -------------------------------------------------------------------------------------------------
-  {
+  if (wants(2)) {
     // A: a returning player (save on disk, 3 h away) presses NEW REALM instead of Continue
     const first = await open(`${URL0}&seed=7`);
     let savedOwned = 0;
@@ -247,8 +249,17 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
     const b = await open(`${URL0}&seed=7`);
     try {
       ok(await b.atTitle(), 'robust 2B: fresh profile boots to the title');
+      const behind = () => b.page.eval(async () => {
+        const { incomePerSec } = await import(new URL('game/meta/economy.js', document.baseURI).href);
+        const { state, world, services } = window.__hd;
+        return { gold: state.gold, perSec: incomePerSec(state, world), card: !!services.pendingWelcome };
+      });
+      const shown = await behind();
       await b.page.eval(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + 10 * 60 * 1000; document.dispatchEvent(new Event('visibilitychange')); });
       await sleep(500);
+      const later = await behind();
+      const paidSec = (later.gold - shown.gold) / shown.perSec;
+      ok(shown.perSec > 0 && paidSec < 60 && !later.card, `robust 2B: ten minutes away are nobody's income on the title of a first visit (paid ${paidSec.toFixed(1)} s, a card waits: ${later.card})`);
       ok(await b.clickText('button', 'New Realm'), 'robust 2B: New Realm clicked');
       ok(await b.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 2B: the realm starts');
       await sleep(2000);
@@ -287,6 +298,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       // the tab hidden for 10 minutes during the battle: that absence waits with the first one
       await sleep(1000);
       await c.page.eval(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + 10 * 60 * 1000; document.dispatchEvent(new Event('visibilitychange')); });
+      await c.waitFor((sec) => { const w = window.__hd.services.pendingWelcome; return !!w && w.timeAwaySec > sec; }, 3000, first.sec); // (the next frame sees it)
       const both = await c.page.eval(() => { const w = window.__hd.services.pendingWelcome; return w ? { sec: w.timeAwaySec, gold: w.goldEarned } : null; });
       ok(!!both && both.sec > first.sec + 590 && both.gold > first.gold, `robust 2C: an absence during the battle adds to the waiting card (${both ? Math.round(both.sec) : '-'} s away, the first absence ${Math.round(first.sec)} s)`);
       await sleep(800);
@@ -357,7 +369,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       await sleep(1000);
       // the tab hidden for 10 minutes during the battle: its card waits for the map
       await d.page.eval(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + 10 * 60 * 1000; document.dispatchEvent(new Event('visibilitychange')); });
-      ok(await d.page.eval(() => { const w = window.__hd.services.pendingWelcome; return !!w && w.timeAwaySec >= 590; }), 'robust 2D: (control) the absence during the battle waits for the map');
+      ok(await d.waitFor(() => { const w = window.__hd.services.pendingWelcome; return !!w && w.timeAwaySec >= 590; }, 3000), 'robust 2D: (control) the absence during the battle waits for the map');
       await sleep(800);
       await d.page.eval(() => window.__hd.winBattle());
       ok(await d.waitFor(() => { const r = document.querySelector('.results-card'); return !!r && !r.hidden && r.dataset.result === 'victory'; }, 20000), 'robust 2D: the battle is won');
@@ -398,7 +410,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   }
 
   // ---- 3. two tabs, one save -----------------------------------------------------------------------------------------------------------------------------
-  {
+  if (wants(3)) {
     const a = await open(`${URL0}&seed=7`, { width: 1100, height: 700 });
     try {
       ok(await a.atTitle(), 'robust 3: tab A boots');
@@ -441,7 +453,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   }
 
   // ---- 4. an unresumable battle never bricks Continue ---------------------------------------------------------------------------------------------------
-  {
+  if (wants(4)) {
     const t = await open(`${URL0}&seed=7`);
     try {
       ok(await t.atTitle(), 'robust 4: boots');
@@ -512,7 +524,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   }
 
   // ---- 5. a retreat is a lost battle (PLAN-PHASE17 17J) ------------------------------------------------------------------------------------------------
-  {
+  if (wants(5)) {
     const c = await open(`${URL0}&seed=7`);
     try {
       ok(await c.atTitle(), 'robust 5: boots');
@@ -583,7 +595,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   }
 
   // ---- 6. one of your settlements falls while it is selected, or while a send is drawn from it (PLAN-PHASE17 17W) -----------------------------------------
-  {
+  if (wants(6)) {
     const c = await open(`${URL0}&seed=7`, { width: 1280, height: 720 });
     const q = (fn, ...a) => c.page.eval(fn, ...a);
     try {
@@ -644,6 +656,116 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       ok(false, `robust 6: unexpected error: ${err && err.message}`);
     } finally {
       allErrors.push(...c.unexpected().map((e) => `[robust 6] ${e}`));
+      await c.page.close();
+    }
+  }
+
+  // ---- 7. the hours away are always paid (PLAN-PHASE17 17AA) ---------------------------------------------------------------------------------------------
+  if (wants(7)) {
+    const H = 3600 * 1000;
+    const c = await open(`${URL0}&seed=7`);
+    const q = (fn, ...a) => c.page.eval(fn, ...a);
+    const card = () => { const e = document.querySelector('.welcome-card'); return e && !e.closest('[hidden]') && e.getClientRects().length ? document.querySelector('.welcome-time').textContent : ''; };
+    const later = (ms) => { const rn = Date.now.bind(Date); Date.now = () => rn() + ms; };
+    const facts = () => q(async () => {
+      const { incomePerSec } = await import(new URL('game/meta/economy.js', document.baseURI).href);
+      return { gold: window.__hd.state.gold, perSec: incomePerSec(window.__hd.state, window.__hd.world) };
+    });
+    const rate = async () => (await facts()).perSec;
+    const stored = () => q(() => { const s = JSON.parse(localStorage.getItem('hexdominion.v2')); return { lastSeen: s.lastSeen, gold: s.gold }; });
+    /** The card tells the absence, and the treasury has grown by its two hours at the least (the cap of a realm without a Treasury). */
+    const told = async (before, re, hours, name) => {
+      await c.waitFor((src) => { const e = document.querySelector('.welcome-card'); return !!e && !e.closest('[hidden]') && new RegExp(src).test(document.querySelector('.welcome-time').textContent); }, 5000, re.source);
+      const says = await q(card);
+      const now = await facts();
+      const paid = (now.gold - before.gold) / before.perSec / 3600;
+      ok(re.test(says) && paid > hours * 0.99, `robust 7: ${name} (the card: "${says}", paid ${paid.toFixed(2)} h)`);
+      await sleep(LOOK);
+      if (says) await c.clickText('.welcome-card button', 'Collect');
+      await c.waitFor(() => { const e = document.querySelector('.welcome-card'); return !e || !!e.closest('[hidden]') || !e.getClientRects().length; }, 4000);
+    };
+    try {
+      ok(await c.atTitle(), 'robust 7: boots');
+      await q(() => { window.__HD_TEST_NO_PACING = true; window.__hd.reseed(7); });
+      ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 7: a session starts');
+      await q(() => { window.__hd.state.settings.hints = false; window.__hd.conquerRegions(4); });
+      await sleep(1500);
+
+      let was = await facts();
+      await q(later, 3 * H);
+      await told(was, /^3h 0m$/, 2, 'a laptop that slept three hours with the game in front, without a word to the page');
+
+      was = await facts();
+      await q((ms) => {
+        const rn = Date.now.bind(Date);
+        Date.now = () => rn() + ms;
+        const say = (v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); };
+        say('hidden');
+        say('visible');
+        delete document.visibilityState;
+      }, 3 * H);
+      await told(was, /^3h 0m$/, 2, 'a phone that says "hidden" only once it wakes');
+
+      // paid once: ten seconds without a frame are ten seconds' income (they were not paid at all, and two seconds came on top of every absence)
+      const paidFor = async (minute) => q((perSec, front) => new Promise((res) => {
+        const rn = Date.now.bind(Date);
+        const st = window.__hd.state;
+        let ms = 0; let n = 0; let gold = 0; let from = 0;
+        Date.now = () => rn() + ms;
+        const step = () => {
+          n += 1;
+          if (n <= front) ms += 1900; // the page in front for a minute, frame by frame
+          else if (n === front + 1) { gold = st.gold; from = Date.now(); ms += 10000; }
+          else if (n > front + 5) { res((st.gold - gold) / perSec - (Date.now() - from) / 1000); return; }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }), await rate(), minute ? 32 : 0);
+      const short = await paidFor(false);
+      ok(Math.abs(short) < 0.7, `robust 7: ten seconds without a frame are paid once (${short >= 0 ? '+' : ''}${short.toFixed(2)} s)`);
+
+      // the tab goes to the background: no frame comes any more (the loop asks for one and gets none)
+      await q(() => {
+        window.requestAnimationFrame = () => 0;
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await sleep(300);
+      was = await facts();
+      const left = await stored();
+      await q(later, 3 * H);
+      await c.page.goto(`${BASE}/package.json`); // closed three hours later: the browser's own pagehide and beforeunload
+      await sleep(400);
+      const closed = await stored();
+      ok(closed.gold - left.gold < was.perSec && closed.lastSeen - left.lastSeen < 1000, `robust 7: a background tab closed three hours later is saved as last seen when it was left (moved by ${((closed.lastSeen - left.lastSeen) / 60000).toFixed(1)} min, ${(closed.gold - left.gold).toFixed(1)} gold)`); // (one frame may still come)
+      await c.page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + ${9 * H + 60000}; })();` });
+      await c.page.goto(`${URL0}&seed=7`);
+      ok(await c.atTitle(), 'robust 7: opened again a minute after that');
+      const front = await paidFor(true);
+      ok(Math.abs(front) < 0.7, `robust 7: a title that was in front for a minute pays a short absence, not that minute again (${front >= 0 ? '+' : ''}${front.toFixed(2)} s)`);
+      // and this tab stays unseen for three hours more, on the title
+      await q(later, 3 * H);
+      await sleep(300);
+      ok(await c.clickText('button', 'Continue'), 'robust 7: three hours later, Continue');
+      ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 7: the realm is back');
+      await told(was, /^6h \dm$/, 4, 'both are told on one card and paid: the hours in the background, and those on the title');
+
+      // a challenge earns on its own clock, and the realm waits: neither is paid for the time away
+      await q(async () => { await window.__hd.challenge.loadKit(); await window.__hd.challenge.play('scenario', 'kingmaker'); });
+      ok(await c.waitFor(() => window.__hd.services.inChallenge(), 12000), 'robust 7: a challenge starts');
+      await sleep(1000);
+      const golds = () => q(() => ({ here: window.__hd.state.gold, realm: window.__hd.services.container.main().state.gold }));
+      const g0 = await golds();
+      const perSec = await rate();
+      await q(later, 3 * H);
+      await sleep(1000);
+      const g1 = await golds();
+      ok(perSec > 0 && g1.here - g0.here < 60 * perSec && g1.realm === g0.realm && !(await q(card)), `robust 7: three hours away during a challenge pay neither it (${((g1.here - g0.here) / perSec).toFixed(1)} s) nor the realm, and show no card`);
+      ok(c.unexpected().length === 0, `robust 7: no console errors${c.unexpected().length ? `: ${c.unexpected()[0]}` : ''}`);
+    } catch (err) {
+      ok(false, `robust 7: unexpected error: ${err && err.message}`);
+    } finally {
+      allErrors.push(...c.unexpected().map((e) => `[robust 7] ${e}`));
       await c.page.close();
     }
   }
