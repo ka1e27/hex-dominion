@@ -94,7 +94,8 @@ export function createCamera({ minZoom = 0.01, maxZoom = 1000 } = {}) {
     _maxZoom: maxZoom,
     _bounds: null,
     _boundsPadding: 0,
-    _covered: 0,
+    _coverX: 0,
+    _coverY: 0,
     _flight: null, // { from:{x,y,zoom}, to:{x,y,zoom}, ms, elapsed, easeName, resolve }
     _vx: 0,
     _vy: 0, // fling inertia, screen px/s
@@ -106,10 +107,11 @@ export function createCamera({ minZoom = 0.01, maxZoom = 1000 } = {}) {
       cam.viewH = h;
     },
 
-    worldToScreen(wx, wy) {
+    /** @param {{x:number,y:number,zoom:number}} [view] as it is now, or as it will be (`goal`) */
+    worldToScreen(wx, wy, view = cam) {
       return {
-        x: cam.viewW / 2 + (wx - cam.x) * cam.zoom,
-        y: cam.viewH / 2 + (wy - cam.y) * cam.zoom,
+        x: cam.viewW / 2 + (wx - view.x) * view.zoom,
+        y: cam.viewH / 2 + (wy - view.y) * view.zoom,
       };
     },
 
@@ -161,14 +163,17 @@ export function createCamera({ minZoom = 0.01, maxZoom = 1000 } = {}) {
     setBounds(bounds, padding = 0) {
       cam._bounds = bounds ? { ...bounds } : null;
       cam._boundsPadding = padding;
-      cam._covered = 0;
+      cam.cover(0, 0);
     },
 
     /**
-     * Something lies over so many CSS px at the bottom of the view (a phone's card), until the next `setBounds`: southwards it is the middle of
-     * what that leaves free which may not leave the bounds, or what is at that edge could not be brought out from under it.
+     * A card lies over so many CSS px at the right or at the bottom of the view, until the next `setBounds`: eastwards and southwards it is the middle
+     * of what that leaves free which may not leave the bounds, or what is at that edge could not be brought out from under it.
      */
-    cover(px) { cam._covered = px; },
+    cover(right, bottom) {
+      cam._coverX = right;
+      cam._coverY = bottom;
+    },
 
     setZoomLimits(min, max) {
       cam._minZoom = min;
@@ -230,6 +235,12 @@ export function createCamera({ minZoom = 0.01, maxZoom = 1000 } = {}) {
 
     cancelFlight() {
       cam._cancelFlight({ cancelled: true });
+    },
+
+    /** The view that a flight under way will end with, and in how many ms; without one, the view as it is. */
+    goal() {
+      const f = cam._flight;
+      return f ? { ...f.to, ms: f.ms - f.elapsed } : { x: cam.x, y: cam.y, zoom: cam.zoom, ms: 0 };
     },
 
     _cancelFlight(result) {
@@ -301,8 +312,8 @@ export function createCamera({ minZoom = 0.01, maxZoom = 1000 } = {}) {
         const { minX, minY, maxX, maxY } = cam._bounds;
         const pad = cam._boundsPadding || 0;
         const over = OVERSCROLL_PX / cam.zoom;
-        cam.x = moveAxisSoft(cam.x, dxWorld, minX - pad, maxX + pad, over);
-        cam.y = moveAxisSoft(cam.y, dyWorld, minY - pad, maxY + pad + cam._covered / 2 / cam.zoom, over);
+        cam.x = moveAxisSoft(cam.x, dxWorld, minX - pad, maxX + pad + cam._coverX / 2 / cam.zoom, over);
+        cam.y = moveAxisSoft(cam.y, dyWorld, minY - pad, maxY + pad + cam._coverY / 2 / cam.zoom, over);
       } else {
         cam.x += dxWorld;
         cam.y += dyWorld;
@@ -313,8 +324,8 @@ export function createCamera({ minZoom = 0.01, maxZoom = 1000 } = {}) {
       if (!cam._bounds) return;
       const { minX, minY, maxX, maxY } = cam._bounds;
       const pad = cam._boundsPadding || 0;
-      cam.x = settleAxis(cam.x, minX - pad, maxX + pad, dt);
-      cam.y = settleAxis(cam.y, minY - pad, maxY + pad + cam._covered / 2 / cam.zoom, dt);
+      cam.x = settleAxis(cam.x, minX - pad, maxX + pad + cam._coverX / 2 / cam.zoom, dt);
+      cam.y = settleAxis(cam.y, minY - pad, maxY + pad + cam._coverY / 2 / cam.zoom, dt);
     },
 
     _updateShake(dt) {

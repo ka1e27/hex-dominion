@@ -1436,9 +1436,10 @@ function boot() {
   let lastProsperityMs = 0;
   let qualityAtMs = 0;
   // Whatever a player does wakes the map before its next frame, and so does a camera that moves (a flight, a drag that glides out). A battle never rests; the title
-  // does, for all its camera moves: the picture drifts five to eight pixels a second.
+  // does, for all its camera moves: the picture drifts five to eight pixels a second. A window that changes its size empties the canvas: a frame left out then
+  // would be seen, an empty one.
   const rest = createRest(MAP_REST);
-  for (const type of ['pointerdown', 'pointermove', 'keydown']) window.addEventListener(type, () => rest.wake(performance.now()), { capture: true, passive: true });
+  for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'resize']) window.addEventListener(type, () => rest.wake(performance.now()), { capture: true, passive: true });
 
   // Layout flags on #ui for the CSS (Phase 8 perf): the panels used to be placed by `#ui:has(...)` rules, and ANY change inside #ui (the gold counter, a
   // badge) made the browser re-match them and restyle the toasts, the tray and the leader banner every frame. These attributes carry the same facts and are

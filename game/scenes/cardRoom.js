@@ -34,7 +34,13 @@ export function createCardRoom({ camera, dock, free, anchor, pressing }) {
     return rect;
   }
 
-  /** Moves the map until the chosen region is seen beside its card, with a comfortable inset. One that is seen well already stays where it is. */
+  /** The map flies until a place is at (x, y) on the screen: at the zoom it is flying to already, and in the time that flight had left. */
+  function bring(a, x, y, goal, ms, ease) {
+    const { zoom } = goal;
+    camera.flyTo({ x: a.x - (x - camera.viewW / 2) / zoom, y: a.y - (y - camera.viewH / 2) / zoom, zoom }, Math.max(ms, goal.ms), ease);
+  }
+
+  /** Moves the map until the chosen region is seen beside its card, with a comfortable inset. One that is seen well already, or will be when a flight has landed, stays. */
   function make() {
     const a = anchor();
     const card = place();
@@ -43,25 +49,25 @@ export function createCardRoom({ camera, dock, free, anchor, pressing }) {
     const rect = room(card);
     const cx = (rect.x0 + rect.x1) / 2;
     const cy = (rect.y0 + rect.y1) / 2;
-    const p = camera.worldToScreen(a.x, a.y);
+    const goal = camera.goal();
+    const p = camera.worldToScreen(a.x, a.y, goal);
     const inside = (v, lo, hi) => { const inset = Math.min(INSET, (hi - lo) / 2); return Math.max(lo + inset, Math.min(hi - inset, v)); };
     const tx = inside(p.x, rect.x0, rect.x1);
     const ty = inside(p.y, rect.y0, rect.y1);
     if (Math.abs(tx - p.x) < 1 && Math.abs(ty - p.y) < 1) return;
     // Aim halfway to the middle of the free part, not at its edge, so the region sits comfortably.
-    const gx = tx + (cx - tx) * 0.5;
-    const gy = ty + (cy - ty) * 0.5;
-    camera.flyTo({ x: camera.x + (p.x - gx) / camera.zoom, y: camera.y + (p.y - gy) / camera.zoom, zoom: camera.zoom }, 420, 'outCubic');
+    bring(a, tx + (cx - tx) * 0.5, ty + (cy - ty) * 0.5, goal, 420, 'outCubic');
   }
 
   /**
-   * The camera's limits go by what a phone's card leaves free, however it opens, closes or grows, or a region in the south slides back under its own card. When
-   * it grows too near to a region that could be seen (the room for "Attack!" is 101 px), the map makes room again: not under a press, and not if the player has
-   * taken the map elsewhere.
+   * The camera's limits go by what the card leaves free, however it opens, closes or grows, or a region at the edge of the land slides back under it. When a
+   * phone's card grows too near to a region that could be seen (the room for "Attack!" is 101 px), the map makes room again: not under a press, and not if the
+   * player has taken the map elsewhere.
    */
   function follow() {
-    const px = under(place());
-    camera.cover(px);
+    const card = place();
+    const px = under(card);
+    camera.cover(card && !card.sheet ? camera.viewW - card.left : 0, px);
     if (px > roomFor) {
       if (pressing() || camera.isMoving()) return;
       const a = anchor();
@@ -75,10 +81,10 @@ export function createCardRoom({ camera, dock, free, anchor, pressing }) {
   /** Another place on the map (the keyboard's cursor) that is out of sight, under a bar or under the card: it goes to the middle of what is free. */
   function reveal(a) {
     const { x0, y0, x1, y1 } = room(place());
-    const p = camera.worldToScreen(a.x, a.y);
+    const goal = camera.goal();
+    const p = camera.worldToScreen(a.x, a.y, goal);
     if (p.x >= x0 + EDGE && p.x <= x1 - EDGE && p.y >= y0 + EDGE && p.y <= y1 - EDGE) return;
-    const { x, y } = camera.screenToWorld((x0 + x1) / 2, (y0 + y1) / 2);
-    camera.flyTo({ x: camera.x + a.x - x, y: camera.y + a.y - y, zoom: camera.zoom }, 350);
+    bring(a, (x0 + x1) / 2, (y0 + y1) / 2, goal, 350);
   }
 
   return { make, follow, reveal };

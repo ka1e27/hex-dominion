@@ -323,7 +323,7 @@ test('all through real battles: played in pieces while the battle goes on, both 
         chips.right ??= [...computeThreats(copy(battle))];
         const seen = watch(battle, 0);
         if (seen !== chips.seen) {
-          assert.deepEqual([...seen], chips.right, where);
+          assert.deepEqual([...seen], chips.right.filter(([id]) => battle.sites[id].owner === 0), where); // (less what has fallen while it was played)
           kinds.chips += seen.size;
           chips = { seen, right: null };
         }

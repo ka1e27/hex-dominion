@@ -133,6 +133,7 @@ export function createWorldScene(services) {
     cachedWorld = world;
     siteDrawer = createSiteDrawer(world);
     anchors = regionLabelAnchors(world);
+    cursorId = -1; // (its number means another region here)
     derived.dirty = true;
   }
 
@@ -722,7 +723,7 @@ export function createWorldScene(services) {
     ui.regionCard.dock.hidden = id == null;
     if (focusWasInCard) renderer.canvas.focus({ preventScroll: true }); // Escape, a surrender accepted, a Quick Conquest: back to the map cursor, not to nowhere
     if (id == null) return;
-    cursorId = id; // the arrow keys go on from here, however the card was opened
+    if (seenRegion(id)) cursorId = id; // the arrow keys go on from here, however the card was opened
     const data = refreshRegionCard();
     if (opens) ui.regionCard.toTop();
     tutorial.notify('regionSelected');

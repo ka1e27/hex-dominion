@@ -31,7 +31,7 @@ export function computeThreats(battle) {
 
 /**
  * The chips of the battle on the screen, asked every frame (`dt`: its seconds): they are played a frame's share at a time (playOn), anew every
- * `everyMs`, and the last whole answer stands until the next is done.
+ * `everyMs`, and the last whole answer stands until the next is done, but not for a settlement that has fallen meanwhile.
  * @param {() => number} now real time in ms
  * @returns {(battle: object, dt: number) => Map<number, Threat>}
  */
@@ -45,6 +45,7 @@ export function createThreatWatch(now, everyMs) {
       const { done, value } = playOn(play, dt, now);
       if (done) { threats = value; play = null; }
     }
+    for (const id of threats.keys()) if (battle.sites[id].owner !== PLAYER_OWNER) threats.delete(id);
     return threats;
   };
 }

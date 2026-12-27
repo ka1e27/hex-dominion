@@ -170,3 +170,18 @@ test('the chips: asked anew every so often, played a share at a time, the last w
   c.ms += 250;
   assert.equal(watch(b, FRAME).size, 0, 'asked again');
 });
+
+test('the chip of a settlement that has fallen goes with it, and does not wait for the next answer', () => {
+  const c = clock();
+  const watch = createThreatWatch(c.now, 250);
+  const b = field();
+  issue(b, { type: 'send', owner: 2, from: 2, to: 0, fraction: 1 });
+  step(b, TICK_SEC);
+  assert.equal(watch(b, FRAME).size, 1, 'an attack is on its way');
+  c.ms += 250;
+  c.step = 1;
+  assert.equal(watch(b, FRAME).size, 1, 'the next answer is under way');
+  b.sites[0].owner = 2;
+  assert.equal(watch(b, FRAME).size, 0, 'it is theirs');
+  for (let n = 0; n < 200; n++) assert.equal(watch(b, FRAME).size, 0, 'nor does the answer that began before bring it back');
+});

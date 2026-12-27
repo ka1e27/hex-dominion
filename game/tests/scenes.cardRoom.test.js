@@ -68,7 +68,43 @@ test('a tablet or a phone held sideways: the card stands at the side, the region
   s.seconds(2);
   // free: 24 to 344 (the card less 16). Its last comfortable place is 288; half the way from there to the middle (184) is 236.
   near(s.at().x, 236, 'the name');
-  assert.equal(s.camera._covered, 0, 'nothing lies over the bottom of the map');
+  assert.deepEqual([s.camera._coverX, s.camera._coverY], [408, 0], 'so much of the map lies under the card: at the right, not at the bottom');
+});
+
+test('a region at the eastern edge of the land does not slide back towards a card at the side', () => {
+  const s = screen({ w: 683, h: 768, region: { x: 59, y: 30 }, tapped: { x: 389.5, y: 500 } }); // half of a small laptop's screen, the map as far to the left as it goes
+  near(s.camera.x, 56, 'the camera');
+  s.card({ top: 92, left: 311, width: 360 });
+  s.room.make();
+  s.seconds(0.5);
+  near(s.at().x, 199.25, 'the name when the map has made room'); // free: 24 to 295; 239, and half the way to 159.5
+  s.seconds(4);
+  near(s.at().x, 199.25, 'and it stays there');
+  s.close();
+  s.camera.panBy(-1000, 0);
+  s.seconds(4);
+  near(s.at().x, 293.5, 'the card closed, the middle of the screen is the limit again');
+});
+
+test('the card opens while the map is flying: where the region will be counts, not where it is just then', () => {
+  const lands = (tapped, to, card, size = { w: 390, h: 844 }) => { // back from a battle with the card still open: the map pulls back to the whole realm
+    const s = screen({ ...size, tapped });
+    const { viewW, viewH } = s.camera;
+    s.camera.flyTo({ x: 30 - (to.x - viewW / 2) / 10, y: 30 - (to.y - viewH / 2) / 10, zoom: 10 }, 1100);
+    s.seconds(1 / 60);
+    s.card(card);
+    s.room.make();
+    s.seconds(1);
+    assert.equal(s.camera.isMoving(), true, 'it takes the time that the flight had left');
+    s.seconds(3);
+    assert.equal(s.camera.zoom, 10, 'the zoom it was flying to');
+    return [s.at().x, s.at().y].map(Math.round);
+  };
+  const sheet = { top: 318 }; // free: 72 to 306, its middle 189; the last comfortable place is 250
+  assert.deepEqual(lands({ x: 195, y: 200 }, { x: 195, y: 500 }, sheet), [195, 220], 'in sight now, but not when it has landed');
+  assert.deepEqual(lands({ x: 195, y: 500 }, { x: 180, y: 150 }, sheet), [180, 150], 'hidden now, but in sight when it has landed: the flight goes on');
+  const column = { top: 92, left: 900, width: 360 }; // free: 24 to 884 and 92 to 780, its middle 454, 436; the last comfortable place across is 828
+  assert.deepEqual(lands({ x: 300, y: 400 }, { x: 1000, y: 436 }, column, { w: 1280, h: 800 }), [641, 436], 'under a card at the side');
 });
 
 test('the interface begins beside a notch: the card is measured from there', () => {
@@ -76,7 +112,7 @@ test('the interface begins beside a notch: the card is measured from there', () 
   s.card({ top: 200 });
   s.room.make();
   s.seconds(2);
-  assert.equal(s.camera._covered, 664 - 247, 'so much of the map lies under the card');
+  assert.deepEqual([s.camera._coverX, s.camera._coverY], [0, 664 - 247], 'so much of the map lies under the card');
   near(s.at().y, 166.25, 'the name'); // free: 72 to 235; 179, and half the way to 153.5
   const t = screen({ w: 844, h: 390, tapped: { x: 700, y: 200 }, ui: { left: 47, top: 0 } });
   t.card({ top: 66, left: 400, width: 300 });
@@ -109,7 +145,7 @@ test('a region that sits well is left where it is; without a region or a card no
 
 test("the camera's limit goes by what the card covers, in every frame", () => {
   const s = screen({ region: { x: 30, y: 59 }, tapped: { x: 195, y: 284 } });
-  const covered = () => { s.seconds(1 / 60); return s.camera._covered; };
+  const covered = () => { s.seconds(1 / 60); return s.camera._coverY; };
   assert.equal(covered(), 0, 'no card');
   s.card({ top: 244 });
   assert.equal(covered(), 420);
@@ -227,4 +263,15 @@ test("the keyboard's cursor: a region under the open card, under a bar or off th
   assert.deepEqual(goes({ x: 850, y: 400 }, column), [850, 400], 'beside the open card');
   assert.deepEqual(goes({ x: 1000, y: 400 }, column), [454, 436], 'under it');
   assert.deepEqual(goes({ x: 195, y: 500 }, { top: 440 }, { w: 390, h: 844 }), [195, 250], 'under a sheet');
+});
+
+test("the keyboard's cursor goes on while the map still follows it: where the next region will be counts", () => {
+  const s = screen({ w: 1280, h: 800, region: { x: 30, y: 30 }, tapped: { x: 200, y: 400 } });
+  s.camera.setBounds(null);
+  s.room.reveal({ x: 97.5, y: 30 }); // a region at the right edge: the map goes 640 px that way
+  s.seconds(0.05);
+  assert.ok(s.at().x > 180, 'the one before is still in sight');
+  s.room.reveal(s.chosen); // and back to it
+  s.seconds(1);
+  near(s.at().x, 640, 'it is not carried off the screen');
 });

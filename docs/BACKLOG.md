@@ -113,6 +113,10 @@ Each run plays differently, not just bigger. Every edict must pass `campaign.mjs
   about 2 min for a person. No tuning knob lengthens them; they need arena content, e.g. an
   outer wall that must fall before the keep, or more sites.
 
+- **A region that has just beaten you** (2026-12-27, PLAN-PHASE17 17AK): its card says the same odds again. They hold over many regions, not for this one: after a loss on a Fair card
+  (73%) the next try at the same strength was won 19% of the time by a player who fights the same way (Easy 46%, Hard 25%; first dynasty, 12 worlds, every region fought eight times with
+  the player's numbers nudged by up to 4%). The card could remember the defeat: say so ("lost here at about 7 in 10"), or count it in the odds. Either changes what the odds promise.
+
 ## Small polish (any round)
 - Haptics on capture/victory (`navigator.vibrate`, off under Reduce Motion).
 - Par-time ghost in the battle HUD.

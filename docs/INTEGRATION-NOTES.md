@@ -20,13 +20,16 @@ describes the code as built; fix the code or this file, never leave them disagre
 
 ## Camera (`game/render/camera.js`)
 - `createCamera({minZoom, maxZoom})`; fields `x, y, zoom, viewW, viewH, shakeX, shakeY`.
-- `resize, worldToScreen, screenToWorld, visibleBounds(margin), panBy, zoomAt(factor, sx, sy),
-  setBounds(bounds|null, padding), cover(px), setZoomLimits, fitZoom(bounds, paddingPx),
+- `resize, worldToScreen(x, y, view?), screenToWorld, visibleBounds(margin), panBy, zoomAt(factor, sx, sy),
+  setBounds(bounds|null, padding), cover(right, bottom), setZoomLimits, fitZoom(bounds, paddingPx),
   flyTo({x,y,zoom}|{bounds,padding}, ms, ease) → Promise<{cancelled}>, fitTo, cancelFlight,
   fling, isMoving, update(dt)`.
 - Pointerdown / pan / zoom cancels an in-flight `flyTo` (always resolves, never rejects).
-- `cover(px)`: a phone's card lies over so many px at the bottom of the view. The southern pan limit then goes by the middle of what it leaves free, or a region at that
-  edge slides back under its own card. `scenes/cardRoom.js` says it in every frame, before `update`; `setBounds` forgets it, so no other scene inherits it (17AJ).
+- `cover(right, bottom)`: a card lies over so many px at the right (a column) or at the bottom (a phone's sheet) of the view. The eastern and the southern pan limit then go by the middle
+  of what it leaves free, or a region at that edge slides back under its own card. `scenes/cardRoom.js` says it in every frame, before `update`; `setBounds` forgets it, so no other
+  scene inherits it (17AJ, 17AK).
+- `goal()`: `{x, y, zoom, ms}` the view that a flight under way will end with and the ms it has left; without one, the view as it is. Whoever wants something in sight asks for its place THERE
+  (`worldToScreen(x, y, camera.goal())`) and flies on at that zoom: judged by the view of the moment, a second flight cuts the first one short halfway (17AK).
 - **`camera.resize(w, h)` must be called whenever the canvas size changes and before anything asks
   `fitZoom`** (`main.js` does it in `doResize`, and `renderer.beginFrame` re-syncs it every frame).
 - **`fitZoom` TRAP:** it clamps its result to the CURRENT zoom limits. A scene entering with the
@@ -338,7 +341,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - **Battle scene**: `battleThreat.js` (pure) says what becomes of each threatened player site, like `previewSend`: both play
   the battle on, on a scratch copy (PLAN-PHASE17 17N); `−14 · holds` / `falls, 6 short` chips under the badge, at ~4 Hz.
   The scene never plays one in one go: `createThreatWatch` (chips) and `createForecast().work(dt)` (the held drag) take a frame's
-  share each (17AG); the last answer stands meanwhile, but another outcome is shown before its number is known. A forecast
+  share each (17AG); the last answer stands meanwhile, but no chip outlives its settlement, and another outcome is shown before its number is known. A forecast
   played in pieces needs a scratch copy of its own (`trialOf(battle, use)`): another one asked meanwhile would play on in the
   middle of it.
   `arenaOwnership.js` (pure): nearest-site Voronoi owner per tile, capture ripple, surrender cascade, victory flood.

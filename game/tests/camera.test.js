@@ -159,41 +159,60 @@ describe('camera: pan clamp', () => {
     assert.ok(!cam.isMoving(), 'inertia should have fully decayed by 3s');
   });
 
-  // A phone's card (scenes/cardRoom.js): a region at the southern edge has to be brought out from under it.
-  test('something lies over the bottom of the view: the southern edge comes up to the middle of what is left free, the other three as before', () => {
-    const cam = createCamera();
-    cam.resize(400, 600);
-    cam.setBounds({ minX: 0, minY: 0, maxX: 100, maxY: 50 }, 5);
-    cam.cover(400);
+  // A region's card (scenes/cardRoom.js): what is at the southern edge has to be brought out from under a phone's, at the eastern edge from under one at the side.
+  test('a card lies over the bottom or the right of the view: that edge of the land comes to the middle of what is left free, the other three as before', () => {
     const near = (got, want, what) => assert.ok(Math.abs(got - want) < 0.01, `${what}: ${got.toFixed(2)}, not ${want}`);
-    for (const zoom of [10, 20]) { // the card is as high at every zoom: pixels, not hexes
-      cam.zoom = zoom;
+    for (const [name, card, edge] of [['a sheet of 400 px', [0, 400], { x: 200, y: 100 }], ['a column of 240 px', [240, 0], { x: 80, y: 300 }]]) {
+      const cam = createCamera();
+      cam.resize(400, 600);
+      cam.setBounds({ minX: 0, minY: 0, maxX: 100, maxY: 50 }, 5);
+      cam.cover(...card);
+      const at = (x, y, want, what) => {
+        near(cam.worldToScreen(x, y).x, want.x, `${name}: ${what}, across`);
+        near(cam.worldToScreen(x, y).y, want.y, `${name}: ${what}, down`);
+      };
+      for (const zoom of [10, 20]) { // the card is as large at every zoom: pixels, not hexes
+        cam.zoom = zoom;
+        cam.panBy(-100_000, -100_000);
+        const over = cam.worldToScreen(105, 55);
+        assert.ok(over.x < edge.x && over.x >= edge.x - 60 - 1e-6 && over.y < edge.y && over.y >= edge.y - 60 - 1e-6, `${name}: dragged further it gives way by at most 60 px: ${over.x}, ${over.y}`);
+        advance(cam, 5);
+        at(105, 55, edge, `the south-eastern corner at zoom ${zoom}`);
+        cam.panBy(100_000, 100_000);
+        advance(cam, 5);
+        at(-5, -5, { x: 200, y: 300 }, 'the north-western corner');
+      }
       cam.panBy(-100_000, -100_000);
-      const over = cam.worldToScreen(105, 55);
-      assert.ok(over.y < 100 && over.y >= 40 - 1e-6, `dragged further it gives way by at most 60 px: ${over.y}`);
       advance(cam, 5);
-      near(cam.worldToScreen(105, 55).y, 100, `the southern edge at zoom ${zoom}: the middle of the 200 px above the card`);
-      near(cam.worldToScreen(105, 55).x, 200, 'the eastern edge: the middle of the view');
-      cam.panBy(100_000, 100_000);
+      cam.cover(0, 0);
+      at(105, 55, edge, 'the card is gone, no jump');
       advance(cam, 5);
-      near(cam.worldToScreen(-5, -5).y, 300, 'the northern edge');
-      near(cam.worldToScreen(-5, -5).x, 200, 'the western edge');
+      at(105, 55, { x: 200, y: 300 }, 'the map comes back by itself');
+      cam.cover(...card);
+      cam.setBounds({ minX: 0, minY: 0, maxX: 100, maxY: 50 }, 5); // another scene's limits
+      cam.panBy(-100_000, -100_000);
+      advance(cam, 5);
+      at(105, 55, { x: 200, y: 300 }, 'new bounds know of no card');
     }
-    cam.panBy(0, -100_000);
-    advance(cam, 5);
-    cam.cover(0);
-    near(cam.worldToScreen(105, 55).y, 100, 'the card is gone: no jump');
-    advance(cam, 5);
-    near(cam.worldToScreen(105, 55).y, 300, 'the map comes back by itself');
-    cam.cover(400);
-    cam.setBounds({ minX: 0, minY: 0, maxX: 100, maxY: 50 }, 5); // another scene's limits
-    cam.panBy(0, -100_000);
-    advance(cam, 5);
-    near(cam.worldToScreen(105, 55).y, 300, 'new bounds know of no card');
   });
 });
 
 describe('camera: flyTo', () => {
+  test('its goal: where a flight under way will end, and how long that takes; without one, the view as it is', () => {
+    const cam = createCamera();
+    cam.resize(400, 600);
+    Object.assign(cam, { x: 10, y: 20, zoom: 5 });
+    assert.deepEqual(cam.goal(), { x: 10, y: 20, zoom: 5, ms: 0 });
+    cam.flyTo({ x: 30, y: 40, zoom: 10 }, 1000);
+    advance(cam, 0.25);
+    const goal = cam.goal();
+    assert.deepEqual({ ...goal, ms: Math.round(goal.ms) }, { x: 30, y: 40, zoom: 10, ms: 750 });
+    assert.deepEqual(cam.worldToScreen(31, 42, goal), { x: 210, y: 320 }, 'what will be seen there');
+    assert.ok(cam.worldToScreen(31, 42).x > 210, 'and not yet');
+    advance(cam, 1);
+    assert.deepEqual(cam.goal(), { x: 30, y: 40, zoom: 10, ms: 0 });
+  });
+
   test('reaches its target exactly (point + zoom)', async () => {
     const cam = createCamera({ minZoom: 0.01, maxZoom: 1000 });
     cam.resize(800, 600);

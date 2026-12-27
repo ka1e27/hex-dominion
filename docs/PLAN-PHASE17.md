@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17AJ). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17AK). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -1238,7 +1238,7 @@ taps the region that glows, and it is gone under the card that asks them to atta
   - When the card grows too near to a region that could be seen, the map makes room again. It waits for a finger that is down, and it leaves alone a map that the player has taken elsewhere.
   - The card's place comes from the layout, which knows nothing of the slide-in.
   - Where the free strip is too narrow for the usual 56 px of distance, the region goes to its middle: on 320×568 its name and its "Easy" stand in 34 px between the gold bar and the card.
-- **A card at the side** (a tablet, a phone held sideways, a desktop) hides none: the same 668 regions at nine screen sizes. Nothing changed there.
+- **A card at the side** (a tablet, a phone held sideways, a desktop) hid none: the same 668 regions at nine screen sizes. Nothing changed there (but see 17AK).
 - **The arrow keys, too** (found by reading). With a card open, the map's cursor went under it at 11 of 31 key presses at 1280×800 and 7 of 31 at 1024×768: the map followed it to the edges of the
   screen, not to those of what the card leaves free. Now at none of 93 (768×1024 too). A cursor out of sight goes to the middle of the free part, as before to the middle of the screen.
   And the arrow keys went on from where the cursor had been before, from home at first, whichever region had been clicked meanwhile: the cursor goes along with every card that opens now.
@@ -1246,6 +1246,29 @@ taps the region that glows, and it is gone under the card that asks them to atta
   let go flew on by 80 to 180 px, with a mouse every time. What came more than 120 ms before the finger was lifted does not count now. A map that is thrown glides as before.
 - Tests: scenes.cardRoom (the real camera, a card that opens, slides in, grows, shrinks and closes; a notch, a tablet, the smallest phone), camera, input. Browser (`ROBUST_ONLY=11`): real touches on a new
   realm up to "Attack!", at the southern edge, with a finger resting on the map while the card grows, and on a map taken elsewhere; the arrow keys beside a desktop's card. 49 of 49 mutations are caught.
+
+## 17AK. Read once more by somebody else (ninth round)
+A fresh reader, who knew nothing but the documents, went through the code of 17AG to 17AJ. Every finding was reproduced first; the last two they could not trace themselves.
+- **A window that changes its size showed an empty map** (new with 17AI, never live). A new size empties the canvas, and a resting map may leave the next frame out: 33 of 111
+  frames were shown empty while the size changed, now 0 of 97. It wakes the map before the next frame, as a turn of the wheel does (that one came a frame late).
+- **A card that opens while the map still flies** (the live version as well) made room by where its region was at that moment, not by where it would be on landing. Back from another battle
+  with the card still open, the region ended 686 px down, under its card; now at 235. Two quick presses of an arrow key sent the cursor to 8 px from the left edge; now to the middle of the
+  free part. The flight's end counts now (`camera.goal`), and the map goes on to its zoom, in the time it had left.
+- **"Falls, 6 short" on a settlement that had fallen already:** a chip stood until the next forecast was done (17AG). It goes with the settlement.
+- **The arrow keys' cursor** (17AJ, never live) lost its place to a click on the mists: it goes along only with regions that can be seen. In another realm it starts at home again; its
+  number meant another region there.
+- **A card at the side, at the land's eastern edge** (the live version as well). The camera's limit pulled the map back towards the card, as in the south on a phone: with the map drawn small, 8 to 10% of
+  the regions on an upright tablet and in half a laptop's screen, by up to 97 px (683×768; 4% of the names were partly under the card there), 2% at 1024 px wide, none from 1280. The eastern limit goes
+  by what the card leaves free, too (`camera.cover(right, bottom)`).
+- **Left as they are:** a page of the old version that a browser still holds may wait for Google's letters once more, as the live version does (reasoned, not seen); under a finger that lies still, and during a
+  conquest's flood, the map may be drawn 30 to 41 times a second.
+- **Three scripted new players** (22 minutes in real time each, a desktop and two phones): no error, never stuck, 8 to 13 battles, no more interruptions than planned. One lost the same Fair region five times in
+  a row, at "about 7 in 10". So this was measured: **the odds hold for many regions (17P), hardly for one that has just beaten you.** First dynasty, 12 new worlds, every region fought eight times by the
+  same player, their numbers nudged by up to 4%: of those that read Fair (73%), three in four were won every time and one in twelve never. Whoever lost there won the next try at the same strength 19% of the
+  time (Easy 46%, Hard 25%) if they fought the same way. A person may fight another way, and the defeat's card says what broke the attack; the region's card says the same odds again. An idea for later
+  (docs/BACKLOG.md), not for this round: it would change what the odds promise.
+- Tests: scenes.cardRoom (a card that opens during a flight, a column at the eastern edge), camera, ui.forecast, battle.forecast. Browser: `ROBUST_ONLY=10` (a window whose size changes thirty times, a notch of the
+  wheel), `ROBUST_ONLY=11` (to another battle and back, two quick arrow keys, a click on the mists, another realm). 64 of 64 mutations of 17AJ and 17AK are caught by the unit tests.
 
 ## QA
 - `npm test`
@@ -1289,4 +1312,5 @@ taps the region that glows, and it is gone under the card that asks them to atta
 - `node tools/check.mjs --base=hex-dominion --only=deploy` (17AH: every other server is silent)
 - `ROBUST_ONLY=10 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AI)
 - `ROBUST_ONLY=11 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AJ)
+- `ROBUST_ONLY=10,11 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AK)
 - the full `node tools/check.mjs`

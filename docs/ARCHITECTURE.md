@@ -390,8 +390,8 @@ Events (`battle.events`, consumed by render/fx/audio/UI each frame; positions in
 - Events are drained once per frame after stepping and fanned out to fx, audio and UI.
 - Autosave every 5 s and on `visibilitychange`/`pagehide`.
 - The map rests while nobody touches it (`createRest` in input/clock.js, `MAP_REST` in scenes/timing.js; PLAN-PHASE17 17AI): `frame` leaves
-  frames out, and the ones it draws have the longer `dt`. Input and a camera that moves wake it; the title rests too, a battle never. Something new that
-  moves fast on the map without either has to call `rest.wake`.
+  frames out, and the ones it draws have the longer `dt`. Input, a new window size (it empties the canvas) and a camera that moves wake it; the title rests too,
+  a battle never. Something new that moves fast on the map without either has to call `rest.wake`.
 
 ## 10. Concurrent battles and the Living Frontier (contract, round 4)
 
