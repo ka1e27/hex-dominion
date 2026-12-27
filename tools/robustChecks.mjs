@@ -12,6 +12,7 @@
 //      Map held every battle and the realm on a map that cannot lift it.
 //   7. (PLAN-PHASE17 17AA) Hours away were never paid: a background tab closed later, a machine asleep with the game in front, a "hidden" told on waking.
 //   8. (PLAN-PHASE17 17AB) An iPhone or iPad up to iOS 16 stopped drawing the map after two looks around it: its caches held more canvases than Safari allows.
+//   9. (PLAN-PHASE17 17AC) A browser that lost what was painted on its canvases (its graphics process was started again) showed an empty sea until the page was reloaded.
 //
 // Usage: await robustChecks({ launch, BASE, ok, sleep, allErrors })
 
@@ -148,8 +149,28 @@ function countCanvases(limitMb) {
   window.__canvases = () => { const r = { held: Math.round(held / MB), peak: Math.round(peak / MB), refused }; peak = held; return r; };
 }
 
+/** In the page, before its first script: `__blank(told)` empties every canvas it has painted, as a new graphics process leaves them, and `told` sends the browser's events. */
+function blankCanvases() {
+  const all = new Set();
+  for (const C of [window.HTMLCanvasElement, window.OffscreenCanvas].filter(Boolean)) {
+    const get = C.prototype.getContext;
+    C.prototype.getContext = function getContext(...a) { const ctx = get.apply(this, a); if (ctx) all.add(this); return ctx; };
+  }
+  window.__blank = (told) => {
+    let n = 0;
+    for (const c of all) {
+      if (!(c.width > 0)) { all.delete(c); continue; }
+      const ctx = c.getContext('2d');
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.restore();
+      n += 1;
+    }
+    if (told) for (const kind of ['contextlost', 'contextrestored']) for (const c of all) c.dispatchEvent(new Event(kind));
+    return n;
+  };
+}
+
 export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
-  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected, the hours away, the pictures the map keeps ==');
+  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected, the hours away, the pictures the map keeps, and those the browser loses ==');
   const URL0 = `${BASE}/index.html?dev=1`;
   const open = makeOpen(launch, sleep);
   const wants = (n) => !process.env.ROBUST_ONLY || process.env.ROBUST_ONLY.split(',').includes(String(n)); // ROBUST_ONLY=7: that part alone
@@ -882,5 +903,77 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       }
     };
     await Promise.all([session('phone', 390, 844, 224), session('tablet', 768, 1024, 224), session('a page that may hold too little', 390, 844, 60, true)]);
+  }
+  // ---- 9. The pictures the browser loses -----------------------------------------------------------------------------------------------------------------
+  if (wants(9)) {
+    const c = await open(`${URL0}&seed=7`, { init: `window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true; (${blankCanvases})();` });
+    const q = (fn, ...a) => c.page.eval(fn, ...a);
+    // the map in 64 x 40 points, and how much of the rival's seal and of the region card's icon is painted
+    const look = () => q(() => {
+      const small = Object.assign(document.createElement('canvas'), { width: 64, height: 40 });
+      const x = small.getContext('2d', { willReadFrequently: true });
+      const read = (from) => { x.clearRect(0, 0, 64, 40); x.drawImage(from, 0, 0, 64, 40); return x.getImageData(0, 0, 64, 40).data; };
+      const share = (from) => (from ? Math.round(read(from).filter((v, i) => i % 4 === 3 && v > 60).length / 25.6) : 0);
+      const map = [...read(window.__hd.renderer.canvas)];
+      return { map, seal: share(document.querySelector('.leader-medal')), icon: share([...document.querySelectorAll('.region-card-feature-glyph')].find((e) => e.getClientRects().length)) };
+    });
+    const other = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if ([0, 1, 2].some((k) => Math.abs(a[i + k] - b[i + k]) > 40)) n += 1; return Math.round(n / 25.6); };
+    try {
+      ok(await c.atTitle(), 'robust 9: the title');
+      await q(() => { window.__hd.reseed(7); window.__hd.state.settings.hints = false; });
+      ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 9: a realm');
+      const id = await q(async () => { // a region with an icon on its card
+        const hd = window.__hd;
+        const { frontier } = await import(new URL('game/meta/progression.js', document.baseURI).href);
+        const find = () => frontier(hd.state, hd.world).find((r) => hd.world.regions[r].type || hd.world.regions[r].twist);
+        for (let i = 0; i < 12 && find() === undefined; i += 1) hd.conquerRegions(1);
+        const real = Date.now.bind(Date); let ahead = 0;
+        Date.now = () => real() + ahead; // the machine sleeps: only the wall clock goes on
+        window.__sleep = (ms) => { ahead += ms; };
+        return find();
+      });
+      await sleep(1500);
+      await c.waitFor(() => !window.__hd.camera.isMoving(), 8000);
+      const healthy = await q(async () => { // the parts of the map in every size it is painted in: none is taken for lost
+        const { losses } = await import(new URL('game/render/canvas.js', document.baseURI).href);
+        const { camera, renderer } = window.__hd;
+        const [z, x, y] = [camera.zoom, camera.x, camera.y];
+        const frame = () => new Promise((r) => { requestAnimationFrame(r); });
+        let looked = 0;
+        for (let f = 0; f <= 1; f += 0.125) {
+          camera.zoom = camera._minZoom + (camera._maxZoom - camera._minZoom) * f;
+          for (let i = 0; i < 3; i += 1) await frame();
+          looked += renderer.terrain.stats().chunks;
+          window.__sleep(6000);
+          await frame(); await frame();
+        }
+        Object.assign(camera, { zoom: z, x, y });
+        return { losses: losses?.(), looked };
+      });
+      ok(healthy.losses === 0 && healthy.looked > 60, `robust 9: ${healthy.looked} looks at parts of the map in 9 sizes, and none of them is taken for lost (${healthy.losses})`);
+      await q((r) => {
+        window.__hd.selectRegion(r);
+        window.__hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'You are loud.', faction: { color: '#d8701c', emblem: 'sun' }, durationMs: 120000 });
+      }, id);
+      await c.waitFor(() => !window.__hd.camera.isMoving(), 8000);
+      await sleep(2000);
+      const before = await look();
+      ok(before.seal > 60 && before.icon > 30, `robust 9: (control) a rival speaks and a region's card is open (the seal ${before.seal} % painted, the icon ${before.icon} %)`);
+      const says = await q(() => 'oncontextlost' in document.createElement('canvas'));
+      const ways = [['the machine slept, and the browser says nothing', false, 6000, 2500], says ? ['the browser says so', true, 0, 2500] : ['the browser says nothing, in the middle of the game', false, 0, 8000]];
+      for (const [how, told, slept, wait] of ways) {
+        const blanked = await q((t, ms) => { const n = window.__blank(t); window.__sleep(ms); return n; }, told, slept);
+        await sleep(wait);
+        const now = await look();
+        const changed = other(before.map, now.map);
+        ok(blanked > 40 && changed <= 5, `robust 9: ${blanked} canvases blank (${how}): the map is painted again (${changed} % of it looks different)`);
+        ok(now.seal === before.seal && now.icon === before.icon, `robust 9: (${how}) and so are the rival's seal and the card's icon (${now.seal} %, ${now.icon} %)`);
+      }
+    } catch (err) {
+      ok(false, `robust 9: unexpected error: ${err && err.message}`);
+    } finally {
+      allErrors.push(...c.unexpected().slice(0, 3).map((e) => `[robust 9] ${e}`));
+      await c.page.close();
+    }
   }
 }

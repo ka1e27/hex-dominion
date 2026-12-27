@@ -7,13 +7,19 @@
 //  * there all of them together stay within one allowance: before a new one is made the land seen longest ago gives way (terrainCache.js);
 //  * a refused picture is left out for a frame, never the frame with it. Before the next one everything that is not in view goes (renderer.js
 //    makeRoom), and the page keeps clear of what it was refused at.
+//
+// And a browser can lose what was painted on them: its graphics process was restarted (a driver, a laptop that woke up), or the phone let go of it while
+// the page was in the background. The canvases stay and are blank, for good: the map was an empty sea until the page was loaded again (17AC). The browser
+// says so with an event, Safari does not; `losses()` counts both, and whoever keeps something painted paints it again when the count has changed.
 
 const HANDHELD_PX = 48e6; // 183 MB, beside the screen's own canvas (5 MB on a phone, 12 to 22 on a tablet)
+const LOOK_PX = 300; // the side of the canvas for a look: more than any continent has parts, and a small one would not live on the graphics card, from where each would be fetched
 
 let handheld = false;
 let allowed = Infinity;
 let total = 0; // pixels of the canvases made here and not given back
 let refused = 0;
+let lost = 0;
 const sizes = new WeakMap();
 const givers = new Set();
 
@@ -26,6 +32,9 @@ export const roomLeft = () => allowed - total;
 export function giveWay(fn) { givers.add(fn); return () => givers.delete(fn); }
 /** How often a canvas was refused. */
 export const refusals = () => refused;
+/** How often the browser lost what was painted. */
+export const losses = () => lost;
+const onLost = (e) => { if (e.currentTarget.width > 0) lost += 1; }; // (one that was given back has nothing to lose)
 
 /** @param {number} w @param {number} h  device pixels. Null without a DOM (unit tests). */
 export function makeCanvas(w, h) {
@@ -45,11 +54,25 @@ export function makeCanvas(w, h) {
 export function contextOf(canvas, options) {
   if (!canvas || !canvas.getContext) return null;
   const ctx = canvas.getContext('2d', options);
-  if (ctx) return ctx;
+  if (ctx) { canvas.addEventListener?.('contextrestored', onLost); return ctx; }
   if (sizes.has(canvas)) freeCanvas(canvas);
   refused += 1;
   allowed = Math.min(allowed, total * 0.85);
   return null;
+}
+
+/** Looks at one pixel of each picture that `pictures()` gives, all of them opaque: a blank one was lost, and the browser did not say so. */
+export function lookForLosses(pictures) {
+  const c = makeCanvas(LOOK_PX, LOOK_PX);
+  const ctx = contextOf(c);
+  if (!ctx) return;
+  const seen = pictures(); // (those that did not give way to the canvas above)
+  seen.forEach((p, i) => ctx.drawImage(p, p.width >> 1, p.height >> 1, 1, 1, i, 0, 1, 1));
+  ctx.fillRect(seen.length, 0, 1, 1); // and one that is there: a browser may keep a page from reading its canvases
+  const { data } = ctx.getImageData(0, 0, LOOK_PX, 1);
+  freeCanvas(c);
+  const blank = (i) => data[i * 4 + 3] < 128;
+  if (seen.some((_, i) => blank(i)) && !blank(seen.length)) lost += 1;
 }
 
 /** Gives a canvas's memory back at once. It cannot be drawn from any more. */

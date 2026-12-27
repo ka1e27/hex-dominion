@@ -1,7 +1,7 @@
 // What the render caches hold (PLAN-PHASE17 17AB). An iPhone or iPad up to iOS 16 refuses new canvases once a page holds 224 to 384 MB of them, and
 // Safari's garbage collector is slow, so a cache gives back at once what it lets go of, all of them together stay within one allowance on a phone or
 // tablet, and a refused picture is left out for a frame, never the frame with it. A stand-in for OffscreenCanvas counts the living pixels, refuses
-// past a limit, and throws when a canvas that was given back is drawn, as a browser does.
+// past a limit, and throws when a canvas that was given back is drawn, as a browser does. It can also lose what was painted on it (17AC).
 import { test, beforeEach, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../world/generate.js';
@@ -13,10 +13,13 @@ let limit = Infinity;
 let refused = 0;
 let made = 0;
 const all = new Set();
+let lostDrawn = 0; // pictures that were drawn although the browser had lost them
+let readable = true; // may a page read what it painted?
 
-class Canvas {
+class Canvas extends EventTarget {
   #w; #h; #ctx = null;
-  constructor(w = 300, h = 150) { this.#w = w; this.#h = h; all.add(this); }
+  lost = false; // blank since the browser lost it; painted again when something is painted on it
+  constructor(w = 300, h = 150) { super(); this.#w = w; this.#h = h; all.add(this); }
   get width() { return this.#w; }
   get height() { return this.#h; }
   set width(v) { this.#size(v, this.#h); }
@@ -32,14 +35,24 @@ class Canvas {
     living += this.#w * this.#h;
     made += 1;
     peak = Math.max(peak, living);
-    this.#ctx = context();
+    this.#ctx = context(this);
     return this.#ctx;
   }
 }
-/** A 2D context that swallows everything, and will not draw from an empty canvas. */
-function context() {
+/** A 2D context that swallows everything, and will not draw from an empty canvas. It knows which single pixels were painted: a picture is looked at that way. */
+function context(canvas = null) {
+  const there = new Set();
+  const painted = () => { if (canvas) canvas.lost = false; };
   const known = {
-    drawImage: (src) => { if (!(src.width > 0 && src.height > 0)) throw new Error('InvalidStateError: drawImage of an empty canvas'); },
+    drawImage: (src, ...at) => {
+      if (!(src.width > 0 && src.height > 0)) throw new Error('InvalidStateError: drawImage of an empty canvas');
+      const [, , w, h, x, y] = at;
+      if (at.length === 8 && w === 1 && h === 1) { if (!src.lost) there.add(`${x},${y}`); } else if (src.lost) lostDrawn += 1;
+    },
+    fillRect: (x, y) => there.add(`${x},${y}`),
+    clearRect: painted,
+    putImageData: painted,
+    getImageData: (x, y, w) => ({ data: Uint8ClampedArray.from({ length: w * 4 }, (_, i) => (i % 4 === 3 && readable && there.has(`${x + (i >> 2)},${y}`) ? 255 : 0)) }),
     measureText: (s) => ({ width: String(s).length * 7 }),
     createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
     createLinearGradient: () => ({ addColorStop() {} }),
@@ -53,7 +66,7 @@ globalThis.OffscreenCanvas = Canvas;
 globalThis.Path2D = class { constructor() { return new Proxy(this, { get: () => () => {} }); } };
 globalThis.document = { createElement: () => new Canvas() }; // the picture of the map is drawn on a page's canvas
 
-const { setHandheld, makeCanvas, contextOf, freeCanvas, roomLeft, refusals } = await import('../render/canvas.js');
+const { setHandheld, makeCanvas, contextOf, freeCanvas, roomLeft, refusals, losses } = await import('../render/canvas.js');
 const { createTerrainCache } = await import('../render/terrainCache.js');
 const { createOverlays } = await import('../render/overlays.js');
 const { createArenaLayer } = await import('../render/arenaLayer.js');
@@ -65,7 +78,7 @@ const { setPalette } = await import('../render/accessibility.js');
 const { createRenderer } = await import('../render/renderer.js');
 const { renderWorldImage, saveTapestry } = await import('../scenes/worldImage.js');
 const { createCamera } = await import('../render/camera.js');
-const { drawMedallion } = await import('../ui/leaderBanner.js');
+const { drawMedallion, createLeaderBanner } = await import('../ui/leaderBanner.js');
 const { getPuffSprite, clearPuffSprites } = await import('../render/clouds.js');
 const { createCloudLayer } = await import('../render/cloudLayer.js');
 delete globalThis.document; // no other module may take this for a page
@@ -75,6 +88,8 @@ const owners = createGame(7, world, 0).owner;
 let clock = 1000;
 let tick = 0; // how long everything takes between two looks at the clock
 mock.method(performance, 'now', () => { clock += tick; return clock; });
+let asleep = 0; // ms the machine slept: only the wall clock knows of them
+mock.method(Date, 'now', () => 1.8e12 + clock + asleep);
 after(() => mock.restoreAll());
 
 beforeEach(() => {
@@ -84,7 +99,7 @@ beforeEach(() => {
   all.clear();
   assert.equal(living, 0);
   setHandheld(false);
-  peak = 0; limit = Infinity; refused = 0; made = 0;
+  peak = 0; limit = Infinity; refused = 0; made = 0; lostDrawn = 0;
 });
 /** What the game itself believes that its canvases hold. */
 const ALLOWANCE = 48e6;
@@ -294,7 +309,8 @@ test('whatever a page may hold, no frame ever fails; what does not fit is left o
   renderer.resize(PHONE.w, PHONE.h, 2);
   renderer.setWorld(world);
   const battle = world.regions.find((r) => r.tier > 0);
-  renderer.arena.begin({ regionId: battle.id, holeTiles: battle.tiles.map((i) => world.tiles[i]) });
+  const begin = () => renderer.arena.begin({ regionId: battle.id, holeTiles: battle.tiles.map((i) => world.tiles[i]) });
+  begin();
   const at = (f) => cameraOf(PHONE, 40, world.bounds.maxX * f, world.bounds.maxY / 2);
   const frames = (f, n = 6) => { let last = 0; const camera = at(f); for (let i = 0; i < n; i += 1) last = frame(renderer, camera); return last; };
   const places = [0.2, 0.5, 0.8];
@@ -305,10 +321,10 @@ test('whatever a page may hold, no frame ever fails; what does not fit is left o
   const seen = [];
   for (const share of [0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 0.75]) {
     renderer.dispose();
-    renderer.arena.begin({ regionId: battle.id, holeTiles: battle.tiles.map((i) => world.tiles[i]) });
     clearSpriteCaches();
     setHandheld(true);
     limit = living + view * share; refused = 0;
+    begin(); // the battle is opened with no more room than that
     const drew = places.map((f) => frames(f));
     assert.ok(refused > 0, `${share}: something was refused`);
     drew.forEach((n, i) => assert.ok(n <= whole[i], `${share}: ${n} of ${whole[i]}`));
@@ -436,6 +452,8 @@ test('the glow round the regions in reach: one picture each, those out of sight 
 
 test('a battle’s own layers: two sizes never live side by side, and nothing is left when it ends', () => {
   const arena = createArenaLayer(world);
+  assert.throws(() => arena.begin({ regionId: 1, holeTiles: [undefined] }), TypeError, 'a saved battle whose land is broken is refused when it is opened, not in every frame');
+  arena.end();
   const [one, two] = world.regions.filter((r) => r.tier > 0);
   const begin = (r) => arena.begin({ regionId: r.id, holeTiles: r.tiles.map((i) => world.tiles[i]) });
   const camera = cameraOf(PHONE, 20);
@@ -602,7 +620,7 @@ test('another continent, or the picture of the map saved: nothing baked for it s
   clearPuffSprites(); // of the whole page
   assert.equal(living, own.width * own.height, 'its own canvas');
 
-  living = 0; peak = 0;
+  freeCanvas(own); peak = 0;
   let link = null;
   globalThis.document = {
     createElement: (kind) => (kind === 'canvas' ? new Canvas() : (link = { click() { this.clicked = true; }, remove() {}, style: {} })),
@@ -636,4 +654,123 @@ test('another continent, or the picture of the map saved: nothing baked for it s
   assert.deepEqual([(await saveTapestry(state, world, 0)).ok, link.clicked, left()], [true, true, before]);
   delete globalThis.document;
   Object.assign(URL, { createObjectURL, revokeObjectURL });
+});
+
+/** The browser's graphics process was restarted: nothing is left of what was painted. */
+function lose(told) {
+  for (const c of all) {
+    c.lost = c.width > 0;
+    if (told) for (const kind of ['contextlost', 'contextrestored']) c.dispatchEvent(new Event(kind));
+  }
+}
+
+test('a browser that lost what was painted on the canvases: everything is painted again, whether the browser says so or not', () => {
+  for (const told of [true, false]) {
+    const own = new Canvas();
+    if (told) own.oncontextlost = null; // the browser knows the event
+    const renderer = createRenderer(own);
+    renderer.resize(PHONE.w, PHONE.h, 2);
+    renderer.setWorld(world);
+    const battle = world.regions.find((r) => r.tier > 0);
+    renderer.arena.begin({ regionId: battle.id, holeTiles: battle.tiles.map((i) => world.tiles[i]) });
+    const camera = cameraOf(PHONE, 40);
+    const frames = (n) => { let last = 0; for (let i = 0; i < n; i += 1) last = frame(renderer, camera); return last; };
+    const whole = frames(150);
+    const held = living;
+    const parts = partsDrawn(renderer.terrain, camera);
+    const { bakes } = renderer.terrain.stats();
+    const before = losses();
+    made = 0;
+    assert.equal(frames(300), whole); // 15 seconds in which nothing happens
+    assert.deepEqual([renderer.terrain.stats().bakes, living, losses(), lostDrawn], [bakes, held, before, 0], 'nothing was lost: nothing is painted again');
+    assert.equal(made, told ? 0 : 3, 'a browser that says it is not asked');
+
+    lose(told);
+    if (!told) {
+      frames(60); // three seconds
+      assert.ok(lostDrawn > 20, `${lostDrawn} blank pictures were drawn (or this test sees nothing)`);
+      frames(41); // the next look is due after five
+    }
+    lostDrawn = 0;
+    assert.equal(frame(renderer, camera), whole, 'the next frame is as whole as the one before the loss');
+    assert.equal(lostDrawn, 0);
+    assert.equal(renderer.terrain.stats().bakes, bakes + parts, 'each part of the land in view was baked once');
+    assert.deepEqual([...all].filter((c) => c.lost && c.width > 4 && c !== own), [], 'nothing blank is kept anywhere (the canvas of 4 by 4 only measures words)');
+    frames(150);
+    assert.deepEqual([renderer.terrain.stats().bakes, living, lostDrawn], [bakes + parts, held, 0]);
+
+    // the machine slept, and the pictures went without a word: the first frame knows
+    for (const ms of [6000, -3.6e6]) { // (or its clock was set back an hour)
+      lose(false);
+      asleep += ms;
+      assert.equal(frame(renderer, camera), whole);
+      assert.equal(lostDrawn, 0);
+    }
+    // what was given back has nothing to lose, and its events come late
+    const now = losses();
+    for (const c of all) if (!(c.width > 0)) c.dispatchEvent(new Event('contextrestored'));
+    assert.equal(losses(), now);
+    renderer.dispose(); freeCanvas(own);
+  }
+  const bare = createRenderer(new Canvas()); // no continent yet
+  lose(true);
+  clock += 6000;
+  bare.beginFrame(cameraOf(PHONE, 40));
+});
+
+test('a rival’s seal that was refused, or lost, is painted as soon as it can be, and otherwise once', () => {
+  let medal = null;
+  class El extends Canvas { style = { setProperty() {} }; dataset = {}; classList = { add() {}, toggle() {} }; setAttribute() {} appendChild() {} }
+  globalThis.Node = El;
+  globalThis.document = { createElement: (tag) => { const e = new El(); if (tag === 'canvas') medal = e; return e; }, createTextNode: () => new El() };
+  try {
+    const banner = createLeaderBanner();
+    const speak = (color) => banner.update({ name: 'Gashrok', line: 'You are loud.', faction: { color, emblem: 'sun' }, durationMs: 0 });
+    medal.lost = true; // blank
+    limit = living;
+    speak('#aa5511');
+    assert.deepEqual([medal.lost, refused], [true, 1]);
+    limit = Infinity;
+    banner.reflow();
+    assert.equal(medal.lost, false);
+    lose(true);
+    banner.reflow();
+    assert.equal(medal.lost, false);
+    medal.lost = true;
+    banner.reflow(); speak('#aa5511');
+    assert.equal(medal.lost, true, 'nothing changed: not painted again in every frame');
+    speak('#1155aa');
+    assert.equal(medal.lost, false, 'another rival has another seal');
+  } finally { delete globalThis.document; delete globalThis.Node; }
+});
+
+test('a look at the pictures: land may give way to it, it may be refused, and a page that may not read its canvases learns nothing from it', () => {
+  setHandheld(true);
+  const renderer = createRenderer(new Canvas());
+  renderer.resize(PHONE.w, PHONE.h, 2);
+  renderer.setWorld(world);
+  const camera = cameraOf(PHONE, 40);
+  const ballast = makeCanvas(ALLOWANCE / 1000 - 12e3, 1000); // 12 million pixels are left for the land
+  tour(renderer.terrain, camera);
+  const { chunks, bakes } = renderer.terrain.stats();
+  const fill = makeCanvas(roomLeft() / 100 - 1, 100);
+  assert.ok(roomLeft() < 9e4 && renderer.terrain.stats().chunks === chunks, `${roomLeft()} left, not enough for the canvas of a look`);
+  const look = () => { const before = losses(); clock += 6000; renderer.beginFrame(camera); return losses() - before; };
+  assert.equal(look(), 0);
+  assert.ok(renderer.terrain.stats().chunks < chunks, 'the land seen longest ago made room for it');
+  for (const c of [ballast, fill]) freeCanvas(c);
+  readable = false;
+  try { assert.equal(look(), 0); } finally { readable = true; }
+  assert.equal(renderer.terrain.stats().bakes, bakes, 'nothing was baked again');
+  limit = living;
+  assert.equal(look(), 0);
+  assert.ok(refused > 0);
+  limit = Infinity;
+  camera.x = world.bounds.maxX / 2; camera.y = world.bounds.maxY / 2;
+  rest(renderer.terrain, camera);
+  const parts = renderer.terrain.pictures();
+  assert.ok(parts.length > 3);
+  parts.at(-1).lost = true;
+  assert.equal(look(), 1, 'a single lost part is enough');
+  renderer.dispose();
 });

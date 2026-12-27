@@ -18,7 +18,7 @@ import { createGrudgeMeter } from './grudgeMeter.js';
 import { icon as uiIcon } from './icons.js';
 import { drawTypeIcon, drawTwistGlyph } from '../render/featureGlyphs.js';
 import { drawEmblem } from '../render/sprites.js';
-import { contextOf } from '../render/canvas.js';
+import { contextOf, losses } from '../render/canvas.js';
 import { makeHoldButton } from './holdConfirm.js';
 import { renewed } from './press.js';
 
@@ -111,7 +111,7 @@ export function createRegionCard({
     return c;
   }
   function paintGlyph(c, kind, id) {
-    const key = `${kind}:${id}`;
+    const key = `${kind}:${id}:${losses()}`; // painted again when the browser lost it (what a card with an icon shows changes every second: it holds the realm's gold)
     if (c.dataset.glyph === key) return;
     const ctx = contextOf(c);
     if (!ctx) return;

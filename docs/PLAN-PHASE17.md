@@ -1053,6 +1053,25 @@ The game held more than that, in the live version too. Seen in Safari's engine w
   - a saved picture of the map has no holes: when there is no room for it, the game says that it could not be saved, and the next try finds the room;
   - land that comes into view while the map zooms out is baked as large as it is seen; the squads' flags have the sizes of a ladder (steps of a fifth, never smaller than they are drawn).
 
+## 17AC. The pictures the browser loses (ninth round)
+A browser can lose what was painted on the canvases of a page while it runs: its graphics process was started again (a driver that failed, a laptop that woke up), or a phone let go of it while the page was in the
+background. The canvases stay, and are blank for good. Chrome and Edge (from 99) and Firefox (from 125) then say so with an event ([MDN](https://developer.mozilla.org/docs/Web/API/HTMLCanvasElement/contextlost_event)); Safari
+has none, up to 26.3 at least ([caniuse](https://caniuse.com/mdn-api_offscreencanvas_contextlost_event)). The game painted each part of the map once, kept it, and never noticed. In the live version too:
+
+| Chrome's graphics process killed while the map is shown | before | now |
+|---|---|---|
+| canvases of the page itself, as in a browser without `OffscreenCanvas` (Safari up to 16.3, Firefox up to 104) | none of the map's 158 pictures left (live version): an empty sea until the page was loaded again | the map is back at the first look 1.5 s later, and looks as it did |
+| `OffscreenCanvas`, which this machine without a graphics card keeps in ordinary memory | the map stays, the rival's seal is gone | the seal is there again |
+
+- **How the game knows** (`render/canvas.js`): every canvas tells it by that event. Where the browser has no such event the game looks for itself every five seconds: it draws one pixel of each part of the map side by side and reads them. A part
+  is opaque all over, so a blank pixel is a lost picture. Every browser is looked at this way after five seconds without a frame, by the wall clock, because a phone's own clock stands still while it sleeps. One look takes 0.4 ms in Chrome and 7 to
+  18 ms in Safari's engine on this machine.
+- **What it does then:** everything baked is dropped before the next frame, which paints what it needs again. The rival's seal and the icons of the region card, painted once each, are painted again as well.
+- **Tried** with a real kill of Chrome's graphics process, by hand, and by emptying every canvas of the running page in Chrome and in Safari's engine, with the browser's word and without it (a permanent check: 82 % of the map looked different on
+  the code before, 0 % now). Not on a real iPhone.
+- **A slip of 17AB, never live:** a battle's shade was built in the first frame and no longer when the battle opened. A saved battle whose land is broken was therefore no longer refused when it was opened ("you are back on the map"): it ended
+  every frame with an error. It is built on opening again, and a unit test holds that now, not only the browser check that found it.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -1086,4 +1105,5 @@ The game held more than that, in the live version too. Seen in Safari's engine w
 - `ROBUST_ONLY=7,2 node tools/check.mjs --only=robust` (17AA: the hours away; one part of the section or several)
 - `ROBUST_ONLY=8 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AB: a phone and a tablet that may hold 224 MB of canvases, and a page that may hold 60; the check refuses new ones past that, as Safari did, and counts a dropped
   one for good)
+- `ROBUST_ONLY=9,4 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AC: every canvas of the page emptied, with the browser's word and without; a saved battle that is broken)
 - the full `node tools/check.mjs`

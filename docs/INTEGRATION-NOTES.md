@@ -104,7 +104,7 @@ mountain tops get clipped, leaving dark blocks along chunk borders. What ships:
    territory). Territory is baked into chunks keyed by an owner signature. Fogged regions and the
    region under attack are passed as `-1`.
 
-### Off-screen canvases (`render/canvas.js`; PLAN-PHASE17 17AB)
+### Off-screen canvases (`render/canvas.js`; PLAN-PHASE17 17AB, 17AC)
 An iPhone or iPad up to iOS 16 allows all canvases of a page together 224 to 384 MB and then answers null to `getContext('2d')`; a canvas that is
 only dropped still counts until the garbage collector comes by, minutes later. So whatever keeps a baked picture goes by this:
 - **Make** it with `makeCanvas(w, h)`, which counts it for all caches of the page together, never with `new OffscreenCanvas` or `createElement('canvas')`. Take its
@@ -117,8 +117,12 @@ only dropped still counts until the garbage collector comes by, minutes later. S
 - **After a refusal** `renderer.beginFrame` sees `refusals()` changed and calls `makeRoom()`: everything that is not in view goes, and the allowance is 15 % below what was held.
 - **At the end:** a cache made for one world has `dispose()`; `renderer.setWorld` and `renderer.dispose` call them all. The saved picture of the map is drawn by a renderer of its own;
   `renderWorldImage` throws when anything was refused meanwhile (no picture rather than one with holes), and `saveTapestry` answers `{ ok: false }`.
+- **After a loss** (the browser's graphics process was started again: every canvas is blank for good) `losses()` has changed: by the event `contextrestored` of any canvas that `contextOf` has seen, or by
+  a look at the land's parts (`lookForLosses`, every 5 s where the browser has no such event, and in every browser after 5 s without a frame). `renderer.beginFrame` then drops everything
+  baked, and the frame bakes what it needs. **Whatever paints a canvas once and keeps it** outside these caches (the rival's seal, the icons of the region card) has `losses()` in the key
+  it paints by. A part of the land must stay opaque in its middle, or it is taken for lost.
 - `terrain.stats().holes` says how many parts of the last frame's view were not there. `render.canvasMemory.test.js` holds each of these rules; `ROBUST_ONLY=8` plays a
-  phone, a tablet and a page that may hold only 60 MB, with dropped canvases counted for good.
+  phone, a tablet and a page that may hold only 60 MB, with dropped canvases counted for good; `ROBUST_ONLY=9` empties every canvas of a running page.
 
 ### Water (`render/seaField.js`; `tiles-water.js` is no longer used for the baked sea)
 `drawWaterSplat` shades from `tile.height`, which on water is noise (unrelated to the coast), and

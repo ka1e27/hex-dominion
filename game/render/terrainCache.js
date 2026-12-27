@@ -425,6 +425,8 @@ export function createTerrainCache(world) {
     dispose() { invalidateAll(); sea.dispose(); stopGiving(); },
     invalidateAll,
     bakedChunkCount: () => baked.size,
+    /** Every baked part: sea and land, opaque all over. */
+    pictures: () => [...baked.values()].map((e) => e.canvas),
     stats: () => ({
       chunks: baked.size, megapixels: totalPx / 1e6, bucket: curBucket, bakes: bakeCount, holes, lastNow,
     }),

@@ -4,7 +4,7 @@
 // WHEN a line is spoken and WHAT it says, this only shows it.
 import { h } from './dom.js';
 import { drawEmblem } from '../render/sprites.js';
-import { contextOf } from '../render/canvas.js';
+import { contextOf, losses } from '../render/canvas.js';
 
 const DEFAULT_MS = 4200;
 const MEDAL_PX = 46;
@@ -39,6 +39,7 @@ function shadeHex(hex, amount) {
  * @param {HTMLCanvasElement} canvas
  * @param {LeaderBannerData['faction']} faction
  * @param {number} [cssPx]
+ * @returns {boolean} false: the page may hold no more canvases (render/canvas.js), nothing was drawn
  */
 export function drawMedallion(canvas, faction, cssPx = MEDAL_PX) {
   const f = { ...FALLBACK, ...faction };
@@ -48,7 +49,7 @@ export function drawMedallion(canvas, faction, cssPx = MEDAL_PX) {
   canvas.width = Math.round(cssPx * dpr);
   canvas.height = Math.round(cssPx * dpr);
   const ctx = contextOf(canvas);
-  if (!ctx) return; // refused
+  if (!ctx) return false; // refused
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssPx, cssPx);
   const c = cssPx / 2;
@@ -76,6 +77,7 @@ export function drawMedallion(canvas, faction, cssPx = MEDAL_PX) {
   ctx.stroke();
 
   drawEmblem(ctx, f.emblem, c, c + 0.5, cssPx * 0.5, CREAM);
+  return true;
 }
 
 /**
@@ -107,6 +109,7 @@ export function createLeaderBanner({ below } = {}) {
 
   let hideTimer = 0;
   let cleanTimer = 0;
+  let speaker = null;
   let medalKey = '';
   let tick = false;
 
@@ -138,6 +141,12 @@ export function createLeaderBanner({ below } = {}) {
     }, 320);
   }
 
+  /** The speaker's seal: painted for another one, and again when the browser lost it (render/canvas.js). */
+  function seal() {
+    const key = `${speaker.color}|${speaker.emblem}|${losses()}`;
+    if (key !== medalKey && drawMedallion(medal, speaker)) medalKey = key;
+  }
+
   /** @param {LeaderBannerData|null} data  a falsy value (or no line) hides the banner */
   function update(data) {
     if (!data || !data.line) {
@@ -149,11 +158,8 @@ export function createLeaderBanner({ below } = {}) {
     card.style.setProperty('--leader-light', f.colorLight || shadeHex(f.color, 0.35));
     card.style.setProperty('--leader-dark', f.colorDark || shadeHex(f.color, -0.35));
 
-    const key = `${f.color}|${f.emblem}`;
-    if (key !== medalKey) {
-      medalKey = key;
-      drawMedallion(medal, f);
-    }
+    speaker = f;
+    seal();
     nameEl.textContent = data.name || '';
     titleEl.textContent = data.title || '';
     lineEl.textContent = data.line;
@@ -184,9 +190,11 @@ export function createLeaderBanner({ below } = {}) {
     clearTimeout(cleanTimer);
   }
 
-  /** Re-measure while showing: a toast that arrives after the banner spoke pushes it down (the `below` elements include the toast lane). */
+  /** Every frame while it shows: re-measured (a toast that arrives after the banner spoke pushes it down, the `below` elements include the toast lane). */
   function reflow() {
-    if (isShowing()) place();
+    if (!isShowing()) return;
+    place();
+    seal();
   }
 
   return { el, update, hide, isShowing, reflow, destroy };

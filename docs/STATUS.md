@@ -1004,6 +1004,9 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     game held 389 MB after two looks around the map and a battle on a phone, 370 after one look on a tablet, and from then on every frame ended with an error.
     Now at most 162 MB on a phone and 201 on a tablet, and a page that may hold only 60 plays on with a part missing for one frame. Measured in Safari's
     engine and Chrome with the limit put back by hand, not on a real iPhone.
+  - The map comes back when the browser loses it (17AC, live too). When its graphics process is started again (a driver that fails, a laptop that wakes up, a
+    phone app in the background) every picture the map keeps is blank for good, and the player saw an empty sea until the page was loaded again. The game
+    notices now, by the browser's event or, in Safari, by a look every five seconds, and paints everything again before the next frame.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.

@@ -13,11 +13,12 @@ import { createArenaLayer } from './arenaLayer.js';
 import { createUnitLayer } from './units.js';
 import { createAmbient } from './ambient.js';
 import { createFx } from './fx.js';
-import { contextOf, refusals } from './canvas.js';
+import { contextOf, refusals, losses, lookForLosses } from './canvas.js';
 import { clearSpriteCaches } from './spriteCache.js';
 import { clearPuffSprites } from './clouds.js';
 
 export const MAX_DPR = 2;
+const LOOK_MS = 5000; // how often a browser that does not say when it lost the pictures (Safari) is looked after, and any browser after as long without a frame
 
 /**
  * Rectangles with round corners, for a canvas that cannot draw them (they came with Safari 16 and Firefox 112): the drawing code simply calls `ctx.roundRect`, and on an
@@ -91,6 +92,19 @@ export function createRenderer(canvas) {
     clearPuffSprites();
   }
 
+  let lossesSeen = losses();
+  const told = 'oncontextlost' in canvas;
+  let lookedAt = Date.now();
+  /** The browser lost what was painted (canvas.js): the frame bakes everything again that it needs. */
+  function bakeAgain() {
+    lossesSeen = losses();
+    if (!world) return;
+    terrain.invalidateAll();
+    arena.invalidate();
+    clouds.dispose();
+    makeRoom();
+  }
+
   /** @param {import('../world/generate.js').World} newWorld */
   function setWorld(newWorld) {
     disposeWorld();
@@ -137,6 +151,9 @@ export function createRenderer(canvas) {
    * @param {{x:number,y:number}} [shake]
    */
   function beginFrame(camera, shake) {
+    const now = Date.now(); // it goes on while a phone or a computer sleeps
+    if (world && Math.abs(now - lookedAt) > LOOK_MS) { lookedAt = now; lookForLosses(terrain.pictures); } else if (told) lookedAt = now;
+    if (losses() !== lossesSeen) bakeAgain();
     if (refusals() !== refusalsSeen) makeRoom();
     camera.resize(cssW, cssH);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

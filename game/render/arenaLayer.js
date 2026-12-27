@@ -52,7 +52,7 @@ export function createArenaLayer(world) {
       entry: null,
       bucket: 0,
       holeTiles,
-      mask: null, // drawDim builds it
+      mask: buildMask(holeTiles), // here, so that a saved battle whose land is broken is refused when it is opened, not in every frame
     };
   }
 
@@ -65,6 +65,7 @@ export function createArenaLayer(world) {
   function freeArena() {
     freeEntry();
     freeCanvas(arena?.mask?.canvas);
+    if (arena) arena.mask = null;
   }
 
   function end() {
@@ -325,7 +326,7 @@ export function createArenaLayer(world) {
   }
 
   return {
-    begin, end, drawTerritory: drawTerritoryLayer, drawDim, setPixelRatio, setCorridors, drawCorridors,
+    begin, end, invalidate: freeArena, drawTerritory: drawTerritoryLayer, drawDim, setPixelRatio, setCorridors, drawCorridors,
     get active() { return !!arena; },
   };
 }
