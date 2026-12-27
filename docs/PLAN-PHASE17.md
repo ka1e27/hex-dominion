@@ -985,14 +985,29 @@ leave nothing that a person should look at. What it found on the way, all of it 
 | owns nearly every Boon of a dynasty, and two are left to offer | a third card is left over from the offer before (after a reload: an empty one); pressing it says "That Boon is no longer on offer." and closes the draft | two cards, and "These are the last ones left." |
 | presses Reroll then | it takes 1 Renown and deals the same two | it is greyed: "it could only deal these again" |
 | presses the key of a power that is not unlocked yet (R and T in a young realm) | nothing | "Unlock this power in the War Council", as a press on its button says |
+| presses a power that is not unlocked in a dynasty founded under Iron Will (all but Rally) | "Unlock this power in the War Council", which sells none until the next founding | "Iron Will, your founding Challenge: no powers until your next founding." |
+| presses a power there, or on Holy Ground, with the Militia Captain in command | "Your General's ability still works." (he has none) | that is left out |
 | opens the `?` card on a phone (390x844) | the touch controls begin under 19 rows of mouse and keys, 898 px down of 676 to be seen | they come first, all of them in view |
 | looks there for the General's ability (G), the key for the battle's speed (F), Tab on the map of a battle | not named, though the card promises every control | all three |
+| sends a commander out in a Quick Conquest, who loses it | "Nothing else is lost.", while the streak has ended, the commander is wounded and, with Fortune Favours, 15 % of the gold is gone; none of it is said | the card claims nothing of the kind, and what it cost is said as after any lost battle |
+| wins one with Plunderers or Privateers; loses one that fulfils a contract | the gold is in the treasury without a word; the contract is paid without a word | both are said |
+| founds a dynasty | 15 to 21 pages of the Codex that were open (the raids, the rivals, the Boons, the Bounty Board...) are "Not yet discovered" again | they stay open |
+| presses the `?` of the Generals panel in a new realm, or of the Bounty Board before there is one | the Codex opens on "Not yet discovered" | on the page it names, open |
+| owns the Quick Conquest Legacy, its hint not seen | its page stays closed: it asked for a node that no save has | open |
+| wins two battles that bring a Boon soon after each other, early in a realm or in any later dynasty | the first offer is kept back ("one new thing at a time": no card, no chip, no word), and the second takes its place: a Boon less, and nobody says so | later dynasties keep nothing back; in the first, the offer kept back comes once the newer one is taken: "Another Boon awaits" |
 
 - **How a dynasty runs out of Boons:** a continent has 25 to 38 regions to take, and 29 to 34 of the 35 Boons can do something on it. Every win at Fair or harder offers one, a region taken back too, so only a long dynasty that
   is fought through gets there. The rules had thought of it (fewer than three are dealt, and none when none is left), the card had not.
 - **Whose list comes first** in the `?` card is decided by what the player used last, a finger or the mouse (the same question that words the hints). On a desktop the card is 760 px wide instead of 400: both lists side by side,
   most rows on one line.
 - **The card's test goes by the key map itself**, so that no new key can be forgotten.
+- **What a player has met stays met.** The Codex and the pacing of new systems (PLAN-PHASE10) both read what the save shows of a system, and a founding starts those traces over. Whoever has founded a dynasty has finished a
+  continent, and every continent has the raids, the rivals, the Board, the Boons, the streak, Unrest and the events: from the second dynasty on they count as known (`later()` in `app/codexTopics.js`, `EVERY_CONTINENT` in
+  `app/pacer.js`). A rival that only some continents have (the Ashen Host, the Sea Kings) counts as met once its capital has fallen in any dynasty (the Deeds are lifetime).
+- **An offer the game keeps back is owed.** The first Boon of a realm waits behind the system that was introduced last, 152 seconds or more (the streak, the Deeds and the Board may have their turn first); a quick player has won
+  again by then. `holdOffer` marks the offer nobody has seen, `offerBoons` notes it in `boons2.waiting` instead of dropping it, and `dealWaiting` deals it on the map once the newer one is taken: three fresh cards, as nobody
+  had seen the old ones. An offer that was shown and put off is replaced by the next one as ever, and the card says so.
+- **A Quick Conquest has no battle in the battle manager**, so nothing that listens for a finished battle hears of it: `scenes/world.js quickDone` says what `finishQuickConquest` returns, a win and a loss alike.
 
 ## QA
 - `npm test`
@@ -1022,5 +1037,6 @@ leave nothing that a person should look at. What it found on the way, all of it 
 - `node tools/check.mjs --only=robust,battleline,phase12` (17W)
 - `node tools/check.mjs --only=desktop,phone,panels`, and `--engine=webkit --only=phone` (17X)
 - `node tools/check.mjs --only=frontier,toplane,sideways`, and `--engine=webkit --only=goals,keepsakes` (17Y; `TOPLANE_ONLY=phone` and `SIDEWAYS_ONLY=740` run one screen of theirs)
-- `node tools/pressall.mjs` (17Z; about half an hour; `--only=raid,vendetta` for the ✕ alone), `node tools/check.mjs --only=phase7,options,dialogs` (17Z: the last two Boons, the key of a locked power, the order of the `?` card)
+- `node tools/pressall.mjs` (17Z; about half an hour; `--only=raid,vendetta` for the ✕ alone), `node tools/check.mjs --only=phase7,options,dialogs` (17Z: the last two Boons, the key of a locked power, the order of the `?` card),
+  `--only=phase5,codex` (Iron Will, a lost Quick Conquest, the pages after a founding), `PHASE7_ONLY=held node tools/check.mjs --only=phase7` (two Boons in a row while they wait their turn)
 - the full `node tools/check.mjs`

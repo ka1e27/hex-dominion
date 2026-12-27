@@ -10,6 +10,7 @@
 //   7. a Duo via dev hooks (Scorched Earth owned, Engineers offered): the pick plays the Duo reveal; the Duo is in the strip
 //   8. every rarity frame (Common, Rare, Legendary, Cursed) and the Champion's eye frame, shot; two Boons left: two cards, and a reroll that is refused with the reason
 //   9. no console errors
+//   A page of its own (`heldScenario`): a brand-new realm where the Boons wait their turn (one new thing at a time): two wins that each bring a Boon give two Boons.
 import { mkdir } from 'node:fs/promises';
 import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
 
@@ -306,11 +307,89 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
   await t.page.close();
 }
 
+/**
+ * The first Boon of a realm waits behind the system that was introduced last (game/app/pacer.js). A quick player wins the next battle meanwhile, and that win's
+ * offer took the place of the first, which nobody had seen: no card, no chip, no word (PLAN-PHASE17 17Z). Both come now, one after the other.
+ */
+async function heldScenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
+  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile });
+  const q = (fn, ...a) => t.page.eval(fn, ...a);
+  const tag = (s) => `phase7 ${name}, the first Boons: ${s}`;
+  const offered = () => q(() => {
+    const seen = (e) => !!e && !e.hidden && e.getClientRects().length > 0;
+    return {
+      draft: [...document.querySelectorAll('.boon-draft:not([hidden]) .boon-card')].filter(seen).map((c) => c.dataset.boon), chip: seen(document.querySelector('.hud-boon-chip')),
+      note: [...document.querySelectorAll('.boon-draft-note')].filter(seen).map((e) => e.textContent).join(' '), toasts: [...document.querySelectorAll('.toast')].map((e) => e.textContent.trim()).filter((x) => /Boon/.test(x)),
+      owned: window.__hd.state.boons2.owned.slice(),
+    };
+  });
+  try {
+    ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('a new realm'));
+    await q(() => {
+      const hd = window.__hd;
+      window.__HD_TEST_NO_BOON_MOMENTS = false; window.__HD_TEST_NO_PACING = false; // as a player has them
+      hd.hideDev(true);
+      hd.state.settings.hints = false;
+      hd.conquerRegions(2); // Boons are unlocked from the next battle won
+      hd.state.frontier.activeSec = 0; // (the first raid's own quiet time is far off)
+      hd.services.pacer.reset();
+      hd.services.pacer.introduce('something new'); // a moment ago (a name of the check's own: what the realm knows already starts no wait)
+    });
+    await sleep(700);
+    ok(await q(() => !window.__hd.services.pacer.ready('boons')), tag('(control) the Boons have to wait their turn'));
+    for (const n of ['first', 'second']) {
+      await q(async () => {
+        const hd = window.__hd;
+        const P = await import(new URL('game/meta/progression.js', document.baseURI).href);
+        const id = P.attackableFrontier(hd.state, hd.world).find((x) => !hd.world.regions[x].type && !hd.world.regions[x].isCapital && !hd.state.relics.placed[x]);
+        hd.startBattle(id);
+      });
+      ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag(`the ${n} battle is live`));
+      await q(() => { window.__hd.battles.list()[0].labelAtAttack = 'Fair'; window.__hd.winBattle(); }); // (a first ring often reads Easy, which brings no Boon)
+      await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.dataset.result === 'victory'; }, 30000);
+      await sleep(LOOK + 900);
+      await t.clickText('.results-action', 'Continue');
+      ok(await t.waitFor(() => window.__hd.scene === 'world' && !!window.__hd.state.boons2.pending, 12000), tag(`the ${n} win leads to the map, with an offer made`));
+      await sleep(900);
+      const o = await offered();
+      ok(!o.draft.length && !o.chip && !o.toasts.length, tag(`it waits its turn: no card, no chip, no word (${JSON.stringify(o)})`));
+    }
+    // the wait goes by, as often as it takes: the streak, the Deeds and the Bounty Board may have their turn first
+    await q(async () => { for (let i = 0; i < 12 && !window.__hd.services.pacer.known('boons'); i++) { window.__hd.state.stats.playSec += 200; await new Promise((r) => setTimeout(r, 250)); } });
+    for (const [n, word] of [['the second win’s', 'A Boon awaits'], ['the first win’s', 'Another Boon awaits']]) {
+      ok(await t.waitFor(() => { const c = document.querySelector('.hud-boon-chip'); return !!c && !c.hidden && c.getClientRects().length > 0; }, 6000), tag(`${n} Boon has its chip`));
+      // (on a phone the word waits while a rival speaks, and behind the two notices that are up already)
+      const told = await t.waitFor((w) => [...document.querySelectorAll('.toast')].some((e) => e.textContent.trim().startsWith(w)), 15000, word);
+      const o = await offered();
+      ok(told && o.toasts.length === 1, tag(`and one word: ${o.toasts.join(' | ') || 'none'}`));
+      await sleep(LOOK);
+      await t.clickSel('.hud-boon-chip');
+      ok(await t.waitFor(() => { const d = document.querySelector('.boon-draft'); return !!d && !d.hidden; }, 4000), tag('a press on the chip opens it'));
+      await sleep(LOOK + 500);
+      const d = await offered();
+      ok(d.draft.length === 3 && !d.note && d.draft.every((id) => !d.owned.includes(id)), tag(`three cards, and no word of a missed pick (${d.draft.join(', ')}${d.note ? `; ${d.note}` : ''})`));
+      await t.clickSel(`.boon-card[data-boon="${d.draft[0]}"]`);
+      ok(await t.waitFor((id) => document.querySelector('.boon-draft').hidden && window.__hd.state.boons2.owned.includes(id), 6000, d.draft[0]), tag(`a press takes ${d.draft[0]}`));
+    }
+    await sleep(900);
+    const end = await offered();
+    ok(end.owned.length === 2 && !end.chip && !end.draft.length, tag(`two wins, two Boons, nothing left over (${end.owned.join(', ')})`));
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs);
+  } catch (e) {
+    ok(false, tag(`scenario threw: ${e && e.message}`));
+  }
+  await t.page.close();
+}
+
 export async function phase7Checks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== phase7: Relic glint and card line, claim, the Boon draft (reroll, pick), the pending chip, a Duo, the frames, the Reliquary ==');
   await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
   const only = process.env.PHASE7_ONLY || '';
-  if (!only || only === 'desktop') await scenario(open, BASE, ok, sleep, allErrors, { width: 1440, height: 900, mobile: false, name: 'desktop' });
-  if (!only || only === 'phone') await scenario(open, BASE, ok, sleep, allErrors, { width: 390, height: 844, mobile: true, name: 'phone' });
+  const DESKTOP = { width: 1440, height: 900, mobile: false, name: 'desktop' }; const PHONE = { width: 390, height: 844, mobile: true, name: 'phone' };
+  if (!only || only === 'desktop') await scenario(open, BASE, ok, sleep, allErrors, DESKTOP);
+  if (!only || only === 'phone') await scenario(open, BASE, ok, sleep, allErrors, PHONE);
+  for (const dev of [DESKTOP, PHONE]) if (!only || only === dev.name || only === 'held') await heldScenario(open, BASE, ok, sleep, allErrors, dev);
 }

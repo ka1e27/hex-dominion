@@ -51,17 +51,21 @@ const seenHint = (state, ...ids) => ids.some((id) => !!o(o(state.tutorial).seen)
 const won = (state) => (o(state.stats).battlesWon | 0) > 0;
 const owned = (state) => (Array.isArray(state.owner) ? state.owner.filter((x) => x === 0).length : 0);
 const dynastyLevel = (state) => o(state.dynasty).level | 0;
+// A later dynasty: whoever has finished a continent has met what every continent has (the raids, the Board, the Boons, the rivals...). The save's own traces of
+// it start over with each founding, so 14 to 20 pages read "Not yet discovered" again in every new dynasty (PLAN-PHASE17 17Z).
 const later = (state) => dynastyLevel(state) > 1;
 const fr = (state) => o(state.frontier);
-const raids = (state) => (o(fr(state).stats).raids | 0) > 0 || (Array.isArray(fr(state).incoming) && fr(state).incoming.length > 0);
+const raids = (state) => later(state) || (o(fr(state).stats).raids | 0) > 0 || (Array.isArray(fr(state).incoming) && fr(state).incoming.length > 0);
 const anyKeys = (x) => Object.keys(o(x)).length > 0;
 const anyLevel = (arr) => Array.isArray(arr) && arr.some((v) => (v | 0) > 0);
 const gens = (state) => o(state.generals);
 const roster = (state) => (Array.isArray(gens(state).roster) ? gens(state).roster : []);
-const renownEarned = (state) => (o(state.renown).earned | 0) > 0;
+const renownEarned = (state) => later(state) || (o(state.renown).earned | 0) > 0;
 const met = (state) => (Array.isArray(state.metFactions) ? state.metFactions : []);
+// a rival that only some continents have: met on this one, or its capital fell in an earlier dynasty (the Deeds are lifetime)
+const metEver = (state, faction) => met(state).includes(faction) || (o(o(gens(state).deeds).progress)[`capital:${faction}`] | 0) > 0;
 const evLog = (state) => o(o(state.worldEvents).log);
-const evAny = (state) => Object.values(evLog(state)).some((n) => (n | 0) > 0) || !!o(state.worldEvents).pending;
+const evAny = (state) => later(state) || Object.values(evLog(state)).some((n) => (n | 0) > 0) || !!o(state.worldEvents).pending;
 const boons2 = (state) => o(state.boons2);
 // the Reliquary is lifetime, kept with the Generals (state.generals.reliquary). PLAN-PHASE17 17I: this read state.reliquary, which no save has,
 // so the Reliquary page locked again with every new dynasty
@@ -113,7 +117,7 @@ export const CODEX_TOPICS = [
   { id: 'rally', group: 'battles', title: 'Rally', icon: 'horn', seen: (s) => won(s) || seenHint(s, 'B4'),
     lines: ['Rally sends troops from every settlement you hold to one target at once.', 'Use it to land one big blow where a trickle would be beaten piecemeal.'],
     numbers: [['Each site sends', pct(rally.share)], ['Cooldown', secs(rally.cooldown)]] },
-  { id: 'powers', group: 'battles', title: 'Battle powers', icon: 'flame', seen: (s) => Object.keys(o(s.upgrades)).some((k) => k !== 'rally' && (s.upgrades[k] | 0) > 0) || seenHint(s, 'P1'),
+  { id: 'powers', group: 'battles', title: 'Battle powers', icon: 'flame', seen: (s) => later(s) || Object.keys(o(s.upgrades)).some((k) => k !== 'rally' && (s.upgrades[k] | 0) > 0) || seenHint(s, 'P1'),
     lines: ['Powers are bought in the War Council and recharge during a battle.', 'Firestorm burns a spot after a short delay, Bulwark hardens a settlement, March speeds your squads and Levy adds troops everywhere.'],
     numbers: [['Firestorm', `${fs.damage} damage, ${secs(fs.cooldown)}`], ['Bulwark', `×${bul.mult} defence for ${secs(bul.duration)}`], ['March', `×${mar.mult} speed for ${secs(mar.duration)}`], ['Levy', `+${levy.troops} troops a site, ${secs(levy.cooldown)}`]] },
   { id: 'crowns', group: 'battles', title: 'Crowns', icon: 'crown', seen: (s) => won(s),
@@ -126,15 +130,15 @@ export const CODEX_TOPICS = [
     lines: ['Every region you hold pays gold every second, deeper regions more. Your treasury keeps earning while you are away, up to a cap.',
       'Conquering a region also pays a one-off bounty.'],
     numbers: [['Away cap', `${ECONOMY.offlineCapHours} h, more with Treasury upgrades`], ['Capitals pay', `×${ECONOMY.capitalIncomeMult}`], ['Bounty', `${ECONOMY.bountySeconds} s of your whole realm’s income`]] },
-  { id: 'council', group: 'realm', title: 'The War Council', icon: 'castle', seen: (s) => seenHint(s, 'M1') || Object.keys(o(s.upgrades)).length > 1,
+  { id: 'council', group: 'realm', title: 'The War Council', icon: 'castle', seen: (s) => later(s) || seenHint(s, 'M1') || Object.keys(o(s.upgrades)).length > 1,
     lines: ['The War Council sells upgrades for gold: stronger armies, a bigger War Camp, powers and a deeper treasury.', 'The card marked Best value, in the Army or Powers tab, raises your army power the most for its price.',
       'When something you buy or choose makes a frontier region easier, its label shows a green ▲ for a while: a War Council level, a Work, a General’s skill, a hired mercenary or a Boon.'],
     numbers: [] },
-  { id: 'prosperity', group: 'realm', title: 'Prosperity and Festivals', icon: 'wheat', seen: (s) => anyLevel(s.prosperity) || owned(s) > 2,
+  { id: 'prosperity', group: 'realm', title: 'Prosperity and Festivals', icon: 'wheat', seen: (s) => later(s) || anyLevel(s.prosperity) || owned(s) > 2,
     lines: ['A region you hold grows over time: fields, then cottages and a windmill, then paved roads and a market. Each level raises its income.',
       'A Festival, paid in Renown, raises a region’s Prosperity at once.'],
     numbers: (s) => [['Levels', PROSPERITY.labels.filter(Boolean).join(' · ')], ['Grows after', PROSPERITY.thresholdsMs.map((ms) => span(ms / edictMods(s).prosperityRateMult)).join(' · ')], ['Income per level', `+${pct(PROSPERITY.incomeBonusPerLevel)}`]] },
-  { id: 'works', group: 'realm', title: 'Region Works', icon: 'pick', seen: (s) => anyKeys(s.works) || seenHint(s, 'M3'),
+  { id: 'works', group: 'realm', title: 'Region Works', icon: 'pick', seen: (s) => later(s) || anyKeys(s.works) || seenHint(s, 'M3'),
     lines: ['Works are buildings in a region you hold. Most help battles in the regions next to it; a Market raises its own region’s income.', 'More slots open as the region prospers; a Work can be upgraded or pulled down for part of its price.'],
     numbers: [['Kinds', list(WORK_TYPES.map(nameOf))], ['Levels', String(WORKS.maxLevel)], ['Refund', pct(WORKS.demolishRefund)]] },
 
@@ -147,10 +151,10 @@ export const CODEX_TOPICS = [
     lines: ['In a defense the war band attacks your settlements and you hold out until the siege timer runs down. Hold your keep and the raid fails.',
       'Beating a raid pays a share of a bounty and earns Renown.'],
     numbers: [['Siege timer', `${secs(FRONTIER.siegeSecByTier[0])} to ${secs(FRONTIER.siegeSecByTier[FRONTIER.siegeSecByTier.length - 1])}`], ['Reward', `${pct(FRONTIER.reward.bountyShare)} of a bounty`], ['Renown', `+${RENOWN.earn.defenseWon}`]] },
-  { id: 'occupation', group: 'defense', title: 'Occupation', icon: 'lock', seen: (s) => anyKeys(s.occupation) || (o(fr(s).stats).defensesLost | 0) > 0,
+  { id: 'occupation', group: 'defense', title: 'Occupation', icon: 'lock', seen: (s) => later(s) || anyKeys(s.occupation) || (o(fr(s).stats).defensesLost | 0) > 0,
     lines: ['A raid you lose leaves the region occupied: it stops paying and its border is drawn hatched in the occupier’s colour.', 'Attack it to take it back; a retake pays and earns Renown.'],
     numbers: [['Retake Renown', `+${RENOWN.earn.retake}`], ['Militia after a retake', pct(FRONTIER.retakeMilitiaFill)]] },
-  { id: 'forts', group: 'defense', title: 'Fortifications', icon: 'tower', seen: (s) => anyKeys(s.forts) || seenHint(s, 'F4'),
+  { id: 'forts', group: 'defense', title: 'Fortifications', icon: 'tower', seen: (s) => later(s) || anyKeys(s.forts) || seenHint(s, 'F4'),
     lines: ['Fortifications are built in a region you hold and fight only when it is raided.', 'Arrow Towers shoot, Walls harden the keep and the forts, a Militia Hall grows the garrison and a Beacon gives more warning.'],
     numbers: [['Kinds', list(FORT_TYPES.map((t) => (FORTS.copy && FORTS.copy.names && FORTS.copy.names[t]) || nameOf(t)))], ['Slots', `${FORTS.slots.base}, more with Prosperity`], ['Walls', `×${FORTS.effects.walls.defMult[0]} defence`]] },
   { id: 'militia', group: 'defense', title: 'Militia', icon: 'shield', seen: (s) => anyKeys(s.militia) || raids(s),
@@ -168,22 +172,22 @@ export const CODEX_TOPICS = [
   { id: 'renown', group: 'people', title: 'Renown', icon: 'laurel', seen: renownEarned,
     lines: ['Renown is earned by deeds: crowns, defenses held, retakes and capitals. Now and then a merchant sells a little.', 'Spend it on Festivals, training and hiring Generals, Musters and rerolls.'],
     numbers: [['Per crown', `+${RENOWN.earn.crown}`], ['Per capital', `+${RENOWN.earn.capital}`], ['A mercenary', `${RENOWN.cost.mercenary} Renown`]] },
-  { id: 'rivals', group: 'people', title: 'Rival leaders', icon: 'pennant', seen: (s) => met(s).some((f) => f > 1),
+  { id: 'rivals', group: 'people', title: 'Rival leaders', icon: 'pennant', seen: (s) => later(s) || met(s).some((f) => f > 1),
     lines: ['Each rival faction has a leader with a temper of their own: some raid early and hard, some wait behind their walls.', 'Their capital holds their keep; take it and the faction loses heart.'],
     numbers: [] },
-  { id: 'grudges', group: 'people', title: 'Grudges and Vendettas', icon: 'skull', seen: (s) => met(s).some((f) => f > 1) && (Object.keys(o(s.grudges)).some((k) => /^\d+$/.test(k)) || owned(s) > 3),
+  { id: 'grudges', group: 'people', title: 'Grudges and Vendettas', icon: 'skull', seen: (s) => later(s) || met(s).some((f) => f > 1) && (Object.keys(o(s.grudges)).some((k) => /^\d+$/.test(k)) || owned(s) > 3),
     lines: ['Every region you take from a rival fills their Grudge. A full Grudge becomes a Vendetta: a big war band led by a Champion.', 'Beat it for a Trophy that strengthens you against that rival.'],
     numbers: [['Region taken', `+${GRUDGES.gains.region}`], ['Capital taken', `+${GRUDGES.gains.capital}`], ['Vendetta at', String(GRUDGES.max)], ['Trophy', `+${pct(GRUDGES.vendetta.trophyAtk)} attack`]] },
   // --- The map ---
-  { id: 'regionTypes', group: 'map', title: 'Region types', icon: 'map', seen: (s) => seenHint(s, 'V1') || owned(s) > 3,
+  { id: 'regionTypes', group: 'map', title: 'Region types', icon: 'map', seen: (s) => later(s) || seenHint(s, 'V1') || owned(s) > 3,
     lines: ['Some regions are special: a Gold Mine pays more, a Monastery grants Renown and scouts its neighbours, a Bandit Hold fights harder and pays well, Ruins hide an ancient tower.',
       'One region may be a Dragon’s Lair: optional, dangerous and rich.'],
     numbers: [['Types', list(REGION_TYPES.map((t) => (FEATURES.copy.typeNames && FEATURES.copy.typeNames[t]) || nameOf(t)))], ['Dragon', `${FEATURES.dragon.hp} hp, breath every ${secs(FEATURES.dragon.breathSec)}`]] },
-  { id: 'twists', group: 'map', title: 'Battle twists', icon: 'sun', seen: (s) => seenHint(s, 'V1', 'V2', 'V3') || owned(s) > 3,
+  { id: 'twists', group: 'map', title: 'Battle twists', icon: 'sun', seen: (s) => later(s) || seenHint(s, 'V1', 'V2', 'V3') || owned(s) > 3,
     lines: ['A twist changes how a battle plays: Night shortens tower range, a Blizzard slows everyone, Holy Ground forbids powers, a Siege shuts the keep behind a Gate, a Raid asks you to hold shrines.',
       'The twist shows on the region’s label before you attack.'],
     numbers: [['Twists', list(TWISTS.map((t) => (FEATURES.copy.twistNames && FEATURES.copy.twistNames[t]) || nameOf(t)))], ['Blizzard speed', pct(FEATURES.blizzard.speed)], ['Night tower range', pct(FEATURES.night.towerRange)]] },
-  { id: 'unrest', group: 'map', title: 'Unrest', icon: 'flag', seen: (s) => !!o(s.unrest).toasted || anyKeys(o(s.unrest).thin), // PLAN-PHASE11b
+  { id: 'unrest', group: 'map', title: 'Unrest', icon: 'flag', seen: (s) => later(s) || !!o(s.unrest).toasted || anyKeys(o(s.unrest).thin), // PLAN-PHASE11b
     lines: ['When nothing on your frontier reads Easy or Fair for a while, the weakest region there falls into Unrest: its garrisons thin minute by minute until you attack it or something becomes Easy or Fair.',
       'Its label and its chance of winning already count the thinning. Once calm it slowly recovers. There is no Unrest in a challenge.'],
     numbers: [['Starts after', secs(UNREST.idleSec)], ['Thins', `${pct(UNREST.perMin)} a minute, at most ${pct(UNREST.max)}`], ['Recovers', `${pct(UNREST.recoverPerMin)} a minute`]] },
@@ -193,7 +197,7 @@ export const CODEX_TOPICS = [
     numbers: [['Kinds', list(Object.keys(EVENTS.weights).map((k) => EVENTS.copy.titles[k] || nameOf(k)))], ['Time to answer', secs(EVENTS.offerSec)], ['About every', mins(EVENTS.meanSec)]] },
 
   // --- Goals ---
-  { id: 'bounties', group: 'goals', title: 'The Bounty Board', icon: 'bounty', seen: (s) => !!o(s.bounties).unlocked,
+  { id: 'bounties', group: 'goals', title: 'The Bounty Board', icon: 'bounty', seen: (s) => later(s) || !!o(s.bounties).unlocked,
     lines: ['The Bounty Board, at the top of the Regions list, offers contracts: win without powers, take a typed region, hold a defense unbroken.', 'A fulfilled contract pays gold and often Renown; a contract you dislike can be rerolled.'],
     numbers: [['Contracts', `${BOUNTIES.slots}, more with ${slotSources.join(' or ')}`], ['Free reroll every', mins(BOUNTIES.freeRerollSec)], ['Reroll', `${BOUNTIES.rerollRenown} Renown`]] },
   { id: 'streak', group: 'goals', title: 'The Conquest Streak', icon: 'flame', seen: (s) => (o(s.streak).count | 0) >= STREAK.hideBelow || (o(s.stats).battlesWon | 0) >= 2,
@@ -216,15 +220,15 @@ export const CODEX_TOPICS = [
   { id: 'challenges', group: 'dynasties', title: 'Challenges', icon: 'skull', seen: later,
     lines: ['Challenges make a dynasty harder in exchange for more Legacy at the next founding. They cannot be removed until then.'],
     numbers: [['Challenges', list(CHALLENGE_LIST.map((c) => c.name))], ['Legacy bonus', `+${pct(CHALLENGES.legacyBonus)}`]] },
-  { id: 'quick', group: 'dynasties', title: 'Quick Conquest', icon: 'speed', seen: (s) => later(s) && (!!o(o(gens(s).legacy).nodes).quick || seenHint(s, 'D2')),
+  { id: 'quick', group: 'dynasties', title: 'Quick Conquest', icon: 'speed', seen: (s) => later(s) && (!!o(o(gens(s).legacy).nodes).quickConquest || seenHint(s, 'D2')), // (the node's id: it read `quick`, which no save has)
     lines: ['With the Quick Conquest Legacy, your commander can take an easy region on their own: no battle to fight, a smaller bounty.', 'Capitals, Bandit Holds and the Dragon still need you.'],
     numbers: [['For regions labelled', QUICK.label], ['Bounty', pct(QUICK.bountyShare)]] },
 
   // --- Boons and Relics ---
-  { id: 'boons', group: 'boons', title: 'Boons', icon: 'boonCard', seen: (s) => (Array.isArray(boons2(s).owned) && boons2(s).owned.length > 0) || !!boons2(s).pending,
+  { id: 'boons', group: 'boons', title: 'Boons', icon: 'boonCard', seen: (s) => later(s) || (Array.isArray(boons2(s).owned) && boons2(s).owned.length > 0) || !!boons2(s).pending,
     lines: ['After a hard-won conquest you pick one of three Boons. They last the whole dynasty and stack.', 'Rarer Boons are stronger; a cursed one has a price. A pick can be left for later from the HUD chip.'],
     numbers: [['Choices', String(BOONS.choices)], ['In the pool', String(BOON_LIST.length)], ['Rarity', Object.entries(BOONS.rarityWeights).map(([k, v]) => `${cap(k)} ${pct(v)}`).join(' · ')], ['Reroll', `${BOONS.rerollRenown} Renown`]] },
-  { id: 'duos', group: 'boons', title: 'Duos', icon: 'duoLink', seen: (s) => Array.isArray(boons2(s).owned) && boons2(s).owned.length >= 3,
+  { id: 'duos', group: 'boons', title: 'Duos', icon: 'duoLink', seen: (s) => later(s) || (Array.isArray(boons2(s).owned) && boons2(s).owned.length >= 3),
     lines: ['Two Boons that belong together make a Duo: owning both unlocks a third effect at no cost.'],
     numbers: [['Duos', String(DUO_LIST.length)]] },
   { id: 'relics', group: 'boons', title: 'Relics', icon: 'chest', seen: relicSeen,
@@ -235,20 +239,20 @@ export const CODEX_TOPICS = [
     numbers: [['Slots', String(RELIC_LIST.length)]] },
 
   // --- The Ashen Host ---
-  { id: 'ashen', group: 'ashen', title: 'The Ashen Host', icon: 'skullCrown', seen: (s) => met(s).includes(ASHEN.factionId),
+  { id: 'ashen', group: 'ashen', title: 'The Ashen Host', icon: 'skullCrown', seen: (s) => metEver(s, ASHEN.factionId),
     lines: ['The Ashen Host is a rival of the dead. Troops you lose at their settlements rise and join them.',
       'Their capital, the Barrow Keep, raises its dead on a timer. Fire burns the dead before they can rise.'],
     numbers: (s, late) => [['Your losses that rise', pct(late.fallenShare)], ['Barrow Keep rises every', secs(late.risingSec)], ['Burning ground', secs(ASHEN.fallen.burnSec)]] },
   // --- The sea (Phase 12) ---
-  { id: 'archipelago', group: 'sea', title: 'Archipelagos', icon: 'ford', seen: (s) => !!s.archipelago || met(s).includes(SEA.factionId),
+  { id: 'archipelago', group: 'sea', title: 'Archipelagos', icon: 'ford', seen: (s) => !!s.archipelago || metEver(s, SEA.factionId),
     lines: [`From Dynasty ${['', 'I', 'II', 'III', 'IV', 'V', 'VI'][ARCHIPELAGO.fromDynasty] || ARCHIPELAGO.fromDynasty} a new continent may be an archipelago: islands joined by fords, the pale sandbars across the straits.`,
       'Fords are slow to cross. Every island has one or two harbours, and a region on the coast gets a harbour site in its battles.'],
     numbers: [['Chance per founding', `1 in ${ARCHIPELAGO.chanceOneIn}`], ['Islands', `${ARCHIPELAGO.islands[0]} to ${ARCHIPELAGO.islands[1]}`], ['Ford march cost', `×${FORD.marchMult}`]] },
-  { id: 'seaLanes', group: 'sea', title: 'Sea lanes', icon: 'seaLane', seen: (s) => !!s.archipelago || met(s).includes(SEA.factionId),
+  { id: 'seaLanes', group: 'sea', title: 'Sea lanes', icon: 'seaLane', seen: (s) => !!s.archipelago || metEver(s, SEA.factionId),
     lines: ['Hold two harbours and your troops sail between them by sea lane: the dotted arc along the coast. It is fast, but towers on the coast shoot at the boats.',
       'Take an enemy harbour to cut their lanes.'],
     numbers: (s, late) => [['Lane march cost', `×${+late.laneCost.toFixed(2)}`]] },
-  { id: 'seaKings', group: 'sea', title: 'The Sea Kings', icon: 'trident', seen: (s) => met(s).includes(SEA.factionId),
+  { id: 'seaKings', group: 'sea', title: 'The Sea Kings', icon: 'trident', seen: (s) => metEver(s, SEA.factionId),
     lines: ['The Sea Kings hold their land lightly and strike from the sea: their raids can land on any coast of yours, so fortify your harbours.',
       'In battle their longships sail between any two coastal settlements they hold. Take their harbours to cut them off.',
       'Their capital, the Tide Fortress, floods the fords around it on a timer. A rising ring of water warns you first: get off the sandbars.'],
@@ -301,16 +305,17 @@ export const PANEL_TOPICS = {
 
 /**
  * The Codex as plain data for the UI kit: { groups: [{ id, title, topics: [{ id, title, icon, locked, lines, numbers }] }], unlocked, total }.
- * A locked topic carries no lines or numbers (no spoilers).
+ * A locked topic carries no lines or numbers (no spoilers). `asked`: the topic a panel's "?" names, always open: the player stands in front of it (the "?" of
+ * Generals answered "Not yet discovered" to whoever had not won a battle yet, the Bounty Board's to whoever had not conquered).
  */
-export function codexData(state) {
+export function codexData(state, asked = null) {
   let unlocked = 0;
   const late = lateRivals(state || {}); // a page whose numbers this realm changes (Ascension, Boons, Relics) builds them from it
   const groups = CODEX_GROUPS.map((g) => ({
     id: g.id, title: g.title,
     topics: CODEX_TOPICS.filter((t) => t.group === g.id).map((t) => {
       let open = false;
-      try { open = !!t.seen(state || {}); } catch { open = false; }
+      try { open = t.id === asked || !!t.seen(state || {}); } catch { open = false; }
       if (open) unlocked += 1;
       return open ? { id: t.id, title: t.title, icon: t.icon, locked: false, lines: t.lines, numbers: typeof t.numbers === 'function' ? t.numbers(state, late) : t.numbers }
         : { id: t.id, title: t.title, icon: 'lock', locked: true, lines: [], numbers: [] };

@@ -15,6 +15,9 @@ export function firstRaidReserved(state, reserveSec = PACING.firstRaidReserveSec
   return at != null && Math.abs((Number(state.frontier.activeSec) || 0) - at) < reserveSec;
 }
 
+/** What every continent shows before it is finished. */
+const EVERY_CONTINENT = ['renown', 'board', 'boons', 'deeds', 'streak', 'unrest', 'raids', 'vendetta', 'events', 'relics'];
+
 /** What a save already shows the player: these systems never wait again. */
 export function systemsInState(state) {
   const out = [];
@@ -28,6 +31,9 @@ export function systemsInState(state) {
   if (deeds && deeds.earned && Object.values(deeds.earned).some((v) => Number(v) > 0) && !(Array.isArray(deeds.news) && deeds.news.length)) out.push('deeds');
   if (state.streak && state.streak.best >= 2) out.push('streak');
   if (state.unrest && state.unrest.toasted) out.push('unrest'); // PLAN-PHASE11b
+  // a later dynasty: a finished continent has shown them all, but their traces above start over with each founding. The Boon of the third win waited out the
+  // streak's introduction without a chip or a word, and the next win's took its place (PLAN-PHASE17 17Z)
+  if (state.dynasty && state.dynasty.level > 1) out.push(...EVERY_CONTINENT);
   for (const [id, name] of Object.entries(INTRO_OF_SEEN)) if (seen[id]) out.push(name);
   return [...new Set(out)];
 }

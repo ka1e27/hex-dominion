@@ -95,7 +95,9 @@ export function stepQuickConquest(job, maxSimSteps = 600) {
  * Applies a finished job: lifetime stats, `conquer` at QUICK.bountyShare of the bounty, the Victory crown only, the commander's XP or
  * wound, the Bounty Board (`summary.quick = true`: the `ability` contract does not count) and, on a loss, the broken streak.
  * MUTATES state. Call once, after stepQuickConquest returned done.
- * @returns {{ won, regionId, conquerResult?, crowns, crownAward?, commander, bounties: { gold, renown, xp, claimed }, summary }}
+ * @returns {{ won, regionId, conquerResult?, crowns, crownAward?, streakEnded?, commander, boons, bounties: { gold, renown, xp, claimed }, summary }}
+ *   everything it cost or brought, for the caller to say: `streakEnded` ({ was, reason } of the streak a loss ended), `commander` (XP, wound), `boons`
+ *   (Plunderers' gold, Fortune Favours' price), `bounties` (contracts it fulfilled: a lost battle can fulfil one too)
  */
 export function finishQuickConquest(state, world, job, nowMs) {
   const b = job.battle;
@@ -118,7 +120,7 @@ export function finishQuickConquest(state, world, job, nowMs) {
     out.conquerResult = conquer(state, world, regionId, nowMs, { bountyShare: QUICK.bountyShare });
     out.crownAward = awardCrowns(state, world, regionId, crowns, out.conquerResult.bounty);
   } else {
-    onStreakBroken(state, b.result === 'retreat' ? 'retreat' : 'lost');
+    out.streakEnded = onStreakBroken(state, b.result === 'retreat' ? 'retreat' : 'lost');
   }
   out.boons = boonBattleEnd(state, world, b, b.result); // PLAN-PHASE7: Plunderers, Fortune Favours (a Quick Conquest drafts no Boons)
   out.commander = settleCommander(state, run, won ? 'win' : 'lose', nowMs);

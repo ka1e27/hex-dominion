@@ -52,6 +52,7 @@ Phase 8 makes the game **fast** on a mid-range phone, **clear** with an in-game 
 - **The Ashen Host**
 
 **Discovery:** topics stay locked ("Not yet discovered") until the player has met the system, so spoilers stay hidden. A "Seen it before? Revisit the tutorial hints" toggle resets one-shot hints.
+What a player has met stays met: from the second dynasty on, the pages about what every continent has are open from the start, and a page that a panel's `?` asks for is always open (PLAN-PHASE17 17Z).
 
 **Constraints:** keyboard and screen-reader friendly, and it fits a 360 px phone.
 

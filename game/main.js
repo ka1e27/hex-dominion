@@ -905,14 +905,16 @@ function boot() {
   }
   services.onDeeds = onDeeds;
   services.battles.on('finished', (id, out) => onDeeds(out)); // every finished battle, watched or not (surrenders call onDeeds themselves)
-  // Phase 7: Plunderers' gold and Fortune Favours' price, said once per battle (meta/boons.js boonBattleEnd, applied by the battle manager)
-  services.battles.on('finished', (id, out, snapshot) => {
-    const bb = snapshot && snapshot.boons;
+  // Phase 7: Plunderers' gold and Fortune Favours' price, said once per battle (meta/boons.js boonBattleEnd, applied by the battle manager, and by a Quick
+  // Conquest, which has no battle there: scenes/world.js calls onBoonGold itself)
+  function onBoonGold(bb) {
     if (!bb) return;
     if (bb.plunder > 0) ui.toasts.update({ id: 'boon-plunder', type: 'success', icon: 'boonSack', message: `Plunderers: +${shortNumber(bb.plunder)} gold`, duration: 3600, digest: true });
     if (bb.goldLost > 0) ui.toasts.update({ id: 'boon-fortune', type: 'warning', icon: 'boonDice', message: `Fortune Favours: the loss cost ${shortNumber(bb.goldLost)} gold`, duration: 5200, digest: true });
     if (bb.privateers > 0) ui.toasts.update({ id: 'boon-privateers', type: 'success', icon: 'boonPrivateers', message: `Privateers: +${shortNumber(bb.privateers)} gold from the harbours you took`, duration: 3600, digest: true }); // Phase 12
-  });
+  }
+  services.onBoonGold = onBoonGold;
+  services.battles.on('finished', (id, out, snapshot) => onBoonGold(snapshot && snapshot.boons));
 
   /** "Gorran Redhand, the Crimson Champion, joins your cause": a short card with the champion's line, and a Chronicle entry. */
   function showRecruit(id, regionId, onClosed) {
@@ -1107,7 +1109,7 @@ function boot() {
   async function openCodex(topicId) {
     try {
       const c = await loadCodex();
-      c.ui.open(c.topics.codexData(container.main().state), topicId, { revisit: tutorial.revisiting() }); // the REALM's discoveries, even inside a challenge
+      c.ui.open(c.topics.codexData(container.main().state, topicId), topicId, { revisit: tutorial.revisiting() }); // the REALM's discoveries, even inside a challenge
       tutorial.notify('codexOpened');
     } catch (err) {
       console.warn('[codex] could not open:', err);

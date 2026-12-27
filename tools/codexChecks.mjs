@@ -7,7 +7,9 @@
 //   5. the keyboard: ArrowDown moves through the list, Enter opens a page
 //   6. the phone: it fits 360 px (no horizontal overflow, list and page take turns, Back returns to the list)
 //   7. "Revisit the tutorial hints" resets the seen hints, turning it off restores them
-//   8. no console errors
+//   8. a panel's "?" opens the page it names in a realm that has only begun, and no page that was open closes when a dynasty is founded (PLAN-PHASE17 17Z: Generals
+//      and the Bounty Board answered "Not yet discovered", and 14 to 20 pages read so again in every new dynasty)
+//   9. no console errors
 import { mkdir } from 'node:fs/promises';
 import { makeOpen } from './robustChecks.mjs';
 
@@ -29,7 +31,23 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(await t.atTitle(), tag('boots'));
     ok(await t.clickText('button', 'New Realm'), tag('New Realm'));
     ok(await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
-    await q(() => { const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; hd.conquerRegions(2); hd.state.stats.battlesWon = 2; });
+    await q(() => { const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; });
+    await sleep(900);
+
+    // 8. the "?" of a panel names its page: it opens, whatever the realm has met so far
+    const helpOf = async (btn, panel) => {
+      if (!(await t.clickSel(btn)) || !(await t.waitFor((s) => { const e = document.querySelector(s); return !!e && !e.hidden && e.getClientRects().length > 0; }, 4000, panel))) return `${panel} did not open`;
+      await sleep(350);
+      if (!(await t.clickSel(`${panel} .codex-help`)) || !(await t.waitFor(() => { const c = document.querySelector('.codex'); return !!c && !c.hidden; }, 8000))) return 'the Codex did not open';
+      await sleep(250);
+      const title = await q(() => document.querySelector('.codex-page-title').textContent);
+      for (const sel of ['.codex', panel]) { await key('Escape'); await t.waitFor((s) => document.querySelector(s).hidden, 2000, sel); }
+      return title;
+    };
+    const HELP = [['.hud-generals', '.generals', 'Generals and abilities'], ['.hud-regions', '.regions', 'The Bounty Board'], ['.hud-btn[aria-label^="War Council"]', '.council', 'The War Council'], ['.hud-btn[aria-label^="Realm"]', '.realm', 'Gold and income']];
+    for (const [btn, panel, want] of HELP) { const got = await helpOf(btn, panel); ok(got === want, tag(`a new realm: the "?" of ${panel} opens "${want}" (${got})`)); }
+
+    await q(() => { const hd = window.__hd; hd.conquerRegions(2); hd.state.stats.battlesWon = 2; });
     await sleep(900);
 
     // 1. Settings > Codex
@@ -116,6 +134,23 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     await shot('04-from-council');
     for (const [sel, nm] of [['.realm', 'Realm'], ['.regions', 'Regions'], ['.generals', 'Generals']]) ok(await q((s) => !!document.querySelector(`${s} .codex-help`), sel), tag(`${nm} has a "?"`));
     await key('Escape');
+    await key('Escape');
+
+    // 8. a dynasty is founded: what the realm has met stays met
+    const pages = () => q(async () => {
+      const m = await import(new URL('game/app/codexTopics.js', document.baseURI).href);
+      return m.codexData(window.__hd.state).groups.flatMap((g) => g.topics).filter((x) => !x.locked).map((x) => x.id);
+    });
+    await q(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.conquerRegions(5); hd.state.bounties.unlocked = true; hd.grantBoons(['hoard', 'tithe', 'phalanx']); hd.state.frontier.stats.raids = 3; hd.state.renown.earned = 9; });
+    await sleep(1200);
+    const met = await pages();
+    await q(() => { window.__hd.completeRealm(); window.__hd.foundDynasty({}); });
+    ok(await t.waitFor(() => window.__hd.scene === 'world' && window.__hd.state.dynasty.level === 2, 40000), tag('Dynasty II is founded'));
+    await sleep(2500);
+    const still = await pages();
+    ok(met.length >= 15 && met.every((id) => still.includes(id)), tag(`no page closes with it (${met.length} open before, ${still.length} after${met.some((id) => !still.includes(id)) ? `; closed: ${met.filter((id) => !still.includes(id)).join(' ')}` : ''})`));
+    const board = await helpOf('.hud-regions', '.regions');
+    ok(board === 'The Bounty Board', tag(`Dynasty II: the "?" of the Regions list opens "The Bounty Board" (${board})`));
   } catch (e) {
     ok(false, tag(`unexpected error: ${e && e.stack}`));
   } finally {

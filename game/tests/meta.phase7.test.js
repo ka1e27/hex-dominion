@@ -6,7 +6,7 @@ import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { conquer, foundDynasty, playerBattleStats, enemyBattleStats, difficulty, conquestBounty } from '../meta/progression.js';
 import {
-  offerBoons, pickBoon, rerollBoons, rerollBoonsInfo, pendingBoons, boonInfo, allBoons, ownedBoons, duoInfo, boonsUnlocked,
+  offerBoons, holdOffer, offerSeen, dealWaiting, pickBoon, rerollBoons, rerollBoonsInfo, pendingBoons, boonInfo, allBoons, ownedBoons, duoInfo, boonsUnlocked,
   offerChampionEye, boonBattleEnd, boonMods, boonSimStats, winDrafts, boonRelevant,
 } from '../meta/boons.js';
 import { placeRelics, syncRelics, relicAt, relicsOnMap, claimRelic, reliquary, relicInfo, relicLine, relicOnFrontier } from '../meta/relics.js';
@@ -139,6 +139,45 @@ test('a dynasty that owns nearly every Boon is offered what is left, and pays fo
   own(eye, rare[0]);
   offerBoons(eye, W, 'champion');
   assert.equal(rerollBoonsInfo(eye, W).can, true, 'two of them and a common one: that one can be another');
+});
+
+test('an offer the game itself kept back is owed, not lost: the next win deals its own, and it comes once that one is taken', () => {
+  const s = fresh();
+  offerBoons(s, W);
+  holdOffer(s); // one new system at a time: the player has seen nothing of it
+  assert.equal(dealWaiting(s, W), null, 'nothing is dealt while one lies on the table');
+  offerBoons(s, W, 'champion');
+  assert.equal(s.boons2.pending.missed, undefined, 'nobody missed a pick');
+  holdOffer(s);
+  offerBoons(s, W);
+  assert.deepEqual(s.boons2.waiting, ['battle', 'champion'], 'both are owed, in their order');
+  // a save in between keeps what is owed, and shows the offer on the table at once (nothing holds it back after a load)
+  const back = deserialize(serialize(s));
+  assert.deepEqual(back.boons2.waiting, ['battle', 'champion']);
+  assert.equal(back.boons2.pending.unseen, undefined);
+  for (const [want, left] of [['battle', ['champion']], ['champion', undefined]]) {
+    assert.ok(pickBoon(s, s.boons2.pending.choices[0]).ok);
+    const cards = dealWaiting(s, W);
+    assert.equal(new Set(cards).size, 3);
+    assert.ok(cards.every((id) => !s.boons2.owned.includes(id)));
+    assert.equal(s.boons2.pending.source, want);
+    assert.equal(s.boons2.pending.missed, undefined);
+    assert.deepEqual(s.boons2.waiting, left);
+    if (want === 'champion') assert.ok(cards.every((id) => boonInfo(id).rarity !== 'common'), 'still the Champion\'s: Rare or better');
+  }
+  assert.ok(pickBoon(s, s.boons2.pending.choices[0]).ok);
+  assert.equal(dealWaiting(s, W), null, 'and then none');
+  assert.equal(s.boons2.owned.length, 3, 'three wins, three Boons');
+  // one that was shown is replaced as ever: the pick was the player's to miss
+  const t = fresh();
+  offerBoons(t, W); holdOffer(t); offerSeen(t);
+  offerBoons(t, W);
+  assert.equal(t.boons2.pending.missed, true);
+  assert.equal(t.boons2.waiting, undefined);
+  // junk in a save
+  assert.deepEqual(sanitizeBoons2({ waiting: ['battle', 'evil', 3, 'champion'] }).waiting, ['battle', 'champion']);
+  assert.ok(!('waiting' in sanitizeBoons2({ waiting: 'battle' })) && !('waiting' in sanitizeBoons2({ waiting: [] })));
+  assert.equal(sanitizeBoons2({ waiting: Array(500).fill('battle') }).waiting.length, BOON_LIST.length);
 });
 
 test("the Champion's eye: once per dynasty, Rare or better", () => {

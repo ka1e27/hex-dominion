@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createPacer, systemsInState } from '../app/pacer.js';
 import { createTutorialController } from '../app/tutorial.js';
 import { createStateContainer } from '../app/stateContainer.js';
+import { foundDynasty } from '../meta/progression.js';
 import { PACING } from '../config/pacing.js';
 import { TUTORIAL_STEPS } from '../scenes/timing.js';
 
@@ -41,6 +42,21 @@ test('pacer: a live gap (0 under the checks) and what a save already shows', () 
   assert.deepEqual(systemsInState(state).sort(), ['board', 'codex', 'renown']);
   assert.equal(p.ready('codex'), true);
   assert.equal(p.ready('y'), true, 'a restored system does not start the clock');
+});
+
+test('pacer: in a later dynasty nothing a finished continent has shown is new again (the Boon of the third win was held back, and lost to the next one)', () => {
+  const c = createStateContainer({ storage: memoryStorage(), now: () => 1 });
+  const { state, world } = c.newRealm(7);
+  const p = createPacer({ getState: () => state });
+  p.reset();
+  p.introduce('streak'); // the second conquest of a first dynasty: the Boons wait their turn behind it
+  assert.equal(p.ready('boons'), false);
+  state.owner = world.regions.map(() => 0);
+  const next = foundDynasty(state, 8, undefined, world, {});
+  const q = createPacer({ getState: () => next, hold: () => true }); // (not behind the first raid's own slot either)
+  q.reset();
+  for (const name of ['renown', 'board', 'boons', 'deeds', 'streak', 'unrest', 'events', 'raids', 'vendetta', 'relics']) assert.equal(q.ready(name), true, `${name} waits for nothing`);
+  assert.equal(q.ready('ashen'), false, 'what only a later continent has is still new');
 });
 
 test('tutorial: a step that introduces a system waits for the pacer, then introduces it', () => {

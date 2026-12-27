@@ -144,17 +144,40 @@ function draft(state, world, source) {
 /**
  * A new draft (PLAN §7A): sets `state.boons2.pending` and returns the choices (boon ids), or null when nothing is left to offer.
  * `source`: 'battle' (conquer() calls it for a conquest won in battle once boonsUnlocked) or 'champion' (the Champion's eye: Rare or
- * better). A pending offer is replaced (pending.missed = true: the UI says "you missed a pick"). MUTATES.
+ * better). A pending offer is replaced (pending.missed = true: the UI says "you missed a pick"), unless the game itself had kept it back
+ * (holdOffer): that one is owed, and dealt once this one is taken (dealWaiting). MUTATES.
  */
 export function offerBoons(state, world, source = 'battle') {
   const src = source === 'champion' ? 'champion' : 'battle';
   const b = ensureBoons2(state);
-  const had = !!(b.pending && b.pending.choices && b.pending.choices.length);
+  const old = b.pending && b.pending.choices && b.pending.choices.length ? b.pending : null;
   const choices = draft(state, world, src);
   if (!choices.length) return null;
   b.pending = { choices, source: src };
-  if (had) b.pending.missed = true;
+  if (old && old.unseen) b.waiting = [...(b.waiting || []), old.source];
+  else if (old) b.pending.missed = true;
   return choices.slice();
+}
+
+/** The game keeps the pending offer back for now (app/boons.js: one new system at a time), so the player has not seen it: a newer one must not cost it. MUTATES. */
+export function holdOffer(state) {
+  const p = state && state.boons2 && state.boons2.pending;
+  if (p) p.unseen = true;
+}
+
+/** The player sees the pending offer, or has been told of it: from now on a newer one replaces it. MUTATES. */
+export function offerSeen(state) {
+  const p = state && state.boons2 && state.boons2.pending;
+  if (p) delete p.unseen;
+}
+
+/** Nothing is on the table and an offer is owed (kept back, then overtaken by a newer one): deals it. Returns its choices, or null. MUTATES. */
+export function dealWaiting(state, world) {
+  const b = state && state.boons2;
+  if (!b || b.pending || !Array.isArray(b.waiting) || !b.waiting.length) return null;
+  const [src, ...rest] = b.waiting;
+  if (rest.length) b.waiting = rest; else delete b.waiting;
+  return offerBoons(state, world, src);
 }
 
 /** The Champion's eye: once per dynasty, after a Vendetta win, a Rare-or-better draft (frontier.defenseReward calls it). MUTATES. */

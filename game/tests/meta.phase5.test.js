@@ -24,6 +24,8 @@ import { streakInfo } from '../meta/streak.js';
 import { createBattle, step, issue } from '../battle/sim.js';
 import { buildArena } from '../battle/arena.js';
 import { attackableFrontier } from '../meta/progression.js';
+import { trackerOf } from '../meta/crowns.js';
+import { BOON_LIST } from '../config/boons.js';
 
 const digest = (w) => createHash('sha1').update(JSON.stringify(w)).digest('hex').slice(0, 16);
 const owned = (state) => { state.owner = state.owner.map(() => 0); return state; };
@@ -292,6 +294,34 @@ test('Quick Conquest: refusals, an incremental headless win at 75% bounty with t
   assert.equal(s.stats.battlesWon, 1);
   assert.equal(out.summary.quick, true);
   assert.ok(out.commander && out.commander.id === 'marshal', 'the commander gets its XP');
+});
+
+test('Quick Conquest lost: it costs what any lost battle costs, and hands the caller all of it to say (the card said "Nothing else is lost")', async () => {
+  const Q = await import('../meta/quick.js');
+  const world = generateWorld(1);
+  const s = createGame(1, world, 0);
+  withNodes(s, 'oldRoads', 'masons', 'royalTreasury', 'quickConquest');
+  s.gold = 1000;
+  s.boons2.owned.push('fortuneFavours');
+  s.streak = { v: 1, count: 4, lastAt: s.frontier.activeSec, best: 4 };
+  // a contract that a lost battle can fulfil too ("take N forts in one battle")
+  s.bounties = { ...s.bounties, unlocked: true, slots: [{ id: 1, kind: 'forts', params: {}, progress: 0, goal: 1, reward: { gold: 70, renown: 1, xp: 0 }, done: false }, null, null] };
+  const easy = attackableFrontier(s, world).find((id) => difficulty(s, world, id).label === 'Easy');
+  const job = Q.createQuickConquest(s, world, easy, { commander: 'marshal' });
+  job.capSec = 0; // out of patience at once: the commander retreats
+  assert.equal(Q.stepQuickConquest(job).done, true);
+  assert.equal(job.battle.result, 'retreat');
+  trackerOf(job.battle).capturesByType.fort = 1; // one taken before the retreat
+  const out = Q.finishQuickConquest(s, world, job, 1000);
+  assert.equal(out.won, false);
+  assert.notEqual(s.owner[easy], 0, 'no land changes hands');
+  assert.deepEqual(out.streakEnded, { was: 4, reason: 'retreat' }, 'the streak it ended');
+  assert.equal(streakInfo(s).count, 0);
+  assert.equal(out.commander.wounded, true, "the commander's wound");
+  assert.ok(s.generals.roster[0].woundedUntil > 1000);
+  assert.equal(out.boons.goldLost, 1000 * BOON_LIST.find((b) => b.id === 'fortuneFavours').mods.lossGoldShare, "Fortune Favours' price");
+  assert.deepEqual(out.bounties.claimed.map((c) => c.kind), ['forts'], 'the contract it fulfilled');
+  assert.equal(s.gold, 1000 - out.boons.goldLost + out.bounties.gold);
 });
 
 test('Quick Conquest does not count for the ability contract (it is not watched)', async () => {

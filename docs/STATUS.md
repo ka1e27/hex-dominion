@@ -989,7 +989,14 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - Every control of 48 screens and every key of the game, pressed once (17Z; `tools/pressall.mjs`, new, by hand: it lists what does nothing, or is undone
     by itself a moment later). It names that ✕ on the live version, and nothing here. Found on the way, all in the live version: a dynasty that owned
     nearly every Boon was offered two and a leftover third card that could not be taken, and a reroll took 1 Renown for the same two; the keys of locked
-    powers were silent; the `?` card left out the General's ability and the key for the speed, and on a phone it began with 19 rows of keys.
+    powers were silent; the `?` card left out the General's ability and the key for the speed, and on a phone it began with 19 rows of keys. Under Iron
+    Will the game sent its players to a War Council that sells no powers until the next founding, and promised the Militia Captain's ability, who has none.
+  - What a Quick Conquest costs and brings is said (17Z, live too): the card of a lost one read "Nothing else is lost" while the streak was over, the
+    commander wounded and, with Fortune Favours, 15 % of the gold gone; Plunderers' gold came without a word.
+  - What a player has met stays met (17Z, live too): a founding closed 15 to 21 known pages of the Codex again ("Not yet discovered"), and the `?` of a
+    panel could open on such a page. A Boon the game kept back ("one new thing at a time") was lost without a word when the next win brought another: in
+    every later dynasty, and for a quick player in the first. Later dynasties keep nothing back now, and an offer kept back in the first is dealt
+    afterwards ("Another Boon awaits").
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.

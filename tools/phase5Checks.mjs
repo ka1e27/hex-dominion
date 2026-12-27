@@ -11,7 +11,8 @@
 //   6. the Realm panel (real press): the Edict's name, one laurel, the Legacy tree
 //   7. Quick Conquest: the node owned, an Easy region's card shows the button (the D2 hint points at it); a real press -> the overlay with
 //      its bar -> the region is ours with the Victory crown only, and the toast says so
-//   8. no console errors
+//   8. Cartographer: a Fair region too; 8b. a Quick Conquest that is lost says what it cost (the wound, the streak, Fortune Favours' price) and which contract it fulfilled
+//   9. in a battle a locked power names Iron Will, not the War Council; no console errors
 import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
 
 async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
@@ -213,6 +214,73 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       const lossCard = await q(() => !!document.querySelector('.modal-backdrop.is-quick-loss'));
       if (lossCard) { await sleep(LOOK); await pressSel('.modal-backdrop.is-quick-loss .btn-secondary'); }
     }
+
+    // 8b. a Quick Conquest that is lost costs what any lost battle costs, and says so: its card promised "Nothing else is lost" while the General was wounded, the streak
+    // broken and Fortune Favours took its share of the gold, and no notice told any of it
+    const lost = await q(async () => {
+      const hd = window.__hd;
+      const Q = await import(new URL('game/meta/quick.js', document.baseURI).href);
+      const PR = await import(new URL('game/meta/progression.js', document.baseURI).href);
+      const U = await import(new URL('game/meta/upgrades.js', document.baseURI).href);
+      const C = await import(new URL('game/meta/crowns.js', document.baseURI).href);
+      hd.grantBoons(['fortuneFavours']);
+      hd.services.goals.refreshBoard('dev');
+      Object.assign(hd.state.bounties.slots.find(Boolean), { kind: 'forts', params: {}, goal: 2, progress: 0, done: false }); // "Capture 2 forts or towers in one battle"
+      hd.state.streak = { v: 1, count: 4, lastAt: hd.state.frontier.activeSec, best: 4 };
+      for (const g of hd.state.generals.roster) g.woundedUntil = null;
+      const fit = (r) => Q.canQuickConquer(hd.state, hd.world, r.id, {}).ok && !PR.difficulty(hd.state, hd.world, r.id).surrender;
+      let id = null;
+      for (let i = 0; i < 30 && id == null; i++) {
+        id = hd.world.regions.find(fit)?.id ?? null;
+        if (id == null) { if (i % 3 === 2) hd.conquerRegions(1); else for (const u of Object.keys(U.UPGRADES)) U.buy(hd.state, u); }
+      }
+      // its commander takes two forts and runs out of patience at once: a real loss, through the rules' own end
+      const quick = hd.services.quick; const start = quick.start;
+      quick.start = (...a) => {
+        const r = start(...a); quick.start = start;
+        if (quick.running) { quick.running.job.capSec = 0; C.trackerOf(quick.running.job.battle).capturesByType = { fort: 2 }; }
+        return r;
+      };
+      return id;
+    });
+    ok(lost != null, tag(`a region for a Quick Conquest that is lost (${lost})`));
+    if (lost != null) {
+      await sleep(600);
+      await t.waitFor(() => !document.querySelector('.modal-backdrop'), 4000);
+      await q((id) => { window.__hd.flyToRegion(id, undefined, 1); window.__hd.selectRegion(id); }, lost);
+      await t.waitFor(() => { const b = document.querySelector('.region-card-quick'); return !!b && !b.hidden && b.getAttribute('aria-disabled') !== 'true'; }, 4000);
+      const purse = () => q(() => ({ gold: window.__hd.state.gold, wounded: window.__hd.state.generals.roster.filter((g) => g.woundedUntil).length, streak: window.__hd.state.streak.count }));
+      const had = await purse();
+      ok(await pressSel('.region-card-quick') && await t.waitFor(() => !!document.querySelector('.modal-backdrop.is-quick-loss'), 15000), tag('the march fails: its card'));
+      const now = await purse();
+      ok(now.gold < had.gold * 0.95 && now.wounded === 1 && now.streak === 0, tag(`it cost gold, a wound and the streak (${JSON.stringify(had)} -> ${JSON.stringify(now)})`));
+      const words = await q(() => document.querySelector('.is-quick-loss .modal-body').textContent);
+      ok(!/nothing|no harm|lost:/i.test(words), tag(`the card promises nothing that is not so ("${words}")`));
+      await sleep(LOOK);
+      ok(await pressSel('.modal-backdrop.is-quick-loss .btn-secondary'), tag('Back to the map'));
+      // (on a phone a rival's line may speak first; two notices are the most it shows at once)
+      const said = await t.waitFor(() => { const w = window.__told || (window.__told = new Set()); for (const e of document.querySelectorAll('.toast .toast-message')) w.add(e.textContent); const all = [...w].join(' | '); return /is wounded and rests/.test(all) && /Fortune Favours: the loss cost/.test(all) && /4 conquests in a row/.test(all) && /Capture 2 forts/.test(all) ? all : false; }, 12000);
+      ok(!!said, tag(`then the notices say what it cost, the wound, the streak and Fortune Favours' price, and the contract it fulfilled all the same (${await q(() => [...window.__told].join(' | '))})`));
+    }
+
+    // 9. in a battle a power that is not unlocked names the Challenge too: "Unlock this power in the War Council" was no way out, the council sells none this dynasty (and a
+    // founding leaves only Rally unlocked)
+    const foe = await q(async () => {
+      const hd = window.__hd;
+      for (const g of hd.state.generals.roster) g.woundedUntil = null; // (stage 8b wounded the one it sent: the Marshal commands again)
+      for (const id of ['firestorm', 'bulwark', 'march', 'levy']) hd.state.upgrades[id] = 0;
+      return (await import(new URL('game/meta/progression.js', document.baseURI).href)).attackableFrontier(hd.state, hd.world)[0];
+    });
+    await q((id) => window.__hd.startBattle(id), foe);
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag('a battle under Iron Will is live'));
+    await sleep(600);
+    ok(await pressSel('.power-btn.is-locked') && await t.waitFor(() => [...document.querySelectorAll('.toast:not(.is-out) .toast-message')].some((e) => /Iron Will, your founding Challenge/.test(e.textContent)), 1500), tag('a press on a locked power names Iron Will'));
+    ok(await q(() => ![...document.querySelectorAll('.toast:not(.is-out)')].some((e) => /Unlock this power/.test(e.textContent))), tag('and sends nobody to the War Council'));
+    const still = () => q(() => [...document.querySelectorAll('.toast:not(.is-out)')].some((e) => /ability still works/.test(e.textContent)));
+    const has = await still();
+    await q(() => { window.__hd.battle.player.ability = null; }); // as under the Militia Captain
+    await pressSel('.power-btn.is-locked');
+    ok(has && !(await still()), tag("it promises the General's ability, and not to the Militia Captain, who has none"));
 
     const errs = t.unexpected();
     ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));

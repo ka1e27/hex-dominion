@@ -639,7 +639,7 @@ export function createWorldScene(services) {
     bestValueId = best ? best.id : null;
   }
 
-  const POWERS_IRON_WILL = 'Iron Will is on: powers cannot be cast in battle until your next founding, so they cannot be bought. Your General’s ability still works.';
+  const POWERS_IRON_WILL = 'Iron Will is on: powers cannot be cast in battle until your next founding, so they cannot be bought.';
 
   function councilRow(id) {
     const { state } = container.get();
@@ -663,7 +663,9 @@ export function createWorldScene(services) {
   function updateCouncil(force = false) {
     refreshBestValue(performance.now(), force);
     const { state } = container.get();
-    ui.council.update({ upgrades: Object.keys(UPGRADES).map(councilRow), powersNotice: edictMods(state).noPowers ? POWERS_IRON_WILL : null });
+    const em = edictMods(state);
+    const ability = !em.forceCaptain && !em.noAbility && state.generals?.roster?.length ? ' Your General’s ability still works.' : ''; // (the Militia Captain has none)
+    ui.council.update({ upgrades: Object.keys(UPGRADES).map(councilRow), powersNotice: em.noPowers ? `${POWERS_IRON_WILL}${ability}` : null });
   }
 
   // Keepsakes: the "Save the map" button's words and busy state (the picture takes about half a second to render, and a second press must not start a second render)
@@ -919,11 +921,14 @@ export function createWorldScene(services) {
       else markDirty();
       if (result.decapitated) services.speak('decapitation', before.oldOwner, ctx.regionId);
       ui.toasts.update({ id: `quick-${ctx.regionId}`, type: 'success', icon: 'crown', message: `${name} is yours: Victory crown, +${shortNumber(gained)} gold`, duration: 5200 });
-      services.goals?.celebrateClaims?.(out.bounties); // contracts the conquest fulfilled (claimed inside meta)
     } else {
+      // a lost battle like any other (PLAN-PHASE5 §5D): its commander is wounded (and learns), the streak ends
+      services.onDeeds?.({ kind: 'attack', quick: true, regionId: ctx.regionId, commander: out.commander });
       services.goals?.onStreakEnded?.(out.streakEnded);
       showQuickLoss(ctx.regionId, name);
     }
+    services.onBoonGold?.(out.boons); // Plunderers' gold, Fortune Favours' price
+    services.goals?.celebrateClaims?.(out.bounties); // contracts it fulfilled (claimed inside meta); a lost battle can fulfil one too ("take N forts in one battle")
     updateHud(performance.now(), { force: true, pulse: !!out.won });
     services.autosave.save();
   }
@@ -933,7 +938,7 @@ export function createWorldScene(services) {
     const modal = createModal({
       byItself: true, // about a second after the press that sent them: a tap already on its way never attacks
       title: `The march on ${name} failed`,
-      body: 'Your commander was beaten back. Nothing else is lost: attack it yourself, or come back stronger.',
+      body: 'Your commander was beaten back: attack it yourself, or come back stronger.', // what it cost is said as after any lost battle ("Nothing else is lost" was not true)
       actions: [
         { label: 'Back to the map', variant: 'secondary', onClick: () => modal.destroy() },
         { label: 'Attack it', variant: 'primary', onClick: () => { modal.destroy(); onAttack(regionId); } },

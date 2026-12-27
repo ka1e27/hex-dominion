@@ -2,8 +2,9 @@
 // of Boons and Relics, `boonMods(state)`. A LEAF (config only), so economy.js, progression.js, frontier.js, intel.js, grudges.js and
 // the rest can read it without an import cycle (mirrors meta/edicts.js edictMods). Pure: no DOM, no Date.now, no Math.random.
 //
-//   state.boons2 = { v:1, owned: [boonId], pending: { choices: [boonId x<=3], source, missed? } | null, draws, champEyeUsed, conquests }
+//   state.boons2 = { v:1, owned: [boonId], pending: { choices: [boonId x<=3], source, missed?, unseen? } | null, waiting?: [source], draws, champEyeUsed, conquests }
 //     PER DYNASTY. `conquests` counts conquests for Tithe (an addition to the contract). `state.boons` (Dragonscale) is a different record.
+//     `unseen`: the game keeps the offer back for now; `waiting` (only there while something waits): offers kept back that a newer one overtook (PLAN-PHASE17 17Z).
 //   state.relics = { v:1, seed, placed: { [regionId]: relicId }, owned: [relicId] }
 //     PER DYNASTY. `seed` is the world seed the Relics were placed for (an addition: an old save places them lazily, once).
 //   state.generals.reliquary = { v:1, found: [relicId] }   LIFETIME (rides with the Generals roster, like the Deeds)
@@ -63,7 +64,7 @@ const uniqueKnown = (list, known, max) => {
   return out;
 };
 
-/** A save's `boons2`, made valid: known Boons only, no repeats, a pending offer of 1-3 known unowned Boons or null. Never throws. */
+/** A save's `boons2`, made valid: known Boons only, no repeats, a pending offer of 1-3 known unowned Boons or null, the offers still owed. Never throws. */
 export function sanitizeBoons2(raw) {
   const out = defaultBoons2();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
@@ -76,6 +77,9 @@ export function sanitizeBoons2(raw) {
       if (p.missed === true) out.pending.missed = true;
     }
   }
+  // (`unseen` is not kept: once a save is loaded nothing holds the offer back, its chip is there at once)
+  const waiting = Array.isArray(raw.waiting) ? raw.waiting.filter((x) => x === 'battle' || x === 'champion').slice(0, BOON_LIST.length) : [];
+  if (waiting.length) out.waiting = waiting;
   const n = (v, max) => (Number.isFinite(Number(v)) ? Math.max(0, Math.min(max, Math.floor(Number(v)))) : 0);
   out.draws = n(raw.draws, 1e6);
   out.conquests = n(raw.conquests, 1e6);

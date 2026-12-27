@@ -11,7 +11,7 @@ import { overSnow, weakWords, wordContrast } from './contrast.mjs';
 const QUESTIONS = [
   ['Start a new realm?', 'Your current realm and its save will be overwritten. This cannot be undone.', [['Cancel', 'secondary'], ['New Realm', 'primary', true]]],
   ['Leave the challenge?', 'It counts as an attempt. Your realm waits exactly as you left it.', [['Keep playing', 'secondary'], ['Retry', 'secondary'], ['Leave', 'primary']]],
-  ['The march on Brambleborough failed', 'Your commander was beaten back. Nothing else is lost: attack it yourself, or come back stronger.', [['Back to the map', 'secondary'], ['Attack it', 'primary']]],
+  ['The march on Brambleborough failed', 'Your commander was beaten back: attack it yourself, or come back stronger.', [['Back to the map', 'secondary'], ['Attack it', 'primary']]],
   ['Reset save?', 'This permanently deletes your realm — gold, upgrades, regions, everything. There is no undo.', [['Cancel', 'secondary'], ['Delete forever', 'danger']]],
 ];
 /** The longest of each kind: scenes/battle.js (a Vendetta's Champion) and scenes/battleThrone.js. */

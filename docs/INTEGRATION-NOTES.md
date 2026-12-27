@@ -853,7 +853,9 @@ its reward, a defense lost -> occupied (forts, works, frozen prosperity moved), 
   per animation frame (a hidden tab falls back to a 16 ms timer) while the overlay's bar fills over at least 1.1 s (0.5 s with Reduce Motion), then
   `finishQuickConquest` (ALL the meta bookkeeping, the Bounty Board included). The world scene then clears the region's intel, writes the Chronicle line,
   calls `onDeeds({ quick: true, ... })` (Renown, level-ups, a recruit; `quick` stops a second `goals.onConquest`), plays the conquest choreography, toasts
-  "{region} is yours: Victory crown, +N gold" and celebrates any claimed contracts (`goals.celebrateClaims`). A loss shows a small card with "Attack it".
+  "{region} is yours: Victory crown, +N gold". A loss calls `onDeeds` too (the commander's wound), `goals.onStreakEnded(out.streakEnded)` and shows a small card with
+  "Attack it". Won or lost: `services.onBoonGold(out.boons)` (main.js; Plunderers, Privateers, Fortune Favours: the same notices as after a battle) and
+  `goals.celebrateClaims(out.bounties)`. No battle of the manager's finishes here, so whatever listens to its `finished` must be called by hand (17Z).
 - **Rules in the UI:** Iron Will: every power button locked with "No powers: Iron Will" (`powers[i].blocked`, drawn like Holy Ground) and a press or a
   sim `refused { reason: 'ironWill' }` toasts it. Lone Banner: `commanderFor` (meta/edicts.js) at every commander choice (card, battle start, defense
   auto-assign, tray); the pickers offer only the Militia Captain; no ability button (the sim gives none). Warrior Kings: the ability button reads
@@ -1007,8 +1009,9 @@ back, 3 cold runs each: with the preload block title 2190 ms / map 3918 ms; with
 
 **The Codex (§8B)**
 - `game/app/codexTopics.js`: `CODEX_GROUPS` (the plan's nine), `CODEX_TOPICS` (34 pages: id, group, title, icon, 1-3 plain sentences, `numbers` built from
-  config at load, and `seen(state)`, a defensive read of the save that never writes), `PANEL_TOPICS`, `codexData(state)` -> `{ groups, unlocked, total }`
-  (a locked topic carries no text or numbers). Any number on a page is a config value through `pct`, `secs`, `mins`, ... (never typed).
+  config at load, and `seen(state)`, a defensive read of the save that never writes), `PANEL_TOPICS`, `codexData(state, asked?)` -> `{ groups, unlocked, total }`
+  (a locked topic carries no text or numbers; `asked`, the page a panel's "?" names, is never locked). A page about what every continent has is open from the
+  second dynasty on (`later(state)`): the save's own traces of a system start over with each founding (17Z). Any number on a page is a config value through `pct`, `secs`, `mins`, ... (never typed).
 - `game/ui/codex.js` (`createCodex({ onClose, onRevisitHints })`, `open(data, topicId?, { revisit })`): a `watchDialog` panel appended to `document.body`,
   above every other panel (`z-index: --z-modal + 2`), so a panel's "?" opens it on top and Escape returns to that panel. The list is grouped buttons
   (`aria-current` on the open page, locked ones named "X: not yet discovered", arrows / Home / End move through it), the page has the icon, the title
@@ -1233,13 +1236,14 @@ Spec: `docs/PLAN-PHASE10.md`. Measured by `tools/firstHour.mjs` (before / after:
 **One new system at a time: `app/pacer.js`** (`services.pacer`, config `PACING.introGapSec` = 152 play seconds (lead: 150, +2 s for clock drift; was 190) in `config/pacing.js`). A system's FIRST appearance asks
 `pacer.ready(name)` and, when it shows, calls `pacer.introduce(name)`; the next new system waits `introGapSec` of play (`state.stats.playSec`) behind it. In memory only:
 `pacer.reset()` (from `applyWorld`) counts what the save already shows (`systemsInState`: Renown earned, the board open, Boons owned, a told Deed, a streak, the
-tutorial steps already seen) as introduced, so a reload never holds anything back. Who asks:
+tutorial steps already seen; from the second dynasty on everything every continent has, `EVERY_CONTINENT`, 17Z) as introduced, so a reload or a founding never holds anything back. Who asks:
 - tutorial steps with `intro: '<system>'` (M2 scout, M3 works, F4 fortify, G2 generals, R1 festival, V1 variety, Q1 board, D2 quick, A1 ashen, L1 relics, H1 codex,
   J1 challenges): the controller (`app/tutorial.js`) skips them while the pacer waits and introduces the system when one becomes current;
 - `app/goals.js`: the streak chip (`streakData` returns null; the streak itself counts all along), the first Deed toast (`flushDeeds` keeps the news), the board's
   opening (`refreshBoard` does not call `ensureBounties` while it waits; `devBounty` passes `'dev'` and always opens it);
-- `app/boons.js`: the first Boon offer is held with no chip, toast or draft (`pacerHolds`); `tick()` announces it on the Boons' turn ("A Boon awaits"), and a newer
-  offer replacing a held one shows no "missed" note (`heldUnseen`);
+- `app/boons.js`: the first Boon offer is held with no chip, toast or draft (`pacerHolds`); `tick()` announces it on the Boons' turn ("A Boon awaits"). A held offer is
+  marked (`holdOffer`: `pending.unseen`), so a newer one does not cost it (17Z): `offerBoons` puts its source into `boons2.waiting`, and `tick()` deals it on the map
+  (`dealWaiting`, "Another Boon awaits") once nothing is pending. `offerSeen` (the draft opens, the toast is posted, a reload) ends the mark;
 - `app/eventsLoop.js`: the first world event's clock holds once its grace is over; `app/frontierLoop.js`: `tickFrontier(..., { holdVendettas })` (new pure
   option; `holdRaids` exists too but is not used) keeps the first Vendetta from setting out. The FIRST RAID is exempt (lead decision: core gameplay): it comes
   on its own grace (FRONTIER.graceSec 20 active min, minRegions 4) and only restarts the clock;

@@ -17,6 +17,7 @@ import { PLAYER_OWNER } from '../battle/owner.js';
 import { hexRadiusToWorld } from '../battle/geom.js';
 import { tileOwner as simTileOwner } from '../battle/territory.js';
 import { towerRangeMult, gateBlocks } from '../battle/features.js';
+import { abilityState } from '../battle/abilities.js';
 import { isScoutedOrFree } from '../meta/intel.js';
 import { factionColor, ACCENTS } from '../render/palette.js';
 import { elevOffset } from '../render/tiles.js';
@@ -31,6 +32,9 @@ const TWIST_LINE = Object.freeze({ // the HUD's line for a twist with nothing to
   flooded: 'Flooded: cross rivers on the bridges',
   holy: 'Holy Ground: no powers',
 });
+
+/** What is still to be had where no power may be cast (Holy Ground, Iron Will): said only when the commander has an ability, and has not used it up. */
+export const abilityStill = (battle) => (abilityState(battle)?.ready ? ' Your General’s ability still works.' : '');
 
 /**
  * @param {{ ctx: CanvasRenderingContext2D, camera: object, renderer: object, sfx: object, ui: object, container: object,
@@ -116,7 +120,7 @@ export function createBattleFeatures(deps) {
         if (ev.reason === 'holy' && ev.owner === PLAYER_OWNER) {
           ui.battleHud.refuse?.(ev.power);
           sfx.play('error', { volume: 0.6 });
-          ui.toasts.update({ id: 'holy', type: 'warning', icon: 'lock', message: toldHoly ? 'Holy Ground: no powers here' : 'Holy Ground: powers cannot be used here. Your General’s ability still works.', duration: 2600, now: true });
+          ui.toasts.update({ id: 'holy', type: 'warning', icon: 'lock', message: toldHoly ? 'Holy Ground: no powers here' : `Holy Ground: powers cannot be used here.${abilityStill(battle)}`, duration: 2600, now: true });
           toldHoly = true;
           return true;
         }

@@ -128,7 +128,8 @@ const list = (toasts) => {
     const first = String(e.className).trim().split(/\s+/)[0];
     const is = (a) => e.getAttribute(a) === 'true';
     const chosen = is('aria-selected') || (e.getAttribute('role') === 'radio' && is('aria-checked')) || (is('aria-pressed') && document.querySelectorAll(`.${first}[aria-pressed]`).length > 1);
-    out.push({ x, y, chosen, grey: is('aria-disabled'), key: `${e.tagName.toLowerCase()}.${first} "${name}"`, like: `${e.tagName}.${first}|${name.replace(/\d[\d.,:KMBs]*/g, '#')}` });
+    const told = is('aria-disabled') && !!e.querySelector('.settings-banner-rule'); // a banner still to be earned: what it takes is written on it
+    out.push({ x, y, chosen: chosen || told, grey: is('aria-disabled'), key: `${e.tagName.toLowerCase()}.${first} "${name}"`, like: `${e.tagName}.${first}|${name.replace(/\d[\d.,:KMBs]*/g, '#')}` });
   }
   return out;
 };
@@ -148,8 +149,8 @@ const HOOK = () => {
       page[key] = (page[key] || 0) + 1;
       if (e.scrollTop) state[`scroll ${e.tagName}.${e.className}`] = Math.round(e.scrollTop / 20);
     }
-    const root = document.documentElement; const c = hd.camera || {};
-    return { state, page, one: { scene: hd.scene, root: `${root.className} ${JSON.stringify(root.dataset)}`, camera: [c.x, c.y, c.zoom].map((v) => Math.round(v * 2)).join() } };
+    const root = document.documentElement; const c = hd.camera || {}; const { input, ...data } = root.dataset; // (`input`: whether the last thing used was a key; the Escape that closes a dialog counts)
+    return { state, page, one: { scene: hd.scene, root: `${root.className} ${JSON.stringify(data)}`, camera: [c.x, c.y, c.zoom].map((v) => Math.round(v * 2)).join() } };
   };
   const own = { state: new Set(), page: new Set(), one: new Set() }; let was = null;
   const each = (a, b, fn) => { for (const part of ['state', 'page', 'one']) for (const q of new Set([...Object.keys(a[part]), ...Object.keys(b[part])])) if (a[part][q] !== b[part][q]) fn(part, q, a[part][q], b[part][q]); };
@@ -166,8 +167,11 @@ const where = () => { const hd = window.__hd; return `${hd.services.inChallenge(
 // ---- one screen on one device ---------------------------------------------------------------------------------------------------------------------
 async function run(name, device, from, found) {
   const S = SCENES[name]; const phone = device === 'phone'; const keys = device === 'keys'; const [width, height] = phone ? [390, 844] : [1280, 800];
-  const page = await launch({ url: 'about:blank', width, height });
+  let page = null;
+  for (let i = 0; !page && i < 4; i++) page = await launch({ url: 'about:blank', width, height }).catch(() => sleep(3000)); // (a busy machine: the browser took too long to start)
+  if (!page) { found.push('  STOPPED  the browser did not start'); return { count: 0, found }; } // the other screens go on
   const errors = []; let opened = 0; let count = 0; let next = -1;
+  const fine = new Set(); // the names of controls that answered: another of the same name may well say the same words again (a Relic not found yet)
   page.on((m, p) => {
     if (m === 'Runtime.exceptionThrown') errors.push(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text);
     else if (m === 'Runtime.consoleAPICalled' && p.type === 'error') errors.push(p.args.map((a) => a.value ?? a.description).join(' '));
@@ -180,7 +184,7 @@ async function run(name, device, from, found) {
     if (keys) { // the control takes the focus, then its own key: Space for a box to tick, an arrow for a slider, a letter for a line of text, Enter for the rest
       const [key, code, vk, text] = await page.eval((x, y) => {
         const e = document.elementFromPoint(x, y).closest('button, [role="button"], [role="tab"], [role="switch"], [role="radio"], a[href], input, summary'); e.focus();
-        return e.tagName !== 'INPUT' ? ['Enter', 'Enter', 13, '\r'] : /checkbox|radio/.test(e.type) ? [' ', 'Space', 32, ' '] : e.type === 'range' ? ['ArrowRight', 'ArrowRight', 39] : ['x', 'KeyX', 88, 'x'];
+        return e.tagName !== 'INPUT' ? ['Enter', 'Enter', 13, '\r'] : /checkbox|radio/.test(e.type) ? [' ', 'Space', 32, ' '] : e.type === 'range' ? (e.value === e.max ? ['ArrowLeft', 'ArrowLeft', 37] : ['ArrowRight', 'ArrowRight', 39]) : ['x', 'KeyX', 88, 'x'];
       }, c.x, c.y);
       await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk, ...(text ? { text } : {}) }); await sleep(40);
       await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk });
@@ -242,7 +246,9 @@ async function run(name, device, from, found) {
       await sleep(1450); const later = await page.eval(() => window.__press.diff()).catch(() => ['the page was left']);
       if (flags.all) found.push(`  ${it.key}: ${opened ? 'something opened' : `${soon[0] || 'nothing'} | later: ${later[0] || 'nothing'}`}`);
       const tag = `${it.grey ? '(greyed) ' : ''}${it.key}`;
-      if (!opened && !later.length && !((it.chosen || tip) && !soon.length)) found.push(soon.length ? `  UNDONE   ${tag}: ${soon[0]}` : `  NOTHING  ${tag}`);
+      const well = opened || later.length > 0 || ((it.chosen || tip) && !soon.length);
+      if (well) fine.add(it.key);
+      else if (soon.length || !fine.has(it.key)) found.push(soon.length ? `  UNDONE   ${tag}: ${soon[0]}` : `  NOTHING  ${tag}`);
       const is = await page.eval(where).catch(() => 'nowhere');
       if (is !== start) { if (flags.all) found.push(`  (${it.key} led to ${is})`); next = n + 1; break; } // a fresh page for the rest
     }

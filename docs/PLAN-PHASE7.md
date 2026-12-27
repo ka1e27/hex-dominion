@@ -19,6 +19,7 @@ Phases 1–6 added goals, rivals and rule-changing dynasties, but a single conqu
 **When:**
 - After every conquest won **in battle** (not Quick Conquest, not surrender), the result card offers **3 Boons**, and you pick 1.
 - If you skip the pick, the offer waits in a "Boon pending" chip until you choose. You can't stack more than one pending offer: a new conquest with one pending makes the new offer replace it, with a gentle "you missed a pick" note.
+  - An offer the game itself keeps back (the first one of a realm, while another new system has its turn, PLAN-PHASE10) is not lost to the next one: it is dealt once the newer one is taken ("Another Boon awaits", PLAN-PHASE17 17Z).
 - **Not in the tutorial.** Boons unlock after the first ring, the same moment as the Bounty Board.
 
 **Scope:**
@@ -95,7 +96,7 @@ Eight in the pool; 4 placed per continent, seeded.
 ## Contract (sim/meta ↔ integration)
 
 **State:**
-- `state.boons2 = { v:1, owned:[boonId], pending: {choices:[boonId,boonId,boonId], source} | null, draws, champEyeUsed }`. Per dynasty. The name avoids the existing `state.boons`, which holds Dragonscale.
+- `state.boons2 = { v:1, owned:[boonId], pending: {choices:[boonId,boonId,boonId], source, missed?, unseen?} | null, waiting?: [source], draws, champEyeUsed }`. Per dynasty (`waiting`: offers still owed, PLAN-PHASE17 17Z). The name avoids the existing `state.boons`, which holds Dragonscale.
 - `state.relics = { v:1, placed: {[regionId]: relicId}, owned: [relicId] }`. Per dynasty.
 - `state.generals.reliquary = { v:1, found: [relicId] }`. Lasting.
 - Save sanitizers and `foundDynasty` resets.

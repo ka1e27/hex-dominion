@@ -8,7 +8,7 @@
 //     tick(sceneName)                                      every frame: a Relic claimed or an offer made off screen (a surrender, a battle nobody watched)
 //                                                          gets its moment / its chip and a word, once
 //     hudData(), realmData(), relicCard(regionId), relicMarks()   plain data for the HUD, the Realm panel, the region card and the map glints
-import { offerBoons, pendingBoons, pickBoon, rerollBoons, rerollBoonsInfo, ownedBoons, duoInfo } from '../meta/boons.js';
+import { offerBoons, holdOffer, offerSeen, dealWaiting, pendingBoons, pickBoon, rerollBoons, rerollBoonsInfo, ownedBoons, duoInfo } from '../meta/boons.js';
 import { relicsOnMap, relicAt, relicInfo, reliquary, ownedRelics } from '../meta/relics.js';
 import { ensureBoons2, ensureRelics } from '../meta/boonsState.js';
 import { BOONS } from '../config/boons.js';
@@ -111,6 +111,7 @@ export function createBoons({ getState, getWorld, ui, services, sfx, tutorial })
     const d = (draftCtx = ctx, draftData());
     if (!d) { draftCtx = null; ctx.then?.(); return false; }
     seenOffer = offerSig(getState());
+    offerSeen(getState());
     // the draft is the offer: "A Boon awaits, tap the chip" is done, and must not come back out of the dialog's toast queue after the pick
     ui.toasts.dismissId?.('boon-pending');
     ui.boonDraft.update(d);
@@ -256,18 +257,23 @@ export function createBoons({ getState, getWorld, ui, services, sfx, tutorial })
   function tick(scene) {
     const st = getState();
     if (!st) return;
+    const calm = scene === 'world' && !ui.relicClaim.playing && !ui.duoReveal.playing && !ui.boonDraft.open && !document.documentElement.hasAttribute('data-dialog');
+    // an offer held back and then overtaken by the next win's is still owed: it comes once that one is taken (it used to be gone without a word, PLAN-PHASE17 17Z)
+    const another = calm && !!dealWaiting(st, getWorld());
+    if (another) services.onBoonsChanged?.();
     const sig = offerSig(st);
     // (lead decision: the first Boon is never announced over a battle; released there, it waits for the map)
-    if (sig && sig !== seenOffer && !draftCtx && (pacerHolds() || (scene !== 'world' && !services.pacer?.known('boons')))) heldUnseen = true;
+    if (sig && sig !== seenOffer && !draftCtx && (pacerHolds() || (scene !== 'world' && !services.pacer?.known('boons')))) { heldUnseen = true; holdOffer(st); }
     else if (sig && sig !== seenOffer && !draftCtx) {
       seenOffer = sig;
+      offerSeen(st);
       introduce();
       heldUnseen = false; // told now: a later offer replacing it is a missed pick again
       if (st.boons2.pending.missed && !heldUnseen) missedNote = true;
-      ui.toasts.update({ id: 'boon-pending', type: 'info', icon: 'boonCard', message: st.boons2.pending.source === 'champion' ? "The Champion's eye: a Rare-or-better Boon awaits. Tap the Boon chip." : 'A Boon awaits: tap the Boon chip to choose it.', duration: 5200 });
+      ui.toasts.update({ id: 'boon-pending', type: 'info', icon: 'boonCard', message: st.boons2.pending.source === 'champion' ? "The Champion's eye: a Rare-or-better Boon awaits. Tap the Boon chip." : `${another ? 'Another' : 'A'} Boon awaits: tap the Boon chip to choose it.`, duration: 5200 });
     }
     if (momentsOff()) seenRelics = new Set(ownedIds());
-    if (scene === 'world' && !ui.relicClaim.playing && !ui.duoReveal.playing && !ui.boonDraft.open && !document.documentElement.hasAttribute('data-dialog')) {
+    if (calm) {
       const fresh = newRelics();
       if (fresh.length) { for (const id of fresh) { seenRelics.add(id); claimQueue.push(id); } playNextClaim(); }
     }

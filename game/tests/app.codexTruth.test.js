@@ -2,13 +2,15 @@
 // Each test parses what the page says and asks the game the same question.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CODEX_TOPICS, codexData } from '../app/codexTopics.js';
+import { CODEX_TOPICS, PANEL_TOPICS, codexData } from '../app/codexTopics.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { foundDynasty, playerBattleStats, enemyBattleStats } from '../meta/progression.js';
 import { bounty, incomePerSec, regionIncome } from '../meta/economy.js';
 import { prosperityLevel } from '../meta/prosperity.js';
 import { xpToNext } from '../meta/generalsState.js';
+import { recordDeed } from '../meta/deeds.js';
+import { buyLegacy, ensureLegacy } from '../meta/legacy.js';
 import { workScope } from '../meta/works.js';
 import { edictMods, lateRivals } from '../meta/edicts.js';
 import { fallenLine, seaLines, laneLine } from '../meta/rivals.js';
@@ -153,4 +155,66 @@ test('the late rivals: the card and the Codex say the numbers of this realm\'s o
   ensureRelics(state).owned.push('sealOfMargrave', 'astrolabe');
   const held = check();
   assert.ok(held[0] > quick[0] && held[1] < quick[1] && held[4] < quick[4], held.join(', '));
+});
+
+const openPages = (state, asked) => codexData(state, asked).groups.flatMap((g) => g.topics).filter((t) => !t.locked).map((t) => t.id);
+
+/** A realm that has met everything a continent has, hints seen or not. */
+function metEverything(world, hints) {
+  const s = createGame(world.seed ?? 7, world, 0);
+  s.owner = world.regions.map(() => 0);
+  if (hints) for (const id of ['M1', 'M3', 'F4', 'V1', 'P1', 'M4']) s.tutorial.seen[id] = true;
+  Object.assign(s.stats, { battlesWon: 40, regionsConquered: 30 });
+  s.upgrades = { rally: 3, firestorm: 2 };
+  s.prosperity = world.regions.map(() => 2);
+  s.works = { 3: { type: 'market', level: 1 } }; s.forts = { 3: { walls: 1 } }; s.militia = { 3: 2 };
+  Object.assign(s.frontier.stats, { raids: 9, defensesWon: 7, defensesLost: 1 });
+  s.metFactions = [2, 3, 4]; s.grudges[2] = { value: 20 };
+  s.unrest.toasted = true; s.worldEvents.log.merchant = 2; s.bounties.unlocked = true;
+  s.boons2.owned = ['hoard', 'tithe', 'phalanx'];
+  s.renown.earned = 50;
+  return s;
+}
+
+test('Codex: a page that was open stays open when a dynasty is founded (14 to 20 read "Not yet discovered" again, PLAN-PHASE17 17Z)', () => {
+  const world = generateWorld(7);
+  for (const hints of [true, false]) {
+    const s = metEverything(world, hints);
+    const before = openPages(s);
+    assert.ok(before.length >= 30, `the realm has met everything (${before.length})`);
+    const next = foundDynasty(s, 8, generateWorld(8, { dynasty: 2 }), world, {});
+    assert.ok(next, 'founded');
+    const after = openPages(next);
+    assert.deepEqual(before.filter((id) => !after.includes(id)), [], `closed again (hints ${hints ? 'seen' : 'off'})`);
+    // what a first continent does not have stays closed
+    for (const id of ['quick', 'ashen', 'archipelago', 'seaKings', 'admiral', 'crownOfAges', 'ascension', 'reliquary']) assert.ok(!after.includes(id), `${id} is not met yet`);
+  }
+});
+
+test('Codex: a rival that only some continents have stays known once its capital has fallen, in whatever dynasty', () => {
+  const world = generateWorld(7);
+  const s = createGame(7, world, 0);
+  s.dynasty.level = 5;
+  for (const [faction, pages] of [[ASHEN.factionId, ['ashen']], [SEA_FACTION, ['archipelago', 'seaLanes', 'seaKings']]]) {
+    for (const id of pages) assert.ok(!openPages(s).includes(id), `${id}: never met`);
+    recordDeed(s, `capital:${faction}`, 1); // what conquer() records when a rival's capital falls
+    for (const id of pages) assert.ok(openPages(s).includes(id), `${id}: met in an earlier dynasty`);
+  }
+});
+
+test('Codex: the Quick Conquest page opens with its Legacy, hints or no hints', () => {
+  const world = generateWorld(7);
+  const s = createGame(7, world, 0);
+  s.dynasty.level = 2;
+  assert.ok(!openPages(s).includes('quick'));
+  ensureLegacy(s).points = 99;
+  for (const id of ['oldRoads', 'masons', 'royalTreasury', 'quickConquest']) assert.ok(buyLegacy(s, id).ok, id);
+  assert.ok(openPages(s).includes('quick'));
+});
+
+test('Codex: a panel\'s "?" always opens the page it names, and opens no other', () => {
+  const s = createGame(7, generateWorld(7), 0);
+  const plain = openPages(s);
+  for (const id of new Set(Object.values(PANEL_TOPICS))) assert.deepEqual(openPages(s, id).filter((x) => !plain.includes(x)), plain.includes(id) ? [] : [id], id);
+  assert.deepEqual(openPages(s, null), plain);
 });
