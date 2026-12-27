@@ -842,7 +842,8 @@ its reward, a defense lost -> occupied (forts, works, frozen prosperity moved), 
   defense's "Abandon?" confirm carries no streak warning. The attack's Retreat confirm adds `goals.retreatWarning()` while a streak is alive.
 - **UI choice (§2.2): the Bounty Board is the top of the Regions panel** (`regionsPanel.js` board, one row per slot, built once per slot and patched; the
   Reroll press survives refreshes). The HUD's Regions button carries a dot while a contract on the board is unseen (`hudData().boardNews`; opening the panel
-  calls `markBoardSeen`). Rival rows (met leaders, a Grudge meter each, `ui/grudgeMeter.js`) sit under the board; a rival's region card has the same meter.
+  calls `markBoardSeen`). `wasUnlocked` is what the first look of a session found: a board still shut (also one that waits for the pacer's turn, below) lights the dot when it
+  opens, one already open counts as seen (PLAN-PHASE17 17AF). Rival rows (met leaders, a Grudge meter each, `ui/grudgeMeter.js`) sit under the board; a rival's region card has the same meter.
 - **HUD tabs** hang under the bar's left edge (`hud.tabsEl`): the streak's flame chip ("×1.2 · 3", a ring that drains with the window; static under Reduce
   Motion) and the envelope pip that reopens a closed world-event offer.
 - **Realm panel:** `ui/deedsPanel.js` `createDeedsSection` (the grid: medal, pips per tier, a bar, "what the next tier asks · what it grants" from
@@ -1093,9 +1094,17 @@ unchanged) and the realm's pair waits parked; `leaveSandbox` points back at the 
 - autosave: `getState` is always `container.main().state` and `canSave` is false, so the realm's save is never written; the ONE exception is today's Daily
   paying its +1 Renown (`claimDailyReward`), saved at once with `autosave.save({ force: true })`. The realm is saved right before it is parked, so its save
   equals the parked state (the check compares both).
-- skipped: the world-events loop, the Bounty Board hooks (`goals.tick`, `onConquest`, `onFinished`, `onProsperity`), prosperity ticks, offline earnings on
+- skipped: the world-events loop, the Bounty Board (its hooks `goals.tick`, `onConquest`, `onFinished`, `onProsperity`, and the board itself: `goals.js inChallenge()`), prosperity ticks, offline earnings on
   `visibilitychange`, Found a Dynasty (hidden; `onFoundDynasty` refuses), a champion's recruitment card. The Codex and Settings > Export read the REALM; the code
   takes the challenges' record along (`challengeMode.recordForCode()`), and an import joins it with the one that is there (`takeRecord` -> `joinRecords`, then `syncBanners`; PLAN-PHASE17 17AD).
+- said (PLAN-PHASE17 17AF): nothing there promises what only the realm keeps. `services.inChallenge()` in the scenes, `state.challenge` in the pure code: the Realm panel (`inChallenge`: its note, no lifetime records, no founding; `deeds`, `trophies`,
+  `reliquary` arrive as null; `chronicle.single`: no "All time"), the War Council (an upgrade marked `whileAway` is not on its list, and what is not on the list is hidden: `listed`), the region card (`inChallenge`: not "forever"),
+  `prosperityLevel` and `prosperityAt` (none by time), the claim of a Relic (`challenge`), the Boon strip.
+- without gold (17AF): `paysGold(state)` (meta/economy.js, from the challenge's `incomeMult`) is false in a pure battle. The scenes then leave out what costs gold or brings it: the cards' `prosperity`, `works`, `forts` and `intel` (a region scouted by a
+  Monastery or a Relic keeps its report, `offers: false`: no Sabotage), the "best value", the retreat's and the defeat's advice to buy (`defeatTip(..., { canBuy })`), the coins of a win. `regionCard` and `results` show income, bounty and reward only when
+  they are more than 0, so nothing has to tell them; `council.update({ notice })` is a line on every tab (`powersNotice`, Iron Will's, is on Powers alone).
+- a loss that ends it (17AF): `lossEnds(state, world, spec, kind)` (meta/challengeGoals.js) asks `goalFailed` of a log with one more loss in it; `challengeMode.afterLoss(kind)` answers 'ends', 'over' (it had ended while this battle went on) or null.
+  scenes/battle.js says it in the question before a battle is given up and on the card, which gets `final` (no Retry).
 - settings: the challenge state's `settings` IS the realm's object (a change made in a challenge is the player's); Settings hides the save code and Reset
   inside a challenge (an import or a reset leaves the challenge first).
 
@@ -1472,7 +1481,8 @@ document start (`Page.addScriptToEvaluateOnNewDocument`); at window capture phas
 input, tab, switch...) and at pointerup fails the press when that element's CENTRE moved more than 2 px, or it was hidden or removed (THE CLICK RULE).
 It also reports words or a picture replaced inside the pressed control, and, on every page and without any press, the words of a visible control that are replaced while it stands there (17X: `setText` in
 ui/dom.js is the way) and a picture in it that is built again four times in five seconds (a refresh that rebuilds what has not changed). What a press on the control itself changes within 1.5 s is its
-own affair.
+own affair; so is another picture that a press elsewhere brings, one for each press (17AF: Retreat's question stops the battle, so Pause shows Play: a player who gives up, tries again and gives up
+again within five seconds tripped it). The rule is tested on an empty page at the start of the section `presses` (`PRESSES_ONLY=guard`).
 Violations reach Node through the CDP binding `__hdShift`; `section(name, fn)` in check.mjs asserts "[name] layout-shift guard" after each section. The centre,
 not the edges: `.btn:active` drops 1 px and scales 0.98, a power button scales 0.94. Exempt: a hold-to-confirm button (`.is-hold` with
 `html[data-hold-confirm]`) that completes and closes its dialog before the release. `--only=a,b` now runs several sections; check.mjs prints the first

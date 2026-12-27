@@ -24,6 +24,7 @@ import {
   playerBattleStats, enemyBattleStats, revealed, conquestBounty, crownsPayable, difficulty
 } from '../meta/progression.js';
 import { PLAYER_FACTION } from '../meta/state.js';
+import { paysGold } from '../meta/economy.js';
 import { plausibleBattle } from '../meta/save.js';
 import { announce } from '../ui/live.js';
 import { icon } from '../ui/icons.js';
@@ -545,14 +546,22 @@ export function createBattleScene(services) {
       // a retreat is a lost battle, ended at once (PLAN-PHASE17 17J): the card said "No harm done." while it wounded the General, broke the streak and
       // took Fortune Favours' gold; those are told by their toasts after the card
       const line = afterActionLine(battle, world, usablePower);
-      return line || 'Spend gold in the War Council and come back stronger.';
+      return line || (paysGold(container.get().state) ? 'Spend gold in the War Council and come back stronger.' : undefined); // undefined: one of the card's own tips
     }
-    return defeatTip(battle, world, usablePower); // PLAN-PHASE17: names the settlement that broke the attack when one did
+    return defeatTip(battle, world, usablePower, { canBuy: paysGold(container.get().state) }); // PLAN-PHASE17: names the settlement that broke the attack when one did
   }
+
+  /**
+   * In a challenge: what losing this battle does to it (every region must hold, or no loss is left), or that it is over already; '' otherwise. Said before
+   * a battle is given up and on its result card, which then offers neither to retake the region nor to try again (PLAN-PHASE17 17AF).
+   */
+  const CHALLENGE_END = Object.freeze({ ends: 'That loss ends the challenge.', over: 'The challenge is over: its result waits on the map.' });
+  const challengeEnd = () => CHALLENGE_END[services.challenge?.afterLoss(isDefense() ? 'defense' : 'attack')] || '';
 
   function showResults() {
     resultsShown = true;
     const { state } = container.get();
+    const end = lastResult === 'win' ? '' : challengeEnd();
     const region = world.regions[regionId];
     if (isDuel()) {
       // a Duel (DESIGN 10.13): its own card; the Renown is paid on Continue (app/battles.js finish -> duelReward)
@@ -567,7 +576,7 @@ export function createBattleScene(services) {
       // the reward is paid on Continue (app/battles.js finish -> defenseReward); the card shows what it will be
       ui.results.update(lastResult === 'win'
         ? { result: 'defended', regionName: region.name, reward: Math.round(defenseGold(state, world, regionId)), durationSec: battle.stats.durationSec, troopsLost: battle.stats.lost, troopsKilled: battle.stats.killed }
-        : { result: 'occupied', regionName: region.name, occupier: theAttacker(), durationSec: battle.stats.durationSec });
+        : { result: 'occupied', regionName: region.name, occupier: theAttacker(), durationSec: battle.stats.durationSec, tip: end ? `${region.name} is occupied by ${theAttacker()}. ${end}` : undefined });
       ui.results.el.hidden = false;
       ui.battleHud.el.hidden = true;
       if (helpBtn) helpBtn.hidden = true;
@@ -578,10 +587,11 @@ export function createBattleScene(services) {
       // a region that already holds crowns earns none again (DESIGN 4.8: crowns are fixed once won): the card shows the ones it keeps, not awarded
       // (it awarded this battle's, each with its "+25%" and chime, and none of them was credited, PLAN-PHASE17 17J)
       const payable = crownsPayable(state, regionId);
+      const bounty = conquestBounty(state, world, regionId); // the payout's own function: a retake pays its share
       ui.results.update({
         result: 'victory',
         regionName: region.name,
-        bounty: conquestBounty(state, world, regionId), // the payout's own function: a retake pays its share
+        bounty,
         newIncome: victoryIncome(region),
         perk: perkDisplay(region.perk, world, region),
         durationSec: battle.stats.durationSec,
@@ -592,19 +602,20 @@ export function createBattleScene(services) {
         crownsKept: !payable,
         parSec: crownResult.parSec,
         // exact, pre-conquest, from what conquer pays (awardCrowns multiplies the same base); a region that already holds crowns earns none again
-        crownBonus: payable ? crownBonus(state, world, regionId, crownResult.crowns, conquestBounty(state, world, regionId)) : 0,
-        bonusPct: payable ? CROWN_BONUS_PCT : 0,
+        crownBonus: payable ? crownBonus(state, world, regionId, crownResult.crowns, bounty) : 0,
+        bonusPct: payable && bounty > 0 ? CROWN_BONUS_PCT : 0,
         // The first victory explains crowns once, as a static line on the card (no coach z-index games).
         firstVictory: state.stats.battlesWon === 1 && state.settings.hints !== false,
       });
     } else {
       ui.results.update({
+        final: !!end,
         result: lastResult === 'retreat' ? 'retreat' : 'defeat',
         regionName: region.name,
         durationSec: battle.stats.durationSec,
         troopsLost: battle.stats.lost,
         troopsKilled: battle.stats.killed,
-        tip: situationalTip(),
+        tip: [end, situationalTip()].filter(Boolean).join(' ') || undefined, // (the advice still helps whoever plays the challenge again)
       });
       const worst = costliestSite(battle, AFTER_ACTION);
       defeatMark = worst ? { site: worst.site, nextMs: 0 } : null;
@@ -715,7 +726,7 @@ export function createBattleScene(services) {
   function attackRetreatBody() {
     const g = run && run.commander ? generalById(container.get().state, run.commander) : null;
     const w = streakWarning();
-    return ['Your War Camp falls back. Squads already in the field will be lost.', g ? `${g.name} will be wounded, as in a defeat.` : '', w].filter(Boolean).join(' ');
+    return ['Your War Camp falls back. Squads already in the field will be lost.', g ? `${g.name} will be wounded, as in a defeat.` : '', w, challengeEnd()].filter(Boolean).join(' ');
   }
 
   // --- input ----------------------------------------------------------------------
@@ -1360,7 +1371,7 @@ export function createBattleScene(services) {
       retreat: isDuel()
         ? { title: 'Yield the duel?', body: 'You yield to the champion. A duel costs nothing: the region stays yours.', action: 'Yield' }
         : isDefense()
-        ? { title: `Abandon ${world.regions[regionId].name}?`, body: `${world.regions[regionId].name} falls to ${theAttacker()}: it is occupied until you retake it. Its fortifications and Works fight for them meanwhile.`, action: 'Abandon it' }
+        ? { title: `Abandon ${world.regions[regionId].name}?`, body: `${world.regions[regionId].name} falls to ${theAttacker()}${challengeEnd() ? `. ${challengeEnd()}` : ': it is occupied until you retake it. Its fortifications and Works fight for them meanwhile.'}`, action: 'Abandon it' }
         : { title: 'Retreat?', body: attackRetreatBody(), action: 'Retreat' },
       sendFraction,
       speed,

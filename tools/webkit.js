@@ -10,7 +10,7 @@
 //   - It draws without a graphics card: 100 to 190 ms a frame where Chrome takes 17, more with two or three runs side by side. Every pause of a check is `SLOW` times as long for
 //     that. A press sent before the picture has changed is part of the press before it (game/ui/press.js), so one waits here until the last answer is drawn. The section `presses`,
 //     which is about just that, says nothing here.
-//   - There is no notch, no throttling, no time zone and no offline network here; a second finger is made of events, not of a touch.
+//   - There is no notch (the section `sideways` leaves its iPhone out), no throttling, no time zone and no offline network here; a second finger is made of events, not of a touch.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';

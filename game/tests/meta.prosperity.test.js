@@ -7,6 +7,9 @@ import {
   prosperityIncomeMult, nextProsperityAt, prosperityInfo, nextProsperityChangeAt,
 } from '../meta/prosperity.js';
 import { makeWorld, makeGame } from './meta.fixtures.js';
+import { worksPanelData } from '../meta/works.js';
+import { fortsPanelData } from '../meta/forts.js';
+import { festival, ensureRenown } from '../meta/renown.js';
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -319,4 +322,28 @@ test('losing a region and a new dynasty are still the only things that reset a l
   resetRegions(state, world, T0 + 20 * HOUR); // new dynasty
   updateProsperity(state, world, T0 + 20 * HOUR);
   assert.ok(state.prosperity.every((v) => v === 0));
+});
+
+test('in a challenge time brings no Prosperity and no card counts down to one: only a Festival raises a region (PLAN-PHASE17 17AF)', () => {
+  const { world, state } = setup();
+  const locked = (now) => [worksPanelData(state, world, 0, now), fortsPanelData(state, world, 0, now)].flatMap((p) => p.slots).filter((s) => s.state === 'locked');
+  assert.ok(locked(T0).length >= 2 && locked(T0).every((s) => s.unlockInMs > 0), 'a realm: every slot that waits says how long');
+  assert.equal(prosperityInfo(state, 0, T0 + 10 * HOUR).level, 3);
+
+  state.challenge = { v: 1, kind: 'scenario', id: 'kingmaker' };
+  for (const now of [T0, T0 + 40 * MIN, T0 + 10 * HOUR]) {
+    const p = prosperityInfo(state, 0, now);
+    assert.deepEqual([p.level, p.nextAt, p.nextInMs], [0, null, null], `${(now - T0) / MIN} min in: nothing comes, so nothing is announced`);
+    assert.ok(locked(now).length >= 2 && locked(now).every((s) => /Prosperity/.test(s.unlockLabel) && s.unlockInMs === null), 'the slots still say what opens them');
+    assert.deepEqual(updateProsperity(state, world, now), [], 'and nothing is credited');
+  }
+  assert.equal(nextProsperityChangeAt(state, world, T0), null);
+
+  ensureRenown(state).points = 50;
+  const now = T0 + 40 * MIN;
+  assert.equal(festival(state, world, 0, now).level, 1);
+  assert.deepEqual(updateProsperity(state, world, now), [], 'the other region gets nothing for its 30 minutes on the way');
+  assert.deepEqual(state.prosperity.slice(0, 2), [1, 0]);
+  const p = prosperityInfo(state, 0, now);
+  assert.deepEqual([p.level, p.nextInMs, prosperityIncomeMult(state, 0)], [1, null, 1.05], 'a Festival counts, and is paid');
 });

@@ -141,3 +141,30 @@ test('an offer that was shown and put off is replaced by the next one, and the c
     assert.match(r.boonDraft.data.note, /missed/, 'from the second Boon on the card says so');
   } finally { r.done(); }
 });
+
+test('a challenge promises no Boon: the strip shows those it deals itself, and never says that a win brings one (PLAN-PHASE17 17AF)', () => {
+  const r = realm();
+  try {
+    r.state.stats.battlesWon = 2;
+    assert.deepEqual(r.boons.realmData().boonStrip, { owned: [], pending: false }, 'a realm: "Win a battle to choose your first Boon"');
+    r.state.challenge = { v: 1, kind: 'scenario', id: 'kingmaker' };
+    assert.equal(r.boons.realmData().boonStrip, null, 'no Boon will come here');
+    r.boons.devGrant(['engineers']);
+    assert.deepEqual(r.boons.realmData().boonStrip.owned.map((b) => b.id), ['engineers'], 'its own is shown');
+  } finally { r.done(); }
+});
+
+test('the claim of a Relic knows a challenge from a realm (PLAN-PHASE17 17AF)', () => {
+  const claims = [];
+  for (const challenge of [undefined, { v: 1, kind: 'scenario', id: 'kingmaker' }]) {
+    const r = realm();
+    try {
+      if (challenge) r.state.challenge = challenge;
+      r.ui.relicClaim.play = (v) => claims.push(v);
+      r.boons.tick('world');
+      r.state.relics.owned.push('hornOfAges');
+      r.boons.tick('world');
+    } finally { r.done(); }
+  }
+  assert.deepEqual(claims.map((c) => [c.id, c.challenge]), [['hornOfAges', false], ['hornOfAges', true]]);
+});

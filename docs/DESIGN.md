@@ -562,7 +562,7 @@ Everything is drawn procedurally on canvas: no image assets.
   and a scorch that fades.
 - Victory: the whole region floods with your colour tile-by-tile from the keep outward,
   coins arc from the keep to the gold counter, a banner-style **VICTORY** card.
-- Idle: periodic "+gold" coin pops rise from your regions; the gold counter rolls smoothly.
+- Idle: periodic "+gold" coin pops rise from your regions, each with what that region pays in three seconds; the gold counter rolls smoothly.
 - Hover: settlements and regions lift/brighten; buttons have press states.
 - Honour the Reduce Motion setting: no shake, fewer particles, instant camera cuts.
 
@@ -612,6 +612,9 @@ Everything is drawn procedurally on canvas: no image assets.
   of the map that the card leaves free. Only a phone held upright has no such room: there a notice may cover the card's title for a moment.
 - **Notices stay on the screen:** a phone shows two at most, and when both are long their column scrolls. A Relic's claim and a Duo's reveal have the
   screen to themselves, as a dialog has: what comes in meanwhile comes out after them.
+- **A challenge speaks for itself alone** (a Daily or a scenario, PLAN-PHASE9): its realm ends with it, so its panels and cards promise nothing that only the realm keeps (Deeds, Trophies, the Reliquary, records, a founding,
+  the Bounty Board, the Treasury, Prosperity with time). Where it pays no gold, nothing there speaks of gold: no income, bounty or reward, nothing for sale, no coins. A loss that ends it says so, before a battle is given up
+  and on its card, which then offers no Retry.
 - **The answer to a press comes at once:** a power refused, an instruction, what a tapped thing is, an offer its envelope brings back, what an
   accepted offer brought. It waits behind no other news and no rival's words.
 - **What is closed stays closed.** The countdown of a war band does not come back once its ✕ was pressed: the band still marches on the map, the
@@ -1015,7 +1018,7 @@ Each event comes with a leader-voice line and a Chronicle entry. A toast offers 
 Full spec and contract: `docs/PLAN-PHASE4.md`. Tuned values below supersede the plan where they differ.
 
 The Phase 4 problem: there was no goal between "this battle" and "this continent". It adds:
-- **Bounty Board:** 3 seeded contracts (13 kinds; only ones you can currently complete are drawn, under the dynasty's Edict and Challenges too, and never two of the same kind). It lives in the Regions panel, because the phone HUD is full.
+- **Bounty Board:** 3 seeded contracts (13 kinds; only ones you can currently complete are drawn, under the dynasty's Edict and Challenges too, and never two of the same kind). It lives in the Regions panel, because the phone HUD is full; "Regions" shows a dot when it opens and when a new contract comes, until somebody has looked. A challenge has no board.
   - Rewards: gold scaled to income, plus Renown or General XP on harder contracts.
   - Reroll: free every 20 active minutes, otherwise 1 Renown.
 - **Conquest Streak:** conquests within 8 active minutes of each other multiply gold bounty: ×1.1 / 1.2 / 1.3 (capped at ×1.3; ×1.5 made the first dynasty too fast).

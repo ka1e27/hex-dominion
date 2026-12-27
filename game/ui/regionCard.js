@@ -41,8 +41,9 @@ const fortIcon = (type, size = 20) => uiIcon(FORT_ICONS[type] || 'shield', size)
  * @property {boolean} [owned]    true => owned-region display (no attack/difficulty)
  * @property {{ name: string, color: string, emblem: string }} owner
  * @property {{ icon: string, name: string, text: string }} [perk]
- * @property {number} income      current income if owned, income-if-taken if frontier
+ * @property {number} income      current income if owned, income-if-taken if frontier; 0 (a challenge that pays no gold): not said, like a bounty of 0
  * @property {number} [bounty]    frontier only
+ * @property {boolean} [inChallenge]  a challenge's realm: what a region pays there ends with it, so not "forever"
  * @property {{ power: number, strength: number, ratio: number, label: string, surrender: boolean }} [difficulty]
  * @property {number} [parSec]        par time behind the Swift crown (frontier and owned regions)
  * @property {{ victory: boolean, swift: boolean, unbroken: boolean } | null} [crowns]
@@ -339,6 +340,7 @@ export function createRegionCard({
     patchPerk(data.perk);
     patchFeatures(data.features);
     setText(ownedIncome.text, `Income +${formatRate(data.income)}/s`);
+    ownedRewards.hidden = !(data.income > 0);
     const p = data.prosperity;
     ownedProsperity.hidden = !p;
     patchRenownButton(festivalBtn, data.festival, (f) => `Festival · ${f.cost}`, (f) => `Festival: raise the prosperity to level ${f.toLevel ?? ''} now, for ${f.cost} Renown`);
@@ -420,7 +422,7 @@ export function createRegionCard({
     intelPanel.el.hidden = !data.intel;
     if (data.intel) intelPanel.update(data.intel);
 
-    const pct = data.crownBonusPct;
+    const pct = data.bounty > 0 ? data.crownBonusPct : null; // a share of no bounty is not promised (PLAN-PHASE17 17AF: a scenario without gold)
     // a retake of a region that already holds its crowns earns none again (crowns.js): the medals row would promise gold it never pays, so it goes
     frontierCrowns.hidden = data.parSec == null || data.crownsPayable === false;
     if (data.parSec != null && data.crownsPayable !== false) {
@@ -430,7 +432,10 @@ export function createRegionCard({
       setText(parLine, `Par ${formatClock(data.parSec)}${pct ? ` · crowns +${pct}% bounty each` : ''}`);
     }
 
-    setText(frontierIncome.text, `Income +${formatRate(data.income)}/s forever`);
+    setText(frontierIncome.text, `Income +${formatRate(data.income)}/s${data.inChallenge ? '' : ' forever'}`);
+    frontierIncome.el.hidden = !(data.income > 0);
+    frontierBounty.el.hidden = !(data.bounty > 0);
+    frontierRewards.hidden = frontierIncome.el.hidden && frontierBounty.el.hidden;
     // an occupied region of yours pays the retake reward (meta/progression.js conquestBounty), not a conquest bounty
     setText(frontierBounty.text, `${data.occupied ? 'Retake reward' : 'Bounty'} ${shortNumber(data.bounty || 0)} gold`);
 

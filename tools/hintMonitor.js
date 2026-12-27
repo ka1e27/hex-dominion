@@ -398,7 +398,7 @@ export function installHintMonitor() {
  * And its words are its own (PLAN-PHASE17 17X). Safari sends no click when the text under the mouse has been REPLACED since the press, not even by the same words (`textContent =` replaces it
  * each time; game/ui/dom.js `setText` writes into it), and no browser does when it was the element. A refresh that falls into a press is seldom, so the guard also reports, on every page,
  * the words of a control that are replaced while it simply stands there, and a picture in it that is built again and again (a refresh that rebuilds what has not changed): what somebody's
- * own press on it changes is its own affair (OWN_MS).
+ * own press on it changes is its own affair (OWN_MS). So is ANOTHER picture that a press elsewhere brings, once a press (17AF: Retreat's question stops the battle, and Pause becomes Play).
  */
 export function installShiftGuard() {
   if (window.__shiftGuard || /\/classic\.html$/.test(location.pathname)) return; // (the v1 game stays as it was: the deploy section asks only that it still opens)
@@ -448,6 +448,9 @@ export function installShiftGuard() {
   addEventListener('pointercancel', (e) => { presses.delete(e.pointerId); }, true);
   const said = new Set();
   const rebuilt = new WeakMap(); // a control -> when something in it was built again, in the last five seconds
+  const explained = new WeakMap(); // a control -> the press that last explained another picture in it, and when that came
+  let press = 0, pressAt = -OWN_MS; // the presses and keys anywhere on the page: how many, and when the last one was
+  for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { press++; pressAt = performance.now(); }, true);
   new MutationObserver((list) => {
     const now = performance.now();
     for (const m of list) {
@@ -456,6 +459,9 @@ export function installShiftGuard() {
       const words = [...m.removedNodes].some((n) => n.nodeType === 3 && n.data.trim());
       for (const p of presses.values()) if (p.el === on) p.cut = words ? 'words were' : 'picture was';
       if (!on.getClientRects().length || now - (pressedAt.get(on) ?? -OWN_MS) < OWN_MS) continue;
+      const by = explained.get(on);
+      const other = !words && !m.target.innerHTML.includes([...m.removedNodes].map((n) => n.outerHTML ?? n.data).join('')); // what went is not there again
+      if (other && (by?.at === now || (by?.press !== press && now - pressAt < OWN_MS))) { explained.set(on, { press, at: now }); continue; }
       const times = (rebuilt.get(on) || []).filter((t) => now - t < 5000);
       if (times[times.length - 1] !== now) times.push(now); // (one refresh is one, however much of it goes)
       rebuilt.set(on, times);

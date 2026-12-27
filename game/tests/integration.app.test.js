@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { createStateContainer } from '../app/stateContainer.js';
 import { createAutosave } from '../app/autosave.js';
 import { createIdleTicker } from '../app/idle.js';
+import { createChallengeGame } from '../meta/challenges.js';
+import { scenarioSpec } from '../meta/scenarios.js';
 import { createTutorialController } from '../app/tutorial.js';
 import {
   pickLandTile, regionLabelAnchors, realmBounds, realmFraming, frameInRect, freeRect, HEX_MARGIN,
@@ -107,6 +109,26 @@ test('idle ticker accrues wall-clock income and schedules pops from the owned re
   assert.ok(pop, 'a pop fires within 10 s');
   assert.equal(state.owner[pop.regionId], PLAYER_FACTION);
   assert.ok(pop.gold > 0);
+});
+
+test('a coin over a region is what that region pays in three seconds, and none rises where no gold is paid (PLAN-PHASE17 17AF)', () => {
+  const next = (state, world) => {
+    let r = 0;
+    const ticker = createIdleTicker({ getState: () => state, getWorld: () => world, rng: () => { r = (r + 0.37) % 1; return r; } });
+    for (let i = 0; i < 60; i++) { const pop = ticker.tick(0.5); if (pop) return pop; }
+    return null;
+  };
+  const { state, world } = createStateContainer({ storage: memoryStorage(), now: () => 1 }).newRealm(7);
+  const card = (pop) => effectiveRegionIncome(state, world, world.regions[pop.regionId]) * 3;
+  const early = next(state, world);
+  assert.equal(early.gold, card(early));
+  state.upgrades.taxes = 20;
+  const late = next(state, world);
+  assert.equal(late.gold, card(late));
+  assert.ok(late.gold > early.gold * 1.4, `with twenty levels of Taxes too: ${early.gold.toFixed(1)} -> ${late.gold.toFixed(1)}`);
+  const battle = createChallengeGame('scenario', scenarioSpec('gatekeeper'));
+  assert.equal(next(battle.state, battle.world), null, 'a scenario that is a pure battle: "+11" rose over its regions while its purse stayed at 0');
+  assert.equal(battle.state.gold, 0);
 });
 
 test('tutorial controller: a set of seen steps, the right step for the facts, events and timeouts, the hints setting, replay', () => {

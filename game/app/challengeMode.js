@@ -363,6 +363,17 @@ export function createChallengeMode(deps) {
     return !!c && !c.done && deps.isActive();
   }
 
+  /**
+   * What losing this battle ('attack' | 'defense') means for the challenge now running: 'ends' (it puts the goal out of reach), 'over' (it had ended already:
+   * the goal met or the time up while this battle went on), or null. The battle asks before a retreat, and for its result card (PLAN-PHASE17 17AF).
+   */
+  function afterLoss(kind) {
+    if (!active() || !kit) return null;
+    const { state, world } = container.get();
+    if (state.challenge.done) return 'over';
+    return kit.lossEnds(state, world, kit.challengeSpecOf(state), kind) ? 'ends' : null;
+  }
+
   /** Every frame (main.js): the active-play clock, the scripted raids, the goal, the tracker, the autosave of the challenge. */
   function tick(dt) {
     if (!active() || !kit) return;
@@ -389,7 +400,7 @@ export function createChallengeMode(deps) {
   }
 
   return {
-    loadKit, preload, openHub, play, resume, retry, leave, confirmLeave, tick, clockRunning, unlocked, chooseBanner, recordForCode, takeRecord,
+    loadKit, preload, openHub, play, resume, retry, leave, confirmLeave, tick, clockRunning, afterLoss, unlocked, chooseBanner, recordForCode, takeRecord,
     get active() { return active(); },
     get kit() { return kit; },
     get record() { return record; },

@@ -19,7 +19,7 @@ const DEFAULT_TIPS = [
  *   'duelWon' / 'duelLost': a world event's Duel (DESIGN 10.13): Renown for a win, nothing lost for a loss
  * @property {number} [renown]      duelWon: the Renown the duel paid
  * @property {string} [champion]    duel: who challenged ("Kael of the Crimson Legion")
- * @property {number} [reward]      defended: the gold the defense paid
+ * @property {number} [reward]      defended: the gold the defense paid; 0 (like a bounty or an income of 0: a challenge that pays no gold) is not said
  * @property {string} [occupier]    occupied: who took it ("the Crimson Legion")
  * @property {string} [regionName]
  * @property {number} [bounty]
@@ -29,6 +29,7 @@ const DEFAULT_TIPS = [
  * @property {number} [troopsLost]
  * @property {number} [troopsKilled]
  * @property {string} [tip]     shown on defeat/retreat; a default is used if omitted
+ * @property {boolean} [final]  defeat/retreat: that loss ended the challenge: no Retry
  * @property {{ victory: boolean, swift: boolean, unbroken: boolean }} [crowns]  victory only: the crowns just earned
  * @property {number} [parSec]         par time behind the Swift crown
  * @property {number} [crownBonus]     bonus gold the crowns pay (shown as a stat when > 0)
@@ -85,9 +86,9 @@ export function createResults({ onContinue, onRetry, onBackToMap, onCrown, crown
     }
     // Two to a row, and "killed" always beside "lost": the clock fills an odd row of gains before them, or follows them.
     const gains = [
-      stat('coin', `+${shortNumber(data.bounty || 0)} bounty`, '.icon-gold'),
+      data.bounty > 0 ? stat('coin', `+${shortNumber(data.bounty)} bounty`, '.icon-gold') : null,
       data.crownBonus > 0 ? stat('crown', `+${shortNumber(data.crownBonus)} crown bonus`, '.icon-gold') : null,
-      stat('coin', `+${formatRate(data.newIncome || 0)}/s income`, '.icon-good'),
+      data.newIncome > 0 ? stat('coin', `+${formatRate(data.newIncome)}/s income`, '.icon-good') : null,
       data.perk ? stat(data.perk.icon, data.perk.name) : null,
     ].filter(Boolean);
     const clock = stat('clock', formatClock(data.durationSec || 0));
@@ -107,18 +108,21 @@ export function createResults({ onContinue, onRetry, onBackToMap, onCrown, crown
     const tip = data.tip || DEFAULT_TIPS[Math.floor((data.durationSec || 0)) % DEFAULT_TIPS.length];
     bodyEl.appendChild(h('p.results-tip', {}, icon('scroll', 16), h('span', {}, tip)));
     footEl.appendChild(h('div.results-actions', {},
-      h('button.btn.btn-secondary.results-action', { onClick: () => onBackToMap?.() }, icon('map', 16), 'Back to Map'),
-      h('button.btn.btn-primary.results-action', { onClick: () => onRetry?.() }, icon('sword', 16), 'Retry'),
+      h(`button.btn.${data.final ? 'btn-primary' : 'btn-secondary'}.results-action`, { onClick: () => onBackToMap?.() }, icon('map', 16), 'Back to Map'),
+      data.final ? null : h('button.btn.btn-primary.results-action', { onClick: () => onRetry?.() }, icon('sword', 16), 'Retry'),
     ));
   }
 
   /** A defense held (DESIGN 10.1): the reward and the toll, then Continue. */
   function renderDefended(data) {
+    const clock = stat('clock', formatClock(data.durationSec || 0));
+    const paid = data.reward > 0;
     bodyEl.appendChild(h('div.results-stats-grid', {},
-      stat('coin', `+${shortNumber(data.reward || 0)} reward`, '.icon-gold'),
-      stat('clock', formatClock(data.durationSec || 0)),
+      paid ? stat('coin', `+${shortNumber(data.reward)} reward`, '.icon-gold') : null,
+      paid ? clock : null,
       stat('sword', `${Math.round(data.troopsKilled || 0)} killed`, '', Math.round(data.troopsKilled || 0)),
       stat('boot', `${Math.round(data.troopsLost || 0)} lost`, '.icon-bad', Math.round(data.troopsLost || 0)),
+      paid ? null : clock, // "killed" stays beside "lost"
     ));
     footEl.appendChild(continueButton(() => onContinue?.()));
   }
@@ -156,9 +160,10 @@ export function createResults({ onContinue, onRetry, onBackToMap, onCrown, crown
     bodyEl.classList.toggle('has-crowns', data.result === 'victory' && !!data.crowns); // on a low screen they stand beside the numbers
     bannerEl.textContent = { victory: 'VICTORY', retreat: 'RETREATED', defended: 'DEFENDED', occupied: 'REGION LOST', duelWon: 'DUEL WON', duelLost: 'DUEL LOST' }[data.result] || 'DEFEAT';
     regionEl.textContent = data.regionName || '';
+    const gold = data.bounty > 0 ? ` +${shortNumber(data.bounty)} gold${data.crownBonus > 0 ? `, +${shortNumber(data.crownBonus)} crown bonus` : ''}.` : '';
     summary = data.result === 'victory'
-      ? `Victory. ${data.regionName || 'The region'} captured. +${shortNumber(data.bounty || 0)} gold${data.crownBonus > 0 ? `, +${shortNumber(data.crownBonus)} crown bonus` : ''}. ${formatClock(data.durationSec || 0)}.`
-      : data.result === 'defended' ? `Defended. ${data.regionName || 'The region'} held. +${shortNumber(data.reward || 0)} gold.`
+      ? `Victory. ${data.regionName || 'The region'} captured.${gold} ${formatClock(data.durationSec || 0)}.`
+      : data.result === 'defended' ? `Defended. ${data.regionName || 'The region'} held.${data.reward > 0 ? ` +${shortNumber(data.reward)} gold.` : ''}`
         : data.result === 'occupied' ? `Region lost. ${data.regionName || 'The region'} is occupied by ${data.occupier || 'the enemy'}.`
           : data.result === 'duelWon' ? `Duel won at ${data.regionName || 'the region'}. +${shortNumber(data.renown || 0)} Renown.`
             : data.result === 'duelLost' ? `Duel lost at ${data.regionName || 'the region'}. Nothing is lost.`

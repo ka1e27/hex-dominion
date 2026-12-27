@@ -2,7 +2,7 @@
 // app/challengeMode.js (import()). It re-exports the pure API and turns it into the plain data the UI kit draws (the hub, the result screen,
 // the tracker). No rules here: the meta modules do the maths, this file only words their answers.
 import { createChallengeGame, challengeWorld, challengeSpecOf, tickChallenge, recordChallengeBattle, noteChallengeEvents, serializeChallenge, deserializeChallenge } from '../meta/challenges.js';
-import { goalProgress, goalText, challengeResult } from '../meta/challengeGoals.js';
+import { goalProgress, goalText, challengeResult, lossEnds } from '../meta/challengeGoals.js';
 import {
   deserializeRecord, serializeRecord, dailyStreak, recordDailyResult, recordScenarioResult, challengesUnlocked, totalStars, syncBanners, bannerList,
   selectBanner, claimDailyReward, rewardClaimed, shareData, shareText, dailyCalendar, crownRatingOf, joinRecords,
@@ -25,7 +25,7 @@ import { formatClock } from '../ui/format.js';
 
 export {
   createChallengeGame, challengeWorld, challengeSpecOf, tickChallenge, recordChallengeBattle, noteChallengeEvents, serializeChallenge, deserializeChallenge,
-  goalProgress, challengeResult, deserializeRecord, serializeRecord, recordDailyResult, recordScenarioResult, challengesUnlocked, syncBanners, bannerList,
+  goalProgress, challengeResult, lossEnds, deserializeRecord, serializeRecord, recordDailyResult, recordScenarioResult, challengesUnlocked, syncBanners, bannerList,
   selectBanner, claimDailyReward, joinRecords, shareData, shareText, dailySpec, scenarioSpec, createChallengeHub, createChallengeResult, createGoalTracker,
 };
 

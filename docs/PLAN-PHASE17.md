@@ -1115,6 +1115,28 @@ without losing a settlement, for more crowns" also to whoever had just won all t
 **Checks that judged wrong:** two pressed an offer before it had come in, seen on a busy machine in Safari's engine. In `variety` it still waited behind a rival's banner; in `toplane` it was invisible, 17 px above its place, and slid down under the
 press. Both wait for it and look first.
 
+## 17AF. A challenge speaks for itself alone (ninth round)
+Found by reading every panel and card inside a challenge, word by word, against what holds there. All of it is live too.
+
+- **The first contracts came without a word.** When the Bounty Board opens, "Regions" is to show a dot until somebody has looked. In play it never did: the board waits for its turn among the new systems (Phase 10), and its first sight after that
+  wait counted as "open since before". The dot and the "new" marks come now, however long it waits, and not after a reload.
+- **The panels of a challenge promised what only the realm can keep.** A Daily or a scenario has a realm of its own, which ends with it. There "Regions" opened a Bounty Board whose contracts no battle counted for. The Realm panel said "kept forever",
+  "kept across every dynasty" and "Found a Dynasty" of a story a few minutes long; the War Council sold a Treasury for the hours away, which a challenge does not pay; every region counted down to a Prosperity hours off; a Relic was "new to your
+  Reliquary". Now the Realm panel says that it is a challenge's and tells of that alone, there is no board and no Treasury, and time brings no Prosperity (a Festival still does).
+- **Five of the six scenarios pay no gold, and everything in them spoke of it:** "Income +0.0/s forever", "Bounty 0 gold", "Crowns: +25% bounty each", "+0 bounty", "+0 reward"; Scout, Sabotage, Works, Fortifications and every upgrade were for sale to
+  a purse that stays at 0, one of them marked as the best value; "+11" rose over the regions, coins flew to the counter after a win, and a retreat was told to "spend gold in the War Council". `paysGold` (meta/economy.js) is false there, and what costs
+  gold or brings it is left out. The War Council says why: "This challenge pays no gold: your army fights as it stands."
+- **A loss that ended the challenge did not say so.** Where every region must hold (Hold the Line, some Dailies), or no loss is left (others), giving up a region asked only whether it should be "occupied until you retake it", and the card after it
+  said "Retake it from the map" or offered Retry, a moment before the challenge's own result. The question and the card say "That loss ends the challenge." now, and the card's one button leads to the map (`lossEnds`, `afterLoss`).
+- **A coin over a region says what that region pays** in three seconds, as its card has it. It was the income the region would have without prosperity, upgrades or perks: in a late realm a fraction of its pay.
+- **The Codex** says what rests in a challenge, and how many scenarios are pure battles.
+
+**Left as they are:** a region's perk is named there too ("+12% gold income" is a fact of the land); a challenge's own Deeds still count inside it; the gold bar shows its 0.
+
+**Checks that judged wrong**, seen in Safari's engine on a busy machine: `robust` read a notice after it had gone (it is up for 5.2 s), and `sideways` lost the battle it was measuring. The first reads the notice while it is up, the second holds its battle
+still. The one screen with a notch cannot be made in that engine and is left out there. And the guard that watches every button of every check took the Pause button for one that is rebuilt without need: giving up, trying again and giving up again
+within five seconds stops and starts the battle four times. A real change that a press elsewhere brings is no longer counted, once for each press; the guard has a test of its own at the start of `presses`.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -1151,4 +1173,5 @@ press. Both wait for it and look first.
 - `ROBUST_ONLY=9,4 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AC: every canvas of the page emptied, with the browser's word and without; a saved battle that is broken)
 - `node tools/check.mjs --only=panels,challenges,variety,goals`, the same with `--engine=webkit`, `node tools/check.mjs --base=hex-dominion --only=deploy` (17AD)
 - `node tools/check.mjs --only=desktop,toplane,variety`, and `--engine=webkit --only=toplane,variety,robust` (17AE)
+- `node tools/check.mjs --only=challenges,goals,codex`, the same with `--engine=webkit`, `TEXTAUDIT_ONLY=cards node tools/check.mjs --only=textaudit`, `PRESSES_ONLY=guard node tools/check.mjs --only=presses` (17AF)
 - the full `node tools/check.mjs`

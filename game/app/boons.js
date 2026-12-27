@@ -192,7 +192,7 @@ export function createBoons({ getState, getWorld, ui, services, sfx, tutorial })
   function claimView(id) {
     const info = relicInfo(id);
     if (!info) return null;
-    return { id, name: info.name, icon: relicIcon(id, info.icon), text: info.text, isNew: foundIds().includes(id) && !wasFoundBefore.has(id) };
+    return { id, name: info.name, icon: relicIcon(id, info.icon), text: info.text, isNew: foundIds().includes(id) && !wasFoundBefore.has(id), challenge: !!getState()?.challenge };
   }
   function foundIds() { const st = getState(); return (st && st.generals && st.generals.reliquary && st.generals.reliquary.found) || []; }
   const wasFoundBefore = new Set(foundIds());
@@ -291,7 +291,8 @@ export function createBoons({ getState, getWorld, ui, services, sfx, tutorial })
     const duos = duoInfo(st).filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, frame: 'duo', icon: boonIcon(d.id, d.icon), text: d.text }));
     const relics = ownedRelics(st).map((r) => ({ id: `relic:${r.id}`, name: r.name, frame: 'relic', icon: relicIcon(r.id, r.icon), text: r.text }));
     const q = reliquary(st);
-    const unlocked = boons.length > 0 || !!pendingBoons(st) || (st.dynasty && st.dynasty.level > 1) || (st.stats && st.stats.battlesWon >= 2);
+    // (a challenge deals none: without one of its own, the strip would promise "Win a battle to choose your first Boon", PLAN-PHASE17 17AF)
+    const unlocked = boons.length > 0 || !!pendingBoons(st) || (!st.challenge && ((st.dynasty && st.dynasty.level > 1) || (st.stats && st.stats.battlesWon >= 2)));
     return {
       boonStrip: unlocked || relics.length ? { owned: [...boons, ...duos, ...relics], pending: !!pendingBoons(st) } : null,
       reliquary: q.found > 0 || relicsOnMap(st).length ? { found: q.found, total: q.total, slots: q.items.map((x) => ({ id: x.id, name: x.name, icon: relicIcon(x.id, x.icon), text: x.text, found: x.found, owned: x.owned })) } : null,

@@ -80,6 +80,7 @@ test('with no site standing out, the tip falls back to the battle\'s shape', () 
   casualty(lopsided, 0, 9, 2);
   casualty(lopsided, 2, 2, 0);
   assert.match(defeatTip(lopsided, world, all), /trading troops badly/);
+  assert.equal(defeatTip(lopsided, world, all, { canBuy: false }), undefined, 'where nothing can be bought (a scenario without gold) no tip says "Upgrade" (PLAN-PHASE17 17AF)');
 });
 
 test('the forts\' line needs the forts to have cost a share of the losses, not just to stand in the region', () => {

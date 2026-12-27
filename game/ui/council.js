@@ -96,7 +96,13 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
   // them all locked in battle (user report, 2026-10-08). The scene passes the words (`powersNotice`); null hides it.
   const noticeText = h('span', {}, '');
   const noticeEl = h('p.council-notice', { role: 'note' }, icon('lock', 16), noticeText);
-  let notice = null;
+  let notice = null; // the Powers tab's own
+  let noticeAll = null; // on every tab: a challenge that pays no gold sells nothing (PLAN-PHASE17 17AF)
+  function showNotice() {
+    const words = noticeAll || (activeTab === 'powers' ? notice : null);
+    if (words) setText(noticeText, words);
+    noticeEl.hidden = !words;
+  }
   listEl.appendChild(noticeEl);
 
   // Feedback for a purchase made IN the council appears in the council (a toast would sit over the dialog): one polite status line IN the header, between
@@ -132,8 +138,8 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
       btn.tabIndex = id === tab ? 0 : -1;
     }
     listEl.setAttribute('aria-labelledby', `council-tab-${tab}`);
-    for (const [id, card] of cards) card.el.hidden = card.tab !== tab;
-    noticeEl.hidden = !(notice && tab === 'powers');
+    for (const card of cards.values()) card.el.hidden = !card.listed || card.tab !== tab;
+    showNotice();
     refreshPointer();
   }
   selectTab(activeTab);
@@ -170,7 +176,7 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
     listEl.appendChild(cardEl);
 
     const entry = {
-      el: cardEl, tab: data.tab, lastLevel: data.level,
+      el: cardEl, tab: data.tab, lastLevel: data.level, listed: true,
       update(d) {
         entry.tab = d.tab;
         setText(levelEl, d.locked ? 'Locked' : `Lv ${d.level}`);
@@ -228,14 +234,15 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
         cards.set(d.id, entry);
       }
       entry.update(d);
-      entry.el.hidden = entry.tab !== activeTab;
+    }
+    if (data.upgrades) { // only what is on the list is sold: a challenge leaves the Treasury out
+      const listed = new Set(data.upgrades.map((d) => d.id));
+      for (const [id, entry] of cards) { entry.listed = listed.has(id); entry.el.hidden = !entry.listed || entry.tab !== activeTab; }
     }
     if (data.upgrades) { const b = data.upgrades.find((d) => d.bestValue); bestTab = b ? b.tab : null; refreshPointer(); }
-    if (data.powersNotice !== undefined) {
-      notice = data.powersNotice || null;
-      if (notice) setText(noticeText, notice);
-      noticeEl.hidden = !(notice && activeTab === 'powers');
-    }
+    if (data.powersNotice !== undefined) notice = data.powersNotice || null;
+    if (data.notice !== undefined) noticeAll = data.notice || null;
+    showNotice();
   }
 
   function destroy() {

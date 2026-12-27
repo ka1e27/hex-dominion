@@ -912,7 +912,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   Gate (on 4fbf0d5): npm 1314, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED
   (2842 ok, no console errors), `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED (451 ok, offline reload included). Still on
   claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
-- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17AE; branch only):
+- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17AF; branch only):
   - A deploy never strands a returning player: one late or failed file left "Charting the continent…" on screen for ever
     (reproduced with the live version cached and this branch deployed). One cache per deploy, a boot guard, late modules asked
     for again (17K). A realm the live version saved opens whole: 427 of 427 saves of 11 realms, and the 233 battles they were saved
@@ -1014,6 +1014,10 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     that was answered or closed while a rival spoke does not come back behind him, nor does "A Boon awaits" once the Boon is taken (live too). The
     Harvest's offer does come back after "The festival costs ... gold" (live too). On big desktop screens, looked at for the first time, everything
     holds together; the first victory's card no longer promises more crowns to whoever has just won all three (live too).
+  - A challenge speaks for itself alone (17AF, all of it live too). "Regions" shows its dot when the first contracts come (it never did). Inside a Daily or a
+    scenario no panel says "kept forever", offers a Bounty Board nobody counts for, a Treasury or a Prosperity hours off. Five of the six scenarios pay no
+    gold: nothing in them speaks of gold or sells for it any more, and no coins fly. A loss that ends the challenge says so, before and after. A coin over
+    a region says what that region really pays.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.

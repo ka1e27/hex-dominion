@@ -6,7 +6,7 @@ import { CODEX_TOPICS, PANEL_TOPICS, codexData } from '../app/codexTopics.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { foundDynasty, playerBattleStats, enemyBattleStats } from '../meta/progression.js';
-import { bounty, incomePerSec, regionIncome } from '../meta/economy.js';
+import { bounty, incomePerSec, regionIncome, paysGold } from '../meta/economy.js';
 import { prosperityLevel } from '../meta/prosperity.js';
 import { xpToNext } from '../meta/generalsState.js';
 import { recordDeed } from '../meta/deeds.js';
@@ -15,6 +15,9 @@ import { workScope } from '../meta/works.js';
 import { edictMods, lateRivals } from '../meta/edicts.js';
 import { fallenLine, seaLines, laneLine } from '../meta/rivals.js';
 import { ensureBoons2, ensureRelics } from '../meta/boonsState.js';
+import { boonsUnlocked } from '../meta/boons.js';
+import { createChallengeGame } from '../meta/challenges.js';
+import { scenarioSpec, SCENARIO_IDS } from '../meta/scenarios.js';
 import { risingEverySec } from '../battle/fallen.js';
 import { ECONOMY } from '../config/meta.js';
 import { PROSPERITY } from '../config/prosperity.js';
@@ -217,4 +220,17 @@ test('Codex: a panel\'s "?" always opens the page it names, and opens no other',
   const plain = openPages(s);
   for (const id of new Set(Object.values(PANEL_TOPICS))) assert.deepEqual(openPages(s, id).filter((x) => !plain.includes(x)), plain.includes(id) ? [] : [id], id);
   assert.deepEqual(openPages(s, null), plain);
+});
+
+test('Codex challenges: as many scenarios pay no gold as the page says; new Boons and Prosperity with time do rest in a challenge (PLAN-PHASE17 17AF)', () => {
+  const said = /(\d+) of them are pure battles: they pay no gold/.exec(topic('scenarios').lines.join(' '));
+  const games = SCENARIO_IDS.map((id) => createChallengeGame('scenario', scenarioSpec(id), { nowMs: 0 }));
+  assert.equal(Number(said?.[1]), games.filter(({ state }) => !paysGold(state)).length);
+  assert.match(topic('daily').lines.join(' '), /rest in a challenge: the Bounty Board, events and Unrest, new Boons, Prosperity with time, and pay while you are away\./);
+  for (const { state, world } of games) {
+    assert.equal(boonsUnlocked(state), false);
+    const own = world.regions.find((r) => state.owner[r.id] === 0);
+    assert.equal(prosperityLevel(state, own.id, 1e12), 0);
+  }
+  // (the Bounty Board: app.bountyBoard.test.js; events, Unrest and the hours away are left out of a challenge's loop in main.js: tools/check.mjs --only=challenges)
 });

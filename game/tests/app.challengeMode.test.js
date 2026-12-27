@@ -1,8 +1,11 @@
 // The challenges' lasting record in the app's hands (game/app/challengeMode.js), with a stand-in page, storage and kit: what a save code takes along and what an
-// import does with the record a code brings (PLAN-PHASE17 17AD). The modes themselves are played in a browser: node tools/check.mjs --only=challenges.
+// import does with the record a code brings (PLAN-PHASE17 17AD); and what a lost battle does to the challenge being played (17AF). The modes themselves are
+// played in a browser: node tools/check.mjs --only=challenges.
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createChallengeMode } from '../app/challengeMode.js';
+import * as challengeKit from '../app/challengeKit.js';
+import { createStateContainer } from '../app/stateContainer.js';
 import * as R from '../meta/challengesState.js';
 import { CHALLENGE_MODE } from '../config/challenges.js';
 import { getBannerStyle, setBannerStyle } from '../render/sprites.js';
@@ -94,4 +97,39 @@ test('a code takes the record as it is now, or none where no challenge was playe
   p.mode.chooseBanner('plain');
   assert.equal(p.now().banners.selected, 'gilded', '(a full storage kept the old one)');
   assert.equal(p.mode.recordForCode().banners.selected, 'plain', 'the newest there is, though it could not be stored');
+});
+
+// --- a challenge being played --------------------------------------------------------------------------------------------------
+test('what one more lost battle does to the challenge: nothing, the end of it, or it was over already; the realm knows no such thing (PLAN-PHASE17 17AF)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const real = { frame: globalThis.requestAnimationFrame };
+  globalThis.requestAnimationFrame = (fn) => fn();
+  t.after(() => { globalThis.requestAnimationFrame = real.frame; });
+  const none = () => {};
+  const element = () => ({ classList: { add: none, remove: none }, prepend: none, appendChild: none, querySelector: () => element() });
+  globalThis.document = { body: element(), createElement: element };
+  const view = () => ({ el: element(), isOpen: () => false, open: none, close: none, update: none });
+  const storage = { getItem: () => null, setItem: none, removeItem: none };
+  const container = createStateContainer({ storage, now: () => 1 });
+  container.newRealm(7).state.stats.regionsConquered = 1; // (the Challenges open with the first conquest)
+  const mode = createChallengeMode({
+    storage, container, services: { battles: { on: none }, startSession: none }, ui: { toasts: { update: none }, hud: { tabsEl: element() } },
+    goto: { world: none }, applyWorld: none, autosave: { save: none }, sceneName: () => 'world', isActive: () => true, getSession: () => true, setSession: none, today: () => 20261010,
+    importKit: async () => ({ ...challengeKit, createChallengeHub: view, createChallengeResult: view, createGoalTracker: view }),
+  });
+  const both = () => [mode.afterLoss('attack'), mode.afterLoss('defense')];
+  const play = async (id) => { assert.equal(await mode.play('scenario', id), true); t.mock.timers.tick(300); assert.equal(mode.active, true); };
+
+  assert.deepEqual(both(), [null, null], 'before the challenges were ever opened');
+  await mode.loadKit();
+  assert.deepEqual(both(), [null, null], 'the realm');
+  await play('gatekeeper');
+  assert.deepEqual(both(), [null, null], 'a battle lost there is fought again');
+  await play('holdTheLine');
+  assert.deepEqual(both(), [null, 'ends'], 'every region must hold');
+  container.get().state.challenge.done = { met: true, atSec: 480 }; // the time is up while a battle is still being fought
+  assert.deepEqual(both(), ['over', 'over']);
+  mode.leave();
+  t.mock.timers.tick(300);
+  assert.deepEqual([mode.active, ...both()], [false, null, null], 'home again');
 });

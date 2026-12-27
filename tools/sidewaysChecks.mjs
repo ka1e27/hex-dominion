@@ -381,6 +381,7 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     // --- the battle: its controls at the edges, everything between them the battle's
     await q((id) => window.__hd.startBattle(id), ids[0]);
     ok(await live(), tag('a battle with five powers begins'));
+    await q(() => { for (const b of window.__hd.battles.list()) window.__hd.battles.setGate(b.id, () => true); }); // it stands still: on a slow machine it was lost before the press on Pause
     await sleep(900);
     const parts = await placed('the battle', BATTLE);
     const of = (...kinds) => parts.filter((b) => kinds.includes(b.kind));
@@ -766,10 +767,13 @@ export async function sidewaysChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== a low, wide screen: phones held sideways (one with a notch), a desktop window at 200 % zoom ==');
   await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
-  const views = VIEWS.filter((v) => !process.env.SIDEWAYS_ONLY || String(v.width) === process.env.SIDEWAYS_ONLY);
+  const noNotch = process.argv.includes('--engine=webkit'); // (tools/webkit.js has none to offer)
+  if (noNotch) console.log('  without the iPhone: this engine knows no notch');
+  const [screens, narrow] = [VIEWS, [...VIEWS, NARROW]].map((list) => list.filter((v) => !(noNotch && v.notch)));
+  const views = screens.filter((v) => !process.env.SIDEWAYS_ONLY || String(v.width) === process.env.SIDEWAYS_ONLY);
   const jobs = [];
   if (!process.env.SIDEWAYS_ONLY || process.env.SIDEWAYS_ONLY === 'turned') jobs.push(() => turned(open, BASE, ok, sleep, allErrors));
   for (const v of views) jobs.push(() => view(open, BASE, ok, sleep, allErrors, v));
-  for (const v of !process.env.SIDEWAYS_ONLY || process.env.SIDEWAYS_ONLY === 'larger' ? [...VIEWS, NARROW] : [...VIEWS, NARROW].filter((x) => String(x.width) === process.env.SIDEWAYS_ONLY)) jobs.push(() => larger(open, BASE, ok, sleep, allErrors, v));
+  for (const v of !process.env.SIDEWAYS_ONLY || process.env.SIDEWAYS_ONLY === 'larger' ? narrow : narrow.filter((x) => String(x.width) === process.env.SIDEWAYS_ONLY)) jobs.push(() => larger(open, BASE, ok, sleep, allErrors, v));
   await Promise.all([0, 1].map(async () => { while (jobs.length) await jobs.shift()(); })); // two pages at a time
 }

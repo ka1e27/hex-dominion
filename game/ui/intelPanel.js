@@ -49,6 +49,7 @@ import { shortNumber } from './format.js';
  * @property {number} sabotageMax          2
  * @property {number} sabotageStep         fraction cut per step, 0.15
  * @property {number|null} sabotageCost    gold for the next step; null when maxed
+ * @property {boolean} [offers]            false where nothing can be bought (a scenario without gold): the report alone, no Sabotage
  * @property {string} [chanceThen]         what the next step would make of the chance to win (scenes/world.js, app/chanceWords.js chanceThen)
  */
 
@@ -261,6 +262,7 @@ export function createIntelPanel({ onScout, onSabotage } = {}) {
     el.dataset.state = scouted ? 'scouted' : 'unscouted';
     scoutRow.hidden = scouted;
     reportEl.hidden = !scouted;
+    sabBlock.hidden = next.offers === false;
 
     wasScouted = scouted;
     lastRegionId = next.regionId;

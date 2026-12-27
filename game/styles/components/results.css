@@ -70,6 +70,7 @@
   font-size: var(--fs-sm);
   justify-content: center;
 }
+.results-stat:last-child:nth-child(odd) { grid-column: 1 / -1; } /* one left over stands in the middle, not under the left column */
 
 .results-tip {
   display: flex;

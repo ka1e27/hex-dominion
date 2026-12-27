@@ -55,6 +55,15 @@ export function incomeBeforeHoard(state, world) {
 }
 
 /**
+ * False in a challenge that is a pure battle (config/scenarios.js NO_ECONOMY: its income is 0, so its bounties and rewards are 0 too, and nothing can be
+ * bought): no card, button or tip speaks of gold there (PLAN-PHASE17 17AF).
+ * @param {import('./state.js').GameState} state
+ */
+export function paysGold(state) {
+  return edictMods(state).incomeMult > 0;
+}
+
+/**
  * The Royal Hoard Boon (PLAN-PHASE7): +hoardStep income for every hoardStepSec seconds of income (`baseIncome`, before the Hoard)
  * held unspent, up to hoardMax. 0 without the Boon.
  */

@@ -15,7 +15,12 @@
 //   leaves it resumable, the hub opening on its card's Resume (built, never drawn), resumed where it stood; the record another tab wrote meanwhile is
 //   not put back by this tab's next write (it was: a finished Daily lost).
 //   Desktop again, PLAN-PHASE17 17J: a retreat counts as lost in a "Win n battles with at most m lost" Daily even when Retry follows (Retry dropped
-//   the battle unapplied, so the goal could never fail); the Retry that ends the Daily goes back to the map and its result card, no new battle.
+//   the battle unapplied, so the goal could never fail); the loss that ends the Daily says so on its card, which offers no Retry (17AF): only the map,
+//   and the Daily's result card.
+//   Desktop again, PLAN-PHASE17 17AF: inside Kingmaker, one battle in, no panel promises what only the realm can keep: no Bounty Board, no Treasury, no
+//   Prosperity counted down to, a Realm panel of the challenge alone; after its Leave the realm's own are back, the board's first contracts too.
+//   And in Hold the Line, a pure battle that pays no gold: no card, panel or result card speaks of gold or sells anything for it; its region given up in
+//   a raid says before and after that the loss ends the challenge, and offers no retaking.
 //   Phone (390x844, touch): from the TITLE, the hub fits the screen, a past day plays as practice, a reload mid-run offers it again in the Calendar
 //   (17I) and it resumes, the tracker's Leave (confirmed) returns to the title, the realm's save untouched; the abandoned run counts as an attempt.
 //   No console errors anywhere.
@@ -73,7 +78,19 @@ function helpers(t, sleep, name) {
     }
     return battles;
   }
-  return { q, shot, shown, playOut };
+  /** The words of the first `sel` that is shown, as they are read; '' when none is. */
+  const read = (sel) => q((s) => { const e = [...document.querySelectorAll(s)].find((x) => !x.hidden && x.getClientRects().length > 0); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, sel);
+  /** A region's card as it is read, without its perk: "+12% gold income" is a fact of the land, not an offer. */
+  async function regionCard(id) {
+    await q((i) => window.__hd.selectRegion(i), id);
+    await sleep(700);
+    const words = await read('.hd-dock');
+    const perk = await read('.region-card-perk');
+    await q(() => window.__hd.selectRegion(null));
+    await sleep(300);
+    return perk ? words.replace(perk, '') : words;
+  }
+  return { q, shot, shown, playOut, read, regionCard };
 }
 
 async function desktop(open, BASE, ok, sleep, allErrors) {
@@ -382,11 +399,11 @@ async function replaceResumeTwoTabs(open, BASE, ok, sleep, allErrors) {
   }
 }
 
-/** PLAN-PHASE17 17J: Retry after a retreat applies it, so it counts in a "wins" Daily; the Retry that ends the Daily lands on the map and its result. */
+/** PLAN-PHASE17 17J: Retry after a retreat applies it, so it counts in a "wins" Daily; 17AF: the one that ends the Daily offers no Retry and leads to its result. */
 async function retryCountsInDaily(open, BASE, ok, sleep, allErrors) {
   const day = dailyWith('wins');
   const t = await open(`${BASE}/index.html?dev=1&seed=7&today=${day}`, { width: 1440, height: 900 });
-  const { q, shown } = helpers(t, sleep, 'desktop-17j');
+  const { q, read } = helpers(t, sleep, 'desktop-17j');
   const tag = (s) => `challenges 17J: ${s}`;
   const resultUp = () => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.dataset.result === 'retreat'; };
   try {
@@ -401,7 +418,8 @@ async function retryCountsInDaily(open, BASE, ok, sleep, allErrors) {
     ok(await t.waitFor(() => { const b = document.querySelector('.ch-play'); return !!b && !b.hidden && b.getClientRects().length > 0; }, 5000), tag('the hub offers Play'));
     ok(await t.clickSel('.ch-play'), tag('a press on Play'));
     ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world' && !!window.__hd.state.challenge, 10000), tag('the Daily runs'));
-    // one retreat more than the goal allows, each followed by a real press on Retry
+    // one retreat more than the goal allows, each followed by a real press on Retry; the last one, which ends the Daily, has none
+    const card = () => q(() => ({ words: document.querySelector('.results-tip').textContent, buttons: [...document.querySelectorAll('.results-action')].map((b) => b.textContent.trim()).join(', ') }));
     for (let i = 1; i <= goal.max + 1; i++) {
       if (i === 1) {
         const id = await q(() => window.__hd.challengeNext());
@@ -409,27 +427,243 @@ async function retryCountsInDaily(open, BASE, ok, sleep, allErrors) {
       }
       ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live' && window.__hd.battles.list().length === 1, 20000), tag(`battle ${i} runs`));
       await sleep(500);
-      await q(() => window.__hd.battles.retreat(window.__hd.battles.list()[0].id));
+      const last = i > goal.max;
+      ok(await t.clickSel('.battle-retreat'), tag(`retreat ${i}: a press on Retreat`));
+      ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag(`retreat ${i}: it asks`));
+      await sleep(400);
+      const ask = await read('.modal-panel');
+      ok(/That loss ends the challenge\./.test(ask) === last, tag(`retreat ${i}: the question ${last ? 'says that it ends the challenge' : 'speaks of no end'} ("${ask}")`));
+      ok(await t.clickSel('.modal-actions button', 'Retreat'), tag(`retreat ${i}: Retreat`));
       ok(await t.waitFor(resultUp, 10000), tag(`retreat ${i}: its card`));
       await sleep(700);
-      ok(await t.clickSel('.results-action', 'Retry'), tag(`retreat ${i}: a press on Retry`));
+      const c = await card();
+      ok(/That loss ends the challenge\./.test(c.words) === last, tag(`retreat ${i}: its card ${last ? 'says that this loss ends the challenge' : 'speaks of no end'} ("${c.words}")`));
+      ok(c.buttons === (last ? 'Back to Map' : 'Back to Map, Retry'), tag(`retreat ${i}: it offers "${c.buttons}"`));
+      ok(await t.clickSel('.results-action', last ? 'Back to Map' : 'Retry'), tag(`retreat ${i}: a press on ${last ? 'Back to Map' : 'Retry'}`));
       await sleep(400);
       const lost = await q(() => window.__hd.state.challenge.log.filter((e) => e.r === 'l').length);
       ok(lost === i, tag(`retreat ${i} is in the Daily's log as lost (${lost})`));
     }
-    ok(await t.waitFor(() => window.__hd.scene === 'world', 10000), tag('the Retry that ended the Daily lands on the map, no new battle'));
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 10000), tag('the retreat that ended the Daily leads to the map'));
     ok(await t.waitFor(() => { const r = document.querySelector('.chr'); return !!r && !r.hidden && r.getClientRects().length > 0; }, 10000), tag('the Daily\'s result card is up'));
     const out = await q(() => { const o = window.__hd.challenge.dev.lastOutcome; return { met: o && o.result.met, battles: window.__hd.battles.list().length }; });
     ok(out.met === false && out.battles === 0, tag(`the Daily is failed, and no battle runs (met ${out.met}, ${out.battles} battles)`));
     ok(await t.clickSel('.chr-back'), tag('a press on Back'));
     ok(await t.waitFor(() => !window.__hd.challenge.active && window.__hd.scene === 'world', 8000), tag("back on the realm's map"));
-    void shown;
   } catch (e) {
     ok(false, tag(`unexpected error: ${e && e.stack}`));
   } finally {
     const errs = t.unexpected();
     ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
     allErrors.push(...errs.map((e) => `[challenges 17J] ${e}`));
+    await t.page.close();
+  }
+}
+
+/** PLAN-PHASE17 17AF: what the panels say inside a challenge, and again in the realm once it is left. Real presses on the HUD and on the panels' own close buttons. */
+async function panelsInside(open, BASE, ok, sleep, allErrors) {
+  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width: 1440, height: 900 });
+  const { q, shot, regionCard } = helpers(t, sleep, 'desktop-17af');
+  const tag = (s) => `challenges 17AF: ${s}`;
+  /** The words of a panel as they are read (what is hidden is left out), after a press on its HUD button; closed again by its own ✕. */
+  const panel = async (name, tab) => {
+    const cls = { Realm: 'realm', 'War Council': 'council', Regions: 'regions' }[name];
+    ok(await t.clickText('.hud-btn', name), tag(`a press on ${name}`));
+    ok(await t.waitFor((c) => { const e = document.querySelector(`.${c}-close`); return !!e && e.getClientRects().length > 0; }, 4000, cls), tag(`${name} is open`));
+    if (tab) ok(await t.clickSel('.council-tab', tab), tag(`its tab ${tab}`));
+    await sleep(300);
+    const words = await q((c) => document.querySelector(`.${c}-close`).closest('.glass-panel').innerText.replace(/\s+/g, ' '), cls);
+    await shot(`17af-${cls}-${(await q(() => window.__hd.challenge.active)) ? 'challenge' : 'realm'}`);
+    ok(await t.clickSel(`.${cls}-close`), tag(`${name}'s ✕`));
+    ok(await t.waitFor(() => !document.documentElement.hasAttribute('data-dialog'), 4000), tag('it is closed'));
+    return words;
+  };
+  const home = async () => {
+    await q(() => { const hd = window.__hd; hd.selectRegion(hd.world.startRegion); });
+    await sleep(500);
+    const line = await q(() => document.querySelector('.region-card-prosperity').innerText.replace(/\s+/g, ' '));
+    const slots = await q(() => [...document.querySelectorAll('.hd-dock *')].filter((e) => !e.children.length && e.getClientRects().length > 0 && / in \d/.test(e.textContent)).map((e) => e.textContent.trim()));
+    await q(() => window.__hd.selectRegion(null));
+    return { line, slots };
+  };
+  const FOR_EVER = /kept forever|every dynasty|across dynasties|Trophy wall|Found a Dynasty|This dynasty|All time/i;
+  try {
+    ok(await t.atTitle(), tag('boots'));
+    ok(await t.clickText('button', 'New Realm'), tag('New Realm'));
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
+    await q(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.conquerRegions(2); hd.services.autosave.save(); });
+    ok(await t.waitFor(() => !!window.__hd.challenge.kit, 15000), tag('the kit loads'));
+    await q(() => window.__hd.challenge.play('scenario', 'kingmaker'));
+    ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world' && !!window.__hd.state.challenge, 10000), tag('Kingmaker runs'));
+    await sleep(600);
+    await q(() => window.__hd.startBattle(window.__hd.challengeNext()));
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000), tag('its first battle runs'));
+    await q(() => window.__hd.winBattle());
+    ok(await t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.getClientRects().length > 0; }, 20000), tag('won'));
+    await sleep(500);
+    await q(() => { const { fx } = window.__hd.renderer; const { spawn } = fx; window.__fx = []; fx.spawn = (kind, ...a) => { window.__fx.push(kind); return spawn(kind, ...a); }; });
+    ok(await t.clickSel('.results-action', 'Continue'), tag('Continue'));
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 15000), tag('back on its map'));
+    await sleep(900);
+    ok((await q(() => window.__fx.filter((k) => k === 'coins').length)) === 1, tag('the bounty\'s coins fly to the purse'));
+
+    const front = await regionCard(await q(() => window.__hd.challengeNext()));
+    ok(/Income \+\S+\/s Bounty \S+ gold/.test(front), tag(`a region there pays income and a bounty, but not for ever ("${front}")`));
+    const realm = await panel('Realm');
+    ok(/You are playing a challenge\. Your realm waits untouched/.test(realm) && /This challenge Crowns \d+ \/ \d+ Regions held \d+ \/ \d+/i.test(realm), tag(`the Realm panel is the challenge's ("${realm.slice(0, 110)}…")`));
+    ok(!FOR_EVER.test(realm), tag(`and says of nothing that it is kept for ever (${(FOR_EVER.exec(realm) || ['nothing'])[0]})`));
+    ok(!/first Boon/i.test(realm), tag('nor that a win brings a Boon'));
+    const regions = await panel('Regions');
+    ok(/frontier/i.test(regions) && !/Bounty Board|contract/i.test(regions), tag('Regions has no Bounty Board'));
+    const council = await panel('War Council', 'Realm');
+    ok(/Taxes/.test(council) && !/Treasury|offline/.test(council), tag(`the War Council sells no Treasury ("${council.slice(-120)}")`));
+    const card = await home();
+    ok(/^Prosperity: newly held/.test(card.line) && !/next in/.test(card.line) && !card.slots.length, tag(`a region's card counts down to no Prosperity ("${card.line}", ${card.slots.length} slots that say when)`));
+
+    ok(await t.clickSel('.gt-leave'), tag("the tracker's Leave"));
+    ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag('it asks first'));
+    ok(await t.clickSel('.modal-actions button', 'Leave'), tag('Leave'));
+    ok(await t.waitFor(() => !window.__hd.challenge.active && window.__hd.scene === 'world', 10000), tag("the realm's map"));
+    await sleep(1500);
+    const mine = await panel('Realm');
+    ok(/Deeds are kept forever/i.test(mine) && /This dynasty/i.test(mine) && /Found a Dynasty/i.test(mine) && !/challenge\./i.test(mine), tag("back in the realm its panel is the realm's"));
+    const board = await panel('Regions');
+    ok(/Bounty Board/i.test(board), tag('with its Bounty Board'));
+    const shop = await panel('War Council', 'Realm');
+    ok(/Treasury/.test(shop) && /offline cap/.test(shop), tag('and the Treasury is for sale'));
+    const own = await home();
+    ok(/next in \d/.test(own.line) && own.slots.length >= 2, tag(`its regions prosper with time ("${own.line}")`));
+  } catch (e) {
+    ok(false, tag(`unexpected error: ${e && e.stack}`));
+  } finally {
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs.map((e) => `[challenges 17AF] ${e}`));
+    await t.page.close();
+  }
+}
+
+/**
+ * PLAN-PHASE17 17AF: a scenario that pays no gold (Hold the Line). Its cards offered buildings, scouting and upgrades nobody there can ever pay for and promised
+ * "+0.0/s forever", "0 gold", "+25% bounty each"; and a region lost in a raid was to be "retaken", though that loss had ended the challenge.
+ */
+async function withoutGold(open, BASE, ok, sleep, allErrors) {
+  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width: 1440, height: 900 });
+  const { q, shot, read, regionCard } = helpers(t, sleep, 'desktop-17af');
+  const tag = (s) => `challenges 17AF, no gold: ${s}`;
+  const cardUp = () => t.waitFor(() => { const c = document.querySelector('.results-card'); return !!c && !c.hidden && c.getClientRects().length > 0; }, 20000);
+  const GOLD = /gold|bounty|income|reward|forever|prosperity|festival|works|fortif|build|scout|sabotage|\+\s?\d+%/i;
+  const says = (w) => (GOLD.exec(w) || ['nothing'])[0];
+  try {
+    ok(await t.atTitle(), tag('boots'));
+    ok(await t.clickText('button', 'New Realm'), tag('New Realm'));
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
+    await q(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.conquerRegions(2); hd.services.autosave.save(); });
+    ok(await t.waitFor(() => !!window.__hd.challenge.kit, 15000), tag('the kit loads'));
+    await sleep(700);
+    const theirs = await q(() => window.__hd.challengeNext());
+    const before = await regionCard(theirs);
+    ok(/Income \+\S+ forever/.test(before) && /Bounty \S+ gold/.test(before) && /Scout/.test(before), tag(`a card of the realm speaks of gold ("${before.slice(0, 160)}…")`));
+
+    await q(() => window.__hd.challenge.play('scenario', 'holdTheLine'));
+    ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world' && !!window.__hd.state.challenge, 10000), tag('Hold the Line runs'));
+    await sleep(900);
+    const next = await q(() => window.__hd.challengeNext());
+    const front = await regionCard(next);
+    ok(/Attack/.test(front) && /Crowns/i.test(front) && !GOLD.test(front), tag(`the card of a region to attack speaks of the battle alone (it says ${says(front)}: "${front}")`));
+    await q((i) => { window.__hd.state.intel[i] = { scouted: true, sabotage: 0 }; }, next); // (as a Monastery or the Seer's Lens would have scouted it)
+    const known = await regionCard(next);
+    ok(/Weak point/.test(known) && !GOLD.test(known), tag(`a scouted one shows its report, no Sabotage (it says ${says(known)}: "${known}")`));
+    const own = await regionCard(await q(() => window.__hd.world.startRegion));
+    ok(own.length > 0 && !GOLD.test(own), tag(`and an own region's offers nothing that costs gold or brings it (it says ${says(own)}: "${own}")`));
+    ok(await t.clickText('.hud-btn', 'War Council'), tag('a press on War Council'));
+    await sleep(400);
+    for (const tab of ['Army', 'Powers', 'Realm']) {
+      ok(await t.clickSel('.council-tab', tab), tag(`its tab ${tab}`));
+      await sleep(150);
+      const note = await read('.council-notice');
+      ok(note === 'This challenge pays no gold: your army fights as it stands.', tag(`${tab} says why nothing there can be bought ("${note}")`));
+      ok(!/best value/i.test(await read('.council')), tag(`${tab} recommends nothing to buy`));
+    }
+    await shot('17af-council-no-gold');
+    ok(await t.clickSel('.council-close'), tag('closed'));
+    await sleep(400);
+    ok(await t.clickText('.hud-btn', 'Realm'), tag('a press on Realm'));
+    await sleep(400);
+    const story = await read('.realm');
+    ok(/This challenge/i.test(story) && !/Trophy wall/i.test(story), tag(`no Trophy wall there, though a rival has been met ("${story.slice(0, 120)}…")`));
+    ok(await t.clickSel('.realm-close'), tag('closed'));
+    await sleep(400);
+
+    // an attack may be lost there, so its Retreat speaks of no end; given up, then lost with a bad trade: no card's tip says to buy anything; then won
+    const live = () => t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000);
+    await q((i) => window.__hd.startBattle(i), next);
+    ok(await live(), tag('an attack runs'));
+    await sleep(500);
+    ok(await t.clickSel('.battle-retreat'), tag('a press on its Retreat'));
+    ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag('it asks'));
+    await sleep(400);
+    const q1 = await read('.modal-panel');
+    ok(/Retreat\?/.test(q1) && !/challenge/i.test(q1), tag(`and speaks of no end of the challenge ("${q1}")`));
+    ok(await t.clickSel('.modal-actions button', 'Retreat'), tag('Retreat'));
+    for (const how of ['given up', 'lost']) {
+      ok(await cardUp(), tag(`${how}: its card`));
+      await sleep(700);
+      const c = await read('.results-card');
+      ok(!/War Council|gold|upgrade|challenge/i.test(c) && /Retry/.test(c), tag(`${how}: no advice to buy, and it can be tried again ("${c}")`));
+      ok(await t.clickSel('.results-action', 'Retry'), tag('Retry'));
+      await sleep(900);
+      ok(await live(), tag('the attack runs again'));
+      if (how === 'given up') await q(() => { const hd = window.__hd; Object.assign(hd.battle.stats, { sent: 60, captured: 1, lost: 60, killed: 10 }); hd.loseBattle(); });
+    }
+    await q(() => window.__hd.winBattle());
+    ok(await cardUp(), tag('won'));
+    await sleep(700);
+    const won = await read('.results-card');
+    ok(/VICTORY/i.test(won) && /killed/.test(won) && !GOLD.test(won), tag(`the victory card counts no gold (it says ${says(won)}: "${won}")`));
+    await shot('17af-victory-no-gold');
+    await q(() => { const { fx } = window.__hd.renderer; const { spawn } = fx; window.__fx = []; fx.spawn = (kind, ...a) => { window.__fx.push(kind); return spawn(kind, ...a); }; });
+    ok(await t.clickSel('.results-action', 'Continue'), tag('Continue'));
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 15000), tag('back on its map'));
+    await sleep(900);
+    const flown = await q(() => window.__fx.filter((k) => k === 'coins').length);
+    ok(flown === 0, tag(`and no coins fly to a purse that gets none (${flown})`));
+
+    await q(() => { const c = window.__hd.state.challenge; c.activeSec = Math.max(c.activeSec, 29); }); // its first raid, due at 0:30
+    ok(await t.waitFor(() => window.__hd.battles.list().some((b) => b.kind === 'defense'), 40000), tag('the first raid is here'));
+    await sleep(500);
+    ok(await t.clickSel('.tray-row'), tag('a press on its row'));
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 12000), tag('the defense is watched'));
+    await sleep(500);
+    ok(await t.clickSel('.battle-retreat'), tag('a press on Retreat'));
+    ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag('it asks first'));
+    await sleep(400);
+    const ask = await read('.modal-panel');
+    ok(/falls to .+\. That loss ends the challenge\./.test(ask) && !/retake/i.test(ask), tag(`and says what it costs ("${ask}")`));
+    ok(await t.clickSel('.modal-actions button', 'Abandon it'), tag('Abandon it'));
+    ok(await cardUp(), tag('its card'));
+    await sleep(700);
+    const lost = await read('.results-card');
+    ok(/is occupied by .+\. That loss ends the challenge\./.test(lost) && !/retake|income|prosperity/i.test(lost), tag(`says the same, and nothing of retaking it ("${lost}")`));
+    await shot('17af-region-lost-no-gold');
+    ok(await t.clickSel('.results-action', 'Back to Map'), tag('Back to Map'));
+    ok(await t.waitFor(() => { const r = document.querySelector('.chr'); return !!r && !r.hidden && r.getClientRects().length > 0; }, 12000), tag("the challenge's own result card is up"));
+    ok((await q(() => window.__hd.challenge.dev.lastOutcome.result.met)) === false, tag('and the challenge is lost'));
+    await sleep(500);
+    ok(await t.clickSel('.chr-back'), tag('a press on Back'));
+    ok(await t.waitFor(() => !window.__hd.challenge.active && window.__hd.scene === 'world', 10000), tag("the realm's map"));
+    await sleep(1200);
+    const after = await regionCard(theirs);
+    ok(after === before, tag('its card says every word as before'));
+    ok(await t.clickText('.hud-btn', 'War Council'), tag('War Council again'));
+    await sleep(500);
+    ok((await read('.council-notice')) === '', tag('it sells again'));
+  } catch (e) {
+    ok(false, tag(`unexpected error: ${e && e.stack}`));
+  } finally {
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs.map((e) => `[challenges 17AF, no gold] ${e}`));
     await t.page.close();
   }
 }
@@ -441,5 +675,7 @@ export async function challengeChecks({ launch, BASE, ok, sleep, allErrors }) {
   await desktop(open, BASE, ok, sleep, allErrors);
   await replaceResumeTwoTabs(open, BASE, ok, sleep, allErrors);
   await retryCountsInDaily(open, BASE, ok, sleep, allErrors);
+  await panelsInside(open, BASE, ok, sleep, allErrors);
+  await withoutGold(open, BASE, ok, sleep, allErrors);
   await phone(open, BASE, ok, sleep, allErrors);
 }

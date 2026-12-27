@@ -8,7 +8,7 @@ import { ACCENTS, factionColor, factionColorLight } from '../render/palette.js';
 import {
   frontier, revealed, difficulty, conquer, canFoundDynasty, attackable, attackBlocker, conquestBounty, crownsPayable
 } from '../meta/progression.js';
-import { incomePerSec, bounty } from '../meta/economy.js';
+import { incomePerSec, bounty, paysGold } from '../meta/economy.js';
 import {
   UPGRADES, levelOf, upgradeCost, canBuy, buy, buyMax,
 } from '../meta/upgrades.js';
@@ -268,6 +268,7 @@ export function createWorldScene(services) {
     const ownerFaction = world.factions[ownerFactionId];
     const owner = { name: ownerFaction.name, color: ownerFaction.color, colorLight: ownerFaction.colorLight, emblem: ownerFaction.emblem };
     const perk = perkDisplay(region.perk, world, region);
+    const pays = paysGold(state); // a scenario that is a pure battle pays no gold and sells nothing: its cards offer nothing that costs gold or brings it (PLAN-PHASE17 17AF)
     if (ownerFactionId === PLAYER_FACTION) {
       return {
         id: regionId, name: region.name, tier: region.tier, owned: true, owner, perk, features: withSea(featureRows(region, true), state, world, regionId, true),
@@ -275,12 +276,12 @@ export function createWorldScene(services) {
         crowns: region.tier === 0 ? undefined : getCrowns(state, regionId),
         parSec: parFor(world, regionId, state),
         crownBonusPct: CROWN_BONUS_PCT,
-        prosperity: (() => {
+        prosperity: pays ? (() => {
           const p = prosperityInfo(state, regionId, Date.now());
           return { level: p.level, label: p.label, nextInMs: p.nextInMs, bonusPct: Math.round(p.incomeBonus * 100) };
-        })(),
-        works: worksPanelData(state, world, regionId, Date.now()),
-        forts: FEATURES.frontier ? fortsPanelData(state, world, regionId, Date.now()) : undefined, // Fortifications (DESIGN 10.3)
+        })() : undefined,
+        works: pays ? worksPanelData(state, world, regionId, Date.now()) : undefined,
+        forts: pays && FEATURES.frontier ? fortsPanelData(state, world, regionId, Date.now()) : undefined, // Fortifications (DESIGN 10.3)
         threat: threatInfo(regionId), // "Under attack" (DESIGN 10.1)
         ...ownedRenownData(regionId), // Festival and Muster (DESIGN 10.12)
       };
@@ -297,6 +298,7 @@ export function createWorldScene(services) {
       owner,
       perk,
       features: withThrone(withSea(withRelic(withFallen(featureRows(region, false), state, world, regionId), regionId), state, world, regionId, false), state, world, regionId),
+      inChallenge: !!services.inChallenge?.(),
       income: effectiveRegionIncome(state, world, region),
       bounty: conquestBounty(state, world, regionId), // what winning pays: the conquest bounty, or a retake's share (the payout's own function)
       crownsPayable: crownsPayable(state, regionId),
@@ -304,7 +306,7 @@ export function createWorldScene(services) {
       difficulty: battleRunning ? { ...d, surrender: false } : d,
       chanceText: chanceWords(d.winChance), // "about 1 in 5" (DESIGN 5.3)
       attackBlock: (() => { const r = attackBlocker(state, world, regionId); return r === 'no-passable-border' || r === 'unbuildable' ? r : null; })(), // no arena can be built: the card says why
-      intel: { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d.winChance, chanceAfterSabotage(state, world, regionId, { commander })) },
+      intel: pays || isScoutedOrFree(state, world, regionId) ? { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d.winChance, chanceAfterSabotage(state, world, regionId, { commander })), offers: pays } : null,
       parSec: parFor(world, regionId, state),
       crownBonusPct: CROWN_BONUS_PCT,
       battleRunning,
@@ -635,10 +637,11 @@ export function createWorldScene(services) {
     if (!force && nowMs - bestValueAtMs < 1000) return;
     bestValueAtMs = nowMs;
     const { state, world } = container.get();
-    const best = bestValueUpgrade(state, world);
+    const best = paysGold(state) ? bestValueUpgrade(state, world) : null;
     bestValueId = best ? best.id : null;
   }
 
+  const NO_GOLD_HERE = 'This challenge pays no gold: your army fights as it stands.';
   const POWERS_IRON_WILL = 'Iron Will is on: powers cannot be cast in battle until your next founding, so they cannot be bought.';
 
   function councilRow(id) {
@@ -665,7 +668,8 @@ export function createWorldScene(services) {
     const { state } = container.get();
     const em = edictMods(state);
     const ability = !em.forceCaptain && !em.noAbility && state.generals?.roster?.length ? ' Your General’s ability still works.' : ''; // (the Militia Captain has none)
-    ui.council.update({ upgrades: Object.keys(UPGRADES).map(councilRow), powersNotice: em.noPowers ? `${POWERS_IRON_WILL}${ability}` : null });
+    const ids = Object.keys(UPGRADES).filter((id) => !(UPGRADES[id].whileAway && services.inChallenge?.())); // a challenge pays nothing while you are away: it sells no Treasury (PLAN-PHASE17 17AF)
+    ui.council.update({ upgrades: ids.map(councilRow), powersNotice: em.noPowers ? `${POWERS_IRON_WILL}${ability}` : null, notice: paysGold(state) ? null : NO_GOLD_HERE });
   }
 
   // Keepsakes: the "Save the map" button's words and busy state (the picture takes about half a second to render, and a second press must not start a second render)
@@ -673,19 +677,22 @@ export function createWorldScene(services) {
   const saveWords = () => ({ label: saveText('button'), busyLabel: saveText('busy'), busy: savingMap, hint: saveText('hint') });
 
   function updateRealm() {
-    const { state } = container.get();
-    const { world } = container.get();
+    const { state, world } = container.get();
+    const inChallenge = !!services.inChallenge?.();
     ui.realm.update({
-      stats: state.stats, dynasty: { ...state.dynasty, starText: dynastyStarText() }, canFoundDynasty: canFoundDynasty(state, world) && !services.inChallenge?.(), // the Dragon's Lair is optional (DESIGN 10.13); never inside a challenge (Phase 9)
+      stats: state.stats, dynasty: { ...state.dynasty, starText: dynastyStarText() }, canFoundDynasty: canFoundDynasty(state, world) && !inChallenge, // the Dragon's Lair is optional (DESIGN 10.13); never inside a challenge (Phase 9)
       crowns: crownTotals(state, world),
       held: { owned: state.owner.filter((o) => o === PLAYER_FACTION).length, total: world.regions.length }, // this dynasty, beside the lifetime records
       boons: state.boons && state.boons.dragonscale ? [MAP_FEATURES.copy.dragonscale] : [], // Dragonscale (DESIGN 10.13)
-      chronicle: chroniclePanelData(state, world, Date.now()),
+      chronicle: { ...chroniclePanelData(state, world, Date.now()), single: inChallenge },
       save: saveWords(),
       ...(services.goals ? services.goals.realmData() : {}), // Deeds and the Trophy wall (PLAN-PHASE4 §4C, §4D)
       ...(services.dynasty ? services.dynasty.realmData() : {}), // the Edict, its Challenge laurels and the Legacy tree (PLAN-PHASE5)
       ...(services.boons ? services.boons.realmData() : {}), // the owned-Boons strip and the Reliquary (PLAN-PHASE7)
       ...(services.crown ? services.crown.realm() : { ascension: null }), // the Ascension ladder and the banner's crown pips (PLAN-PHASE13)
+      // PLAN-PHASE17 17AF: a challenge's own Deeds, Trophies and Relics found end with it, and here they were said to be "kept forever"
+      ...(inChallenge ? { deeds: null, trophies: null, reliquary: null } : {}),
+      inChallenge,
     });
   }
 
@@ -798,13 +805,16 @@ export function createWorldScene(services) {
     }
 
     // Coins arc from the keep to the HUD counter; the bounty is credited (and the
-    // counter rolls up) when the first coin lands.
-    const flightMs = VICTORY.coinFlightMs;
-    renderer.fx.spawn('coins', keepTile.x, keepTile.y, {
-      toScreen: hudGoldCenter(), count: VICTORY.coinCount, duration: flightMs / 1000,
-    });
-    sfx.play('coin', { volume: 0.55 });
-    creditHold = { amount: gained, releaseAtMs: now + flightMs };
+    // counter rolls up) when the first coin lands. None fly where a conquest pays
+    // nothing (a scenario without gold, PLAN-PHASE17 17AF).
+    if (gained > 0) {
+      const flightMs = VICTORY.coinFlightMs;
+      renderer.fx.spawn('coins', keepTile.x, keepTile.y, {
+        toScreen: hudGoldCenter(), count: VICTORY.coinCount, duration: flightMs / 1000,
+      });
+      sfx.play('coin', { volume: 0.55 });
+      creditHold = { amount: gained, releaseAtMs: now + flightMs };
+    }
     updateHud(now, { force: true });
 
     // The mists part over newly revealed neighbours, staggered.

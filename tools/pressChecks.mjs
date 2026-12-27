@@ -1,5 +1,5 @@
 // Real-browser checks for the rules of a press (game/ui/press.js, PLAN-PHASE17 17L; run by tools/check.mjs, `--only=presses`): three pages side by side, seed 7
-// (PRESSES_ONLY=map|battle|phone runs one).
+// (PRESSES_ONLY=map|battle|phone|guard runs one).
 // Real clicks, taps and keys; dev hooks only set the stage and read state. "Double" is two presses at one place about a tenth of a second apart.
 //   map      1. a double click on Festival, Hire (or Enter held), Train, Heal, a Boon's Reroll and a contract's Reroll pays once; a click of its own pays again
 //            2. a panel the player opens answers at once, and what costs gold counts every click; Escape held closes one thing, not what lies under it too
@@ -15,6 +15,8 @@
 //           12. a double tap on Scout pays for the scout alone; so does a second tap for want of an answer, or just as it comes (a slow phone)
 //           13. a double tap on Continue leaves the Boon to choose, also on a page that is busy between the two; a tap from before the result card came,
 //               heard late, does not press it        14. on the founding's Next, or on Back, a double tap turns one page
+//   guard    first of all, on an empty page: the shift guard that watches every page of every section reports a control's picture that is built again and again,
+//            and not one that shows what a press elsewhere has changed
 import { makeOpen, settledCentre } from './robustChecks.mjs';
 
 async function begin(open, url, opts, sleep) {
@@ -606,10 +608,37 @@ async function phone(open, BASE, ok, sleep, allErrors) {
   }
 }
 
+/** The shift guard's rule on pictures (tools/hintMonitor.js installShiftGuard), PLAN-PHASE17 17X and 17AF. */
+async function guard(open, BASE, ok) {
+  const t = await open(`${BASE}/package.json`);
+  const said = await t.page.eval(async () => {
+    window.__hdShift = null; // what it finds here is this check's own
+    const picture = (name) => `<svg viewBox="0 0 9 9" width="9" height="9" class="${name}"></svg>`;
+    const button = (name) => { const b = document.createElement('button'); b.className = name; b.innerHTML = `<span>${picture('a')}</span>`; document.body.append(b); return b; };
+    const paint = (b, name) => { b.firstChild.innerHTML = picture(name); };
+    const wait = () => new Promise((r) => { setTimeout(r, 40); });
+    const [elsewhere, another, same, sameAlone, anotherAlone] = ['elsewhere', 'another', 'same', 'sameAlone', 'anotherAlone'].map(button);
+    for (let i = 0; i < 6; i++) {
+      for (const type of ['pointerdown', 'pointerup']) elsewhere.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 9 }));
+      paint(another, i % 2 ? 'a' : 'b');
+      paint(same, 'a');
+      await wait();
+    }
+    for (let i = 0; i < 6; i++) { paint(sameAlone, 'a'); paint(anotherAlone, `n${i}`); await wait(); }
+    return window.__shiftLog.map((v) => `${v.kind}: ${/^button\.(\w+)/.exec(v.el)[1]}`);
+  });
+  for (const [name, what] of [['same', 'the same picture built again at every press'], ['sameAlone', 'the same, with no press at all'], ['anotherAlone', 'another one each time, with no press at all']]) {
+    ok(said.includes(`its picture is built again and again: ${name}`), `presses guard: it reports ${what}`);
+  }
+  ok(!said.some((v) => /: another$/.test(v)), 'presses guard: and not another one that each press elsewhere brings');
+  await t.page.close();
+}
+
 export async function pressChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== presses (PLAN-PHASE17 17L): a press acts only on what was there when it began ==');
   const open = makeOpen(launch, sleep);
   const run = (name, fn) => fn(open, BASE, ok, sleep, allErrors).catch((err) => ok(false, `presses ${name}: ran to the end (${String(err && err.stack ? err.stack : err).slice(0, 300)})`));
-  const only = process.env.PRESSES_ONLY; // map, battle or phone: that page alone
+  const only = process.env.PRESSES_ONLY; // map, battle, phone or guard: that page alone
+  if (!only || only === 'guard') await run('guard', guard); // (the three below run side by side and are about time: it goes first)
   await Promise.all(Object.entries({ map, battle, phone }).filter(([name]) => !only || name === only).map(([name, fn]) => run(name, fn)));
 }

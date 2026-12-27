@@ -87,7 +87,7 @@ export const UPGRADES = Object.freeze({
   treasury: {
     id: 'treasury', tab: 'realm', name: 'Treasury', icon: 'castle',
     desc: 'A deeper vault keeps earning longer while you are away.',
-    ...UPGRADE_TUNING.treasury, max: 16,
+    ...UPGRADE_TUNING.treasury, max: 16, whileAway: true, // all it does, it does while the game is closed (scenes/world.js: not sold in a challenge)
     effectText: (level) => `${Number((ECONOMY.offlineCapHours + UPGRADE_TUNING.treasury.magnitude * level).toFixed(1))} h offline cap`,
   },
   plunder: {

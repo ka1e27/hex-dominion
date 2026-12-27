@@ -28,7 +28,7 @@ export function createBoonStrip({ onOpenDraft } = {}) {
   const countEl = h('small.nums', {}, '');
   const pendingBtn = h('button.btn.btn-secondary.btn-sm.boon-strip-pending', { type: 'button', onClick: () => onOpenDraft?.() }, icon('boonCard', 14), 'Choose your Boon');
   pendingBtn.hidden = true;
-  const rowEl = h('div.boon-strip-row', { role: 'list', 'aria-label': 'Boons held this dynasty' });
+  const rowEl = h('div.boon-strip-row', { role: 'list', 'aria-label': 'Boons held' });
   const emptyEl = h('p.boon-strip-empty', {}, 'Win a battle to choose your first Boon. They last the dynasty, and stack.');
   const detailName = h('strong', {}, '');
   const detailText = h('span', {}, '');

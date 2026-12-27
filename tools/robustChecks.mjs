@@ -535,6 +535,8 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
         await sleep(1200); // Phase 15B: a few frames on the title with the saved battle loaded (the battle tray read a null squad there: a frame error each refresh)
         const clicked = await t.clickText('button', 'Continue');
         ok(clicked, `robust 4 [${name}]: Continue is offered and clicked`);
+        // (the notice stays 5.2 s: it is read while it is up, not after the pause, which takes nearly as long in Safari's engine)
+        const told = expect === 'reverted' && await t.waitFor(() => /couldn.t be resumed/i.test([...document.querySelectorAll('.toast')].map((e) => e.textContent).join(' | ')), 6000);
         await sleep(2800);
         const st = await t.page.eval(() => ({
           scene: window.__hd.scene,
@@ -545,7 +547,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
         if (expect === 'resumes') ok(st.scene === 'battle' && st.hasBattleState, `robust 4 [${name}]: a real saved battle still resumes (scene ${st.scene})`);
         else {
           ok(st.scene === 'world' && st.worldHud && !st.hasBattleState, `robust 4 [${name}]: Continue lands on the map and the broken battle is cleared (scene ${st.scene})`);
-          if (expect === 'reverted') ok(/couldn.t be resumed/i.test(st.toast), `robust 4 [${name}]: a toast explains it ("${st.toast.slice(0, 70)}")`);
+          if (expect === 'reverted') ok(told, `robust 4 [${name}]: a toast explains it${told ? '' : ` (it says "${st.toast.slice(0, 70)}")`}`);
         }
       }
       // a battle for a region the player has meanwhile taken is dropped too (a ghost fight)

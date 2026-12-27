@@ -239,6 +239,19 @@ test('the Sabotage button says what your chance would become while a step can be
   assert.deepEqual(shown(), ['', false], 'and nothing once both steps are bought');
 });
 
+test('where nothing can be bought a region\'s report stands alone, without the Sabotage button (a scenario that pays no gold, PLAN-PHASE17 17AF)', async () => {
+  const panel = await makePanel({});
+  const { world, state, id } = scenario();
+  state.gold = 1e9;
+  intel.scout(state, world, id);
+  const data = intel.intelPanelData(state, world, id);
+  const shown = () => ['intel-report', 'intel-sabotage'].map((c) => !one(panel.el, c).hidden);
+  panel.update({ ...data, offers: false });
+  assert.deepEqual(shown(), [true, false]);
+  panel.update({ ...data, offers: true });
+  assert.deepEqual(shown(), [true, true], 'and the realm sells it');
+});
+
 test('pips light 0, 1, 2 and the maxed state explains itself', async () => {
   const panel = await makePanel({});
   const { world, state, id } = scenario();

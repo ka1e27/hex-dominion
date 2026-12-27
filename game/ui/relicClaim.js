@@ -12,6 +12,7 @@ import { cameUp, isStaleKey } from './press.js';
  * @property {string} icon
  * @property {string} text
  * @property {boolean} [isNew]     first time ever found: "New to your Reliquary"
+ * @property {boolean} [challenge] claimed in a challenge: it ends with it, the Reliquary never hears of it
  * @property {string} [regionName]
  */
 
@@ -50,7 +51,7 @@ export function createRelicClaim({ onDone } = {}) {
     kickerEl.textContent = d.regionName ? `Relic claimed in ${d.regionName}` : 'Relic claimed';
     nameEl.textContent = d.name;
     textEl.textContent = d.text;
-    noteEl.textContent = d.isNew ? 'New to your Reliquary. It serves you for the rest of this dynasty.' : 'It serves you for the rest of this dynasty.';
+    noteEl.textContent = d.challenge ? 'It serves you for the rest of this challenge.' : d.isNew ? 'New to your Reliquary. It serves you for the rest of this dynasty.' : 'It serves you for the rest of this dynasty.';
     el.classList.remove('is-playing');
     el.hidden = false;
     cameUp(el);

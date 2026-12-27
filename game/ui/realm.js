@@ -32,6 +32,7 @@ const STAT_ROWS = [
  * @property {{ show: boolean, trophies: import('./deedsPanel.js').TrophyCell[] }} [trophies]  Phase 4: the Trophy wall
  * @property {object} [chronicle]  meta/chronicle.js chroniclePanelData(): the realm's story, newest first
  * @property {{ label: string, busyLabel: string, busy: boolean, hint: string }} [save]  the "Save the map" words and state (meta/keepsake.js saveText)
+ * @property {boolean} [inChallenge]  a challenge's realm: a note says so, and nothing is said to be kept beyond it (its Deeds, Reliquary ... arrive as null)
  */
 
 /**
@@ -70,9 +71,11 @@ export function createRealm({ onFoundDynasty, onSaveMap, onClose, onBuyLegacy, o
       return h('div.realm-stat', {}, icon('flag', 16), h('span.realm-stat-label', {}, 'Regions held'), valueEl);
     })(),
   );
+  const dynastyTitle = h('span', {}, 'This dynasty');
+  const lifetimeTitle = h('h3.realm-section-title', {}, icon('trophy', 16), 'All time', h('small', {}, 'kept across every dynasty'));
   const statsSection = h('section.realm-stats-groups', {},
-    h('h3.realm-section-title', {}, icon('star', 16), 'This dynasty'), dynastyGrid,
-    h('h3.realm-section-title', {}, icon('trophy', 16), 'All time', h('small', {}, 'kept across every dynasty')), statsGrid);
+    h('h3.realm-section-title', {}, icon('star', 16), dynastyTitle), dynastyGrid,
+    lifetimeTitle, statsGrid);
 
   const DYNASTY_INTRO = 'Conquer the whole continent to found a new dynasty: keep your stars, Legacy and lifetime stats, and start over. A new continent awaits, with tougher enemies.';
   // The per-star numbers arrive as `dynasty.starText` (built from game/config/meta.js by the scene), never typed here.
@@ -112,9 +115,12 @@ export function createRealm({ onFoundDynasty, onSaveMap, onClose, onBuyLegacy, o
   // Phase 7 (PLAN-PHASE7): the Boons held this dynasty, a compact strip under the Edict line; the Reliquary (kept forever) beside the Deeds
   const boonStrip = createBoonStrip({ onOpenDraft: () => onOpenDraft?.() });
   const reliquary = createReliquary();
+  // A challenge (PLAN-PHASE17 17AF): its realm is gone when it ends, so the panel tells of it alone; what is kept for ever waits with the realm outside
+  const challengeNote = h('p.settings-note.realm-challenge-note', { role: 'note' }, 'You are playing a challenge. Your realm waits untouched: its Deeds, Relics and records are back when you return.');
+  challengeNote.hidden = true;
   // Order (lead decision 2026-10-04): [Dynasty, when the continent is won] · the Edict and Challenges (one compact line) · the Chronicle (on a 390x844 phone it
   // starts on the first screen) · Deeds · Trophies · the stats · the Legacy tree; the Dynasty section sits last until the continent is won.
-  const bodyEl = h('div.realm-body.scroll-y', {}, edictSection.el, boonStrip.el, boonEl, chronicle.el, saveMap.el, saveMap.statusEl, deeds.el, reliquary.el, ascension.el, trophies.el, statsSection, legacySection.el, dynastyEl);
+  const bodyEl = h('div.realm-body.scroll-y', {}, challengeNote, edictSection.el, boonStrip.el, boonEl, chronicle.el, saveMap.el, saveMap.statusEl, deeds.el, reliquary.el, ascension.el, trophies.el, statsSection, legacySection.el, dynastyEl);
   const el = h('div.realm.glass-panel', {},
     h('div.realm-header', {},
       h('h2.realm-title', {}, 'Realm'),
@@ -162,6 +168,12 @@ export function createRealm({ onFoundDynasty, onSaveMap, onClose, onBuyLegacy, o
     if (data.deeds !== undefined) deeds.update(data.deeds);
     if (data.trophies !== undefined) trophies.update(data.trophies);
     if (data.chronicle) chronicle.update(data.chronicle);
+    if (data.inChallenge !== undefined) {
+      const on = !!data.inChallenge;
+      challengeNote.hidden = !on;
+      setText(dynastyTitle, on ? 'This challenge' : 'This dynasty');
+      lifetimeTitle.hidden = statsGrid.hidden = dynastyEl.hidden = on; // no "every dynasty", no founding
+    }
     if (data.save) { saveData = data.save; for (const b of savers) b.update(data.save); }
     if (data.canFoundDynasty != null) {
       // the whole continent is won: the Dynasty section comes FIRST (on a phone it was below the fold, under the stats and the Chronicle)

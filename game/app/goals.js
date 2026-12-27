@@ -109,23 +109,25 @@ export function createGoals({ getState, getWorld, ui, services }) {
 
   // --- the Bounty Board -----------------------------------------------------------------------------------------------------------
   const slotsOf = () => { const b = getState().bounties; return b && Array.isArray(b.slots) ? b.slots : []; };
+  const inChallenge = () => !!services.inChallenge?.(); // a challenge has no board: none of its battles would count (main.js)
 
   function refreshBoard(force = false) {
     const nowMs = performance.now();
     if (!force && nowMs - boardAtMs < BOARD_EVERY_MS) return;
     boardAtMs = nowMs;
+    if (inChallenge()) return;
     const state = getState();
+    // first look this session at a board still shut: its opening lights the dot, however long it waits for its turn below (it counted as seen; PLAN-PHASE17 17AF)
+    if (wasUnlocked === null && !bountiesUnlocked(state)) wasUnlocked = false;
     // Phase 10A: the board's opening is a new system; until the pacer gives it its turn it stays shut (ensureBounties is what opens it)
     // (never the first system: it opens at the first conquest, the same moment as the first victory's Renown laurel, which goes first)
     if (!bountiesUnlocked(state) && force !== 'dev' && services.pacer && ((!services.pacer.known('renown') && !services.noPacing?.()) || !services.pacer.ready('board'))) return;
     try { ensureBounties(state, getWorld()); } catch (err) { console.warn('[bounties] ensureBounties failed:', err); return; }
     if (bountiesUnlocked(state)) services.pacer?.introduce('board');
-    const unlocked = bountiesUnlocked(state);
-    if (wasUnlocked === null) {
-      // first look this session: a board already open counts as seen (no dot after a reload); one that opens later lights the dot
-      wasUnlocked = unlocked;
-      if (unlocked) seenIds = new Set(slotsOf().filter(Boolean).map((c) => c.id));
-    } else if (unlocked && !wasUnlocked) {
+    if (wasUnlocked === null) { // first look this session at a board already open: it counts as seen (no dot after a reload)
+      wasUnlocked = true;
+      seenIds = new Set(slotsOf().filter(Boolean).map((c) => c.id));
+    } else if (!wasUnlocked && bountiesUnlocked(state)) {
       wasUnlocked = true;
       if (!seenIds) seenIds = new Set();
       services.tutorial?.notify('boardUnlocked');
@@ -133,7 +135,7 @@ export function createGoals({ getState, getWorld, ui, services }) {
     }
   }
 
-  const boardNews = () => bountiesUnlocked(getState()) && slotsOf().some((c) => c && !c.done && !(seenIds && seenIds.has(c.id)));
+  const boardNews = () => bountiesUnlocked(getState()) && !inChallenge() && slotsOf().some((c) => c && !c.done && !(seenIds && seenIds.has(c.id)));
 
   /** The board was opened (the Regions panel): every contract on it is now seen. */
   function markBoardSeen() {
@@ -146,12 +148,12 @@ export function createGoals({ getState, getWorld, ui, services }) {
     return `Free reroll in ${Math.max(1, Math.ceil(info.freeInSec / 60))} min`;
   }
 
-  /** The Regions panel's board: null until it opens (never in the tutorial). */
+  /** The Regions panel's board: null until it opens (never in the tutorial), and in a challenge. */
   function boardData() {
     refreshBoard();
     const state = getState();
     const world = getWorld();
-    if (!bountiesUnlocked(state)) return null;
+    if (!bountiesUnlocked(state) || inChallenge()) return null;
     const info = rerollInfo(state);
     const renown = renownPoints(state);
     const contracts = [];

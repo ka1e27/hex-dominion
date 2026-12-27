@@ -7,14 +7,16 @@ import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { serialize } from '../meta/save.js';
 import { edictMods } from '../meta/edicts.js';
-import { enemyDepth } from '../meta/progression.js';
+import { enemyDepth, conquestBounty } from '../meta/progression.js';
+import { defenseGold } from '../meta/frontier.js';
 import { boonsUnlocked } from '../meta/boons.js';
-import { incomePerSec } from '../meta/economy.js';
+import { incomePerSec, paysGold } from '../meta/economy.js';
+import { EDICT_LIST } from '../config/edicts.js';
 import { dayIndex, fromDayIndex, addDays, isDate } from '../meta/dates.js';
 import { dailySpec, dailyNumber } from '../meta/daily.js';
 import { scenarioSpec, SCENARIO_IDS, scenarioUnlocked, scenarioList } from '../meta/scenarios.js';
 import { createChallengeGame, challengeSpecOf, tickChallenge, recordChallengeBattle, serializeChallenge, deserializeChallenge, noteChallengeEvents } from '../meta/challenges.js';
-import { goalProgress, goalMet, starsFor, starsHeld, scoreFor, compareScores, challengeResult, goalText } from '../meta/challengeGoals.js';
+import { goalProgress, goalMet, lossEnds, starsFor, starsHeld, scoreFor, compareScores, challengeResult, goalText } from '../meta/challengeGoals.js';
 import { challengeWorld } from '../meta/challenges.js';
 import { challengesUnlocked } from '../meta/challengesState.js';
 import { rivalsBordering } from '../meta/challengeSetup.js';
@@ -149,6 +151,49 @@ test('goals: survive (a region lost fails), wins (a loss too many fails), stars,
   assert.equal(w.state.challenge.risen, 4);
   assert.equal(scoreFor(w.state, w.world, ws).met, false);
   assert.equal(challengeResult(w.state, w.world, ws).battles.length, 3);
+});
+
+test('gold: five scenarios pay none at all, not a coin of bounty or reward; a realm under any Edict, Kingmaker and the Dailies do (PLAN-PHASE17 17AF)', () => {
+  const pays = Object.fromEntries(SCENARIO_IDS.map((id) => {
+    const { state, world } = createChallengeGame('scenario', scenarioSpec(id));
+    const enemy = state.owner.findIndex((o) => o !== 0);
+    const sums = [incomePerSec(state, world), conquestBounty(state, world, enemy), defenseGold(state, world, state.owner.indexOf(0))];
+    assert.equal(sums.every((n) => n > 0), paysGold(state), `${id}: ${sums}`);
+    assert.equal(sums.some((n) => n > 0), paysGold(state), `${id}: ${sums}`);
+    return [id, paysGold(state)];
+  }));
+  assert.deepEqual(pays, { gatekeeper: false, holdTheLine: false, dragonHunt: false, fallenRise: false, manyFronts: false, kingmaker: true });
+  for (let i = 0; i < 12; i++) assert.ok(paysGold(createChallengeGame('daily', dailySpec(addDays(20261001, i))).state), `the Daily ${i}`);
+  const world = generateWorld(5);
+  const shares = [null, ...EDICT_LIST.map((e) => e.id)].map((id) => {
+    const realm = createGame(5, world, 0);
+    realm.edict = { v: 1, id, challenges: [], scoutsUsed: 0 };
+    assert.ok(paysGold(realm), `a realm, ${id}`);
+    return edictMods(realm).incomeMult;
+  });
+  assert.ok(Math.min(...shares) < 1, 'an Edict that takes a part of it included');
+});
+
+test('a loss that ends the challenge is known before it is taken: a region that must hold, the loss too many (PLAN-PHASE17 17AF)', () => {
+  const ends = ({ state, world }, spec = challengeSpecOf(state)) => ['attack', 'defense'].map((kind) => lossEnds(state, world, spec, kind));
+  const hold = createChallengeGame('scenario', scenarioSpec('holdTheLine'));
+  const before = JSON.stringify(hold.state);
+  assert.deepEqual(ends(hold), [false, true], 'every region must hold: an attack may be lost');
+  assert.equal(JSON.stringify(hold.state), before, 'asking changes nothing');
+  for (const id of ['gatekeeper', 'dragonHunt', 'fallenRise', 'manyFronts', 'kingmaker']) assert.deepEqual(ends(createChallengeGame('scenario', scenarioSpec(id))), [false, false], id);
+
+  const daily = createChallengeGame('daily', dailySpec(20261004));
+  const goal = (g) => ({ ...challengeSpecOf(daily.state), goal: g });
+  assert.deepEqual(ends(daily, goal({ kind: 'holdout', n: 4 })), [false, true]);
+  const wins = goal({ kind: 'wins', n: 3, max: 1 });
+  assert.deepEqual(ends(daily, wins), [false, false], 'one may be lost');
+  recordChallengeBattle(daily.state, daily.world, { ...fakeRun('attack', 1, false) }, 'lose');
+  if (!daily.state.challenge.log.length) assert.fail('the loss is in the log');
+  daily.state.challenge.done = null;
+  assert.deepEqual(ends(daily, wins), [true, true], 'the next one is a loss too many, a defense as much as an attack');
+  daily.state.challenge.done = { met: false, atSec: 9 };
+  assert.deepEqual(ends(daily, wins), [false, false], 'what is over cannot be ended');
+  assert.equal(lossEnds(createGame(5, generateWorld(5), 0), daily.world, wins, 'attack'), false, 'a realm has no goal');
 });
 
 test('the challenge save: round-trips under its own key; junk and realm saves are refused', () => {

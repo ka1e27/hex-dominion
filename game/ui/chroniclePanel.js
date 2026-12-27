@@ -30,6 +30,7 @@ import { icon } from './icons.js';
  * @property {ChronicleRow[]} all       lifetime highlights, newest first
  * @property {{ title: string, thisDynasty: string, allTime: string }} labels
  * @property {{ dynasty: string, all: string }} empty
+ * @property {boolean} [single]   one story only, no toggle (a challenge has no other dynasties)
  */
 
 let panelCount = 0; // unique ids when several panels exist (the gallery shows four at once)
@@ -118,6 +119,8 @@ export function createChroniclePanel({ onMode } = {}) {
     }
     setText(dynCount, String((next.dynasty || []).length));
     setText(allCount, String((next.all || []).length));
+    seg.hidden = !!next.single;
+    if (next.single) mode = 'dynasty';
     patchToggle();
     render();
   }

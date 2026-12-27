@@ -40,7 +40,8 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
   coloured) under the name; rival capitals add a crown glyph. Labels fade out as the camera
   zooms past ~28 px/unit (settlement-level detail takes over).
 - **Idle pops:** every 2.5–4 s pick a random owned region and float `+<gold>` (gold colour)
-  up from its keep, with a very quiet `coin` sound. The HUD gold counter rolls smoothly.
+  up from its keep: what that region pays in 3 s (none where it pays nothing, PLAN-PHASE17
+  17AF), with a very quiet `coin` sound. The HUD gold counter rolls smoothly.
 - **Clouds:** hidden regions sit under drifting cloud puffs; faint cloud shadows drift over
   revealed land.
 

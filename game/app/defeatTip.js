@@ -77,9 +77,10 @@ export function afterActionLine(battle, world, usable) {
  * @param {object} battle  the finished BattleState
  * @param {import('../world/generate.js').World} world
  * @param {(power: string) => boolean} usable
+ * @param {{ canBuy?: boolean }} [opts]  false where nothing can be bought (a scenario without gold): no advice to upgrade
  * @returns {string|undefined}
  */
-export function defeatTip(battle, world, usable) {
+export function defeatTip(battle, world, usable, { canBuy = true } = {}) {
   const line = afterActionLine(battle, world, usable);
   if (line) return line;
   // the forts' line only when forts did cost a share of the losses (a fort elsewhere in the region is not why the attack failed)
@@ -91,6 +92,6 @@ export function defeatTip(battle, world, usable) {
   }
   if (battle.stats.sent === 0) return 'Drag from your War Camp to a settlement to send troops: the fight will not start itself.';
   // even a won fight usually loses more than it kills (every garrison defends at 1× or more): only a lopsided trade earns this line
-  if (battle.stats.lost > battle.stats.killed * AFTER_ACTION.badTrade) return 'Upgrade Muster or Steel in the War Council: you are trading troops badly.';
+  if (canBuy && battle.stats.lost > battle.stats.killed * AFTER_ACTION.badTrade) return 'Upgrade Muster or Steel in the War Council: you are trading troops badly.';
   return undefined;
 }

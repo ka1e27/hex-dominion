@@ -57,13 +57,14 @@ function owned(state, regionId) {
 /**
  * The level a region SHOULD have at `now`: from tenure `now - conqueredAt[regionId]`, and only
  * while the player owns it. Does not read or write `state.prosperity`.
+ * In a challenge time brings none (its regions are held for minutes, not for hours): only a Festival raises one there.
  * @param {import('./state.js').GameState} state
  * @param {number} regionId
  * @param {number} now ms timestamp
  * @returns {number} 0..3
  */
 export function prosperityLevel(state, regionId, now) {
-  if (!owned(state, regionId)) return 0;
+  if (!owned(state, regionId) || state.challenge) return 0;
   const at = state.conqueredAt ? state.conqueredAt[regionId] : null;
   if (at == null || !Number.isFinite(at)) return 0;
   return levelForTenure(tenure(state, at, now));
@@ -143,11 +144,11 @@ export function prosperityIncomeMult(state, regionId) {
 }
 
 /**
- * ms timestamp at which a region the player holds reaches `level`, or null when it is not owned, has no conquest timestamp or there is no such
- * level: tenure at the Grand Festival's rate, with the Harvest Festivals' extra. The next level, and the slots that open with one (forts.js, works.js).
+ * ms timestamp at which a region the player holds reaches `level`, or null when it is not owned, lies in a challenge, has no conquest timestamp or
+ * there is no such level: tenure at the Grand Festival's rate, with the Harvest Festivals' extra. The next level, and the slots that open with one (forts.js, works.js).
  */
 export function prosperityAt(state, regionId, level) {
-  const at = owned(state, regionId) && state.conqueredAt ? state.conqueredAt[regionId] : null;
+  const at = owned(state, regionId) && !state.challenge && state.conqueredAt ? state.conqueredAt[regionId] : null;
   const threshold = PROSPERITY.thresholdsMs[level - 1];
   if (at == null || !Number.isFinite(at) || threshold == null) return null;
   return harvestReachAt(state, at, threshold / rate(state)); // = at + threshold / rate with no Harvest Festival

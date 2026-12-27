@@ -89,6 +89,17 @@ export function goalFailed(state, world, spec) {
   return false;
 }
 
+/**
+ * Would one more lost battle ('attack' | 'defense') end the challenge now running (every region must hold; no loss is left)? Asked before giving one up, and
+ * by its result card, which offered to retake the region or to try again after the challenge was over (PLAN-PHASE17 17AF).
+ */
+export function lossEnds(state, world, spec, kind) {
+  const ch = c(state);
+  if (!ch || ch.done || !spec) return false;
+  const log = [...ch.log, { k: kind === 'attack' ? 'a' : 'd', r: 'l', c: 0, u: false, t: Math.round(ch.activeSec), region: -1 }];
+  return goalFailed({ ...state, challenge: { ...ch, log } }, world, spec);
+}
+
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** The goal line, built from GOAL_TEXT (config) and the world's names. Without a state (the hub's card) the targets are resolved from the spec. */
