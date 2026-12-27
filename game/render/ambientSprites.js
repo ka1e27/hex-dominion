@@ -1,6 +1,7 @@
 // Pre-rendered sprites for the living map (DESIGN §7.7), cached per zoom bucket with a per-frame bake
 // budget. The art itself is in ambientArt.js. Nothing here creates a gradient or a canvas per frame.
 import { AMBIENT } from '../config/ambient.js';
+import { freeCanvas } from './canvas.js';
 import {
   setCanvasFactory, CART_TILT_STEPS, buildCart, buildSails, buildBoat, buildPuff, buildPlume,
 } from './ambientArt.js';
@@ -115,10 +116,8 @@ export function createSpriteCache() {
       budget = keep;
     },
     clear() {
-      for (const k of Object.keys(stores)) stores[k].length = 0;
-      puffs.smoke.length = 0;
-      puffs.smokeDark.length = 0;
-      puffs.dust.length = 0;
+      for (const list of [...Object.values(stores).flat(), ...Object.values(puffs)]) for (const sprite of list || []) freeCanvas(sprite?.canvas);
+      for (const kind of [stores, puffs]) for (const list of Object.values(kind)) list.length = 0;
     },
     /** For the gallery/tests: how many sprites exist. */
     count() {

@@ -11,6 +11,7 @@
 //      gave the retry to the Militia Captain; the retreat card said "No harm done."; a retreat confirmed under the pause waited unannounced; Pause then
 //      Map held every battle and the realm on a map that cannot lift it.
 //   7. (PLAN-PHASE17 17AA) Hours away were never paid: a background tab closed later, a machine asleep with the game in front, a "hidden" told on waking.
+//   8. (PLAN-PHASE17 17AB) An iPhone or iPad up to iOS 16 stopped drawing the map after two looks around it: its caches held more canvases than Safari allows.
 //
 // Usage: await robustChecks({ launch, BASE, ok, sleep, allErrors })
 
@@ -121,8 +122,34 @@ export function makeOpen(launch, sleep) {
   };
 }
 
+/**
+ * In the page, before its first script: counts what its canvases hold, and refuses new ones past `limitMb` as Safari does up to iOS 16 (`getContext` answers null). A canvas
+ * that was only dropped counts for good: Safari's garbage collector left them for minutes. The page is also told of a sharp screen: the checks' own Safari engine has none.
+ */
+function countCanvases(limitMb) {
+  const MB = 1048576;
+  const bytes = new WeakMap();
+  let held = 0; let peak = 0; let refused = 0;
+  const note = (c) => { const b = c.width * c.height * 4; held += b - (bytes.get(c) || 0); bytes.set(c, b); peak = Math.max(peak, held); };
+  for (const C of [window.HTMLCanvasElement, window.OffscreenCanvas].filter(Boolean)) {
+    const get = C.prototype.getContext;
+    C.prototype.getContext = function getContext(...a) {
+      if (!bytes.has(this) && held + this.width * this.height * 4 > limitMb * MB) { refused += 1; return null; }
+      const ctx = get.apply(this, a);
+      if (ctx) note(this);
+      return ctx;
+    };
+    for (const side of ['width', 'height']) {
+      const d = Object.getOwnPropertyDescriptor(C.prototype, side);
+      Object.defineProperty(C.prototype, side, { ...d, set(v) { d.set.call(this, v); if (bytes.has(this)) note(this); } });
+    }
+  }
+  Object.defineProperty(window, 'devicePixelRatio', { get: () => 2 });
+  window.__canvases = () => { const r = { held: Math.round(held / MB), peak: Math.round(peak / MB), refused }; peak = held; return r; };
+}
+
 export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
-  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected, the hours away ==');
+  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected, the hours away, the pictures the map keeps ==');
   const URL0 = `${BASE}/index.html?dev=1`;
   const open = makeOpen(launch, sleep);
   const wants = (n) => !process.env.ROBUST_ONLY || process.env.ROBUST_ONLY.split(',').includes(String(n)); // ROBUST_ONLY=7: that part alone
@@ -768,5 +795,92 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       allErrors.push(...c.unexpected().map((e) => `[robust 7] ${e}`));
       await c.page.close();
     }
+  }
+
+  // ---- 8. The pictures the map keeps ---------------------------------------------------------------------------------------------------------------------
+  if (wants(8)) {
+    // `tight`: a page that may hold far too little for all it draws. Pictures are refused; each is left out for a frame, the game keeps less from then on, and no frame ever fails.
+    const session = async (name, width, height, limit, tight = false) => {
+      const c = await open(`${URL0}&seed=7`, { width, height, mobile: true, init: `window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true; (${countCanvases})(${limit});` });
+      const q = (fn, ...a) => c.page.eval(fn, ...a);
+      const steps = [];
+      const step = async (what) => { const r = await q(() => window.__canvases()); steps.push(`${what} ${r.peak}`); return r; };
+      // looks at the whole continent, a view at a time
+      const tour = (zoomOf) => q(async (f) => {
+        const { camera, world } = window.__hd;
+        const z = camera._minZoom + (camera._maxZoom - camera._minZoom) * f;
+        const b = world.bounds;
+        const frame = () => new Promise((r) => { requestAnimationFrame(r); });
+        for (let y = b.minY; ; y += (camera.viewH / z) * 0.8) {
+          for (let x = b.minX; ; x += (camera.viewW / z) * 0.8) {
+            Object.assign(camera, { zoom: z, x: Math.min(x, b.maxX), y: Math.min(y, b.maxY) });
+            await frame(); await frame();
+            if (x >= b.maxX) break;
+          }
+          if (y >= b.maxY) break;
+        }
+      }, zoomOf);
+      const battle = async () => {
+        await q(async () => {
+          const hd = window.__hd;
+          const { frontier } = await import(new URL('game/meta/progression.js', document.baseURI).href);
+          hd.startBattle(frontier(hd.state, hd.world).find((r) => hd.state.owner[r] !== 0 && !hd.world.regions[r].isCapital)); // (a capital's Champion would come with a card of its own)
+        });
+        if (!(await c.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 25000))) return false;
+        await q(async () => { // two fingers zoom in and out while a squad marches
+          const { issue, canRoute } = await import(new URL('game/battle/sim.js', document.baseURI).href);
+          const { battle: b, camera } = window.__hd;
+          const camp = b.sites.find((s) => s.owner === 0);
+          const to = b.sites.find((s) => s.owner !== 0 && canRoute(b, 0, camp.id, s.id));
+          if (to) issue(b, { type: 'send', owner: 0, from: camp.id, to: to.id, fraction: 0.5 });
+          const z = camera.zoom;
+          const lo = Math.max(camera._minZoom, z * 0.6); const hi = Math.min(camera._maxZoom, z * 1.7);
+          for (let i = 0; i <= 60; i += 1) { camera.zoom = lo + (hi - lo) * (0.5 - 0.5 * Math.cos((i / 30) * Math.PI)); await new Promise((r) => { requestAnimationFrame(r); }); }
+          camera.zoom = z;
+          window.__hd.winBattle();
+        });
+        await c.waitFor(visible('.results-card'), 20000, '.results-card');
+        await sleep(LOOK);
+        await c.clickText('.results-action', 'Continue');
+        return c.waitFor(() => window.__hd.scene === 'world', 12000);
+      };
+      try {
+        ok(await c.atTitle(), `robust 8, ${name}: the title`);
+        await q(() => { window.__hd.reseed(7); window.__hd.state.settings.hints = false; });
+        ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), `robust 8, ${name}: a realm`);
+        ok(await q(() => import(new URL('game/render/canvas.js', document.baseURI).href).then((m) => m.onHandheld(), () => false)), `robust 8, ${name}: the game knows that it runs on a phone or a tablet`);
+        await q(() => window.__hd.conquerRegions(9));
+        await sleep(1500);
+        await c.waitFor(() => !window.__hd.camera.isMoving(), 8000); // the opening flight
+        for (const f of tight ? [1] : [1, 0.5, 1]) { await tour(f); await step('a look around'); }
+        for (let i = 0; i < (tight ? 1 : 2); i += 1) ok(await battle(), `robust 8, ${name}: a battle fought and left`);
+        await step('a battle');
+        await q(() => window.__hd.completeRealm());
+        await sleep(2500);
+        await tour(1);
+        await step('the continent complete');
+        await q(async () => { const { saveTapestry } = await import(new URL('game/scenes/worldImage.js', document.baseURI).href); await saveTapestry(window.__hd.state, window.__hd.world, Date.now()); });
+        await step('the map saved');
+        await q(() => window.__hd.reseed(8));
+        await sleep(1500);
+        await c.waitFor(() => !window.__hd.camera.isMoving(), 8000);
+        await step('another continent');
+        await q(() => { const { camera, world: { bounds: b } } = window.__hd; Object.assign(camera, { zoom: camera._minZoom, x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 }); });
+        await sleep(2500);
+        const end = await step('seen whole');
+        const most = Math.max(...steps.map((s) => Number(s.match(/\d+$/)[0])));
+        if (tight) ok(end.refused > 0 && most <= limit, `robust 8, ${name}: pictures were refused (${end.refused}; of ${limit} MB at most ${steps.join(', ')})`);
+        else ok(end.refused === 0 && most < limit * 0.93, `robust 8, ${name}: no picture of the map is ever refused, nor near it (of ${limit} MB at most ${steps.join(', ')}; refused ${end.refused})`);
+        if (!tight) ok(end.held < limit * 0.42, `robust 8, ${name}: a new continent seen whole keeps ${end.held} MB: nothing of the last one stays behind`);
+        const drawn = await q(() => window.__hd.renderer.terrain.stats());
+        ok(drawn.chunks > 20 && drawn.holes === 0 && !c.unexpected().length, `robust 8, ${name}: and the map is drawn, whole and without an error (${drawn.chunks} parts, ${drawn.holes} missing${c.unexpected().length ? `; ${c.unexpected()[0]}` : ''})`);
+      } catch (err) {
+        ok(false, `robust 8, ${name}: unexpected error: ${err && err.message}`);
+      } finally {
+        allErrors.push(...c.unexpected().slice(0, 3).map((e) => `[robust 8 ${name}] ${e}`));
+        await c.page.close();
+      }
+    };
+    await Promise.all([session('phone', 390, 844, 224), session('tablet', 768, 1024, 224), session('a page that may hold too little', 390, 844, 60, true)]);
   }
 }

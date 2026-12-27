@@ -4,6 +4,7 @@
 // WHEN a line is spoken and WHAT it says, this only shows it.
 import { h } from './dom.js';
 import { drawEmblem } from '../render/sprites.js';
+import { contextOf } from '../render/canvas.js';
 
 const DEFAULT_MS = 4200;
 const MEDAL_PX = 46;
@@ -46,7 +47,8 @@ export function drawMedallion(canvas, faction, cssPx = MEDAL_PX) {
   const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
   canvas.width = Math.round(cssPx * dpr);
   canvas.height = Math.round(cssPx * dpr);
-  const ctx = canvas.getContext('2d');
+  const ctx = contextOf(canvas);
+  if (!ctx) return; // refused
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssPx, cssPx);
   const c = cssPx / 2;

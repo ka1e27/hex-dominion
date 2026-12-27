@@ -13,6 +13,7 @@ import { ACCENTS, rgba } from './palette.js';
 import { DIRS } from '../core/hex.js';
 import { WORLD_SCENE } from '../scenes/timing.js';
 import { pickBucket } from './terrainCache.js';
+import { makeCanvas, contextOf, freeCanvas, freeAll, onHandheld } from './canvas.js';
 
 // Edge d of a pointy-top hex spans corners (k, k+1) with k = DIR_EDGE_K[d];
 // corner k sits at angle -90 + 60k degrees (clockwise from the top vertex).
@@ -193,15 +194,8 @@ export function createOverlays(world) {
   const FRONTIER_BAND_DEPTH = 0.36; // hexes (world units), inward from the border
   let dpr = 1;
   let frontierBucket = 0;
-  const frontierCache = new Map(); // regionId -> { bucket, canvas, wx, wy, w, h }
-
-  function makeCanvas(w, h) {
-    if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    return c;
-  }
+  const frontierCache = new Map(); // regionId -> { bucket, canvas, wx, wy, w, h, drawn }
+  let frontierFrame = 0;
 
   function bakeFrontier(regionId, bucket) {
     const region = world.regions[regionId];
@@ -215,7 +209,8 @@ export function createOverlays(world) {
     const w = Math.max(2, Math.ceil((maxX - minX) * bucket));
     const h = Math.max(2, Math.ceil((maxY - minY) * bucket));
     const canvas = makeCanvas(w, h);
-    const c = canvas.getContext('2d');
+    const c = contextOf(canvas);
+    if (!c) return frontierCache.get(regionId); // refused
     c.setTransform(bucket, 0, 0, bucket, -minX * bucket, -minY * bucket);
     const px = dpr / bucket; // one CSS px, in world units
     c.lineJoin = 'round';
@@ -242,12 +237,13 @@ export function createOverlays(world) {
     c.lineWidth = 3 * px;
     c.setLineDash([9 * px, 6 * px]);
     c.stroke(outline);
+    freeCanvas(frontierCache.get(regionId)?.canvas);
     frontierCache.set(regionId, { bucket, canvas, wx: minX, wy: minY, w, h });
     return frontierCache.get(regionId);
   }
 
   function setPixelRatio(v) {
-    if (v !== dpr) { dpr = v; frontierCache.clear(); frontierBucket = 0; }
+    if (v !== dpr) { dpr = v; freeAll(frontierCache); frontierBucket = 0; }
   }
 
   /**
@@ -265,6 +261,7 @@ export function createOverlays(world) {
     if (bucket !== frontierBucket) { frontierBucket = bucket; }
     const vb = camera.visibleBounds(2);
     let bakesLeft = 2;
+    frontierFrame += 1;
     ctx.save();
     for (const id of regionIds) {
       // `boosts` (region id -> 0..1) makes freshly attackable regions pulse extra bright for a moment.
@@ -278,11 +275,11 @@ export function createOverlays(world) {
       const k = camera.zoom / e.bucket;
       const p = camera.worldToScreen(e.wx, e.wy);
       ctx.drawImage(e.canvas, p.x, p.y, e.w * k, e.h * k);
+      e.drawn = frontierFrame;
     }
     ctx.restore();
-    if (frontierCache.size > 20) {
-      const keep = new Set(regionIds);
-      for (const key of frontierCache.keys()) if (!keep.has(key)) frontierCache.delete(key);
+    if (frontierCache.size > (onHandheld() ? 6 : 20)) { // those out of sight go
+      for (const [key, e] of frontierCache) if (e.drawn !== frontierFrame) { freeCanvas(e.canvas); frontierCache.delete(key); }
     }
   }
 
@@ -336,5 +333,6 @@ export function createOverlays(world) {
     drawTargetRing,
     drawBlastRadius,
     drawLasso,
+    dispose: () => freeAll(frontierCache),
   };
 }

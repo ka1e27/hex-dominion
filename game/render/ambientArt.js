@@ -8,25 +8,22 @@
 // left, flat fills with one darker half, like game/render/sprites-buildings.js.
 import { AMBIENT } from '../config/ambient.js';
 import { factionColor, factionColorDark, factionColorLight, shade, rgba } from './palette.js';
+import { makeCanvas, contextOf } from './canvas.js';
 
-let makeCanvas = (w, h) => {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return c;
-};
+let canvasOf = makeCanvas;
 
 /** Tests (no canvas in Node) replace the canvas factory: `(w, h) => ({ width, height, getContext })`. */
 export function setCanvasFactory(fn) {
-  makeCanvas = fn;
+  canvasOf = fn;
 }
 
+/** Null when the page may hold no more canvases (canvas.js); every `build*` answers null then. */
 export function newSprite(w, h) {
   const width = Math.max(2, Math.ceil(w));
   const height = Math.max(2, Math.ceil(h));
-  const canvas = makeCanvas(width, height);
-  return { canvas, ctx: canvas.getContext('2d'), w: width, h: height };
+  const canvas = canvasOf(width, height);
+  const ctx = contextOf(canvas);
+  return ctx && { canvas, ctx, w: width, h: height };
 }
 
 // ------------------------------------------------------------------- cart
@@ -225,6 +222,7 @@ export function buildCart(bucket, frame, tiltIdx, left, dust, empty) {
   const w = 1.7 * u;
   const h = 1.25 * u;
   const spr = newSprite(w, h);
+  if (!spr) return null;
   const ox = spr.w * 0.62;
   const oy = spr.h * 0.78;
   const colors = { cloth: factionColor(0), dark: factionColorDark(0), light: factionColorLight(0) };
@@ -300,6 +298,7 @@ export function buildSails(bucket) {
   const u = bucket;
   const size = Math.ceil(2 * (len + 0.06) * u);
   const spr = newSprite(size * frames, size);
+  if (!spr) return null;
   for (let k = 0; k < frames; k++) {
     const ctx = spr.ctx;
     ctx.save();
@@ -376,6 +375,7 @@ function drawBoat(ctx, ox, oy, u, sail) {
 export function buildBoat(bucket, variant) {
   const u = bucket * (AMBIENT.boats.length / 0.52);
   const spr = newSprite(0.74 * u, 0.74 * u);
+  if (!spr) return null;
   const owner = variant === 0;
   const main = owner ? '#f3ead7' : AMBIENT.boats.otherSail;
   const sail = owner
@@ -392,6 +392,7 @@ const PUFF = 64;
 // A soft, rim-less blob (a few overlapping gaussian-ish lobes): the building block of a smoke wisp.
 export function buildPuff(rgb, variant) {
   const spr = newSprite(PUFF, PUFF);
+  if (!spr) return null;
   const ctx = spr.ctx;
   const blobs = [
     [[0.5, 0.5, 0.46], [0.4, 0.55, 0.3], [0.62, 0.45, 0.28]],
@@ -430,6 +431,7 @@ export function buildPlume(bucket, variant, count, light, dark) {
   const fh = Math.ceil((yBot - yTop) * u);
   const F = S.frames;
   const spr = newSprite(fw * F, fh);
+  if (!spr) return null; // (and so when a puff was refused, which is smaller)
   const ctx = spr.ctx;
   const seed = variant * 2.3 + 0.7;
   const smooth = (e0, e1, v) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };

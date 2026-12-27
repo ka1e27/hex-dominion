@@ -1029,6 +1029,30 @@ real tabs with the clock moved on (a realm of seven regions, 11.6 gold a second,
 - **On the title** a saved realm is paid for its absence as well. The realm behind the title of a first visit is not, as before; nor is a challenge, nor the realm that waits for its end (17I).
 - **Paid once:** two seconds came on top of every return, and up to five that the frames had paid already; both are gone.
 
+## 17AB. The pictures the map keeps (ninth round)
+The map is baked into pictures (canvases) that are kept and drawn again. An iPhone or iPad up to iOS 16 allows all canvases of a page together 224 to 384 MB, depending on the device: 224 MB
+([Apple forum](https://developer.apple.com/forums/thread/112218)), 256 MB ([WebKit bug 190280](https://bugs.webkit.org/show_bug.cgi?id=190280)), 384 MB ([pqina](https://www.pqina.nl/blog/total-canvas-memory-use-exceeds-the-maximum-limit/));
+past that `getContext('2d')` answers null for every new one ([WebKit bug 195325](https://bugs.webkit.org/show_bug.cgi?id=195325)). Since June 2023 WebKit has no such limit any more, only the memory of the page as a whole.
+The game held more than that, in the live version too. Seen in Safari's engine with the limit put back by hand (not on a real iPhone):
+
+| what the player does | before | now |
+|---|---|---|
+| phone (390x844): looks around the whole map near, far and half way | 224 MB, and from there on 232 pictures refused: the map stood still or was gone until the page was loaded again | 142 MB, nothing refused |
+| the same and a battle, with no limit | 389 MB held (170 in use) | 148 MB; 162 while the map is saved as a picture |
+| one pinch of two fingers in a battle | 36 MB more each time | the same as before the pinch |
+| tablet (768x1024): one look around the map | 370 MB; the next look around was refused, also at 384 MB | 195 MB, two battles and a new continent included; 201 while the map is saved as a picture |
+
+- **Why:** a picture that was dropped kept its memory until Safari's garbage collector came by, minutes later. Every cache had the budget of a desktop. A pinch baked the squads' flags at fifty sizes. On the way out of a battle, land that came into
+  view was baked at the battle's size, five times as large as it was seen. And one refused picture ended every following frame with an error.
+- **The rule now** (`render/canvas.js`, and every cache of `render/`):
+  - what a cache lets go of gives its memory back at once;
+  - on a phone or tablet (more than one touch point) the caches keep less, and all of them together stay within 48 million pixels (183 MB, beside the screen itself): before a new picture is made, the land seen longest ago gives way. What is in
+    view never does. A desktop keeps what it kept;
+  - a picture that is refused all the same is left out for one frame, never the frame with it. Before the next frame everything that is not in view gives its memory back, and the page stays 15 % below what it was refused at from then on. A page
+    that may hold no more than 60 MB plays on this way, without an error;
+  - a saved picture of the map has no holes: when there is no room for it, the game says that it could not be saved, and the next try finds the room;
+  - land that comes into view while the map zooms out is baked as large as it is seen; the squads' flags have the sizes of a ladder (steps of a fifth, never smaller than they are drawn).
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -1060,4 +1084,6 @@ real tabs with the clock moved on (a realm of seven regions, 11.6 gold a second,
 - `node tools/pressall.mjs` (17Z; about half an hour; `--only=raid,vendetta` for the ✕ alone), `node tools/check.mjs --only=phase7,options,dialogs` (17Z: the last two Boons, the key of a locked power, the order of the `?` card),
   `--only=phase5,codex` (Iron Will, a lost Quick Conquest, the pages after a founding), `PHASE7_ONLY=held node tools/check.mjs --only=phase7` (two Boons in a row while they wait their turn)
 - `ROBUST_ONLY=7,2 node tools/check.mjs --only=robust` (17AA: the hours away; one part of the section or several)
+- `ROBUST_ONLY=8 node tools/check.mjs --only=robust`, and with `--engine=webkit` (17AB: a phone and a tablet that may hold 224 MB of canvases, and a page that may hold 60; the check refuses new ones past that, as Safari did, and counts a dropped
+  one for good)
 - the full `node tools/check.mjs`

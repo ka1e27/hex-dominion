@@ -2,6 +2,7 @@
 // and slowly morph over hidden regions, plus faint shadows drifting over
 // visible land. Pure drawing + a deterministic placement helper — no timers,
 // no DOM; the caller supplies `t` (seconds) and moves puffs itself.
+import { makeCanvas, contextOf, freeAll } from './canvas.js';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -113,22 +114,14 @@ export function drawCloudShadow(ctx, x, y, r, alpha) {
 const SPRITE_BUCKETS = [14, 20, 28, 40, 56, 80, 112, 160, 224];
 const SPRITE_VARIANTS = 4;
 const spriteCache = new Map();
+/** Every puff goes (a canvas was refused, renderer.js makeRoom); the next foggy frame bakes what it needs. */
+export function clearPuffSprites() { freeAll(spriteCache); }
 
 function bucketFor(radiusPx) {
   for (let i = 0; i < SPRITE_BUCKETS.length; i++) {
     if (radiusPx <= SPRITE_BUCKETS[i]) return SPRITE_BUCKETS[i];
   }
   return SPRITE_BUCKETS[SPRITE_BUCKETS.length - 1];
-}
-
-function makeSpriteCanvas(size) {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(size, size);
-  if (typeof document !== 'undefined') {
-    const c = document.createElement('canvas');
-    c.width = size; c.height = size;
-    return c;
-  }
-  return null;
 }
 
 /**
@@ -151,9 +144,9 @@ export function getPuffSprite(radiusPx, seed = 0) {
   if (cached) return cached;
 
   const size = Math.ceil(bucket * 2 * 1.4);
-  const canvas = makeSpriteCanvas(size);
-  if (!canvas) return null;
-  const ctx = canvas.getContext('2d');
+  const canvas = makeCanvas(size, size);
+  const ctx = contextOf(canvas);
+  if (!ctx) return null;
   drawCloudPuff(ctx, size / 2, size / 2, bucket, 1, variant * 4.1 + 1.3, 1000 + variant * 733 + bucket * 31);
   const sprite = { canvas, size, radius: bucket };
   spriteCache.set(key, sprite);

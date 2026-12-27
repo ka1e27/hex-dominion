@@ -6,6 +6,9 @@ import { drawSettlement, drawBanner, drawTroopBadge, drawSelectionRing, BANNER_A
 import { ACCENTS, rgba } from './palette.js';
 import { nearestBucket } from '../scenes/timing.js';
 import { lookVersion } from './accessibility.js';
+import { makeCanvas, contextOf, freeCanvas, freeAll, onHandheld } from './canvas.js';
+
+const HANDHELD_CAP_PX = 6e6; // 24 MB of settlements and flags on a phone or tablet: the sizes of other zooms go when there are more
 
 // Must mirror sprites.js's own (unexported) building-footprint geometry so the
 // live highlight glow / selection ring line up with the cached sprite exactly.
@@ -20,22 +23,6 @@ function footprintOf(type, s) {
 // Generous upward tap-target extension (world-unit-ish, × zoom) per type —
 // covers the banner pole + flag + tall building silhouettes (tower/keep/fort).
 const HIT_EXTEND_UP = { hamlet: 1.3, village: 1.4, town: 2.0, fort: 2.1, tower: 2.9, keep: 2.3, camp: 1.5, bandit: 1.5, gate: 2.3, shrine: 2.0, ancientTower: 3.1, harbour: 1.6 };
-
-function makeCanvas(size) {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(size, size);
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  return c;
-}
-
-function makeStrip(w, h) {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return c;
-}
 
 export function createSiteSpriteCache() {
   const cache = new Map(); // `${type}:${factionId}:${bucket}` -> { canvas, size, cx, cy, bucket }
@@ -52,22 +39,39 @@ export function createSiteSpriteCache() {
   // numeric factions are looked up in plain arrays (no key string built per call)
   let lastS = -1;
   let lastBucket = 0;
-  const bucketOf = (s) => { if (s !== lastS) { lastS = s; lastBucket = nearestBucket(s * dpr); } return lastBucket; };
+  const bucketsUsed = new Set(); // the one drawn last at the end
+  const bucketOf = (s) => {
+    if (s !== lastS) { lastS = s; lastBucket = nearestBucket(s * dpr); bucketsUsed.delete(lastBucket); bucketsUsed.add(lastBucket); }
+    return lastBucket;
+  };
   const fastSprites = new Map(); // bucket -> type -> [factionId] -> entry
   const fastStrips = new Map(); // bucket -> [factionId] -> strip
 
   let styleVer = bannerStyleVersion();
   let look = lookVersion();
-  /** A colour-vision preset repainted the factions (PLAN-PHASE14): every settlement sprite and flag is rebaked in the new colours. */
+  /** A colour-vision preset repainted the factions (PLAN-PHASE14), or the realm's banner style changed (Phase 9): every settlement sprite and flag is baked again. */
   function checkLook() {
-    if (look === lookVersion()) return;
+    if (look === lookVersion() && styleVer === bannerStyleVersion()) return;
     look = lookVersion();
-    cache.clear(); fastSprites.clear(); bannerCache.clear(); fastStrips.clear();
+    styleVer = bannerStyleVersion();
+    dispose();
+  }
+  let px = 0; // of both caches
+  function dispose() { freeAll(cache); fastSprites.clear(); freeAll(bannerCache); fastStrips.clear(); px = 0; }
+  /** A new bake joins its cache. The two sizes drawn last always stay: a War Camp that drops in passes through the sizes beside the others'. */
+  function keep(map, key, e) {
+    map.set(key, e);
+    px += e.canvas.width * e.canvas.height;
+    for (const bucket of onHandheld() ? [...bucketsUsed].slice(0, -2) : []) {
+      if (px <= HANDHELD_CAP_PX) break;
+      for (const m of [cache, bannerCache]) for (const [k, o] of m) if (o.bucket === bucket) { px -= o.canvas.width * o.canvas.height; freeCanvas(o.canvas); m.delete(k); }
+      fastSprites.delete(bucket);
+      fastStrips.delete(bucket);
+    }
+    return e;
   }
   function getBannerStrip(factionId, s) {
     checkLook();
-    // Phase 9: the realm's banner style changed: every baked flag is rebaked (only the player's look differs, but it is a rare event)
-    if (styleVer !== bannerStyleVersion()) { styleVer = bannerStyleVersion(); bannerCache.clear(); fastStrips.clear(); }
     const bucket = bucketOf(s);
     const numeric = typeof factionId === 'number';
     let row = null;
@@ -84,16 +88,16 @@ export function createSiteSpriteCache() {
     const fh = Math.ceil(2.2 * sb) + 2;
     const ox = Math.ceil(0.16 * sb) + 1;
     const oy = Math.ceil(2.05 * sb) + 1;
-    const canvas = makeStrip(fw * BANNER_FRAMES, fh);
-    const bctx = canvas.getContext('2d');
+    const canvas = makeCanvas(fw * BANNER_FRAMES, fh);
+    const bctx = contextOf(canvas);
+    if (!bctx) return null; // refused (canvas.js)
     for (let k = 0; k < BANNER_FRAMES; k++) {
       bctx.save();
       bctx.translate(k * fw, 0);
       drawBanner(bctx, ox, oy, sb, factionId, (k / BANNER_FRAMES) * ((Math.PI * 2) / BANNER_SPEED), { phase: 0 });
       bctx.restore();
     }
-    e = { canvas, fw, fh, ox, oy, bucket };
-    bannerCache.set(key, e);
+    e = keep(bannerCache, key, { canvas, fw, fh, ox, oy, bucket });
     if (row) row[factionId] = e;
     return e;
   }
@@ -115,13 +119,13 @@ export function createSiteSpriteCache() {
 
     const { bs } = footprintOf(type, bucket);
     const size = Math.ceil(bs * 3.2);
-    const canvas = makeCanvas(size);
-    const ctx = canvas.getContext('2d');
+    const canvas = makeCanvas(size, size);
+    const ctx = contextOf(canvas);
+    if (!ctx) return null; // refused
     const cx = size / 2;
     const cy = size * 0.62;
     drawSettlement(ctx, type, cx, cy, bucket, factionId, {});
-    entry = { canvas, size, cx, cy, bucket };
-    cache.set(key, entry);
+    entry = keep(cache, key, { canvas, size, cx, cy, bucket });
     if (row) row[factionId] = entry;
     return entry;
   }
@@ -144,7 +148,6 @@ export function createSiteSpriteCache() {
     // `badgeOnly`: just the troop badge (and its flash), drawn in a second pass OVER the squads so a crowd at the gate never hides the number
     if (opts.badgeOnly) { drawBadgePart(ctx, screenX, screenY, s, troops, factionId, t, opts); return; }
     const sprite = getSprite(type, factionId, s);
-    const scale = s / sprite.bucket;
 
     if (opts.highlight) {
       const { bs, baseY, footprint } = footprintOf(type, s);
@@ -162,11 +165,14 @@ export function createSiteSpriteCache() {
     // (no save/restore unless it is dimmed: a few hundred settlements a frame, Phase 8 perf)
     const a0 = ctx.globalAlpha;
     if (opts.dim) ctx.globalAlpha = a0 * 0.42;
-    ctx.drawImage(
-      sprite.canvas,
-      screenX - sprite.cx * scale, screenY - sprite.cy * scale,
-      sprite.size * scale, sprite.size * scale,
-    );
+    if (sprite) {
+      const scale = s / sprite.bucket;
+      ctx.drawImage(
+        sprite.canvas,
+        screenX - sprite.cx * scale, screenY - sprite.cy * scale,
+        sprite.size * scale, sprite.size * scale,
+      );
+    }
     if (opts.dim) ctx.globalAlpha = a0;
 
     if (opts.selected) {
@@ -178,10 +184,10 @@ export function createSiteSpriteCache() {
     const strip = getBannerStrip(factionId, s);
     const ph = ((((t * BANNER_SPEED + (opts.phase || 0)) / (Math.PI * 2)) % 1) + 1) % 1;
     const frame = Math.floor(ph * BANNER_FRAMES) % BANNER_FRAMES;
-    const k = s / strip.bucket;
+    const k = strip ? s / strip.bucket : 1;
     // `bannerDrop` 0..1: the flag sinks down its pole and fades (a defeated War Camp).
     const drop = Math.max(0, Math.min(1, opts.bannerDrop || 0));
-    if (drop < 1) {
+    if (strip && drop < 1) {
       const b0 = ctx.globalAlpha;
       if (drop > 0) ctx.globalAlpha = b0 * (1 - drop * 0.85);
       ctx.drawImage(
@@ -262,7 +268,7 @@ export function createSiteSpriteCache() {
   /** Sprites bake at device resolution so hi-dpi screens stay sharp. */
   function setPixelRatio(v) { if (v !== dpr) { dpr = v; lastS = -1; fastSprites.clear(); fastStrips.clear(); } }
 
-  return { getSprite, drawSite, drawThreatChips, setPixelRatio };
+  return { getSprite, drawSite, drawThreatChips, setPixelRatio, dispose };
 }
 
 /**

@@ -14,6 +14,7 @@
 import { shade, rgba } from './palette.js';
 import { drawEmblem } from './sprites.js';
 import { createRng } from '../core/rng.js';
+import { contextOf } from './canvas.js';
 import {
   INK, PARCHMENT, PARCHMENT_LIGHT, PARCHMENT_DARK, GOLD, GOLD_LIGHT, WOOD, makeCanvas, roman, fitFont, setSpacing, polygon, hexagon, weaveRect, hexChain, seal, ribbon, drawStatIcon,
 } from './tapestryParts.js';
@@ -107,7 +108,7 @@ export function composeTapestry(opts) {
   const mapY = by + bw + matTop;
 
   const canvas = makeCanvas(W, H);
-  const ctx = canvas.getContext('2d');
+  const ctx = contextOf(canvas);
   ctx.lineJoin = 'round';
 
   // --- the wall behind it ---------------------------------------------------------------------------------------

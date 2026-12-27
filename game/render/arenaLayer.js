@@ -13,6 +13,7 @@ import { drawTerritory } from './territory.js';
 import { pickBucket } from './terrainCache.js';
 import { elevOffset } from './tiles.js';
 import { lookVersion } from './accessibility.js';
+import { makeCanvas, contextOf, freeCanvas } from './canvas.js';
 
 const HEX = Array.from({ length: 6 }, (_, k) => {
   const a = ((-90 + 60 * k) * Math.PI) / 180;
@@ -21,14 +22,6 @@ const HEX = Array.from({ length: 6 }, (_, k) => {
 const MASK_RES = 14; // px per world unit of the dim mask
 const MASK_PAD = 14; // world units of dark kept around the arena inside the mask canvas
 const DIM_COLOR = 'rgb(4,6,10)';
-
-function makeCanvas(w, h) {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return c;
-}
 
 /**
  * @param {import('../world/generate.js').World} world
@@ -51,17 +44,31 @@ export function createArenaLayer(world) {
       minY = Math.min(minY, t.y); maxY = Math.max(maxY, t.y);
     }
     const m = 2.2;
+    freeArena();
     arena = {
       regionId,
       regionTiles,
       bbox: { minX: minX - m, minY: minY - m - 0.6, maxX: maxX + m, maxY: maxY + m },
       entry: null,
       bucket: 0,
-      mask: buildMask(holeTiles),
+      holeTiles,
+      mask: null, // drawDim builds it
     };
   }
 
+  function freeEntry() {
+    if (!arena) return;
+    freeCanvas(arena.entry?.tint);
+    freeCanvas(arena.entry?.over);
+    arena.entry = null;
+  }
+  function freeArena() {
+    freeEntry();
+    freeCanvas(arena?.mask?.canvas);
+  }
+
   function end() {
+    freeArena();
     arena = null;
     corridor = null;
   }
@@ -203,11 +210,13 @@ export function createArenaLayer(world) {
     const h = Math.ceil((bbox.maxY - bbox.minY) * bucket);
     let e = arena.entry;
     if (!e || e.w !== w || e.h !== h || e.bucket !== bucket) {
+      freeEntry();
       e = { bucket, w, h, tint: makeCanvas(w, h), over: makeCanvas(w, h), sig: null };
       arena.entry = e;
     }
-    const tctx = e.tint.getContext('2d');
-    const octx = e.over.getContext('2d');
+    const tctx = contextOf(e.tint);
+    const octx = contextOf(e.over);
+    if (!tctx || !octx) { freeEntry(); return null; } // refused
     tctx.clearRect(0, 0, w, h);
     octx.clearRect(0, 0, w, h);
     drawTerritory({ tint: tctx, over: octx, overlay: false }, world, arena.regionTiles, ownerOf,
@@ -228,6 +237,7 @@ export function createArenaLayer(world) {
     arena.bucket = pickBucket(camera.zoom * dpr, arena.bucket);
     let e = arena.entry;
     if (!e || e.sig !== sig || e.bucket !== arena.bucket || e.look !== lookVersion()) e = bakeTerritory(arena.bucket, ownerOf, sig);
+    if (!e) return;
     const k = camera.zoom / e.bucket;
     const p = camera.worldToScreen(arena.bbox.minX, arena.bbox.minY);
     ctx.save();
@@ -248,7 +258,8 @@ export function createArenaLayer(world) {
     const w = Math.ceil((bounds.maxX - bounds.minX) * MASK_RES);
     const h = Math.ceil((bounds.maxY - bounds.minY) * MASK_RES);
     const canvas = makeCanvas(w, h);
-    const c = canvas.getContext('2d');
+    const c = contextOf(canvas);
+    if (!c) return null; // refused
     c.fillStyle = DIM_COLOR;
     c.fillRect(0, 0, w, h);
     c.setTransform(MASK_RES, 0, 0, MASK_RES, -bounds.minX * MASK_RES, -bounds.minY * MASK_RES);
@@ -285,6 +296,8 @@ export function createArenaLayer(world) {
    */
   function drawDim(ctx, camera, dimAlpha) {
     if (!arena || dimAlpha <= 0.002) return;
+    arena.mask ||= buildMask(arena.holeTiles);
+    if (!arena.mask) return;
     const { canvas, bounds } = arena.mask;
     const W = camera.viewW;
     const H = camera.viewH;
@@ -308,7 +321,7 @@ export function createArenaLayer(world) {
   }
 
   function setPixelRatio(v) {
-    if (v !== dpr) { dpr = v; if (arena) arena.entry = null; }
+    if (v !== dpr) { dpr = v; freeEntry(); }
   }
 
   return {

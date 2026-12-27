@@ -13,6 +13,9 @@ import { createArenaLayer } from './arenaLayer.js';
 import { createUnitLayer } from './units.js';
 import { createAmbient } from './ambient.js';
 import { createFx } from './fx.js';
+import { contextOf, refusals } from './canvas.js';
+import { clearSpriteCaches } from './spriteCache.js';
+import { clearPuffSprites } from './clouds.js';
 
 export const MAX_DPR = 2;
 
@@ -40,7 +43,7 @@ teachRoundRect(globalThis.OffscreenCanvasRenderingContext2D?.prototype);
  * @param {HTMLCanvasElement} canvas
  */
 export function createRenderer(canvas) {
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const ctx = contextOf(canvas, { alpha: false });
   // No 2D context (graphics off, a blocked or exhausted GPU, a very old browser): say so at boot (main.js shows the message) instead of a blank map that throws every frame.
   if (!ctx) throw new Error('This browser could not start the game’s graphics (no 2D canvas). Try another browser, or switch hardware acceleration back on.');
   let dpr = 1;
@@ -65,8 +68,32 @@ export function createRenderer(canvas) {
   let oceanMinY = -2;
   let oceanMaxY = 56;
 
+  /** What was baked for this world gives its memory back (canvas.js). */
+  function disposeWorld() {
+    if (!world) return;
+    terrain.dispose();
+    overlays.dispose();
+    arena.end();
+    ambient.dispose();
+    clouds.dispose();
+  }
+
+  let refusalsSeen = refusals();
+  /** The browser refused a canvas (canvas.js): what is not in view gives its memory back, and the frame bakes again what it needs. */
+  function makeRoom() {
+    refusalsSeen = refusals();
+    if (!world) return;
+    terrain.dropUnseen();
+    overlays.dispose();
+    ambient.dispose();
+    sites.dispose();
+    clearSpriteCaches();
+    clearPuffSprites();
+  }
+
   /** @param {import('../world/generate.js').World} newWorld */
   function setWorld(newWorld) {
+    disposeWorld();
     world = newWorld;
     terrain = createTerrainCache(world);
     terrain.setPixelRatio(dpr);
@@ -110,6 +137,7 @@ export function createRenderer(canvas) {
    * @param {{x:number,y:number}} [shake]
    */
   function beginFrame(camera, shake) {
+    if (refusals() !== refusalsSeen) makeRoom();
     camera.resize(cssW, cssH);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const [top, bottom] = oceanStops();
@@ -135,6 +163,8 @@ export function createRenderer(canvas) {
     get cssHeight() { return cssH; },
     get dpr() { return dpr; },
     setWorld,
+    /** Everything baked for this renderer goes; its own canvas stays (a picture drawn once, scenes/worldImage.js). */
+    dispose() { disposeWorld(); sites.dispose(); },
     resize,
     beginFrame,
     get terrain() { return terrain; },

@@ -7,6 +7,7 @@
 // with drawImage — never live gradients.
 import { drawCloudShadow, getPuffSprite } from './clouds.js';
 import { createRng, hash32 } from '../core/rng.js';
+import { makeCanvas, contextOf, freeCanvas } from './canvas.js';
 
 const REVEAL_MS = 1400;
 const CULL_MARGIN_WORLD = 5;
@@ -184,8 +185,11 @@ export function createCloudLayer(world) {
     const fw = Math.max(1, Math.ceil(camera.viewW * FOG_RES));
     const fh = Math.max(1, Math.ceil(camera.viewH * FOG_RES));
     if (!fog || fog.w !== fw || fog.h !== fh) {
-      const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(fw, fh) : Object.assign(document.createElement('canvas'), { width: fw, height: fh });
-      fog = { canvas, ctx: canvas.getContext('2d'), w: fw, h: fh, sig: '', at: -1e9 };
+      dispose();
+      const canvas = makeCanvas(fw, fh);
+      const ctx = contextOf(canvas);
+      if (!ctx) return; // refused (canvas.js)
+      fog = { canvas, ctx, w: fw, h: fh, sig: '', at: -1e9 };
     }
     // Phase 8 perf: the banks drift a hair a second, so while the camera holds still (and nothing is parting) the composed buffer is reused for 120 ms
     let hs = 0;
@@ -309,6 +313,9 @@ export function createCloudLayer(world) {
 
   function setPixelRatio(v) { dpr = v; ps = v; }
 
+  /** The fog's buffer goes; the next foggy frame makes another. */
+  function dispose() { freeCanvas(fog?.canvas); fog = null; }
+
   /** Dynasty reset / New Realm onto the same World instance: forget every transition. */
   function reset() {
     fields.clear();
@@ -316,5 +323,5 @@ export function createCloudLayer(world) {
     revealTransitions.clear();
   }
 
-  return { draw, drawShadows, drawAmbient, revealRegion, isRevealing, setPixelRatio, reset };
+  return { draw, drawShadows, drawAmbient, revealRegion, isRevealing, setPixelRatio, reset, dispose };
 }

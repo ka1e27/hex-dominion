@@ -15,6 +15,7 @@
 import { DIRS, pixelToAxial } from '../core/hex.js';
 import { TERRAIN_COLORS, mix } from './palette.js';
 import { isWaterTile } from './tiles.js';
+import { makeCanvas, contextOf, freeCanvas } from './canvas.js';
 
 const SQ3 = Math.sqrt(3);
 export const RES = 6; // field samples per world unit
@@ -68,14 +69,6 @@ export function seaBackgroundStops() {
   const c = [0, 0, 0];
   const css = (yn) => { seaRGB(SEA_DEEP_E, yn, c); return `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; };
   return [css(0), css(1)];
-}
-
-function makeCanvas(w, h) {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return c;
 }
 
 /**
@@ -195,7 +188,7 @@ export function createSeaField(world, extentY) {
 
   /**
    * Paints the sea over the whole canvas. `ox, oy` = canvas px of world (0,0);
-   * `s` = canvas px per world unit.
+   * `s` = canvas px per world unit. False when its scratch canvas was refused (canvas.js): nothing is painted.
    */
   function paint(ctx, cw, ch, s, ox, oy) {
     const wxMin = -ox / s;
@@ -212,7 +205,9 @@ export function createSeaField(world, extentY) {
       const w = Math.max(nw, scratch ? scratch.w : 0);
       const h = Math.max(nh, scratch ? scratch.h : 0);
       const canvas = makeCanvas(w, h);
-      const sctx = canvas.getContext('2d');
+      const sctx = contextOf(canvas);
+      if (!sctx) return false;
+      freeCanvas(scratch?.canvas);
       scratch = { canvas, sctx, w, h };
     }
     const img = scratch.sctx.createImageData(nw, nh);
@@ -243,7 +238,8 @@ export function createSeaField(world, extentY) {
     const dy = oy + ((j0 - 0.5) / RES) * s;
     ctx.drawImage(scratch.canvas, 0, 0, nw, nh, dx, dy, (nw / RES) * s, (nh / RES) * s);
     ctx.restore();
+    return true;
   }
 
-  return { paint };
+  return { paint, dispose() { freeCanvas(scratch?.canvas); scratch = null; } };
 }

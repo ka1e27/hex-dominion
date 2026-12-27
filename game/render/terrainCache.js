@@ -31,6 +31,7 @@ import { lookVersion } from './accessibility.js'; // a colour-vision preset or t
 import { createProsperityPlan, drawProsperityGround, drawProsperityStructures } from './prosperityDecor.js';
 import { createSeaField, seaBackgroundStops } from './seaField.js';
 import { drawSandbar } from './seaMarks.js';
+import { makeCanvas, contextOf, freeCanvas, freeAll, onHandheld, roomLeft, giveWay } from './canvas.js';
 
 const SQ3 = Math.sqrt(3);
 const CHUNK = 8; // tiles per chunk side
@@ -47,22 +48,13 @@ const WATER_REACH = 2.4;
 
 const SEA_PAD = 8; // world units of sea baked beyond the tile grid (must be >= seaField's lattice pad)
 const BASE_BUDGET_PX = 46e6; // ~180 MB of chunk canvases before LRU eviction
+const HANDHELD_BUDGET_PX = 24e6; // ~95 MB on a phone or tablet (most of a continent at a phone's nearest zoom), and less when the page's allowance is used up (canvas.js)
 const OWNER_REBAKE_BUDGET_MS = 9; // per-frame time for ownership-change rebakes (at least one chunk always runs)
 const REBAKE_BUDGET_MS = 7; // per-frame time we allow for lazy rebakes once the zoom has settled
 const ZOOM_SETTLE_SEC = 0.16;
 
 /** CSS colours of the open-sea gradient (top, bottom of the world) for the plain background fill. */
 export const oceanStops = seaBackgroundStops;
-
-function makeCanvas(w, h) {
-  const cw = Math.max(1, Math.ceil(w));
-  const ch = Math.max(1, Math.ceil(h));
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(cw, ch);
-  const c = document.createElement('canvas');
-  c.width = cw;
-  c.height = ch;
-  return c;
-}
 
 /** Pick the bake bucket for a device-px-per-unit scale, with hysteresis around `prev`. */
 export function pickBucket(devScale, prev = 0) {
@@ -177,6 +169,7 @@ export function createTerrainCache(world) {
   let totalPx = 0;
   let frameNo = 0;
   let bakeCount = 0;
+  let holes = 0; // parts of the last frame's view that were not there
 
   function chunkSig(desc, owners) {
     if (!owners) return 'none';
@@ -189,13 +182,16 @@ export function createTerrainCache(world) {
     const s = bucket;
     const cw = Math.ceil((desc.x1 - desc.x0) * s) + PAD_PX * 2;
     const chh = Math.ceil((desc.y1 - desc.y0) * s) + PAD_PX * 2;
+    const key = desc.cy * chunkCols + desc.cx;
+    letGo(() => totalPx + cw * chh <= (onHandheld() ? HANDHELD_BUDGET_PX : BASE_BUDGET_PX));
     const canvas = makeCanvas(cw, chh);
-    const ctx = canvas.getContext('2d');
+    const ctx = contextOf(canvas);
     // Canvas px of world (0,0); the rect's top-left lands on (PAD_PX, PAD_PX).
     const ox = PAD_PX - desc.x0 * s;
     const oy = PAD_PX - desc.y0 * s;
 
-    sea.paint(ctx, cw, chh, s, ox, oy); // global smooth sea field, continuous across chunks
+    // global smooth sea field, continuous across chunks
+    if (!ctx || !sea.paint(ctx, cw, chh, s, ox, oy)) { freeCanvas(canvas); return baked.get(key); } // refused (canvas.js): the old picture, or none, for a frame
     for (const t of desc.fords) drawSandbar(ctx, ox + t.x * s, oy + t.y * s, s, t.i + 1, fordDirs(t));
 
     for (const t of desc.land) {
@@ -224,9 +220,7 @@ export function createTerrainCache(world) {
       if (info) drawProsperityStructures(ctx, t, ox + t.x * s, oy + t.y * s, s, levels[t.region] | 0, info);
     }
 
-    const key = desc.cy * chunkCols + desc.cx;
-    const old = baked.get(key);
-    if (old) totalPx -= old.px;
+    if (baked.has(key)) drop(baked.get(key));
     const entry = {
       key, bucket, sig, canvas, w: cw, h: chh, px: cw * chh,
       // world coords of the canvas' top-left corner
@@ -240,16 +234,21 @@ export function createTerrainCache(world) {
     return entry;
   }
 
-  function evictIfNeeded(protectFrame) {
-    const budget = BASE_BUDGET_PX;
-    if (totalPx <= budget) return;
-    const list = [...baked.values()].filter((e) => e.lastUsed < protectFrame).sort((a, b) => a.lastUsed - b.lastUsed);
-    for (const e of list) {
-      if (totalPx <= budget * 0.85) break;
-      baked.delete(e.key);
-      totalPx -= e.px;
+  function drop(e) {
+    baked.delete(e.key);
+    totalPx -= e.px;
+    freeCanvas(e.canvas);
+  }
+
+  /** Land that is not in view goes, the longest unseen first, until there is enough room. */
+  function letGo(enough) {
+    if (enough()) return;
+    for (const e of [...baked.values()].filter((e) => e.lastUsed < frameNo).sort((a, b) => a.lastUsed - b.lastUsed)) {
+      drop(e);
+      if (enough()) return;
     }
   }
+  const stopGiving = giveWay((px) => letGo(() => roomLeft() >= px)); // for the pictures of every cache of the page
 
   // ---- per-frame draw --------------------------------------------------------
   let curBucket = 0;
@@ -272,6 +271,7 @@ export function createTerrainCache(world) {
     const newBakeMs = opts && opts.newBakeMs > 0 ? opts.newBakeMs : Infinity;
     let newSpent = 0;
     let newBakes = 0;
+    holes = 0;
     if (showLevels) levels = showLevels; // BEFORE the loop computes chunkSig
     if (owners !== undefined) drawOwners = owners;
     frameNo++;
@@ -283,8 +283,9 @@ export function createTerrainCache(world) {
     }
     const settled = now - lastZoomChangeMs >= ZOOM_SETTLE_SEC * 1000 && !camera.isMoving();
     const devScale = camera.zoom * dpr;
-    if (!curBucket) curBucket = pickBucket(devScale, 0);
-    else if (settled) curBucket = pickBucket(devScale, curBucket);
+    const fits = pickBucket(devScale, curBucket);
+    if (!curBucket || settled) curBucket = fits;
+    const newBucket = Math.min(curBucket, fits); // on the way out of a battle, land that comes into view is baked as small as it is seen
 
     const ownersKey = owners ? owners.join(',') : 'none';
     const ownersChanged = ownersKey !== lastOwnersKey;
@@ -295,6 +296,9 @@ export function createTerrainCache(world) {
     const cxMax = Math.min(chunkCols - 1, Math.floor((vb.maxX - gridMinX) / CW));
     const cyMin = Math.max(0, Math.floor((vb.minY - gridMinY) / CH));
     const cyMax = Math.min(chunkRows - 1, Math.floor((vb.maxY - gridMinY) / CH));
+
+    // in view: no new picture of this frame takes its place
+    for (let cy = cyMin; cy <= cyMax; cy++) for (let cx = cxMin; cx <= cxMax; cx++) { const e = baked.get(cy * chunkCols + cx); if (e) e.lastUsed = frameNo; }
 
     let budgetLeft = REBAKE_BUDGET_MS;
     let ownerBudgetLeft = OWNER_REBAKE_BUDGET_MS;
@@ -307,9 +311,9 @@ export function createTerrainCache(world) {
         let entry = baked.get(key);
         const sig = chunkSig(desc, owners);
         if (!entry) {
-          if (newBakes > 0 && newSpent >= newBakeMs) continue;
+          if (newBakes > 0 && newSpent >= newBakeMs) { holes += 1; continue; }
           const t0 = performance.now();
-          entry = bake(desc, curBucket, owners, sig);
+          entry = bake(desc, newBucket, owners, sig);
           newSpent += performance.now() - t0;
           newBakes += 1;
         } else if (entry.sig !== sig && (ownerRebakes === 0 || ownerBudgetLeft > 0)) {
@@ -326,6 +330,7 @@ export function createTerrainCache(world) {
           entry = bake(desc, curBucket, owners, sig);
           budgetLeft -= performance.now() - t0;
         }
+        if (!entry) { holes += 1; continue; } // refused: the sea shows there for a frame
         entry.lastUsed = frameNo;
         const scale = zoom / entry.bucket; // CSS px per baked px
         const p = camera.worldToScreen(entry.wx, entry.wy);
@@ -333,7 +338,6 @@ export function createTerrainCache(world) {
       }
     }
     void ownersChanged;
-    evictIfNeeded(frameNo);
   }
 
   // Phase 8 perf: the boot no longer bakes every chunk before the title shows. `schedulePrebake` queues the land chunks (the ones on screen bake in
@@ -405,7 +409,7 @@ export function createTerrainCache(world) {
   }
 
   function invalidateAll() {
-    baked.clear();
+    freeAll(baked);
     totalPx = 0;
   }
 
@@ -416,10 +420,13 @@ export function createTerrainCache(world) {
     schedulePrebake,
     prebakeStep,
     setPixelRatio,
+    /** All that is not in view goes (a canvas was refused). */
+    dropUnseen() { letGo(() => false); },
+    dispose() { invalidateAll(); sea.dispose(); stopGiving(); },
     invalidateAll,
     bakedChunkCount: () => baked.size,
     stats: () => ({
-      chunks: baked.size, megapixels: totalPx / 1e6, bucket: curBucket, bakes: bakeCount, lastNow,
+      chunks: baked.size, megapixels: totalPx / 1e6, bucket: curBucket, bakes: bakeCount, holes, lastNow,
     }),
     get bucket() { return curBucket; },
     seaExtent,

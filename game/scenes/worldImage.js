@@ -14,6 +14,7 @@ import { drawRegionLabels } from '../render/labels.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { tapestryData } from '../meta/keepsake.js';
 import { CHRONICLE } from '../config/chronicle.js';
+import { freeCanvas, refusals } from '../render/canvas.js';
 import { composeTapestry, downloadCanvas, ensureTapestryFonts, tapestryFilename } from '../render/tapestry.js';
 import { createSiteDrawer, regionLabelAnchors } from './worldLayers.js';
 
@@ -25,7 +26,7 @@ export const WORLD_IMAGE_LABEL_BOOST = 1.7;
 /**
  * @param {{ world: import('../world/generate.js').World, state: import('../meta/state.js').GameState, width: number, scale?: number, padding?: number }} o
  *   `width` CSS pixels, `scale` the pixel ratio (the renderer caps it at 2); the canvas is `width * scale` pixels wide
- * @returns {HTMLCanvasElement}
+ * @returns {HTMLCanvasElement}  throws when the page may hold no more canvases (render/canvas.js): a picture with holes in it is no picture
  */
 export function renderWorldImage({ world, state, width, scale = 2, padding = WORLD_IMAGE_PADDING }) {
   const b = world.bounds;
@@ -33,6 +34,7 @@ export function renderWorldImage({ world, state, width, scale = 2, padding = WOR
   const bh = b.maxY - b.minY + padding * 2;
   const height = Math.round((width * bh) / bw);
   const canvas = document.createElement('canvas');
+  const refusedBefore = refusals();
   const renderer = createRenderer(canvas);
   const camera = createCamera({ minZoom: 0.1, maxZoom: 400 });
   renderer.setWorld(world);
@@ -66,7 +68,10 @@ export function renderWorldImage({ world, state, width, scale = 2, padding = WOR
     viewH: camera.viewH,
   };
   drawRegionLabels(ctx, labelCamera, labelData);
-  return canvas;
+  renderer.dispose();
+  if (refusals() === refusedBefore) return canvas;
+  freeCanvas(canvas);
+  throw new Error('No room for the picture');
 }
 
 /**
@@ -81,6 +86,8 @@ export function renderWorldImage({ world, state, width, scale = 2, padding = WOR
  */
 export async function saveTapestry(state, world, now) {
   let file = '';
+  let mapCanvas = null;
+  let canvas = null;
   try {
     const data = tapestryData(state, world, now);
     file = tapestryFilename({ dynasty: data.dynasty, date: data.date });
@@ -89,10 +96,14 @@ export async function saveTapestry(state, world, now) {
     await new Promise((resolve) => setTimeout(resolve, 50));
     const phone = typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
     const width = phone ? CHRONICLE.tapestryWidth.phone : CHRONICLE.tapestryWidth.desktop;
-    const mapCanvas = renderWorldImage({ world, state, width, scale: 2 });
-    const canvas = composeTapestry({ mapCanvas, ...data });
-    return { ok: await downloadCanvas(canvas, file), file };
+    mapCanvas = renderWorldImage({ world, state, width, scale: 2 });
+    canvas = composeTapestry({ mapCanvas, ...data });
+    const ok = await downloadCanvas(canvas, file);
+    return { ok, file };
   } catch {
     return { ok: false, file };
+  } finally {
+    freeCanvas(mapCanvas);
+    freeCanvas(canvas);
   }
 }

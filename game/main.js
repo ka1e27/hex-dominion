@@ -4,6 +4,7 @@
 // requestAnimationFrame loop. See docs/ARCHITECTURE.md and PLAYFEEL.md.
 import { createCamera } from './render/camera.js';
 import { createRenderer } from './render/renderer.js';
+import { setHandheld } from './render/canvas.js';
 import { createInput } from './input/pointer.js';
 import { createClock, createPaidClock } from './input/clock.js';
 import { createSfx } from './audio/sfx.js';
@@ -227,6 +228,7 @@ function boot() {
   }
 
   const camera = createCamera({ minZoom: 0.05, maxZoom: 200 });
+  setHandheld(navigator.maxTouchPoints > 1);
   const renderer = createRenderer(canvas);
 
   const inputHandlers = {};

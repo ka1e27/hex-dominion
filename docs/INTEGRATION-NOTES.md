@@ -97,10 +97,28 @@ mountain tops get clipped, leaving dark blocks along chunk borders. What ships:
 4. Buckets are DEVICE px per world unit (8, 11, 16, 22, 32, 45, 64, 90 = `BUCKETS`), so DPR 2 gets a sharp
    bake. A chunk is blitted at the exact zoom (`zoom / bucket`); rebakes to a new bucket only happen
    once the zoom has been still for 0.16 s, time-boxed (7 ms/frame); ownership-change rebakes are
-   time-boxed too (9 ms, at least one chunk/frame). An LRU pixel budget (~46 MP) evicts old chunks.
+   time-boxed too (9 ms, at least one chunk/frame). A pixel budget (46 MP, 24 on a phone or tablet) lets go of the
+   chunks seen longest ago, never of one in view. A chunk that comes into view while the camera zooms out is baked at the
+   smaller of the bucket in use and the one it is seen at.
 5. `terrain.draw(ctx, camera, owners)`: `owners` is region id → faction (`-1`/missing = no
    territory). Territory is baked into chunks keyed by an owner signature. Fogged regions and the
    region under attack are passed as `-1`.
+
+### Off-screen canvases (`render/canvas.js`; PLAN-PHASE17 17AB)
+An iPhone or iPad up to iOS 16 allows all canvases of a page together 224 to 384 MB and then answers null to `getContext('2d')`; a canvas that is
+only dropped still counts until the garbage collector comes by, minutes later. So whatever keeps a baked picture goes by this:
+- **Make** it with `makeCanvas(w, h)`, which counts it for all caches of the page together, never with `new OffscreenCanvas` or `createElement('canvas')`. Take its
+  context with `contextOf(canvas)`: it answers null when the browser refuses. Then leave that picture out of this frame (keep the old one if there is one), never throw,
+  and ask again in the next frame.
+- **Give it back** with `freeCanvas(canvas)` or `freeAll(map)` at the moment it is replaced, evicted or no longer needed. A canvas that was given back has no
+  size, and drawing it throws: take it out of every list first (`sites.js` keeps two).
+- **On a phone or tablet** (`setHandheld`, told by `main.js` at boot: more than one touch point) `roomLeft()` counts down from 48 MP. A cache that can spare pictures
+  registers with `giveWay(fn)` (the land does), and `makeCanvas` asks it before it makes one there is no room for. `onHandheld()` picks the smaller budgets of the other caches.
+- **After a refusal** `renderer.beginFrame` sees `refusals()` changed and calls `makeRoom()`: everything that is not in view goes, and the allowance is 15 % below what was held.
+- **At the end:** a cache made for one world has `dispose()`; `renderer.setWorld` and `renderer.dispose` call them all. The saved picture of the map is drawn by a renderer of its own;
+  `renderWorldImage` throws when anything was refused meanwhile (no picture rather than one with holes), and `saveTapestry` answers `{ ok: false }`.
+- `terrain.stats().holes` says how many parts of the last frame's view were not there. `render.canvasMemory.test.js` holds each of these rules; `ROBUST_ONLY=8` plays a
+  phone, a tablet and a page that may hold only 60 MB, with dropped canvases counted for good.
 
 ### Water (`render/seaField.js`; `tiles-water.js` is no longer used for the baked sea)
 `drawWaterSplat` shades from `tile.height`, which on water is noise (unrelated to the coast), and

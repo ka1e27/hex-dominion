@@ -1,40 +1,49 @@
 // Small bitmap caches for the things drawn many times a frame (Phase 8 perf): a squad's soldier figure (shadow + two dots), a troop badge (pill,
 // outline, numerals) and a fluttering banner baked as a strip of frames. The drawing code itself stays in sprites.js; this module only bakes
 // what it would draw into an offscreen canvas at DEVICE resolution, quantised to half a device pixel, and hands it back with the offsets to place
-// it. The look is the same drawing, blitted: a figure drawn at s = 31.3 px uses the bake for 31.5 px scaled by 0.994.
+// it. The look is the same drawing, blitted: a figure drawn at s = 31.3 px uses the bake for 31.5 px scaled by 0.994. A strip is 36 drawings, so its
+// sizes are the rungs of a ladder (`rung`): one pinch in a battle passed through fifty half pixels, 36 MB of strips for every side with a squad.
 //
 // Text: the badges use the Nunito web font. A bake made before the font arrives would keep the fallback face for good, so every cache is
 // emptied when the document's fonts finish loading. Each cache is capped (oldest bake dropped first).
 
-const CAP = 700;
+import { makeCanvas, contextOf, freeCanvas, freeAll, onHandheld } from './canvas.js';
+
+const CAP_PX = 12e6; // 48 MB each: what can be on one screen must fit (sixty names at the Larger text size, on a sharp display)
+const HANDHELD_CAP_PX = 3e6;
 const caches = new Set();
 
 function makeCache() {
   const m = new Map();
+  m.px = 0;
   caches.add(m);
   return m;
 }
 function remember(m, key, v) {
-  if (m.size >= CAP) m.delete(m.keys().next().value);
+  v.px = v.canvas.width * v.canvas.height;
   m.set(key, v);
+  m.px += v.px;
+  const cap = onHandheld() ? HANDHELD_CAP_PX : CAP_PX;
+  for (const [k, e] of m) {
+    if (m.px <= cap || e === v) break;
+    m.delete(k);
+    m.px -= e.px;
+    freeCanvas(e.canvas);
+  }
   return v;
 }
 /** Empties every bake (fonts arrived, or a test wants a clean slate). */
-export function clearSpriteCaches() { for (const m of caches) m.clear(); }
+export function clearSpriteCaches() { for (const m of caches) { freeAll(m); m.px = 0; } }
 try {
   const fonts = globalThis.document && globalThis.document.fonts;
   if (fonts && fonts.addEventListener) fonts.addEventListener('loadingdone', clearSpriteCaches);
   if (fonts && fonts.ready) fonts.ready.then(clearSpriteCaches, () => {});
 } catch { /* no DOM (unit tests) */ }
 
-function canvasOf(w, h) {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(Math.max(1, w), Math.max(1, h));
-  if (globalThis.document) { const c = globalThis.document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
-  return null;
-}
-
 /** Half-device-pixel quantisation of a size in device px. */
 export const quant = (v) => Math.max(0.5, Math.round(v * 2) / 2);
+/** The next size of a ladder with steps of a fifth: a strip is never drawn larger than it was baked. */
+export const rung = (v) => Math.ceil(1.2 ** Math.ceil(Math.log(Math.max(4, v)) / Math.log(1.2)));
 
 /** The device pixel ratio of the context's current transform (the renderer scales by its DPR; a camera shake only translates). */
 export function ctxScale(ctx) {
@@ -47,16 +56,15 @@ export function ctxScale(ctx) {
 const bakes = makeCache();
 /**
  * A cached bake: `draw(bctx, ox, oy, q)` paints the thing with its anchor at (ox, oy) in a canvas of `w x h` device px, at size `q` (device px).
- * Returns { canvas, ox, oy, w, h, q } or null when no canvas can be made (the caller then draws live).
+ * Returns { canvas, ox, oy, w, h, q } or null when no canvas can be made (the caller then draws live). Draw it before the next bake, which may free it.
  */
 export function bake(key, q, size, draw) {
   const k = `${key}|${q}`;
   const hit = bakes.get(k);
   if (hit) return hit;
   const { w, h, ox, oy } = size(q);
-  const canvas = canvasOf(Math.ceil(w), Math.ceil(h));
-  if (!canvas) return null;
-  const bctx = canvas.getContext('2d');
+  const canvas = makeCanvas(w, h);
+  const bctx = contextOf(canvas);
   if (!bctx) return null;
   draw(bctx, ox, oy, q);
   return remember(bakes, k, { canvas, ox, oy, w: Math.ceil(w), h: Math.ceil(h), q });
@@ -83,9 +91,9 @@ export function bannerStrip(key, sb, drawFrame, frames = 36, speed = 2.1) {
   const fh = Math.ceil(2.2 * sb) + 2;
   const ox = Math.ceil(0.16 * sb) + 1;
   const oy = Math.ceil(2.05 * sb) + 1;
-  const canvas = canvasOf(fw * frames, fh);
-  if (!canvas) return null;
-  const bctx = canvas.getContext('2d');
+  const canvas = makeCanvas(fw * frames, fh);
+  const bctx = contextOf(canvas);
+  if (!bctx) return null;
   for (let i = 0; i < frames; i++) {
     bctx.save();
     bctx.translate(i * fw, 0);

@@ -416,6 +416,7 @@ export function createAmbient(opts) {
       const next = Math.min(2, Math.max(1, v || 1));
       if (next !== dpr) { dpr = next; sprites.clear(); }
     },
+    dispose: () => sprites.clear(),
     /**
      * Bakes every sprite the zoom's bucket can need (about 30 ms, all at once). Optional: without it the
      * sprites bake lazily, at most `AMBIENT.spriteBudgetMs` per frame. Call it once after boot / `applyWorld`

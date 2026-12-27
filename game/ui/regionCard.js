@@ -18,6 +18,7 @@ import { createGrudgeMeter } from './grudgeMeter.js';
 import { icon as uiIcon } from './icons.js';
 import { drawTypeIcon, drawTwistGlyph } from '../render/featureGlyphs.js';
 import { drawEmblem } from '../render/sprites.js';
+import { contextOf } from '../render/canvas.js';
 import { makeHoldButton } from './holdConfirm.js';
 import { renewed } from './press.js';
 
@@ -112,9 +113,9 @@ export function createRegionCard({
   function paintGlyph(c, kind, id) {
     const key = `${kind}:${id}`;
     if (c.dataset.glyph === key) return;
-    c.dataset.glyph = key;
-    const ctx = c.getContext && c.getContext('2d');
+    const ctx = contextOf(c);
     if (!ctx) return;
+    c.dataset.glyph = key;
     ctx.clearRect(0, 0, 40, 40);
     if (kind === 'type') drawTypeIcon(ctx, id, 20, 20, 34);
     else if (kind === 'ashen') { ctx.beginPath(); ctx.arc(20, 20, 19, 0, Math.PI * 2); ctx.fillStyle = '#2c2b33'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(169,223,214,0.7)'; ctx.stroke(); drawEmblem(ctx, id, 20, 21, 26, '#e6dcc4'); }

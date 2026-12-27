@@ -1000,6 +1000,10 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - The hours away are always paid (17AA, live too). A background tab closed three hours after it was last looked at was saved as "seen" at that moment,
     and the next visit said "You were away for 1m 2s"; a laptop asleep with the game in front, a phone that says "hidden" only when it wakes, and a
     saved realm waiting behind the title lost their hours too. The game goes by when it last ran now, not by what the browser says.
+  - The map stays drawn on older iPhones and iPads (17AB, live too). Up to iOS 16 all pictures (canvases) of a page together may hold 224 to 384 MB there; the
+    game held 389 MB after two looks around the map and a battle on a phone, 370 after one look on a tablet, and from then on every frame ended with an error.
+    Now at most 162 MB on a phone and 201 on a tablet, and a page that may hold only 60 plays on with a part missing for one frame. Measured in Safari's
+    engine and Chrome with the limit put back by hand, not on a real iPhone.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.

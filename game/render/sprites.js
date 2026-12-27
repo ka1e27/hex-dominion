@@ -11,7 +11,8 @@ import {
   ACCENTS, FACTIONS, roofColor as roofColorFor, factionColorDark, shade, rgba,
 } from './palette.js';
 import { buildSettlement } from './sprites-buildings.js';
-import { bake, blit, bannerStrip, blitStrip, quant, ctxScale } from './spriteCache.js';
+import { bake, blit, bannerStrip, blitStrip, quant, rung, ctxScale } from './spriteCache.js';
+import { makeCanvas, contextOf } from './canvas.js';
 
 function resolveFaction(f) {
   if (f == null) {
@@ -502,10 +503,7 @@ function shortNum(n) {
 let measureCtx = null;
 /** The width of a badge's numerals at `fontPx` (a scratch context; bakes need it before they draw). */
 function measureBadgeText(label, fontPx) {
-  if (!measureCtx) {
-    const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(4, 4) : (globalThis.document ? globalThis.document.createElement('canvas') : null);
-    measureCtx = c ? c.getContext('2d') : null;
-  }
+  measureCtx ||= contextOf(makeCanvas(4, 4));
   if (!measureCtx) return label.length * fontPx * 0.62;
   measureCtx.font = `800 ${fontPx}px Nunito, system-ui, sans-serif`;
   return measureCtx.measureText(label).width;
@@ -587,7 +585,7 @@ export function drawSquad(ctx, x, y, count, faction, s, t, dirX, dirY, opts = {}
   const dpr = opts.live ? 1 : ctxScale(ctx);
   const fkey = `${f.color}|${f.colorDark}|${f.emblem}`;
   const strip = opts.live || typeof opts.phase !== 'number' || typeof t !== 'number' ? null
-    : bannerStrip(`squad|${fkey}|${playerStyleOf(f) ? bannerStyleId : ''}`, quant(s * 0.5 * dpr), (bctx, ox, oy, sb, tt) => drawBanner(bctx, ox, oy, sb, f, tt, { phase: 0 }));
+    : bannerStrip(`squad|${fkey}|${playerStyleOf(f) ? bannerStyleId : ''}`, rung(s * 0.5 * dpr), (bctx, ox, oy, sb, tt) => drawBanner(bctx, ox, oy, sb, f, tt, { phase: 0 }));
   if (strip) blitStrip(ctx, strip, bannerX, bannerY, dpr, s * 0.5 * dpr, t, opts.phase);
   else drawBanner(ctx, bannerX, bannerY, s * 0.5, f, t, { phase: opts.phase });
   const fig = opts.live ? null : bake(`soldier|${fkey}`, quant(s * dpr), (q) => ({ w: q * 0.4 + 4, h: q * 0.46 + 4, ox: q * 0.2 + 2, oy: q * 0.21 + 2 }), (bctx, ox, oy, q) => {
