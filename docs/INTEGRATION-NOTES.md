@@ -651,6 +651,10 @@ confirmation; phones get a two-column stats grid below 480 px. `tools/keepsakeCh
   it, so nothing the FIRST load fetched was cached and an offline reload right after a first visit failed. Now the shell is
   cached at install and index.html posts the page's own resource list to the worker (a 'precache' message) once it is ready.
   (PLAN-PHASE17 17K: the list goes once the GAME runs, and each deploy has a cache of its own, named by its Last-Modified.)
+- **Nothing comes from another server** (PLAN-PHASE17 17AH, page.test.js): a stylesheet elsewhere holds up the first picture and every script for as
+  long as its server is silent. The letters are the game's own: `game/styles/fonts/`, one file for all weights of a family (Latin letters only),
+  named in tokens.css and preloaded in index.html. They may still come after the first words are drawn. HTML follows by itself; what is
+  drawn or measured on a canvas and kept has to be emptied when they come: `render/spriteCache.js` does it for its pictures and for `textWidth`.
 - All shipped references are relative and case-exact (checked: 1106 relative references in js, css, html and the manifest;
   GitHub Pages is case-sensitive, Windows is not).
 

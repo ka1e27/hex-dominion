@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17AG). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17AH). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -1175,6 +1175,30 @@ called them cheap, from a measurement outside the browser. In the page, in milli
   Browser (desktop, phone): the number of missing troops comes, and a settlement that is marched on has its chip, until they are gone.
   No browser check had ever looked at a chip. Both fail when the scene's part is taken out.
 
+## 17AH. The game brings its own letters (ninth round)
+The page asked Google for its two typefaces, by a stylesheet in its head. A browser paints nothing and runs no script before such a stylesheet
+is there. A server that refuses costs nothing. One that does not answer (a firewall that swallows the question, a network that is overloaded)
+kept the screen black on a first visit, without the loading screen, and without the boot guard's "Still charting the continent…": that is a
+script too. Measured on this machine, Google's servers kept silent:
+
+| | Something on the screen | The title |
+|---|---|---|
+| The live version | nothing in 20 s | not in 20 s |
+| Now | after 0.4 s | after 1.3 s |
+| The live version, when Google answers | after 0.8 s | after 1.9 s |
+
+- **Both typefaces are the game's own files now** (`game/styles/fonts/`, 65 KB together, with their licence). They are the files Google sends to
+  Chrome, byte for byte, and what the game loaded before: 144 samples in every weight and in six sizes are the same to the pixel. The page
+  asks no other server for anything; it was three requests.
+- **The worker** (sw.js) keeps them like every other file of a deploy. Its rules for Google's are gone.
+- **A name on the map was measured once**, with whatever letters there were at that moment. When the game's own came later, "Frostborough" stayed
+  73 px wide instead of 101, and a crown or a badge beside it stood on its letters until the game was loaded again. The widths are kept
+  with the baked pictures now (`textWidth` in render/spriteCache.js), which are emptied when the letters arrive. With letters that came 5 s
+  late, every button and word of the title and the map stands where it does with letters that came in time (three screens, 533 things).
+- Tests: page (no file of the page and no stylesheet names another server; both typefaces are there, preloaded, licensed), render.labels (measured
+  once, and again after the letters), sw (letters come with an update; a portal's page in place of them is not kept), bootGuard (letters that do
+  not come are no failure); 10 of 10 mutations are caught. Browser: in `--base` no other server ever answers. The old page does not start there.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -1214,4 +1238,5 @@ called them cheap, from a measurement outside the browser. In the page, in milli
 - `node tools/check.mjs --only=challenges,goals,codex`, the same with `--engine=webkit`, `TEXTAUDIT_ONLY=cards node tools/check.mjs --only=textaudit`, `PRESSES_ONLY=guard node tools/check.mjs --only=presses` (17AF; `CHALLENGES_ONLY=panels,nogold` runs the
   two pages that are its own)
 - `node tools/check.mjs --only=desktop,phone`, and `--engine=webkit --only=desktop,phone` (17AG)
+- `node tools/check.mjs --base=hex-dominion --only=deploy` (17AH: every other server is silent)
 - the full `node tools/check.mjs`

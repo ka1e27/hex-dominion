@@ -573,9 +573,9 @@ Everything is drawn procedurally on canvas: no image assets.
 - Text: cream `#f3ead7`, muted `#a3a9b6`. Gold `#f5c451`. Good `#6fcf97`. Bad `#eb5757`.
 - Primary buttons: gold gradient `#f7d774 → #e0a82e`, dark text `#2a1d05`, 10 px radius,
   press-down state. Secondary: translucent with light border.
-- Type: **Cinzel** (Google Fonts, 600/700) for titles, region names and banners;
-  **Nunito** (600/700/800) for everything else; tabular numerals for numbers. Fallbacks:
-  Georgia / system-ui.
+- Type: **Cinzel** (600 to 800) for titles, region names and banners; **Nunito** (600 to 900)
+  for everything else; tabular numerals for numbers. Both are the game's own files
+  (`game/styles/fonts/`, SIL Open Font License); until they are there, Georgia / system-ui.
 - Icons: a small hand-made inline SVG set (coin, sword, shield, boot, horn, flame, bell,
   crown, star, clock, castle, tower, tent, gear, sound on/off).
 - Numbers are formatted short: 950, 1.2K, 34.5K, 1.20M, 3.4B, then letter pairs.
@@ -724,8 +724,8 @@ The map is the progress bar: you should *see* your empire grow and work.
 ## 8. Platform
 
 - Static site on GitHub Pages at `https://ka1e27.github.io/hex-dominion/`. All paths relative.
-- Zero dependencies, no build step, vanilla ES modules. Google Fonts via `<link>` with system
-  fallbacks.
+- Zero dependencies, no build step, vanilla ES modules. The page asks no other server for
+  anything, its letters included: one that did not answer would keep the game from starting.
 - Works on desktop (mouse + keyboard) and phones (touch: tap-select, drag-send, pinch-zoom,
   two-finger pan), portrait and landscape.
 - Installable PWA with an offline service worker. A visit runs the newest version; one that arrives incomplete never leaves

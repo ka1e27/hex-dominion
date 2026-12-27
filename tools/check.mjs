@@ -1084,6 +1084,11 @@ async function deployChecks() {
     else if (method === 'Runtime.consoleAPICalled' && params.type === 'error') errors.push(params.args.map((x) => x.value ?? x.description).join(' '));
   });
   await page.send('Network.enable');
+  // No other server ever answers: the letters came from Google, and for as long as that did not answer the page stayed black (PLAN-PHASE17 17AH)
+  const elsewhere = [];
+  page.on((method, params) => { if (method === 'Fetch.requestPaused') elsewhere.push(params.request.url); });
+  await page.send('Fetch.enable', { patterns: [{ urlPattern: 'https://*' }] });
+  const letters = () => page.eval(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')).sort().join(' and '));
   const waitFor = async (fn, timeout = 20000, ...args) => {
     const t0 = Date.now();
     while (Date.now() - t0 < timeout) {
@@ -1109,11 +1114,11 @@ async function deployChecks() {
     ok(failed.filter((x) => x.url && x.url.startsWith(ORIGIN)).length === 0, 'no same-origin request failed at the network level');
     const badType = mine.filter((r) => (/\.js$/.test(pathOf(r.url)) && !/javascript/.test(r.mime)) || (/\.css$/.test(pathOf(r.url)) && r.mime !== 'text/css'));
     ok(badType.length === 0, `scripts are text/javascript and styles are text/css${badType.length ? `; wrong: ${pathOf(badType[0].url)} is ${badType[0].mime}` : ''}`);
-    for (const p of ['game/main.js', 'game/styles/main.css', 'game/app/app.css', 'favicon.svg']) {
+    for (const p of ['game/main.js', 'game/styles/main.css', 'game/app/app.css', 'game/styles/fonts/nunito.woff2', 'game/styles/fonts/cinzel.woff2', 'favicon.svg']) {
       ok(mine.some((r) => pathOf(r.url) === `${SUBPATH}/${p}` && r.status === 200), `${p} was fetched and returned 200`);
     }
-    const fonts = responses.filter((r) => /fonts\.(googleapis|gstatic)\.com/.test(r.url));
-    console.log(`  note: ${fonts.length} Google Fonts responses (external: ${fonts.some((r) => r.status === 200) ? 'reachable' : 'unreachable from here, the system serif is the fallback'})`);
+    ok(elsewhere.length === 0, `the game asks no other server for anything${elsewhere.length ? ` (${elsewhere.slice(0, 2).join(', ')})` : ''}`);
+    ok(await letters() === 'Cinzel and Nunito', `its words are in its own letters (${await letters()})`);
     ok(errors.length === 0, `no console errors on the first load${errors.length ? `: ${errors[0]}` : ''}`);
 
     // 2. the worker -------------------------------------------------------------------------------------------
@@ -1208,6 +1213,7 @@ async function deployChecks() {
     const offlineBad = responses.filter(same).filter((r) => r.status >= 400);
     ok(offlineBad.length === 0, `OFFLINE: no same-origin file failed${offlineBad.length ? ` (${pathOf(offlineBad[0].url)})` : ''}`);
     await sleep(1500);
+    ok(await letters() === 'Cinzel and Nunito', `OFFLINE: the letters are there too (${await letters()})`);
     const btn = await page.eval(() => {
       const b = [...document.querySelectorAll('.title-actions button')].find((x) => /new realm|continue/i.test(x.textContent) && x.getClientRects().length > 0);
       const r = b.getBoundingClientRect();

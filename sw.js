@@ -24,7 +24,6 @@ const RECHECK_MS = 24 * 60 * 60 * 1000; // and once a day they are asked for aga
 const pages = new Map();
 const pageOf = (id) => pages.get(id) || pages.get('last') || null; // 'last': browsers without resultingClientId
 
-const isFontHost = (url) => url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
 const inScope = (path) => new URL(path, self.registration.scope).href;
 const after = (ms) => new Promise((resolve) => { setTimeout(() => resolve(null), ms); });
 
@@ -33,7 +32,6 @@ const after = (ms) => new Promise((resolve) => { setTimeout(() => resolve(null),
  * would break the game until the cache is cleared. Judged by what the request is for (its destination, else its extension) against the Content-Type.
  */
 function plausible(req, res) {
-  if (!res || res.type === 'opaque') return true; // fonts and the like: cannot be inspected
   const type = (res.headers.get('Content-Type') || '').toLowerCase();
   if (!type) return true;
   const path = new URL(req.url).pathname.toLowerCase();
@@ -42,11 +40,12 @@ function plausible(req, res) {
   if (dest === 'script' || /\.m?js$/.test(path)) return type.includes('javascript') || type.includes('ecmascript');
   if (dest === 'style' || /\.css$/.test(path)) return type.includes('css');
   if (dest === 'image' || /\.(png|jpe?g|gif|webp|svg|ico)$/.test(path)) return type.startsWith('image/');
+  if (dest === 'font' || path.endsWith('.woff2')) return !isHtml;
   if (/\.(json|webmanifest)$/.test(path) || dest === 'manifest') return type.includes('json');
   if (dest === 'document' || /\.html?$/.test(path) || path.endsWith('/')) return isHtml;
   return true;
 }
-const good = (req, res) => !!res && (res.ok || res.type === 'opaque') && plausible(req, res);
+const good = (req, res) => !!res && res.ok && plausible(req, res);
 const gone = (res) => !!res && res.status >= 400 && res.status < 500; // a real 404/403: the file is gone, do not pretend otherwise
 
 const offlineResponse = () => new Response('Offline, and this file was never cached.', {
@@ -114,21 +113,6 @@ async function answerFile(e) {
   return copy && !gone(res) ? copy : res || offlineResponse();
 }
 
-/** Google Fonts: the cached copy first (immutable URLs), so text renders offline too. */
-async function answerFont(e) {
-  const page = pageOf(e.clientId);
-  const set = page ? page.set : await bestSet();
-  const copy = await copyIn(set, e.request);
-  if (copy) return copy;
-  try {
-    const res = await fetch(e.request);
-    if (set && good(e.request, res)) e.waitUntil(store(set, e.request, res.clone()));
-    return res;
-  } catch {
-    return new Response('', { status: 504 });
-  }
-}
-
 /** The stylesheets a stylesheet imports. (The page's list may lack them: a browser need not report them when they came from its memory.) */
 const importsOf = (href, css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/@import\s+(?:url\(\s*)?['"]?([^'")\s;]+)/g)].map((m) => new URL(m[1], href).href);
 
@@ -137,22 +121,21 @@ async function hold(set, href, recheck, seen) {
   if (seen.has(href)) return true;
   seen.add(href);
   const url = new URL(href);
-  const font = isFontHost(url);
-  if (url.origin !== self.location.origin && !font) return true; // not ours to keep
+  if (url.origin !== self.location.origin) return true; // not ours to keep
   try {
-    let copy = font || !recheck ? await copyIn(set, href) : null;
+    let copy = recheck ? null : await copyIn(set, href);
     if (!copy) {
       // 'no-cache': the browser's own copy will do if the server says it is current, so a first visit does not download the game twice
-      const req = font ? new Request(href, { mode: 'no-cors' }) : new Request(href, { cache: 'no-cache' });
+      const req = new Request(href, { cache: 'no-cache' });
       const res = await fetch(req);
-      if (!good(req, res)) return font || gone(res);
+      if (!good(req, res)) return gone(res);
       copy = res.clone();
-      if (!(await store(set, href, res))) return font;
+      if (!(await store(set, href, res))) return false;
     }
-    if (font || !/\.css$/.test(url.pathname)) return true;
+    if (!/\.css$/.test(url.pathname)) return true;
     return (await Promise.all(importsOf(href, await copy.text()).map((u) => hold(set, u, recheck, seen)))).every(Boolean);
   } catch {
-    return font; // text renders without them
+    return false;
   }
 }
 
@@ -170,7 +153,7 @@ async function complete(set, urls) {
   if (held.every(Boolean) && (!mark || recheck)) await store(set, inScope(COMPLETE), new Response(String(Date.now())));
 }
 
-/** Every file of the site a page names: its modules, styles and icons, and the modules it loads later (the hd-lazy list, tools/modulepreload.mjs). */
+/** Every file of the site a page names: its modules, styles, letters and icons, and the modules it loads later (the hd-lazy list, tools/modulepreload.mjs). */
 function filesOf(html) {
   const lazy = /name="hd-lazy" content="([^"]*)"/.exec(html);
   return [...[...html.matchAll(/(?:href|src)="(\.\/[^"]+)"/g)].map((m) => m[1]), ...(lazy ? lazy[1].split(' ').filter(Boolean) : [])];
@@ -219,10 +202,7 @@ self.addEventListener('message', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  const font = isFontHost(url);
-  if (url.origin !== self.location.origin && !font) return;
-  const answer = font ? answerFont(e) : req.mode === 'navigate' ? answerPage(e) : answerFile(e);
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const answer = req.mode === 'navigate' ? answerPage(e) : answerFile(e);
   e.respondWith(answer.catch(() => fetch(req))); // a browser whose cache storage is broken still gets the game
 });

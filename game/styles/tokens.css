@@ -1,6 +1,12 @@
 /* Design tokens (DESIGN §7.5). Every colour, radius, shadow and duration
    used anywhere in game/styles or game/ui comes from a variable defined
    here — a visual tuning pass should be a single-file diff. */
+
+/* The two typefaces, the game's own copies (fonts/OFL.txt): one file each for every weight, with the Latin letters. A lighter weight than the
+   first is shown as the first. index.html preloads them. */
+@font-face { font-family: 'Nunito'; font-weight: 600 900; font-display: swap; src: url('./fonts/nunito.woff2') format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-weight: 600 800; font-display: swap; src: url('./fonts/cinzel.woff2') format('woff2'); }
+
 :root {
   color-scheme: dark;
 

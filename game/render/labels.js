@@ -7,7 +7,7 @@ import { drawCrownPips } from './crownPips.js';
 import { drawSabotageMark } from './intelMarks.js';
 import { DIFFICULTY_COLORS, WORLD_SCENE } from '../scenes/timing.js';
 import { drawTypeIcon, drawTwistGlyph, drawPlagueMark, drawUnrestMark } from './featureGlyphs.js';
-import { bake, blit, ctxScale } from './spriteCache.js';
+import { bake, blit, ctxScale, textWidth } from './spriteCache.js';
 
 // Phase 8 perf: a region's name (outlined, an owned one with a soft shadow) and its difficulty chip are baked once per look and size and blitted while
 // the zoom holds still; during a zoom they are drawn live (every frame a new size: a bake would be wasted).
@@ -95,19 +95,6 @@ function drawOccupiedBadge(ctx, x, y, size, color) {
   ctx.lineWidth = Math.max(1, s * 0.1);
   ctx.stroke();
   ctx.restore();
-}
-
-const widthCache = new Map(); // `${font}|${text}` -> px
-function textWidth(ctx, font, text) {
-  const key = `${font}|${text}`;
-  let w = widthCache.get(key);
-  if (w === undefined) {
-    ctx.font = font;
-    w = ctx.measureText(text).width;
-    widthCache.set(key, w);
-    if (widthCache.size > 400) widthCache.clear();
-  }
-  return w;
 }
 
 const NUDGES = [0, 0.25, -0.25, 0.5, -0.5]; // fractions of the label's own height (PLAYFEEL: up to 0.5)

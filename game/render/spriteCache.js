@@ -4,8 +4,8 @@
 // it. The look is the same drawing, blitted: a figure drawn at s = 31.3 px uses the bake for 31.5 px scaled by 0.994. A strip is 36 drawings, so its
 // sizes are the rungs of a ladder (`rung`): one pinch in a battle passed through fifty half pixels, 36 MB of strips for every side with a squad.
 //
-// Text: the badges use the Nunito web font. A bake made before the font arrives would keep the fallback face for good, so every cache is
-// emptied when the document's fonts finish loading. Each cache is capped (oldest bake dropped first).
+// Text: the badges use the Nunito web font. A bake made before the font arrives would keep the fallback face for good, and a width measured
+// before it that face's, so every cache is emptied when the document's fonts finish loading. Each cache is capped (oldest bake dropped first).
 
 import { makeCanvas, contextOf, freeCanvas, freeAll, onHandheld } from './canvas.js';
 
@@ -32,8 +32,21 @@ function remember(m, key, v) {
   }
   return v;
 }
-/** Empties every bake (fonts arrived, or a test wants a clean slate). */
-export function clearSpriteCaches() { for (const m of caches) { freeAll(m); m.px = 0; } }
+const widths = new Map(); // `${font}|${text}` -> px
+/** The width of `text`, measured once. */
+export function textWidth(ctx, font, text) {
+  const key = `${font}|${text}`;
+  let w = widths.get(key);
+  if (w === undefined) {
+    ctx.font = font;
+    w = ctx.measureText(text).width;
+    widths.set(key, w);
+    if (widths.size > 400) widths.clear();
+  }
+  return w;
+}
+/** Empties every bake, and the widths (fonts arrived, or a test wants a clean slate). */
+export function clearSpriteCaches() { for (const m of caches) { freeAll(m); m.px = 0; } widths.clear(); }
 try {
   const fonts = globalThis.document && globalThis.document.fonts;
   if (fonts && fonts.addEventListener) fonts.addEventListener('loadingdone', clearSpriteCaches);

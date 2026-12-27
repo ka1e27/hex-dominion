@@ -85,7 +85,7 @@ async function started(worker, id, urls) {
   await Promise.all(pending);
 }
 
-const TYPES = { js: 'text/javascript', css: 'text/css', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
+const TYPES = { js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
 /**
  * A fake GitHub Pages. `site.deploy` is the version it serves: every file answers "<path> of <version>" under that version's stamp. `site.slow` and
  * `site.broken` map a path to milliseconds / a status; `site.down` is no network at all. `site.asked` lists the paths asked for.
@@ -157,7 +157,7 @@ test('without a new deploy a visit asks the network for the page only: its files
   assert.deepEqual(site.asked, ['./', './game/main.js']);
 });
 
-test('offline, or with a page that is slow to come, everything comes from the last complete version', async () => {
+test('offline, or with a page that is slow to come or an error, everything comes from the last complete version', async () => {
   const { site, worker } = await visited();
   site.down = true;
   assert.equal(await textOf(ask(worker, SITE, { page: 'tab-2' })), './ of one');
@@ -168,18 +168,22 @@ test('offline, or with a page that is slow to come, everything comes from the la
   site.slow['./'] = 200;
   assert.equal(await textOf(ask(worker, SITE, { page: 'tab-3', settle: false })), './ of one');
   assert.equal(await textOf(ask(worker, MAIN, { from: 'tab-3', settle: false })), './game/main.js of one');
+  // or the server answers with an error page: that is not the game
+  site.slow = {};
+  site.broken['./'] = 503;
+  assert.equal(await textOf(ask(worker, SITE, { page: 'tab-4' })), './ of one');
 });
 
-test('a page that came too late brings its deploy for the next visit: modules, later modules and stylesheets with their imports', async () => {
+test('a page that came too late brings its deploy for the next visit: modules, later modules, letters and stylesheets with their imports', async () => {
   const { caches, site, worker } = await visited();
   site.deploy = 'two';
   site.slow['./'] = 60;
-  site.bodies['./'] = '<link rel="stylesheet" href="./game/styles/main.css"><link rel="modulepreload" href="./game/core/hex.js"><meta name="hd-lazy" content="./game/ui/codex.js"><script type="module" src="./game/main.js"></script>';
+  site.bodies['./'] = '<link rel="preload" href="./game/styles/fonts/nunito.woff2" as="font" crossorigin><link rel="stylesheet" href="./game/styles/main.css"><link rel="modulepreload" href="./game/core/hex.js"><meta name="hd-lazy" content="./game/ui/codex.js"><script type="module" src="./game/main.js"></script>';
   site.bodies['./game/styles/main.css'] = "/* @import pulls in the parts */ @import url('./tokens.css'); @import \"./parts/hud.css\";";
   await ask(worker, SITE, { page: 'tab-2' }); // (waits for the background work)
   assert.ok(await isComplete(caches, setName(B)), 'the new deploy is complete');
   const have = [...caches.stores.get(setName(B)).keys()].map((u) => u.replace(SITE, './'));
-  for (const f of ['./game/main.js', './game/core/hex.js', './game/ui/codex.js', './game/styles/main.css', './game/styles/tokens.css', './game/styles/parts/hud.css']) assert.ok(have.includes(f), `${f} is stored`);
+  for (const f of ['./game/main.js', './game/core/hex.js', './game/ui/codex.js', './game/styles/main.css', './game/styles/tokens.css', './game/styles/parts/hud.css', './game/styles/fonts/nunito.woff2']) assert.ok(have.includes(f), `${f} is stored`);
   assert.ok(!have.some((f) => /pulls/.test(f)), 'a word in a comment is no import');
   site.down = true;
   assert.equal(await textOf(ask(worker, MAIN.replace('main', 'core/hex'), { page: '', from: 'tab-2' })), './game/core/hex.js of one', 'the page that runs keeps its version');
@@ -273,9 +277,11 @@ test('a server that sends no stamp: one cache, the network first, the cache for 
   assert.equal(await textOf(main()), './game/main.js of two', 'a slow network loses to our copy');
   site.slow = {};
   const real = site.fetch;
-  site.fetch = async (req) => (/main\.js/.test(urlOf(req)) ? new Response('<html>Sign in to the Wi-Fi</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }) : real(req));
+  site.fetch = async (req) => (/main\.js|woff2/.test(urlOf(req)) ? new Response('<html>Sign in to the Wi-Fi</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }) : real(req));
   assert.equal(await textOf(main()), './game/main.js of two', 'a portal\'s page in place of a script is not served');
   assert.equal(await (await caches.match(MAIN, { cacheName: 'hexdominion-v2-6' })).text(), './game/main.js of two', 'nor stored');
+  await ask(worker, `${SITE}game/styles/fonts/nunito.woff2`, { from: 'tab-2' });
+  assert.equal(await caches.match(`${SITE}game/styles/fonts/nunito.woff2`), undefined, 'nor is one in place of the letters');
   site.fetch = real;
   site.broken['./game/main.js'] = 404;
   assert.equal((await main()).status, 404, 'the file is really gone');

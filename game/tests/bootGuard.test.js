@@ -176,7 +176,7 @@ test('a slow connection: the bar fills with what has arrived, and after 20 s on 
 test('what is no failure of the game is left alone: another script\'s error, a font, the file:// note, a browser without session storage never loops', async () => {
   const p = load();
   await p.threw(new Error('extension'), 'chrome-extension://abc/content.js');
-  await p.missing({ tagName: 'LINK', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Cinzel' });
+  await p.missing({ tagName: 'LINK', rel: 'preload', href: `${URL0}game/styles/fonts/cinzel.woff2` });
   await p.missing({ tagName: 'LINK', rel: 'modulepreload', href: `${URL0}game/core/hex.js` }); // the module's own request decides
   await p.missing({ tagName: 'IMG', src: 'x' });
   await p.wait(5000);
