@@ -912,7 +912,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   Gate (on 4fbf0d5): npm 1314, checkpure ok, modulepreload up to date (288), full check.mjs exit 0, ALL CHECKS PASSED
   (2842 ok, no console errors), `--base=/hex-dominion/` exit 0, ALL CHECKS PASSED (451 ok, offline reload included). Still on
   claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
-- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17AF; branch only):
+- **2026-12-25 PHASE 17, ninth round** at the user's "work more" (PLAN-PHASE17 17K to 17AK; branch only):
   - A deploy never strands a returning player: one late or failed file left "Charting the continent…" on screen for ever
     (reproduced with the live version cached and this branch deployed). One cache per deploy, a boot guard, late modules asked
     for again (17K). A realm the live version saved opens whole: 427 of 427 saves of 11 realms, and the 233 battles they were saved
@@ -1017,7 +1017,27 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - A challenge speaks for itself alone (17AF, all of it live too). "Regions" shows its dot when the first contracts come (it never did). Inside a Daily or a
     scenario no panel says "kept forever", offers a Bounty Board nobody counts for, a Treasury or a Prosperity hours off. Five of the six scenarios pay no
     gold: nothing in them speaks of gold or sells for it any more, and no coins fly. A loss that ends the challenge says so, before and after. A coin over
-    a region says what that region really pays.
+    a region says what that region really pays. A fresh reader went through it and found four more: a lost attack kept its Conquest Streak there against
+    the question before it (it ends now), a hint meant for later dynasties showed, a Bandit Hold promised a bounty of nothing, a surrender "+0 gold".
+  - A forecast holds no frame (17AG). The forecasts of 17N play the fight ahead, which took up to 44 ms of one frame at a processor four times slower, five
+    times a second, while a finger rested on a settlement. They are played over several frames now, a tenth of each, and say the same: a new settlement is
+    answered at once ("not enough"), how many troops are missing some frames later. An arrow that stops being true turns red as soon as that is known.
+  - The game brings its own letters (17AH, live too). Its page asked Google for the two typefaces, and a browser shows nothing before such a stylesheet is
+    there: with Google's server silent a first visit stayed black (nothing in 20 s; now a picture after 0.4 s, the title after 1.3). The game looks the same to
+    the pixel, asks no other server for anything, and measures the names on the map again when its letters come late.
+  - A map nobody touches rests (17AI). It was painted anew as often as the screen can (60 to 240 times a second) for as long as the game was open. After five
+    seconds without a touch, a key or a moving mouse, the map and the title are drawn 30 to 41 times a second; anything wakes them before the next picture,
+    and a battle never rests. On this machine that takes a third less processor time on a phone's screen and a quarter less on a desktop's.
+  - The region a card is about stays in sight above it (17AJ, live too). On a phone held upright the card covers more than half of the map, and the region just
+    tapped lay under it: a new player's first one in 10 of 10 new realms, later up to a fifth of them. The map makes room for it now, at the southern edge
+    too, and again when the card grows, but not under a finger and not once the player has taken it elsewhere. A map that was held still stays where it
+    is let go: it used to fly on by 80 to 180 px. The arrow keys' cursor keeps clear of an open card, too, and goes on from the region that was clicked.
+  - A fresh reader went through the last four chapters (17AK). Two faults were as old as the live version: a card that opened while the map still flew (back from another
+    battle) ended over its region, and beside a card at the side the map pulled regions at its eastern edge back towards it. Three were this round's own and never
+    live: a resting map was shown empty while a window changed its size, "falls, 6 short" stood on for a moment where a settlement had fallen, and a click on the mists
+    lost the arrow keys' place.
+  - Small print on phones (17AK, live too). The title's sentence broke inside "Real-time" on every phone 375 to 393 px wide; its lines end where its sentences end now. At 360 px the
+    longest region names lost their last letters in the Regions list, and in a Duel the line across the greyed powers lay over half of a number.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.
@@ -1025,9 +1045,22 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     memory stay level.
   - Left for the user: squads at 0 troops (needs a balance pass), Training's XP reset, the desktop region card's slide, and
     whether Sabotage should be worth more on deep regions (about +3 to 4 points a step there).
-  Gate (2026-12-27, on a frozen copy of f6efcd1): npm 1447, checkpure ok, modulepreload up to date (291), all 26 sections of check.mjs 7347 ok,
-  `--base=/hex-dominion/` 487 ok, a11ycheck 152 ok, iconcheck 30 ok, works-check 48 ok, the hint tour on ten screens (three of them at Larger text too)
-  278 ok: every hint placed. Nothing failed in 53 runs. The deploy's own checks take about 55 minutes on GitHub (rehearsed on the same steps).
-  Speed against the live version, measured in turn, twice each: the title after 3.26 to 3.39 s, before 3.17 to 3.19 (Fast 4G, a processor four times slower;
-  61 KB more to load), the map after 5.42 to 5.62 s, before 5.40 to 5.45; frames, meta tick and save size as before.
+  Gate (2026-12-27, on a frozen copy of 184f94b): npm 1578, checkpure ok, modulepreload up to date (293), all 26 sections of check.mjs 7930 ok,
+  `--base=/hex-dominion/` 500 ok, a11ycheck 152 ok, iconcheck 30 ok, works-check 48 ok, the hint tour on ten screens (three of them at Larger text too)
+  277 ok: every hint placed. 53 parts in 46 minutes, none failed. The deploy's own checks take about an hour on GitHub (55 minutes when rehearsed on
+  the same steps, and a few minutes of new parts since).
+  Every section also ran once with the page's processor slowed twofold (`--cpu=2`), three side by side; `presses` alone, and threefold as well. That found two checks
+  that judged by the machine's speed, and a real fault: the icon of a region's card that the browser had lost stayed away (17AC). All pass now.
+  The gate ran with the fonts of a plain Ubuntu, as on GitHub's machine (→ ▲ ≤ ∞ are not in the game's letters); what measures words passed with wider ones as well.
+  In Safari's engine (`--engine=webkit`) every section ran once more on the final code, in 36 parts. All passed but one check of the battle line, which read the zoom before the
+  next picture was drawn (17AK). It is corrected and passes in both engines; no line of the game has changed since the gate. Not possible there: `presses` (it is about timing),
+  the one screen with a notch, `deploy` and `update`. Nothing was tried on a real iPhone.
+  Speed against the live version, measured in turn, twice each: the title after 3.32 s, before 3.19 to 3.38 (Fast 4G, a
+  processor four times slower; 77 KB more to load), the map after 5.55 to 5.63 s, before 5.50 to 5.97. Meta tick, save size and frames as before, but for the Tide Fortress
+  fight: 24 to 25 ms of script a picture, before 17 to 19. The warnings on settlements play the fight ahead since 17N, about 20 ms of every second. At the 5 to 7 pictures a
+  second this machine draws there that is 4 ms each, at 60 a second 0.3. The rest is mist: the view keeps every settlement clear of the battle's line and so shows more map.
+  Three scripted new players ran for 22 minutes of real time each (a desktop, two phones): no error, never stuck, 8 to 13 battles.
+  For the next round: (1) a faster start. About 40 % of what a player downloads is comments; leaving them out on the way to the site would be a small deploy step,
+  and "no build step" is a rule of the project, so that is the user's decision. (2) The odds after a defeat (BACKLOG): they hold over many regions, but one that has
+  just beaten a player is won 19 % of the time at the next try if they fight the same way, and its card says the same "about 7 in 10" again.
   Still on claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
