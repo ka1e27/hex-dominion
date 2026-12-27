@@ -94,26 +94,38 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
     ok(!/maximum-scale/.test(forPhones.line) && forPhones.note === (forPhones.safari ? 'Dock' : ''), say(`what only an iPhone needs is said to no other browser (${JSON.stringify(forPhones)})`)); // (Safari on a Mac forgets a realm too: there it is the Dock)
 
     // --- 2. M twice
-    // (The page itself notes what the notice says, the moment it says it, and presses M for the second time while the notice stands: on a crowded machine whatever comes from here comes too late)
-    await p.eval(async (src) => {
-      const { icon } = await import(src);
-      const shape = (name) => icon(name, 18).innerHTML;
-      let was = null;
-      window.__said = [];
-      window.__saidBy = new MutationObserver(() => {
-        const n = document.querySelector('.toast[data-id="sound-toggle"]');
-        const words = n?.querySelector('.toast-message').textContent; // (empty for a moment, so that a screen reader hears the new ones)
-        if (!words || words === window.__said.at(-1)?.words) return;
-        const got = n.querySelector('.icon, svg')?.innerHTML;
-        window.__said.push({ words, icon: got === shape('sound-off') ? 'off' : got === shape('sound-on') ? 'on' : '?', same: n === was });
-        was = n;
-        if (window.__said.length === 1) setTimeout(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', code: 'KeyM', bubbles: true })), 200);
-      });
-      window.__saidBy.observe(document.body, { subtree: true, childList: true, characterData: true });
-    }, `${BASE}/game/ui/icons.js`);
-    await t.key('m', 'KeyM');
-    await t.waitFor(() => window.__said.length > 1, 8000);
-    const said = await p.eval(() => { window.__saidBy.disconnect(); return window.__said; });
+    // (The page itself notes what the notice says, the moment it says it, and presses M for the second time while the notice stands: on a crowded machine whatever comes from here comes too late.
+    // Where the page itself stood still until the notice's 2.2 s were nearly over, by its own clock, it is asked again.)
+    let said = []; let late = true;
+    for (let i = 0; i < 4 && late; i++) {
+      await t.waitFor(() => !document.querySelector('.toast[data-id="sound-toggle"]'), 6000);
+      await p.eval(async (src) => {
+        const { icon } = await import(src);
+        const shape = (name) => icon(name, 18).innerHTML;
+        let was = null; let since = 0;
+        window.__said = [];
+        window.__late = false;
+        window.__saidBy = new MutationObserver(() => {
+          const n = document.querySelector('.toast[data-id="sound-toggle"]');
+          if (n && !since) since = performance.now();
+          const words = n?.querySelector('.toast-message').textContent; // (empty for a moment, so that a screen reader hears the new ones)
+          if (!words || words === window.__said.at(-1)?.words) return;
+          const got = n.querySelector('.icon, svg')?.innerHTML;
+          window.__said.push({ words, icon: got === shape('sound-off') ? 'off' : got === shape('sound-on') ? 'on' : '?', same: n === was });
+          was = n;
+          if (window.__said.length === 1) {
+            setTimeout(() => {
+              window.__late = performance.now() - since > 1800;
+              document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', code: 'KeyM', bubbles: true }));
+            }, 200);
+          }
+        });
+        window.__saidBy.observe(document.body, { subtree: true, childList: true, characterData: true });
+      }, `${BASE}/game/ui/icons.js`);
+      await t.key('m', 'KeyM');
+      await t.waitFor(() => window.__said.length > 1, 8000);
+      ({ said, late } = await p.eval(() => { window.__saidBy.disconnect(); return { said: window.__said, late: window.__late }; }));
+    }
     ok(said.length === 2 && said[1].same && /^Sound off/.test(said[0].words) && said[0].icon === 'off' && said[1].words === 'Sound on' && said[1].icon === 'on', say(`M, then M again: the icon goes with the words (${JSON.stringify(said)})`));
 
     // --- 3. Copy, play on, Copy
@@ -146,7 +158,7 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
       await t.waitFor(() => ![...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent), 4000);
       await t.clickSel('.settings-copy');
       await t.waitFor(() => [...document.querySelectorAll('.settings-import-msg')].some((e) => e.textContent === 'Copied'), 3000);
-      await p.sleep(600); // (by the clock: in Safari's engine `sleep` is longer; and early, for there a press takes its time to come as well)
+      await p.sleep([600, 300, 0, 0][i]); // (by the clock: in Safari's engine `sleep` is longer; and early, for there a press takes its time to come as well)
       const n = await p.eval(() => window.__clip.length);
       noted = !!(await t.holdEdge('.settings-copy', 2400)).copied;
       copied = await p.eval((k) => window.__clip.length - k, n);

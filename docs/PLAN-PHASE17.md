@@ -1134,8 +1134,10 @@ Found by reading every panel and card inside a challenge, word by word, against 
 **Left as they are:** a region's perk is named there too ("+12% gold income" is a fact of the land); a challenge's own Deeds still count inside it; the gold bar shows its 0.
 
 **Checks that judged wrong**, seen in Safari's engine on a busy machine: `robust` read a notice after it had gone (it is up for 5.2 s), and `sideways` lost the battle it was measuring. The first reads the notice while it is up, the second holds its battle
-still. The one screen with a notch cannot be made in that engine and is left out there. And the guard that watches every button of every check took the Pause button for one that is rebuilt without need: giving up, trying again and giving up again
-within five seconds stops and starts the battle four times. A real change that a press elsewhere brings is no longer counted, once for each press; the guard has a test of its own at the start of `presses`.
+still. `panels` took a page that stood still for a second or two for a fault, twice: its second M came when the notice (2.2 s) was over, its press on Copy when the note under it had gone. The page now notes by its own clock whether it was in time, and is
+asked again when it was not; the wait before the press on Copy gets shorter with each try. `challenges` gave two seconds of the challenge's clock 8 to 15 s of the machine's; a frame adds at most a quarter of a second, so it waits up to 45 s now. The one screen with a notch cannot be made in that engine and is left out there. And the guard that watches every button of every check took the Pause button for one that
+is rebuilt without need: giving up, trying again and giving up again within five seconds stops and starts the battle four times. A real change that a press elsewhere brings is no longer counted, once for each press; the guard has a test of its own at the
+start of `presses`.
 
 ## QA
 - `npm test`

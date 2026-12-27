@@ -33,6 +33,7 @@ const OUT = 'screenshots/phase9';
 const SAVE_KEY = 'hexdominion.v2';
 const RECORD_KEY = 'hexdominion.v2.record';
 const CHALLENGE_KEY = 'hexdominion.v2.challenge';
+const CLOCK_MS = 45000; // how long 2 s of a challenge may take: a frame adds at most a quarter of a second, and a crowded machine can draw less than one a second
 
 /** The first Daily from the epoch whose goal is `kind` (a capital Daily is short: a few battles). */
 export function dailyWith(kind) {
@@ -289,9 +290,9 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     ok(await t.clickSel(`.ch-day-btn[data-date="${past}"]`), tag('a touch on it'));
     ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world' && !!window.__hd.state.challenge, 10000), tag('the practice Daily runs'));
     ok(await q(() => window.__hd.state.challenge.practice === true), tag('it is practice'));
-    ok(await t.waitFor(() => window.__hd.state.challenge.activeSec >= 2, 8000), tag('the active-play clock runs'));
+    ok(await t.waitFor(() => window.__hd.state.challenge.activeSec >= 2, CLOCK_MS), tag('the active-play clock runs'));
     // a reload mid-run (PLAN-PHASE17 17I): another day's Daily was offered nowhere, and the next Play counted it as a failed attempt
-    ok(await t.waitFor((k) => { try { return JSON.parse(localStorage.getItem(k)).challenge.activeSec >= 2; } catch { return false; } }, 12000, CHALLENGE_KEY), tag('the run is saved past 2 s'));
+    ok(await t.waitFor((k) => { try { return JSON.parse(localStorage.getItem(k)).challenge.activeSec >= 2; } catch { return false; } }, CLOCK_MS, CHALLENGE_KEY), tag('the run is saved past 2 s'));
     await t.page.goto(`${BASE}/index.html?dev=1&seed=7`);
     ok(await t.atTitle(), tag('reloaded mid-run, to the title'));
     ok(await t.waitFor(() => { const b = document.querySelector('.title-challenges'); return !!b && !b.hidden && b.getClientRects().length > 0; }, 15000), tag('the title offers Challenges'));
@@ -344,7 +345,7 @@ async function replaceResumeTwoTabs(open, BASE, ok, sleep, allErrors) {
     await q(() => window.__hd.challenge.openHub('scenarios'));
     ok(await t.waitFor(hubUp, 5000), tag('the hub'));
     ok(await t.clickSel('.ch-scen-play[data-scenario="gatekeeper"]'), tag('a press on Play The Gatekeeper'));
-    ok(await t.waitFor(() => { const c = window.__hd.challenge.active && window.__hd.state.challenge; return !!c && c.id === 'gatekeeper' && c.activeSec >= 2; }, 15000), tag('it runs, its clock past 2 s'));
+    ok(await t.waitFor(() => { const c = window.__hd.challenge.active && window.__hd.state.challenge; return !!c && c.id === 'gatekeeper' && c.activeSec >= 2; }, CLOCK_MS), tag('it runs, its clock past 2 s'));
 
     // 1. Settings > Challenges > Play, mid-run: the run it replaces counts, as on Retry and Leave
     ok(await t.clickSel('.hud .btn-icon[aria-label="Settings"]'), tag('the gear, mid-run'));
@@ -360,7 +361,7 @@ async function replaceResumeTwoTabs(open, BASE, ok, sleep, allErrors) {
       tag(`the run it replaced counted as an attempt, unfinished (memory ${r1 && r1.attempts}, stored ${s1 && s1.attempts})`));
 
     // 2. a reload mid-scenario: the hub opens on its card's Resume, and it resumes where it stood
-    ok(await t.waitFor((k) => { try { return JSON.parse(localStorage.getItem(k)).challenge.activeSec >= 2; } catch { return false; } }, 12000, CHALLENGE_KEY), tag('the run is saved past 2 s'));
+    ok(await t.waitFor((k) => { try { return JSON.parse(localStorage.getItem(k)).challenge.activeSec >= 2; } catch { return false; } }, CLOCK_MS, CHALLENGE_KEY), tag('the run is saved past 2 s'));
     await t.page.goto(`${BASE}/index.html?dev=1&seed=7`);
     ok(await t.atTitle(), tag('reloaded mid-run, to the title'));
     ok(await t.waitFor(() => { const b = document.querySelector('.title-challenges'); return !!b && !b.hidden && b.getClientRects().length > 0; }, 15000), tag('the title offers Challenges'));
