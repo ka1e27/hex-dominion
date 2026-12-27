@@ -8,6 +8,7 @@ import { assaultStrengths } from '../battle/resolve.js';
 import { warBandShare } from '../battle/fallen.js';
 import { DEATH_THRESHOLD } from '../battle/combat.js';
 import { PLAYER_OWNER } from '../battle/owner.js';
+import { playOn } from './battleForecast.js';
 
 /**
  * @typedef {Object} Threat
@@ -24,6 +25,33 @@ import { PLAYER_OWNER } from '../battle/owner.js';
  * @returns {Map<number, Threat>} keyed by player-owned site id; sites nobody is coming for are absent
  */
 export function computeThreats(battle) {
+  const play = threatSlices(battle, 'threats');
+  for (;;) { const { done, value } = play.next(); if (done) return value; }
+}
+
+/**
+ * The chips of the battle on the screen, asked every frame (`dt`: its seconds): they are played a frame's share at a time (playOn), anew every
+ * `everyMs`, and the last whole answer stands until the next is done.
+ * @param {() => number} now real time in ms
+ * @returns {(battle: object, dt: number) => Map<number, Threat>}
+ */
+export function createThreatWatch(now, everyMs) {
+  let threats = new Map();
+  let play = null;
+  let at = -Infinity;
+  return (battle, dt) => {
+    if (!play && now() - at >= everyMs) { at = now(); play = threatSlices(battle, 'chips'); }
+    const done = play && playOn(play, dt, now);
+    if (done) { threats = done; play = null; }
+    return threats;
+  };
+}
+
+/**
+ * computeThreats in pieces of FORECAST.sliceTicks ticks: the battle may go on between them, all play on from how it stood at the first.
+ * @param {string} use whose scratch copy it plays on (battle/sim.js trialOf)
+ */
+function* threatSlices(battle, use) {
   const out = new Map();
   const open = new Map(); // settlement id -> the attack on it as it stands
   for (const q of battle.squads) {
@@ -36,7 +64,7 @@ export function computeThreats(battle) {
   }
   if (!open.size) return out;
 
-  const trial = trialOf(battle);
+  const trial = trialOf(battle, use);
   const until = trial.t + FORECAST.maxSec;
   const settle = (siteId, attack, holds) => {
     open.delete(siteId);
@@ -45,7 +73,7 @@ export function computeThreats(battle) {
     const text = !holds ? (short == null ? 'falls' : `falls, ${short} short`) : loss ? `−${loss} · holds` : 'holds';
     out.set(siteId, { siteId, incoming: Math.round(attack.incoming), holds, loss, short, text });
   };
-  while (open.size) {
+  for (let n = 1; open.size; n++) {
     const over = !!trial.result || trial.t >= until;
     for (const [siteId, attack] of open) {
       const squads = trial.squads.filter((q) => attack.ids.has(q.id));
@@ -70,6 +98,7 @@ export function computeThreats(battle) {
       if (site.owner !== PLAYER_OWNER) settle(siteId, attack, false);
       else if (attack.fought || site.assault) attack.loss += Math.max(0, attack.before - site.troops);
     }
+    if (n % FORECAST.sliceTicks === 0) yield;
   }
   return out;
 }

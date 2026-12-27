@@ -318,6 +318,8 @@ Arena = {
 - `previewSend(battle, from[], to, fraction, opts?)` → `{ sending, arriveSec, outcome, remaining, short, warded, routable,
   unroutable }`: how a send ends if nobody gives another order (the drag's tooltip and arrow, the spoken cursor). It plays
   the battle on with `step()`, on the scratch copy `trialOf(battle)` keeps, so it knows every rule the sim knows. Read-only.
+  `opts.short: false` leaves out `short`, which takes two more plays. `previewSlices(…, use)` is the same in pieces: the scene
+  plays it for `FORECAST.frameShare` of each frame (PLAN-PHASE17 17AG).
 - `estimateDifficulty(arena, player, enemy) → { power, strength, ratio }` (fast, no sim).
 
 ```js

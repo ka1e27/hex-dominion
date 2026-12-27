@@ -1,22 +1,56 @@
 // What the drag tooltip, the arrow and the spoken site cursor say about a send (battle/sim.js previewSend), and how often they ask it. No DOM.
-import { previewSend } from '../battle/sim.js';
+import { previewSlices } from '../battle/sim.js';
 import { FORECAST } from '../config/battle.js';
 import { NO_ROUTE_TEXT } from './timing.js';
 
 /**
- * previewSend at a pointer's pace. It plays the battle on, and a pointer moves a hundred times a second: the same question gets the same answer for
- * FORECAST.refreshMs, and a new one (another settlement, size or source) is worked out at once.
+ * Plays a forecast on for a frame's share, FORECAST.frameShare. A whole one in one frame made a slow phone's battle stumble five times a second.
+ * @param {Generator} play @param {number} dt the frame's length in seconds @param {() => number} now real time in ms
+ * @returns {*} its answer once it is done, undefined until then
+ */
+export function playOn(play, dt, now) {
+  const until = now() + FORECAST.frameShare * dt * 1000;
+  for (;;) {
+    const { done, value } = play.next();
+    if (done) return value;
+    if (now() >= until) return undefined;
+  }
+}
+
+/**
+ * previewSend at a pointer's pace: it plays the battle on, and a pointer moves a hundred times a second.
  * @param {() => number} now real time in ms
  */
 export function createForecast(now) {
-  let last = null;
-  return (battle, from, to, fraction, opts = null) => {
-    const key = `${from.join()}>${to}x${fraction}${opts && opts.auto ? 's' : ''}`;
-    const at = now();
-    if (!last || last.battle !== battle || last.key !== key || at - last.at >= FORECAST.refreshMs) {
-      last = { battle, key, at, forecast: previewSend(battle, from, to, fraction, opts) };
-    }
-    return last.forecast;
+  let last = null; // { battle, key, at, forecast }
+  let next = null; // the one that will replace it, under way: { at, play }
+  return {
+    /**
+     * The same question gets the same answer for FORECAST.refreshMs; then a new one is begun, and the old one stands until that is done (work). A
+     * new question (another settlement, size or source) is answered at once, only how many troops a failing send lacks comes some frames later.
+     */
+    ask(battle, from, to, fraction, opts = null) {
+      const key = `${from.join()}>${to}x${fraction}${opts && opts.auto ? 's' : ''}`;
+      const begin = () => ({ at: now(), play: previewSlices(battle, from, to, fraction, opts, 'drag') });
+      if (!last || last.battle !== battle || last.key !== key) {
+        next = begin();
+        let first;
+        do first = next.play.next(); while (!first.value);
+        last = { battle, key, at: next.at, forecast: first.value };
+        if (first.done) next = null;
+      } else if (!next && now() - last.at >= FORECAST.refreshMs) next = begin();
+      return last.forecast;
+    },
+    /** Once a frame of `dt` seconds. @returns {boolean} there is a new answer */
+    work(dt) {
+      const forecast = next && playOn(next.play, dt, now);
+      if (!forecast) return false;
+      Object.assign(last, { at: next.at, forecast });
+      next = null;
+      return true;
+    },
+    /** Nobody asks any more: the same question asked later is a new one. */
+    forget() { last = null; next = null; },
   };
 }
 
@@ -43,5 +77,5 @@ export function forecastText(p, hidden = false) {
   if (outcome === 'unknown') return `Send ${send} … garrison unknown${cutText(p)}`;
   if (outcome === 'capture') return `Send ${send} → capture, ${Math.round(p.remaining)} left${cutText(p)}`;
   if (p.warded) return 'Warded until he has borrowed every weapon'; // the Throne's keep (battle/throne.js): no number of troops takes it before
-  return `Send ${send} … not enough, ${p.short} short${cutText(p)}`;
+  return `Send ${send} … not enough${p.short == null ? '' : `, ${p.short} short`}${cutText(p)}`; // the number may still be on its way (createForecast)
 }

@@ -575,12 +575,16 @@ async function variant(name, { width, height, mobile }) {
       let heldFail = null;
       await dragTo({ x: drag.camp.x, y: drag.camp.y + 4 }, { x: failFoe.x, y: failFoe.y + 4 }, async () => {
         heldFail = await page.eval(() => ({ info: window.__hd.dragInfo(), tip: document.querySelector('.tooltip')?.textContent || '' }));
-        // the pointer rests while the battle goes on: the forecast follows it (PLAN-PHASE17 17N: it stayed as it was when the pointer last moved)
+        // how many troops it lacks is played over the next frames (PLAN-PHASE17 17AG)
+        const tip = () => page.eval(() => document.querySelector('.tooltip')?.textContent || '');
+        const counted = await waitFor(() => /not enough, \d+ short/.test(document.querySelector('.tooltip')?.textContent || ''), 4000);
+        ok(counted, `and it says how many troops are missing ("${heldFail.tip}", then "${await tip()}")`);
+        // the pointer rests while the battle goes on: the forecast follows it (17N: it stayed as it was when the pointer last moved)
         const more = (n) => page.eval((id, d) => { window.__hd.battle.sites[id].troops += d; }, drag.camp.id, n);
-        const sends = (tip) => Number(/^Send (\d+)/.exec(tip)?.[1]);
+        const sends = (text) => Number(/^Send (\d+)/.exec(text)?.[1]);
         await more(40);
-        await sleep(600);
-        const later = await page.eval(() => document.querySelector('.tooltip')?.textContent || '');
+        await waitFor((n) => Number(/^Send (\d+)/.exec(document.querySelector('.tooltip')?.textContent || '')?.[1]) >= n, 4000, sends(heldFail.tip) + 19);
+        const later = await tip();
         await more(-40);
         ok(sends(later) >= sends(heldFail.tip) + 19, `under a resting pointer the forecast follows the battle ("${heldFail.tip}", then with 40 more in the War Camp "${later}")`);
       }, { x: drag.camp.x, y: drag.camp.y + 4 });
@@ -628,6 +632,24 @@ async function variant(name, { width, height, mobile }) {
         ok(!(await armed()), 'the drag stood the armed power down');
         ok(await waitFor((n) => window.__hd.battle.stats.sent > n, 4000, sent0), 'and it sent troops instead');
       } else console.log('  note: Rally not ready; the armed-power drag case was not exercised');
+    }
+    {
+      // the chip under a settlement of yours that is marched on (scenes/battleThreat.js): it comes while they are on the road and goes with them
+      const to = await page.eval(() => import(new URL('game/battle/sim.js', document.baseURI).href).then((m) => {
+        const b = window.__hd.battle;
+        for (const s of b.sites.filter((x) => x.owner !== 0 && x.troops >= 8)) {
+          for (const mine of b.sites.filter((x) => x.owner === 0 && m.canRoute(b, s.owner, s.id, x.id))) {
+            m.issue(b, { type: 'send', owner: s.owner, from: [s.id], to: mine.id, fraction: 0.25 });
+            return mine.id;
+          }
+        }
+        return null;
+      }));
+      const chip = () => page.eval((id) => (window.__hd.threatInfo().find((t) => t.siteId === id) || {}).text || '', to);
+      const came = to != null && await waitFor((id) => window.__hd.threatInfo().some((t) => t.siteId === id && /^(−\d+ · )?holds$|^falls(, \d+ short)?$/.test(t.text)), 5000, to);
+      ok(came, `a settlement of yours that is marched on says whether it holds ("${await chip()}")`);
+      await page.eval(() => { const b = window.__hd.battle; b.squads = b.squads.filter((q) => q.owner === 0); });
+      ok(await waitFor((id) => !window.__hd.threatInfo().some((t) => t.siteId === id), 5000, to), `and no longer once they are gone ("${await chip()}")`);
     }
 
     // 5a. supply lines and front lines (DESIGN 4.3, 4.4), with REAL input: a Ctrl-drag (a long-press drag on touch) makes a standing line that keeps sending; the same

@@ -3,11 +3,11 @@
 // what happens when nobody gives another order, whatever rule is at work. They were formulas of their own, which knew few of the rules.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBattle, step, issue, previewSend } from '../battle/sim.js';
+import { createBattle, step, issue, previewSend, previewSlices } from '../battle/sim.js';
 import { buildArena, canBuildArena } from '../battle/arena.js';
 import { think } from '../battle/ai.js';
 import { decide } from '../battle/bot.js';
-import { computeThreats } from '../scenes/battleThreat.js';
+import { computeThreats, createThreatWatch } from '../scenes/battleThreat.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { playerBattleStats, enemyBattleStats } from '../meta/progression.js';
@@ -203,6 +203,22 @@ test('a settlement that falls because its keep does: no number of troops there w
   assert.deepEqual([chips.get(2).text, chips.get(2).short], ['falls', null]);
 });
 
+test('without `short` a forecast says the same, and plays the fight once', () => {
+  const pieces = (battle, from, to, opts) => { let n = 1; const play = previewSlices(battle, from, to, 1, opts, 'send'); for (let r = play.next(); !r.done; r = play.next()) n += r.value ? 0 : 1; return n; };
+  let [once, all] = [0, 0];
+  for (const [rule, make, to, , from = [0]] of SENDS) {
+    for (const more of [0, 100]) {
+      const battle = make();
+      battle.sites[to].troops += more;
+      const said = previewSend(battle, from, to, 1);
+      assert.deepEqual(previewSend(battle, from, to, 1, { short: false }), { ...said, short: null }, rule);
+      const [a, b] = [pieces(battle, from, to, { short: false }), pieces(battle, from, to, null)];
+      if (said.outcome === 'fail') { once += a; all += b; } else assert.equal(a, b, rule);
+    }
+  }
+  assert.ok(all > 1.9 * once, `${once} pieces, ${all} with the number`);
+});
+
 test('nothing to send: no troops march, and none are short', () => {
   const p = previewSend(road([[0, 'camp', 0, 0.8], [6, 'village', 2, 50], KEEP]), [0], 1, 1);
   assert.deepEqual([p.sending, p.outcome, p.short, p.routable], [0, 'fail', null, true]);
@@ -266,4 +282,57 @@ test('all through real battles: the kept copy answers like a fresh one, and no r
     }
   }
   assert.ok(asked >= 80 && chips >= 20 && kinds.size >= 5, `${asked} sends, ${chips} chips, ${[...kinds]}`);
+});
+
+// A slow phone plays a forecast over many frames (PLAN-PHASE17 17AG). Meanwhile the battle goes on, others are asked, and more orders are given
+test('all through real battles: played in pieces while the battle goes on, both forecasts say what they would have said at once', () => {
+  let ms = 0;
+  const now = () => ms++; // a piece takes a millisecond: one to a frame
+  const kinds = { capture: 0, fail: 0, reinforce: 0, noRoute: 0, chips: 0 };
+  let longest = 0;
+  for (const [seed, dynasty, opts, pick] of [[3, 4, {}, (r) => r.twist], [7, 3, {}, (r) => !r.twist], [11, 7, { crownOfAges: true }, (r) => r.throne], [12, 6, { archipelago: true }, (r) => r.id % 5 === 0]]) {
+    const world = generateWorld(seed, { dynasty, ...opts });
+    const base = createGame(seed, world, 0);
+    base.dynasty.level = dynasty;
+    for (const target of world.regions.filter((r) => base.owner[r.id] !== 0 && pick(r)).slice(0, 3)) {
+      const owner = base.owner.map((o, id) => (target.neighbors.includes(id) ? 0 : o));
+      if (!canBuildArena(world, owner, target.id)) continue;
+      const enemy = enemyBattleStats(world, { ...base, owner }, target.id);
+      const player = { ...playerBattleStats({ ...base, owner }, world, target.id), atk: enemy.atk, def: enemy.def, campTroops: 25 * enemy.troopMult };
+      const battle = createBattle(buildArena(world, owner, target.id, player, enemy), player, enemy);
+      const memo = {};
+      const watch = createThreatWatch(now, 0);
+      let send = null; // the one under way: { play, right, frames }
+      let chips = { seen: watch({ squads: [] }, 0), right: null }; // the last whole answer, and what the one under way must say
+      for (let k = 0; k < 500 && !battle.result; k++) {
+        const where = `region ${target.id} of seed ${seed}, ${battle.t.toFixed(1)} s`;
+        if (!send) {
+          const mine = battle.sites.filter((s) => s.owner === 0).map((s) => s.id).slice(0, 2);
+          const to = battle.sites.filter((s) => !mine.includes(s.id)).map((s) => s.id)[k % (battle.sites.length - mine.length)];
+          send = { play: previewSlices(battle, mine, to, 0.5, null, 'drag'), right: previewSend(copy(battle), mine, to, 0.5), frames: 0 };
+        }
+        const { done, value } = send.play.next();
+        send.frames += 1;
+        if (value) assert.deepEqual({ ...value, short: null }, { ...send.right, short: null }, where); // also the answer it gives before the number is known
+        if (done) {
+          assert.equal(value.short, send.right.short, where);
+          kinds[value.outcome] += 1;
+          longest = Math.max(longest, send.frames);
+          send = null;
+        }
+        chips.right ??= [...computeThreats(copy(battle))];
+        const seen = watch(battle, 0);
+        if (seen !== chips.seen) {
+          assert.deepEqual([...seen], chips.right, where);
+          kinds.chips += seen.size;
+          chips = { seen, right: null };
+        }
+        for (const c of think(battle, battle.t)) issue(battle, c);
+        for (const c of decide(battle, battle.t, memo)) issue(battle, c);
+        if (k % 7 === 3) { computeThreats(battle); previewSend(battle, [0], 1, 0.5); } // others ask in between
+        step(battle, TICK_SEC);
+      }
+    }
+  }
+  assert.ok(kinds.capture > 40 && kinds.fail > 40 && kinds.chips > 300 && longest > 40, JSON.stringify({ ...kinds, longest }));
 });

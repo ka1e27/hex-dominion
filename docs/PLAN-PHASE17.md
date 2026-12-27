@@ -1,6 +1,6 @@
 # Phase 17: Honest numbers, a defeat that explains itself
 
-Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17X). Lead: the Claude
+Status: **built, 2026-10-29; further rounds 2026-11-26 to 2026-12-27** (17A's kill rule, 17C to 17AG). Lead: the Claude
 session (small enough to do without engineers).
 
 **Why this phase.** A first-session playtest (tools/playtest.mjs, desktop, seed 7) won its third battle by sending 244
@@ -544,7 +544,7 @@ against what then happened when nobody gave another order:
 - **The Throne's ward.** His keep cannot fall before he has borrowed 3 weapons, whatever you send, and nothing said so: the
   arrow was green, or asked for more troops. It says "Warded until he has borrowed every weapon"; the Codex has a line too.
 - **No battle changed.** The sim and the bots never ask a forecast: 43 whole battles end in the same state, byte for byte.
-  Its cost: about 0.5 ms for a send, 0.2 ms (at most 0.7) for all chips, asked four or five times a second.
+  What a forecast costs in the browser, and how it no longer holds a frame: 17AG.
 - Tests: battle.forecast (every rule in a close fight, against the real send or attack on a copy), ui.forecast, app.codexTruth;
   mutation-checked. The old formulas fail 14 of its 18 sends and 11 of its 12 attacks. Two browser checks (desktop: a resting
   pointer; Night: the spoken cursor) fail on the code before.
@@ -1149,6 +1149,32 @@ open; the band has 10 s now, as the others in that section. The one screen with 
 without need: giving up, trying again and giving up again within five seconds stops and starts the battle four times. A real change that a press elsewhere brings is no longer counted, once for each press; the guard has a test of its own at the
 start of `presses`.
 
+## 17AG. A forecast holds no frame (ninth round)
+The last speed comparison with the live version showed a Tide Fortress fight taking 14 to 22% more processor time a frame. About half of
+that is the wider framing (17Q, 17R: more land, more clouds). The other half were the forecasts of 17N, which play the fight ahead. 17N
+called them cheap, from a measurement outside the browser. In the page, in milliseconds (every garrison at 60 or more, so the fights are long):
+
+| | On this machine | Four times slower |
+|---|---|---|
+| What a held drag asks, five times a second | 4, at most 19 | 15 to 18, at most 44 |
+| The chips, four times a second | 1 to 2 | 6, at most 12 |
+
+- **A send that fails is played up to three times** ("12 short" is tried out): about 550 ticks, all in one frame. On a slow phone the
+  battle stumbled as long as a finger rested on a settlement. The live version has a formula there, quick and wrong in 3 to 26% of sends.
+- **Both are played over several frames now**, in pieces of `FORECAST.sliceTicks` ticks, as many as fit into a tenth of the frame's time
+  (`frameShare`). All pieces play on from the battle as it stood when the forecast began, and the last whole answer stands until the
+  next is done, so they say exactly what they said before.
+- **A new settlement is still answered at once.** One play tells whether the send takes it, and with it the arrow's colour. How many troops
+  are missing follows some frames later: "Send 30 … not enough", then ", 12 short".
+- **The tutorial's gold arrow** asked every settlement four times a second, each time with that number, which nobody sees there. It plays
+  each once now (`{ short: false }`).
+- **Measured**, a held drag at a processor four times slower, three runs of each in turn: in nine of ten frames with a forecast in them it
+  took up to 13 to 16 ms, now 7 to 8; the longest 25 to 32, now 14 to 17; altogether 61 to 68 ms a second, now 49 to 52.
+- Tests: battle.forecast (played in pieces through whole battles, while orders are given and others ask, both say what they would have said
+  at once), ui.forecast (the share of a frame, the rest between two, a new question, none any more); 26 of 26 mutations are caught.
+  Browser (desktop, phone): the number of missing troops comes, and a settlement that is marched on has its chip, until they are gone.
+  No browser check had ever looked at a chip. Both fail when the scene's part is taken out.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -1187,4 +1213,5 @@ start of `presses`.
 - `node tools/check.mjs --only=desktop,toplane,variety`, and `--engine=webkit --only=toplane,variety,robust` (17AE)
 - `node tools/check.mjs --only=challenges,goals,codex`, the same with `--engine=webkit`, `TEXTAUDIT_ONLY=cards node tools/check.mjs --only=textaudit`, `PRESSES_ONLY=guard node tools/check.mjs --only=presses` (17AF; `CHALLENGES_ONLY=panels,nogold` runs the
   two pages that are its own)
+- `node tools/check.mjs --only=desktop,phone`, and `--engine=webkit --only=desktop,phone` (17AG)
 - the full `node tools/check.mjs`

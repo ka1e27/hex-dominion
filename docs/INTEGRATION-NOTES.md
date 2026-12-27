@@ -335,6 +335,9 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   HUD counter (bounty credited when the first coin lands), newly attackable regions pulse extra bright.
 - **Battle scene**: `battleThreat.js` (pure) says what becomes of each threatened player site, like `previewSend`: both play
   the battle on, on a scratch copy (PLAN-PHASE17 17N); `−14 · holds` / `falls, 6 short` chips under the badge, at ~4 Hz.
+  The scene never plays one in one go: `createThreatWatch` (chips) and `createForecast().work(dt)` (the held drag) take a frame's
+  share each (17AG). A forecast played in pieces needs a scratch copy of its own (`trialOf(battle, use)`): another one asked
+  meanwhile would play on in the middle of it.
   `arenaOwnership.js` (pure): nearest-site Voronoi owner per tile, capture ripple, surrender cascade, victory flood.
   `render/arenaLayer.js`: live territory + a soft hex-outline dim mask baked once per battle.
   Enemy squads draw a dashed route to their target (`units.drawIntent`).

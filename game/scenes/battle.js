@@ -66,7 +66,7 @@ import { createBattleThrone } from './battleThrone.js'; // PLAN-PHASE13: the Thr
 import { drawSeaLane } from '../render/seaMarks.js';
 import { createBattleBoons } from './battleBoons.js';
 import { championTitle } from '../meta/leaders.js';
-import { computeThreats } from './battleThreat.js';
+import { createThreatWatch } from './battleThreat.js';
 import { createForecast, forecastText, shownOutcome, cutText } from './battleForecast.js';
 import { matches, bindingOf, actionFor } from '../ui/keymap.js';
 import { cameUp, isDoublePress, pressing } from '../ui/press.js';
@@ -143,7 +143,7 @@ export function createBattleScene(services) {
   let crownResult = null; // { summary, crowns, parSec } once a win is decided
   let lastOwnerSnapshot = null; // per-site owner just before the tick that just ran
   let threats = new Map();
-  let lastThreatMs = -1e9;
+  let watchThreats = null;
   let arrowPick = { battle: null, atMs: -1e9, pick: null }; // the tutorial arrow's settlement
   let lastHudMs = -1e9;
   const siteFlash = new Map(); // site id -> ms until which its badge flashes red (just lost)
@@ -928,6 +928,7 @@ export function createBattleScene(services) {
       const gesture = !!(downInfo && (downInfo.ctrl || downInfo.alt)) || (!!armedSupply && downId != null && armedSupply.siteId === downId);
       armedSupply = null;
       drag = { kind, from, target: null, currentWorld: { x: wx, y: wy }, supply: autoMode !== gesture, unroutable: [] };
+      forecast.forget();
     } else if (kind === 'lasso') {
       drag = { kind, x0: sx, y0: sy, x1: sx, y1: sy };
     }
@@ -956,7 +957,7 @@ export function createBattleScene(services) {
       const target = hitTestSites(allSiteCandidates(), camera, sx, sy);
       drag.target = target;
       if (target != null && drag.from.length && !drag.from.includes(target)) {
-        const preview = forecast(battle, drag.from, target, drag.supply ? SUPPLY.fraction : sendFraction, drag.supply ? { auto: true } : null);
+        const preview = forecast.ask(battle, drag.from, target, drag.supply ? SUPPLY.fraction : sendFraction, drag.supply ? { auto: true } : null);
         drag.outcome = shownOutcome(preview, garrisonHidden(target)); // the arrow turns green (capture), red (not enough) or grey (no route), like the tooltip says
         drag.unroutable = preview.unroutable;
         // on a phone the words sit about 60 px above the finger, which would otherwise cover them
@@ -965,6 +966,7 @@ export function createBattleScene(services) {
       } else {
         drag.outcome = null;
         drag.unroutable = [];
+        forecast.forget();
         ui.tooltip.update({ visible: false });
       }
     } else if (kind === 'lasso') {
@@ -1025,7 +1027,7 @@ export function createBattleScene(services) {
     if (site.owner === PLAYER_OWNER) return selection.has(site.id) ? 'Selected. Enter deselects it.' : 'Enter selects it.';
     const from = selection.size > 0 ? [...selection] : (campSite() ? [campSite().id] : []);
     if (!from.length) return '';
-    const pv = forecast(battle, from, site.id, autoMode ? SUPPLY.fraction : sendFraction, autoMode ? { auto: true } : null);
+    const pv = previewSend(battle, from, site.id, autoMode ? SUPPLY.fraction : sendFraction, autoMode ? { auto: true } : null);
     return `Enter sends from ${selection.size > 0 ? 'your selection' : 'the War Camp'}: ${autoMode ? supplyPreviewText(pv, from, site.id) : forecastText(pv, garrisonHidden(site.id))}.`;
   }
 
@@ -1631,7 +1633,7 @@ export function createBattleScene(services) {
     let bestScore = Infinity;
     for (const s of battle.sites) {
       if (s.owner === PLAYER_OWNER) continue;
-      const pv = previewSend(battle, [camp.id], s.id, sendFraction);
+      const pv = previewSend(battle, [camp.id], s.id, sendFraction, { short: false });
       if (pv.outcome === 'noRoute') continue; // the front-line rule: the lesson never points at a settlement the camp may not attack (its arrival time reads 0, which used to win the ranking)
       const roomy = pv.outcome === 'capture' && pv.remaining >= pv.sending * 0.2;
       const score = (roomy ? 0 : pv.outcome === 'capture' ? 500 : 1000) + pv.arriveSec;
@@ -2001,11 +2003,8 @@ export function createBattleScene(services) {
       music.setAssault(battleAssault(battle));
     }
 
-    if (phase === 'live' && nowMs - lastThreatMs >= THREAT_HZ_MS) {
-      lastThreatMs = nowMs;
-      threats = computeThreats(battle);
-    }
-    if (phase === 'live' && drag && drag.kind === 'send' && drag.target != null && nowMs - drag.movedMs >= FORECAST.refreshMs) redrawDrag();
+    if (phase === 'live') threats = watchThreats(battle, dt);
+    if (phase === 'live' && drag && drag.kind === 'send' && drag.target != null && (forecast.work(dt) || nowMs - drag.movedMs >= FORECAST.refreshMs)) redrawDrag();
 
     // --- draw ---
     const world0 = world;
@@ -2153,7 +2152,7 @@ export function createBattleScene(services) {
     hitStopUntilMs = 0;
     surrenderSites = [];
     threats = new Map();
-    lastThreatMs = -1e9;
+    watchThreats = createThreatWatch(() => performance.now(), THREAT_HZ_MS);
     siteFlash.clear();
     assaultSpark.clear();
     paused = false;

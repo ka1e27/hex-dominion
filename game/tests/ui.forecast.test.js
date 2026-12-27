@@ -1,10 +1,11 @@
-// What the drag says about a send (scenes/battleForecast.js, PLAN-PHASE17 17N): the forecast in words, what the night keeps to itself, and how
-// often it is asked. The forecast itself: battle.forecast.test.js.
+// What the drag says about a send (scenes/battleForecast.js, PLAN-PHASE17 17N): the forecast in words, what the night keeps to itself, how often
+// it is asked, and how it and the chips (scenes/battleThreat.js) are played over several frames (17AG). The forecasts themselves: battle.forecast.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createForecast, forecastText, shownOutcome } from '../scenes/battleForecast.js';
-import { createBattle } from '../battle/sim.js';
-import { FORECAST } from '../config/battle.js';
+import { computeThreats, createThreatWatch } from '../scenes/battleThreat.js';
+import { createBattle, issue, previewSend, step } from '../battle/sim.js';
+import { FORECAST, TICK_SEC } from '../config/battle.js';
 
 const said = (p) => ({ sending: 30, arriveSec: 5, outcome: 'fail', remaining: 12.4, short: null, warded: false, routable: true, unroutable: [], ...p });
 
@@ -26,24 +27,112 @@ test('by night a hidden garrison stays hidden: neither the words nor the colour 
   for (const outcome of ['capture', 'fail', 'noRoute', 'reinforce']) assert.equal(shownOutcome(said({ outcome }), false), outcome);
 });
 
-test('a resting pointer asks a few times a second, a new question at once', () => {
-  const tiles = Array.from({ length: 6 }, (_, q) => ({ i: q, q, r: 0, x: q * Math.sqrt(3), y: 0, cost: 1, terrain: 'grass', region: 0 }));
-  const stats = { atk: 1, def: 1, growth: 0, speed: 1, powers: {} };
-  const battle = () => createBattle({ enemyFaction: 2, tiles, focus: { minX: 0, maxX: 9, minY: 0, maxY: 0 },
-    sites: [[0, 'camp', 0, 40], [3, 'village', 2, 30], [5, 'keep', 2, 60]].map(([tile, type, owner, troops], id) => ({ id, settlement: id, tile, type, owner, troops })) }, stats, { ...stats, factionId: 2 });
-  let ms = 1000;
-  const ask = createForecast(() => ms);
-  const b = battle();
-  const first = ask(b, [0], 1, 0.5);
-  assert.equal(first.outcome, 'fail');
-  b.sites[1].troops = 5;
-  ms += FORECAST.refreshMs - 1;
-  assert.equal(ask(b, [0], 1, 0.5), first, 'the same question, a moment later');
-  ms += 1;
-  assert.equal(ask(b, [0], 1, 0.5).outcome, 'capture', 'the battle has moved on');
-  const now = (...q) => { const last = ask(b, [0], 1, 0.5); const p = ask(...q); assert.notEqual(p, last); return p; };
-  assert.equal(now(b, [0], 2, 0.5).outcome, 'fail', 'another settlement');
-  assert.equal(now(b, [0], 1, 1).sending, 40, 'another size');
-  assert.equal(now(battle(), [0], 1, 0.5).outcome, 'fail', 'another battle');
+test('a send that fails says so before the number of troops it lacks is known', () => {
+  assert.equal(forecastText(said({})), 'Send 30 … not enough');
+  assert.equal(forecastText(said({ unroutable: [4] })), 'Send 30 … not enough (1 cannot reach)');
+});
+
+const FRAME = 1 / 60;
+const stats = { atk: 1, def: 1, growth: 0, speed: 1, powers: {} };
+/** One road: a camp with 40 troops, a village with 30, a keep with 60. */
+const field = () => createBattle({ enemyFaction: 2, tiles: Array.from({ length: 6 }, (_, q) => ({ i: q, q, r: 0, x: q * Math.sqrt(3), y: 0, cost: 1, terrain: 'grass', region: 0 })), focus: { minX: 0, maxX: 9, minY: 0, maxY: 0 },
+  sites: [[0, 'camp', 0, 40], [3, 'village', 2, 30], [5, 'keep', 2, 60]].map(([tile, type, owner, troops], id) => ({ id, settlement: id, tile, type, owner, troops })) }, stats, { ...stats, factionId: 2 });
+/** A clock that stands still while it is read: every frame's share is one piece, the least there is. `step` makes each reading take that long. */
+const clock = () => { const c = { ms: 1000, step: 0, reads: 0 }; c.now = () => { c.reads += 1; c.ms += c.step; return c.ms; }; return c; };
+const finish = (forecast, dt = FRAME) => { for (let n = 1; n < 2000; n++) if (forecast.work(dt)) return n; throw new Error('never done'); };
+
+test('a new question is answered at once, only the number of troops a failing send lacks comes some frames later', () => {
+  const c = clock();
+  c.step = 1; // a piece takes as long as half a frame's share
+  const forecast = createForecast(c.now);
+  const b = field();
+  const now = (...q) => { const last = forecast.ask(b, [0], 1, 0.5); const p = forecast.ask(...q); assert.notEqual(p, last); return p; };
+  const first = now(b, [0], 1, 1);
+  assert.deepEqual([first.outcome, first.sending, first.short], ['capture', 40, null], 'another size');
+  assert.equal(forecast.work(FRAME), false, 'nothing is left to play for a send that takes it');
+  assert.equal(now(field(), [0], 1, 0.5).outcome, 'fail', 'another battle');
   now(b, [0], 1, 0.5, { auto: true });
+  const keep = now(b, [0], 2, 0.5);
+  assert.equal(forecastText(keep), 'Send 20 … not enough', 'another settlement');
+  assert.equal(forecast.work(FRAME), false);
+  assert.deepEqual([forecast.ask(b, [0], 2, 0.5), keep.short], [keep, null], 'under way, and not a word of it before it is done');
+  assert.ok(finish(forecast) > 1, 'it takes more than one frame');
+  const whole = previewSend(b, [0], 2, 0.5);
+  assert.ok(whole.short > 0);
+  assert.deepEqual(forecast.ask(b, [0], 2, 0.5), whole, 'the same as one played in one go');
+});
+
+test('a resting pointer asks a few times a second, and the last answer stands until the next is done', () => {
+  const c = clock();
+  const forecast = createForecast(c.now);
+  const b = field();
+  const ask = () => forecast.ask(b, [0], 2, 0.5);
+  ask();
+  finish(forecast);
+  const first = ask();
+  b.sites[2].troops = 5;
+  c.ms += FORECAST.refreshMs - 1;
+  assert.equal(ask(), first, 'the same question, a moment later');
+  assert.equal(forecast.work(FRAME), false, 'nothing is under way yet');
+  c.ms += 1;
+  c.step = 1;
+  assert.equal(ask(), first);
+  assert.equal(forecast.work(FRAME), false);
+  for (let n = 0; ask() === first; n++) { // the pointer trembles: it asks every frame, and that does not begin it anew
+    assert.ok(n < 200, 'the next one is under way for ever');
+    forecast.work(FRAME);
+  }
+  assert.equal(ask().outcome, 'capture', 'the battle has moved on');
+  assert.equal(forecast.work(FRAME), false, 'and it rests again');
+});
+
+test('another question, or none for a while, ends the one under way', () => {
+  const c = clock();
+  c.step = 1;
+  const forecast = createForecast(c.now);
+  const b = field();
+  forecast.ask(b, [0], 2, 0.5); // its number is under way
+  const other = forecast.ask(b, [0], 1, 1);
+  for (let n = 0; n < 50; n++) assert.equal(forecast.work(FRAME), false);
+  assert.equal(forecast.ask(b, [0], 1, 1), other);
+  forecast.ask(b, [0], 2, 0.5);
+  forecast.forget(); // the pointer left the settlement
+  for (let n = 0; n < 50; n++) assert.equal(forecast.work(FRAME), false);
+  b.sites[2].troops = 5;
+  assert.equal(forecast.ask(b, [0], 2, 0.5).outcome, 'capture', 'back on it: how it is now, not how it was');
+});
+
+test('a forecast takes its share of a frame and no more, however long it is', () => {
+  const c = clock();
+  c.step = 0.5; // ms a piece takes
+  for (const [dt, pieces] of [[1 / 120, 2], [1 / 60, 4], [1 / 20, 10]]) {
+    const forecast = createForecast(c.now);
+    const b = field();
+    for (const s of b.sites) s.troops *= 10; // a long fight
+    forecast.ask(b, [0], 2, 0.5);
+    c.reads = 0;
+    assert.equal(forecast.work(dt), false);
+    assert.equal(c.reads - 1, pieces, `a frame of ${(dt * 1000).toFixed(0)} ms`); // the clock is read before the first piece and after each
+  }
+});
+
+test('the chips: asked anew every so often, played a share at a time, the last whole answer stands', () => {
+  const c = clock();
+  const watch = createThreatWatch(c.now, 250);
+  const b = field();
+  issue(b, { type: 'send', owner: 2, from: 2, to: 0, fraction: 1 });
+  step(b, TICK_SEC);
+  c.step = 1; // half a frame's share: two pieces to a frame
+  const none = watch(b, FRAME);
+  assert.equal(none.size, 0, 'under way');
+  let frames = 1;
+  let chips = none;
+  while (chips === none && frames < 500) { chips = watch(b, FRAME); frames += 1; }
+  assert.ok(frames > 2, `${frames} frames`);
+  assert.equal(chips.get(0).text, computeThreats(b).get(0).text);
+  c.step = 0;
+  b.squads = [];
+  assert.equal(watch(b, FRAME), chips, 'it rests');
+  c.ms += 250;
+  assert.equal(watch(b, FRAME).size, 0, 'asked again');
 });

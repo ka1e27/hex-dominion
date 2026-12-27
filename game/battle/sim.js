@@ -266,23 +266,31 @@ export function step(battle, dt) {
   return battle;
 }
 
-const trials = new WeakMap(); // battle -> its scratch copy, kept: tile lookups and routes are then built once, not for every forecast
+const trials = new WeakMap(); // battle -> its scratch copies by use, kept: tile lookups and routes are then built once, not for every forecast
 
-/**
- * A scratch copy of the battle as it stands, to play on with step() without the battle knowing (previewSend, scenes/battleThreat.js). Orders
- * already queued go with it. A battle is plain JSON, so all of it is copied, but for the arena and the player's stats, which no rule changes.
- */
-export function trialOf(battle) {
-  let trial = trials.get(battle);
-  if (!trial) { trial = {}; trials.set(battle, trial); }
-  const { arena, player, events: _, ...live } = battle;
-  for (const key of Object.keys(trial)) if (!(key in battle)) delete trial[key];
-  return Object.assign(trial, JSON.parse(JSON.stringify(live)), { arena, player, events: [] });
+/** The battle as it stands, as text (it is plain JSON): all of it but the arena and the player's stats, which no rule changes. Orders already queued go with it. */
+function standing(battle) {
+  const { arena, player, events, ...live } = battle;
+  return JSON.stringify(live);
 }
 
-/** One play of a send on a scratch copy (previewSend), its first squad `extra` troops stronger; `each`: the defenders one more troop is worth. */
-function playSend(battle, owner, froms, to, fraction, opts, extra) {
-  const trial = trialOf(battle);
+/**
+ * A scratch copy of the battle, to play on with step() without the battle knowing (previewSlices, scenes/battleThreat.js).
+ * @param {string} [use] whose: a forecast is played over several frames, so another one meanwhile must not have the same copy
+ * @param {string} [from] the battle as it stood (standing) when the forecast began; by now it may have moved on
+ */
+export function trialOf(battle, use = 'send', from = standing(battle)) {
+  let kept = trials.get(battle);
+  if (!kept) { kept = {}; trials.set(battle, kept); }
+  const trial = kept[use] || (kept[use] = {});
+  const next = { ...JSON.parse(from), arena: battle.arena, player: battle.player, events: [] };
+  for (const key of Object.keys(trial)) if (!(key in next)) delete trial[key];
+  return Object.assign(trial, next);
+}
+
+/** One play of a send on a scratch copy (previewSlices), its first squad `extra` troops stronger; `each`: the defenders one more troop is worth. */
+function* playSend(trial, owner, froms, to, fraction, opts, extra) {
+  const since = trial.t;
   const queued = trial.commands;
   trial.commands = [];
   for (const cmd of queued) applyCommand(trial, cmd, trial.t); // given under Pause: they go out before this one
@@ -310,9 +318,10 @@ function playSend(battle, owner, froms, to, fraction, opts, extra) {
   const coming = () => trial.squads.filter((q) => bound.has(q.id));
   const until = trial.t + FORECAST.maxSec;
   let arrived = false;
-  while (trial.t < until && !trial.result && coming().length && !(hostile && target.owner === owner)) {
+  for (let n = 1; trial.t < until && !trial.result && coming().length && !(hostile && target.owner === owner); n++) {
     step(trial, TICK_SEC);
-    if (!arrived) { out.arriveSec = trial.t - battle.t; arrived = sent.some((q) => q.seg >= q.path.length); }
+    if (!arrived) { out.arriveSec = trial.t - since; arrived = sent.some((q) => q.seg >= q.path.length); }
+    if (n % FORECAST.sliceTicks === 0) yield;
   }
 
   out.remaining = target.troops;
@@ -337,7 +346,7 @@ function playSend(battle, owner, froms, to, fraction, opts, extra) {
  *
  * Front lines (DESIGN §4.4): `routable` is true when at least one source has a legal route; `unroutable` lists the source site ids that have none
  * (a real send drops them). When no source can route, `outcome` is `'noRoute'` and nothing is sent.
- * @param {{auto?: boolean}} [opts] `auto`: as a supply line sends it
+ * @param {{auto?: boolean, short?: boolean}} [opts] `auto`: as a supply line sends it; `short: false`: without `short`, which takes two more plays
  * @returns {{ sending: number, arriveSec: number, outcome: 'capture'|'fail'|'reinforce'|'noRoute', remaining: number, short: number|null,
  *   warded: boolean, routable: boolean, unroutable: number[] }}
  *   sending: the troops that march (a Vanguard's extra ones included); arriveSec: until the first of them arrive; remaining: your troops there and on
@@ -345,12 +354,25 @@ function playSend(battle, owner, froms, to, fraction, opts, extra) {
  *   warded (a 'fail'): it is the Throne's keep, which cannot fall yet, so waiting helps and more troops do not.
  */
 export function previewSend(battle, from, to, fraction, opts = null) {
+  const play = previewSlices(battle, from, to, fraction, opts, 'send');
+  for (;;) { const { done, value } = play.next(); if (done) return value; }
+}
+
+/**
+ * previewSend in pieces of FORECAST.sliceTicks ticks (scenes/battleForecast.js): the battle may go on between them, all play on from how it stood at
+ * the first. A send that fails yields its answer without `short` as soon as that is known, then plays on for the number.
+ * @param {string} use whose scratch copy it plays on (trialOf)
+ */
+export function* previewSlices(battle, from, to, fraction, opts, use) {
   const froms = Array.isArray(from) ? from : [from];
   const sources = froms.map((id) => battle.sites[id]).filter(Boolean);
   if (!battle.sites[to] || !sources.length) return { sending: 0, arriveSec: 0, outcome: 'fail', remaining: 0, short: null, warded: false, routable: false, unroutable: [] };
   const owner = sources.some((s) => s.owner === PLAYER_OWNER) ? PLAYER_OWNER : sources[0].owner;
-  const { out, each } = playSend(battle, owner, froms, to, fraction, opts, 0);
-  if (out.outcome !== 'fail' || out.warded || !out.sending) return out;
+  const start = standing(battle);
+  const play = (extra) => playSend(trialOf(battle, use, start), owner, froms, to, fraction, opts, extra);
+  const { out, each } = yield* play(0);
+  if (out.outcome !== 'fail' || out.warded || !out.sending || (opts && opts.short === false)) return out;
+  yield { ...out };
   // the bigger send is played too: its longer fight lets the garrison regrow a little, and arrows on the road take their share. What the troops
   // added to it were really worth says how many more it needs
   let added = 0;
@@ -360,7 +382,7 @@ export function previewSend(battle, from, to, fraction, opts = null) {
   for (let k = 0; k <= FORECAST.shortTries; k++) {
     out.short += Math.ceil(left / worth) + 1;
     if (k === FORECAST.shortTries) break;
-    const more = playSend(battle, owner, froms, to, fraction, opts, out.short).out;
+    const more = (yield* play(out.short)).out;
     if (more.outcome !== 'fail') break;
     if (more.remaining < left) worth = (left - more.remaining) / (out.short - added);
     added = out.short;

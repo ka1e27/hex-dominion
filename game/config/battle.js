@@ -110,7 +110,9 @@ export const SUPPLY = Object.freeze({
 export const FORECAST = Object.freeze({
   maxSec: 120,        // ... for at most this many battle seconds
   shortTries: 2,      // a send that fails is played again with the troops it lacks, at most this often: "12 short" must be enough
-  refreshMs: 200,     // and is asked again at most this often (real time) while the pointer stays over one settlement: it costs about 0.5 ms
+  refreshMs: 200,     // and is asked again at most this often (real time) while the pointer stays over one settlement
+  sliceTicks: 20,     // A whole one takes about 4 ms on a computer, 15 to 45 on one four times slower. So it is played in pieces of this many ticks,
+  frameShare: 0.1,    // as many to a frame as fit into this share of its time
 });
 
 // Enemy scaling by DEPTH (progression.js enemyDepth: every region but the start is a rung on one evenly spaced
