@@ -1438,7 +1438,8 @@ Spec: `docs/PLAN-PHASE15.md` §15B. Gallery `screenshots/phase15/` (`text-<w>x<h
 document start (`Page.addScriptToEvaluateOnNewDocument`); at window capture phase it records the interactive element under each pointerdown (button, link,
 input, tab, switch...) and at pointerup fails the press when that element's CENTRE moved more than 2 px, or it was hidden or removed (THE CLICK RULE).
 It also reports words or a picture replaced inside the pressed control, and, on every page and without any press, the words of a visible control that are replaced while it stands there (17X: `setText` in
-ui/dom.js is the way; what a press on the control itself changes within 1.5 s is its own affair).
+ui/dom.js is the way) and a picture in it that is built again four times in five seconds (a refresh that rebuilds what has not changed). What a press on the control itself changes within 1.5 s is its
+own affair.
 Violations reach Node through the CDP binding `__hdShift`; `section(name, fn)` in check.mjs asserts "[name] layout-shift guard" after each section. The centre,
 not the edges: `.btn:active` drops 1 px and scales 0.98, a power button scales 0.94. Exempt: a hold-to-confirm button (`.is-hold` with
 `html[data-hold-confirm]`) that completes and closes its dialog before the release. `--only=a,b` now runs several sections; check.mjs prints the first

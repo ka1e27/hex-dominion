@@ -950,7 +950,8 @@ the press, not even by the same words. Chrome and the others mind only an elemen
   battles changes its clocks every second, a cooling power its number.
 - **The rule:** what a refresh changes in a control goes INTO the text that is there (`setText` in `ui/dom.js`). It takes the place of 17 copies of "write only what has changed", which left the same words alone and
   replaced the others.
-- **How it stays so:** the guard that watches every press of every check now reports the words of a control that are replaced, under a press and while it simply stands there. On the code before it fails with
+- **How it stays so:** the guard that watches every press of every check now reports the words of a control that are replaced, under a press and while it simply stands there, and a picture in it that every refresh builds
+  again (that loses clicks in every browser; there is none). On the code before it fails with
   seven reports on the desktop page alone, one of them a press of the check's own. A unit test holds the helper, and forbids another copy of its own.
 - **On an iPhone** the click is made at the end of the tap, for the control and not for its text, so this was probably a fault of Safari on a Mac only (tried on neither, only in the engine).
 - `tools/webkit.js` also gives a pressed button no focus now, as Safari does on a Mac and an iPhone and its Linux build does not.
