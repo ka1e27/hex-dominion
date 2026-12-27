@@ -8,7 +8,7 @@
 //   5. the claimed Relic is in the Reliquary (found, held), the Boon in the owned strip (Realm panel, a real press on its icon shows its line)
 //   6. "Decide later" leaves an offer pending: the HUD's Boon chip; a press on the chip reopens it; a replaced offer shows the gentle note
 //   7. a Duo via dev hooks (Scorched Earth owned, Engineers offered): the pick plays the Duo reveal; the Duo is in the strip
-//   8. every rarity frame (Common, Rare, Legendary, Cursed) and the Champion's eye frame, shot
+//   8. every rarity frame (Common, Rare, Legendary, Cursed) and the Champion's eye frame, shot; two Boons left: two cards, and a reroll that is refused with the reason
 //   9. no console errors
 import { mkdir } from 'node:fs/promises';
 import { makeOpen, settledCentre, LOOK } from './robustChecks.mjs';
@@ -215,6 +215,28 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     await sleep(800);
     await shot('12-champions-eye');
     await pressSel('.boon-later');
+    await sleep(400);
+
+    // 8b. a dynasty that owns nearly every Boon is offered two: no third card left over from the offer before (pressing it closed the draft), and no Renown taken for a
+    // reroll that could only deal the same two again
+    const had = await boons();
+    const last = ['kingslayer', 'secondWind'];
+    await q(async (two) => {
+      const hd = window.__hd; const im = (path) => import(new URL(path, document.baseURI).href);
+      (await im('game/meta/renownState.js')).earnRenown(hd.state, 5, 'deed');
+      hd.grantBoons((await im('game/meta/boons.js')).allBoons().map((b) => b.id).filter((id) => !two.includes(id)));
+      hd.offerBoons('battle'); hd.services.boons.openPending();
+    }, last);
+    const onTable = () => q(() => [...document.querySelectorAll('.boon-draft:not([hidden]) .boon-card')].filter((c) => c.getClientRects().length).map((c) => c.dataset.boon || 'an empty card').sort().join(', '));
+    await sleep(800);
+    ok(await onTable() === last.join(', '), tag(`two Boons are left: two cards (${await onTable()})`));
+    await shot('13-two-left');
+    const purse = () => q(async () => (await import(new URL('game/meta/renownState.js', document.baseURI).href)).renownPoints(window.__hd.state));
+    const renown = await purse();
+    await pressSel('.boon-reroll');
+    ok(await purse() === renown && await q(() => { const b = document.querySelector('.boon-reroll'); return b.disabled && /could only deal these again/.test(b.getAttribute('aria-label')) && /the last ones left/.test(document.querySelector('.boon-draft-sub').textContent); }), tag('a reroll takes nothing, and the card says that these are the last ones left'));
+    ok(await pressSel('.boon-card[data-boon="kingslayer"]') && await t.waitFor(() => document.querySelector('.boon-draft').hidden && window.__hd.state.boons2.owned.includes('kingslayer'), 4000), tag('a press takes one of the two'));
+    await q((b) => { Object.assign(window.__hd.state.boons2, b); window.__hd.services.onBoonsChanged?.(); }, had);
     await sleep(400);
 
     // 9. in battle: Scorched Earth's ground burns and is drawn again after a reload (§7C); Warlord's Mark doubles every Nth squad (a small pop)

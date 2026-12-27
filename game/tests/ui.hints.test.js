@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { placeHint, TIP_GAP } from '../ui/coach.js';
 import { siteBox, siteHalf, regionLabelBox, unionBox, distPointBox, overlapArea, visibleFraction, boxOfRect } from '../app/hintTargets.js';
 import { migrateTutorial } from '../meta/save.js';
-import { CONTROLS } from '../ui/controls.js';
+import { CONTROLS, liveKey } from '../ui/controls.js';
+import { KEY_ACTIONS, defaultBindings, keyLabel, setBindings } from '../ui/keymap.js';
 import { TUTORIAL_STEPS } from '../scenes/timing.js';
 import { RULES } from '../app/tutorialRules.js';
 
@@ -132,6 +133,19 @@ test('the controls card lists every control, in both columns', () => {
   for (const need of ['Pinch', 'Long-press', 'Auto', 'Tap', 'Powers', 'Pause and speed', 'Size bar']) assert.ok(touch.includes(need), `touch column mentions ${need}`);
   assert.match(mouse, /supply line/);
   assert.match(touch, /supply line/);
+  for (const [name, column] of [['mouse', mouse], ['touch', touch]]) assert.match(column, /General's/, `${name} column mentions the General's ability`);
+});
+
+test('the controls card names every key of the key map, and the player\'s own once it is changed', () => {
+  const shown = () => CONTROLS.mouse.map(([k]) => liveKey(k)).join(' ').split(/[ ()]+/);
+  try {
+    for (const a of KEY_ACTIONS) {
+      setBindings(defaultBindings());
+      assert.ok(shown().includes(keyLabel(a.def)), `${a.label}: ${keyLabel(a.def)}`);
+      setBindings({ ...defaultBindings(), [a.id]: 'F9' });
+      assert.ok(shown().includes('F9'), `${a.label}, moved to F9`);
+    }
+  } finally { setBindings(defaultBindings()); }
 });
 
 test('placeHint: the longer tail passes between two controls where there is room for it (17S: on a narrow phone the gold stands above the five buttons)', () => {

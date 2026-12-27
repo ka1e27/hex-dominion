@@ -957,20 +957,42 @@ the press, not even by the same words. Chrome and the others mind only an elemen
 - `tools/webkit.js` also gives a pressed button no focus now, as Safari does on a Mac and an iPhone and its Linux build does not.
 
 ## 17Y. A notice does what its buttons say (ninth round)
-The sections `goals` and `keepsakes`, run in Safari's engine, failed at seven places. Six were the checks' own doing, one was not, and the look at it showed two more like it. All three are in the live version.
+The sections `goals` and `keepsakes`, run in Safari's engine, failed at seven places. Six were the checks' own doing, one was not, and the look at it showed three more like it. All four are in the live version.
 
 | what the player does | before | now |
 |---|---|---|
 | closes a raid's notice with its ✕ | it is back within a second, as often as it is closed: 45 s long, 90 s for a Vendetta | it stays closed |
 | on a phone, taps the envelope of an offer closed for later while a rival is speaking | nothing for up to 3.7 s (3.69 s measured) | the offer is there at once (2 to 12 ms) |
+| on a phone, accepts such an offer (a festival, what deserters offer) while the rival who grumbles about it is speaking | what it brought is said 3.3 s later | after 0.3 s |
 | holds the phone sideways: a raid's notice, a rival's words, then an offer | the raid's "Go" lies below the screen (338 to 400 px of 310) until the offer is gone | both are on the screen (234 to 296) |
 
 - **The countdown of a raid** is written once a second by posting the notice again, and nobody told the one who posts it that it had been closed. A notice can say so now (`onClose`). What is closed stays closed until the
   band arrives, which is news of its own. Nothing is lost by it: the band marches on the map, and the region's card says who comes and when and has a Go of its own, which brings the notice back ("You will be taken there").
 - **The envelope is a press like any other** and is answered as one (17L's `now`). The offer it brings is still an offer: it steps back while a dialog is open and is there again after it.
+  What an accepted offer brought is an answer, too: a rival grumbles about nearly every offer the moment it comes, so on a phone the player's quick answer always met his words. (The merchant's deal was in time: his
+  window ends them.)
 - **The gap a rival's words leave** above a notice with a button stays, so that the button does not slide from under a finger. It goes once the column no longer fits with it, unless a press is under way.
 - **What the checks had wrong:** they pressed a notice that stood still and was not to be seen yet (its entrance begins with the page's next frame, up to a second in that engine on a busy machine), and they pressed 120 px too
   low after the first saved picture, as the test browser opens a bar for downloads. They aim at what can be seen now, and the window grows with its bars.
+
+## 17Z. Every control, pressed once (ninth round)
+No check had noticed the ✕ of a raid's notice in months (17Y), as each was content that the notice went. So `tools/pressall.mjs` (new, by hand) presses every control of 48 screens once, on a desktop and on a phone,
+and asks what is left of the press 1.7 s later. The same was done with every key the game knows. On the live version the tool names the ✕ of a raid and of a Vendetta, on both devices; here 742 presses
+leave nothing that a person should look at. What it found on the way, all of it in the live version:
+
+| what the player does | before | now |
+|---|---|---|
+| owns nearly every Boon of a dynasty, and two are left to offer | a third card is left over from the offer before (after a reload: an empty one); pressing it says "That Boon is no longer on offer." and closes the draft | two cards, and "These are the last ones left." |
+| presses Reroll then | it takes 1 Renown and deals the same two | it is greyed: "it could only deal these again" |
+| presses the key of a power that is not unlocked yet (R and T in a young realm) | nothing | "Unlock this power in the War Council", as a press on its button says |
+| opens the `?` card on a phone (390x844) | the touch controls begin under 19 rows of mouse and keys, 898 px down of 676 to be seen | they come first, all of them in view |
+| looks there for the General's ability (G), the key for the battle's speed (F), Tab on the map of a battle | not named, though the card promises every control | all three |
+
+- **How a dynasty runs out of Boons:** a continent has 25 to 38 regions to take, and 29 to 34 of the 35 Boons can do something on it. Every win at Fair or harder offers one, a region taken back too, so only a long dynasty that
+  is fought through gets there. The rules had thought of it (fewer than three are dealt, and none when none is left), the card had not.
+- **Whose list comes first** in the `?` card is decided by what the player used last, a finger or the mouse (the same question that words the hints). On a desktop the card is 760 px wide instead of 400: both lists side by side,
+  most rows on one line.
+- **The card's test goes by the key map itself**, so that no new key can be forgotten.
 
 ## QA
 - `npm test`
@@ -1000,4 +1022,5 @@ The sections `goals` and `keepsakes`, run in Safari's engine, failed at seven pl
 - `node tools/check.mjs --only=robust,battleline,phase12` (17W)
 - `node tools/check.mjs --only=desktop,phone,panels`, and `--engine=webkit --only=phone` (17X)
 - `node tools/check.mjs --only=frontier,toplane,sideways`, and `--engine=webkit --only=goals,keepsakes` (17Y; `TOPLANE_ONLY=phone` and `SIDEWAYS_ONLY=740` run one screen of theirs)
+- `node tools/pressall.mjs` (17Z; about half an hour; `--only=raid,vendetta` for the ✕ alone), `node tools/check.mjs --only=phase7,options,dialogs` (17Z: the last two Boons, the key of a locked power, the order of the `?` card)
 - the full `node tools/check.mjs`

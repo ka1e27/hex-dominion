@@ -21,7 +21,8 @@ import { renewed } from './press.js';
  * @typedef {Object} BoonDraftData
  * @property {'victory'|'pending'|'champion'} source   where it opened from; 'champion' = the Champion's eye frame
  * @property {string} [regionName]                      the conquest it follows ("Greenreach")
- * @property {BoonCardView[]} choices                   3
+ * @property {BoonCardView[]} choices                   3; 2 or 1 when no more are left
+ * @property {boolean} [last]                           nothing else is left to offer: the card says so (and Reroll is greyed)
  * @property {{ cost: number, can: boolean, reason?: string }|null} reroll   null hides Reroll
  * @property {string} [note]                            a gentle line ("A new offer replaced the one you left.")
  * @property {string} [hint]                            tutorial K1: a static line on the first draft
@@ -73,12 +74,13 @@ export function createBoonDraft({ onPick, onReroll, onLater } = {}) {
 
   // arrow keys move between the cards (a row on desktop, a column on a phone: both axes work)
   listEl.addEventListener('keydown', (e) => {
-    const i = cards.findIndex((c) => c.el === document.activeElement);
+    const shown = cards.filter((c) => !c.el.hidden);
+    const i = shown.findIndex((c) => c.el === document.activeElement);
     if (i < 0) return;
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
-    cards[(i + step + cards.length) % cards.length].el.focus();
+    shown[(i + step + shown.length) % shown.length].el.focus();
   });
 
   function makeCard(i) {
@@ -132,12 +134,15 @@ export function createBoonDraft({ onPick, onReroll, onLater } = {}) {
     el.classList.toggle('is-champion-eye', champ);
     eyeEl.classList.toggle('is-off', !champ);
     setText(kickerEl, champ ? "The Champion's eye" : d.source === 'victory' ? `Spoils of ${d.regionName || 'victory'}` : 'Boon pending');
-    setText(subEl, champ ? 'Your victory over the Champion shows you rarer gifts: every card is Rare or better.' : 'It lasts the dynasty, and Boons stack.');
+    const last = !d.last ? '' : d.choices.length > 1 ? ' These are the last ones left.' : ' This is the last one left.'; // (why Reroll is greyed)
+    setText(subEl, champ ? 'Your victory over the Champion shows you rarer gifts: every card is Rare or better.' : `It lasts the dynasty, and Boons stack.${last}`);
     noteEl.hidden = !d.note;
     setText(noteEl.lastChild, d.note || '');
     hintEl.hidden = !d.hint;
     setText(hintEl.lastChild, d.hint || '');
-    d.choices.slice(0, 3).forEach((v, i) => fillCard(cards[i], v));
+    // a dynasty that owns nearly every Boon is offered two, or one: a card left over kept the offer before, and pressing it closed the draft
+    cards.forEach((c, i) => { const v = d.choices[i]; c.el.hidden = !v; if (v) fillCard(c, v); });
+    listEl.dataset.cards = String(Math.min(cards.length, d.choices.length));
     for (const c of cards) c.el.classList.remove('is-picked', 'is-passed');
     const r = d.reroll;
     rerollBtn.hidden = !r;

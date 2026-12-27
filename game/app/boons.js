@@ -92,13 +92,14 @@ export function createBoons({ getState, getWorld, ui, services, sfx, tutorial })
     const st = getState();
     const p = pendingBoons(st);
     if (!p) return null;
-    const r = rerollBoonsInfo(st);
+    const r = rerollBoonsInfo(st, getWorld());
     const firstDraft = !(st.boons2 && st.boons2.owned && st.boons2.owned.length) && st.settings.hints !== false;
     return {
       source: p.source === 'champion' ? 'champion' : (draftCtx && draftCtx.source) || 'pending',
       regionName: draftCtx ? draftCtx.regionName : '',
       choices: p.choices.map((c) => ({ id: c.id, name: c.name, rarity: c.rarity, cursed: !!c.cursed, icon: boonIcon(c.id, c.icon), text: c.text, duo: duoHintFor(c.id) })),
-      reroll: { cost: r.cost, can: r.can, reason: r.can ? '' : `needs ${r.cost} Renown` },
+      reroll: { cost: r.cost, can: r.can, reason: r.can ? '' : r.reason === 'empty' ? 'it could only deal these again' : `needs ${r.cost} Renown` },
+      last: r.reason === 'empty',
       note: (missedNote || p.missed) && !heldUnseen && !firstDraft ? BOONS.copy.missed : '', // never on the very first draft (Phase 10A: an offer held by the pacer)
       // tutorial K1 (the first draft), a static line inside the dialog (the coach layer sits under dialogs, like D1 in the ceremony)
       hint: firstDraft && !(st.tutorial && st.tutorial.seen && st.tutorial.seen.K1) ? 'Your first Boon: pick the card that suits how you fight. It lasts the dynasty. Not now? Decide later from the Boon chip.' : '',

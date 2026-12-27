@@ -225,8 +225,7 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
     const hi = POWER_ACTIONS.findIndex((a) => matches(a, e));
     if (hi === -1) return;
     const p = lastPowers[hi];
-    if (!p || p.locked) return;
-    onPower?.(p.id);
+    if (p) onPower?.(p.id); // a locked one as well: the scene says how to unlock it, as after a press on its button
   }
   window.addEventListener('keydown', onKeydown);
 

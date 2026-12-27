@@ -27,6 +27,7 @@ Phases 1–6 added goals, rivals and rule-changing dynasties, but a single conqu
 - **Rarities:** Common 65%, Rare 28%, Legendary 7%.
 - **Cursed** Boons (marked) carry a big upside and a real drawback.
 - Rerolling a draft costs 1 Renown.
+- When fewer than three are left, those are offered and the card says that they are the last. A reroll that could only deal the same ones again is refused and costs nothing (PLAN-PHASE17 17Z).
 - **The Champion's eye:** once per dynasty, after a Vendetta win, a **guaranteed Rare-or-better** draft.
 
 **The pool:** about 24 Boons. Final list and numbers in `game/config/boons.js`; each must change behaviour, not just add a percentage.

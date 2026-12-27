@@ -111,6 +111,7 @@
 .hd-controls p { font-size: var(--fs-sm); color: var(--text-muted); margin: 0 0 6px; line-height: 1.4; }
 .hd-controls b { color: var(--text); font-weight: 800; }
 @media (max-width: 640px) { .hd-controls { grid-template-columns: 1fr; } }
+.controls-modal .modal-panel { width: min(760px, 100%); } /* two lists side by side */
 /* Pausing freezes the sim and dims the HUD slightly (PLAYFEEL §3). */
 .battle-hud.is-paused .battle-bottom, .battle-hud.is-paused .battle-top { opacity: 0.72; }
 .battle-hud .battle-bottom, .battle-hud .battle-top { transition: opacity 200ms ease; }

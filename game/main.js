@@ -516,7 +516,7 @@ function boot() {
       onCrown: (i) => sfx.play('upgrade', { pitch: 1 + i * 0.16, volume: 0.6 }),
     }),
     settings: createSettings({
-      forgets,
+      forgets, isTouch,
       onToggleSound: (v) => { cur().state.settings.sound = v; applyHiddenMute(); autosave.saveSettings(); },
       onToggleReduceMotion: (v) => {
         cur().state.settings.reduceMotion = v;

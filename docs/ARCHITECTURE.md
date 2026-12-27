@@ -138,6 +138,7 @@ tools/                                  (none of it is imported by the game)
   a11ycheck.mjs                         the accessibility tree, dialogs, touch targets, Reduce Motion and a keyboard-only game
   shots.mjs playtest.mjs                screenshot tour; first-session playtest with real input
   hints.mjs hintMonitor.js              tutorial hint placement at 9 viewports with real input, measured after every frame (exits 1 on a miss)
+  pressall.mjs                          one real press on every control of every screen: lists what does nothing, and what is undone by itself a moment later (by hand, no part of the deploy)
   iconcheck.mjs iconMetrics.js          icon-only buttons: visible icon centre within 1 px of the button centre, gear inside the HUD bar
   launch-assets.mjs launch/launchArt.js og.png and every icon, rendered by the game's own renderer
   worldcli.mjs balance.mjs campaign.mjs ASCII world preview; difficulty-label harness; whole-continent virtual player

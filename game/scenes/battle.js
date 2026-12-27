@@ -1395,7 +1395,7 @@ export function createBattleScene(services) {
     if (helpBtn) { helpBtn.hidden = false; return; }
     const cluster = ui.battleHud.el.querySelector('.battle-topright');
     if (!cluster) return;
-    helpBtn = h('button.btn-icon.hd-help', { onClick: showControls, 'aria-label': 'Controls' }, '?');
+    helpBtn = h('button.btn-icon.hd-help', { onClick: () => showControls({ touch: services.isTouch() }), 'aria-label': 'Controls' }, '?');
     cluster.prepend(helpBtn);
   }
 

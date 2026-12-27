@@ -142,7 +142,10 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
     return list.length ? list[0] : null;
   }
 
-  /** The player's answer to the open offer (from the toast's buttons, or a check). */
+  /**
+   * The player's answer to the open offer (from the toast's buttons, or a check). What it brought is the answer to that press (`now`): the rival who
+   * grumbles about the same offer is still speaking then, and a phone kept it back until he had finished (3.3 s; PLAN-PHASE17 17Y).
+   */
   function answer(id, choice) {
     const state = getState();
     const ev = pendingEvent(state);
@@ -160,7 +163,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
       const res = acceptEvent(state, getWorld(), { choice: choice === 'raid' ? 'raid' : 'muster' }, Date.now());
       if (!res) return false;
       ui.toasts.dismissId?.(TOAST_ID);
-      ui.toasts.update({ type: 'success', icon: 'flag', message: res.choice === 'raid' ? `The deserters thin ${theFaction(getWorld().factions[res.faction], 'the rival')}'s next raid.` : `${res.regions} militias stand full.` });
+      ui.toasts.update({ type: 'success', icon: 'flag', message: res.choice === 'raid' ? `The deserters thin ${theFaction(getWorld().factions[res.faction], 'the rival')}'s next raid.` : `${res.regions} militias stand full.`, now: true });
       services.sfx?.play('levy', { volume: 0.7 });
       services.tutorial?.notify('eventAnswered');
       services.markMapDirty?.();
@@ -172,11 +175,11 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
       if (!res) return false;
       ui.toasts.dismissId?.(TOAST_ID);
       if (res.choice === 'salvage') {
-        ui.toasts.update({ type: 'success', icon: 'shipwreck', message: `The wreck is salvaged: +${shortNumber(res.gold)} gold.` });
+        ui.toasts.update({ type: 'success', icon: 'shipwreck', message: `The wreck is salvaged: +${shortNumber(res.gold)} gold.`, now: true });
         services.sfx?.play('coin');
         services.onEventAccepted?.(res);
       } else if (!res.relic) {
-        ui.toasts.update({ type: 'info', icon: 'shipwreck', message: 'You search the wreck: nothing but driftwood and salt.' });
+        ui.toasts.update({ type: 'info', icon: 'shipwreck', message: 'You search the wreck: nothing but driftwood and salt.', now: true });
       } // a Relic found in the wreck plays its claim card on its own (app/boons.js tick: a newly owned Relic)
       chronicle(res.relic ? 'A Relic was found in a wreck on the coast.' : 'A wreck washed up on the coast.', ev.regionId);
       services.tutorial?.notify('eventAnswered');
@@ -194,7 +197,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
         return false;
       }
       ui.toasts.dismissId?.(TOAST_ID);
-      ui.toasts.update({ type: 'success', icon: 'wheat', message: `The Harvest Festival begins: prosperity grows ${res.event.mult}× as fast for ${Math.round(res.event.durationSec / 60)} minutes.` });
+      ui.toasts.update({ type: 'success', icon: 'wheat', message: `The Harvest Festival begins: prosperity grows ${res.event.mult}× as fast for ${Math.round(res.event.durationSec / 60)} minutes.`, now: true });
       services.sfx?.play('coin');
       services.tutorial?.notify('eventAnswered');
       services.onEventAccepted?.(res);

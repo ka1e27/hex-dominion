@@ -20,9 +20,12 @@ export const CONTROLS = Object.freeze({
     ['Auto (S)', 'switch on Auto, then plain drags and clicks make supply lines'],
     ['The arrow', 'green, solid, with a check and "Capture": you will take it. Red, dashed, with a cross: not enough troops. Grey dotted: no route, so take a closer settlement first'],
     ['Q W E R T', 'Rally, Firestorm, Bulwark, Forced March, Levy (then click the target)'],
-    ['Space', 'pause; the speed button runs the battle 1x, 2x or 3x'],
+    ['G', "your General's ability (the Militia Captain has none)"],
+    ['Space', 'pause'],
+    ['F', 'the speed of the battle, 1x, 2x or 3x (or its button)'],
     ['Right-click / Esc', 'clear your selection or cancel a power'],
     ['Tab', 'to the map, then arrow keys move a ring between regions or settlements; Enter opens a region (or selects a settlement of yours, or sends to another from your selection or the War Camp)'],
+    ['Tab', 'on the map of a battle: to the next of your battles (Shift-Tab: the one before)'],
     ['[ and ]', 'on the map: the regions you can attack, one by one; + and - zoom; Shift with the arrows moves the map'],
     ['Regions button', 'a list of every region you can see, frontier first, for the keyboard and screen readers'],
     ['M', 'mute or unmute the sound'],
@@ -39,18 +42,21 @@ export const CONTROLS = Object.freeze({
     ['Auto', 'switch on Auto, then plain drags and taps make supply lines'],
     ['The arrow', 'green, solid, with a check: you will take it. Red, dashed, with a cross: not enough troops. Grey dotted: no route, so take a closer settlement first'],
     ['Powers', 'tap a power, then tap the target (Firestorm: tap twice to fire)'],
+    ['Ability', "the button with your General's emblem (the Militia Captain has none)"],
     ['Pause and speed', 'the buttons at the top right'],
     ['Tap', 'an empty spot to clear your selection'],
   ]),
 });
 
 /** The keyboard rows name the player's own keys (Settings > Keyboard controls, ui/keymap.js), not the defaults. */
-function liveKey(k) {
+export function liveKey(k) {
   const join = (ids) => ids.map(labelOf).join(' ');
   switch (k) {
     case '1 2 3 4': return join(['send25', 'send50', 'send75', 'send100']);
     case 'Q W E R T': return join(['power1', 'power2', 'power3', 'power4', 'power5']);
     case 'A': return labelOf('selectAll');
+    case 'G': return labelOf('ability');
+    case 'F': return labelOf('speed');
     case 'Auto (S)': return `Auto (${labelOf('auto')})`;
     case 'Space': return labelOf('pause');
     case 'M': return labelOf('mute');
@@ -58,14 +64,17 @@ function liveKey(k) {
   }
 }
 
-export function showControls() {
+/** `touch`: the player uses a finger (services.isTouch). Their list comes first: on a phone the two stand one under the other, and it began under twenty rows of keys. */
+export function showControls({ touch = false } = {}) {
   const col = (title, rows, live) => h('div.hd-controls-col', {}, h('h3', {}, title), ...rows.map(([k, v]) => h('p', {}, h('b', {}, live ? liveKey(k) : k), ` ${v}`)));
-  const body = h('div.hd-controls', {}, col('Mouse and keyboard', CONTROLS.mouse, true), col('Touch', CONTROLS.touch));
+  const lists = [col('Mouse and keyboard', CONTROLS.mouse, true), col('Touch', CONTROLS.touch)];
+  const body = h('div.hd-controls', {}, ...(touch ? lists.reverse() : lists));
   const modal = createModal({
     title: 'Controls',
     body,
     actions: [{ label: 'Got it', variant: 'primary', onClick: () => modal.destroy() }],
   }, { onDismiss: () => modal.destroy() });
+  modal.el.classList.add('controls-modal');
   document.body.appendChild(modal.el);
   return modal;
 }

@@ -7,7 +7,7 @@ import { createGame } from '../meta/state.js';
 import { conquer, foundDynasty, playerBattleStats, enemyBattleStats, difficulty, conquestBounty } from '../meta/progression.js';
 import {
   offerBoons, pickBoon, rerollBoons, rerollBoonsInfo, pendingBoons, boonInfo, allBoons, ownedBoons, duoInfo, boonsUnlocked,
-  offerChampionEye, boonBattleEnd, boonMods, boonSimStats, winDrafts,
+  offerChampionEye, boonBattleEnd, boonMods, boonSimStats, winDrafts, boonRelevant,
 } from '../meta/boons.js';
 import { placeRelics, syncRelics, relicAt, relicsOnMap, claimRelic, reliquary, relicInfo, relicLine, relicOnFrontier } from '../meta/relics.js';
 import { sanitizeBoons2, sanitizeRelics, sanitizeReliquary, defaultBoons2 } from '../meta/boonsState.js';
@@ -103,6 +103,42 @@ test('the draft: seeded, 3 distinct unowned relevant Boons; a new offer replaces
   assert.equal(renownPoints(e), 3 - BOONS.rerollRenown);
   assert.notDeepEqual(rr.choices, before);
   assert.equal(pendingBoons(e).choices.length, 3);
+});
+
+test('a dynasty that owns nearly every Boon is offered what is left, and pays for no reroll that could only deal the same cards', () => {
+  const useful = (s) => BOON_LIST.filter((b) => boonRelevant(s, W, b)).map((b) => b.id);
+  const left = (n) => { // a realm with Renown to spend that owns every Boon but `n` that can do something here
+    const s = fresh();
+    const keep = useful(s).slice(0, n);
+    own(s, ...BOON_LIST.map((b) => b.id).filter((id) => !keep.includes(id)));
+    earnRenown(s, 5, 'deed');
+    return { s, keep };
+  };
+  for (const n of [1, 2, 3]) {
+    const { s, keep } = left(n);
+    assert.deepEqual([...offerBoons(s, W)].sort(), [...keep].sort(), `${n} left`);
+    assert.deepEqual(rerollBoonsInfo(s, W), { cost: BOONS.rerollRenown, can: false, reason: 'empty' });
+    assert.equal(rerollBoons(s, W).reason, 'empty');
+    assert.equal(renownPoints(s), 5, 'nothing taken');
+    assert.deepEqual([...s.boons2.pending.choices].sort(), [...keep].sort(), 'the offer stays');
+  }
+  const { s: four } = left(4);
+  offerBoons(four, W);
+  assert.deepEqual(rerollBoonsInfo(four, W), { cost: BOONS.rerollRenown, can: true });
+  assert.ok(rerollBoons(four, W).ok);
+  assert.equal(renownPoints(four), 5 - BOONS.rerollRenown);
+  const { s: none } = left(0);
+  assert.equal(offerBoons(none, W), null, 'and none is offered when none is left');
+  // the Champion's eye deals its rarer ones first: with three of them left, those three again, whatever common ones are left
+  const eye = fresh();
+  const rare = useful(eye).filter((id) => boonInfo(id).rarity === 'rare');
+  own(eye, ...BOON_LIST.filter((b) => b.rarity !== 'common' && !rare.slice(0, 3).includes(b.id)).map((b) => b.id));
+  earnRenown(eye, 5, 'deed');
+  assert.deepEqual([...offerBoons(eye, W, 'champion')].sort(), rare.slice(0, 3).sort());
+  assert.equal(rerollBoonsInfo(eye, W).reason, 'empty');
+  own(eye, rare[0]);
+  offerBoons(eye, W, 'champion');
+  assert.equal(rerollBoonsInfo(eye, W).can, true, 'two of them and a common one: that one can be another');
 });
 
 test("the Champion's eye: once per dynasty, Rare or better", () => {

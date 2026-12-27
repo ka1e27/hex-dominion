@@ -55,6 +55,8 @@
 .boon-draft-hint .icon { flex: none; color: var(--gold); margin-top: 2px; }
 
 .boon-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+/* two are left to offer, or one: as wide as three would be, in the middle */
+@media (min-width: 601px), (max-height: 480px) and (min-width: 540px) { .boon-cards[data-cards='2'], .boon-cards[data-cards='1'] { grid-template-columns: repeat(auto-fit, calc((100% - 2 * var(--sp-3)) / 3)); justify-content: center; } }
 .boon-card {
   --edge: var(--boon-common); --deep: var(--boon-common-deep); --glow: var(--boon-common-glow);
   --at: 50% 30%; /* where it glows: behind the icon, not behind the words (a phone, below; lowscreen.css) */

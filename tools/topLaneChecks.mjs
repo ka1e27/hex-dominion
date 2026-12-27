@@ -155,7 +155,19 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       const fit = await q(() => { const c = document.querySelector('.toasts'); const end = Math.min(innerHeight, c.getBoundingClientRect().bottom); return [...c.querySelectorAll('.toast:not(.is-out)')].map((n) => ({ id: n.dataset.id, below: Math.round(n.getBoundingClientRect().bottom - end) })); });
       ok(closed && again && fit.length === 2 && fit.every((n) => n.below <= 1), tag(`320x568 at Larger text: an offer beside a raid's notice, a rival having spoken: both are whole (${fit.map((n) => `${n.id} ${n.below > 0 ? `${n.below} px cut off` : 'whole'}`).join(', ')})`));
     }
-    await q(() => { const e = window.__hd.state.worldEvents.pending; if (e) window.__hd.services.events.answer(e.id, 'decline'); });
+    // What an accepted offer brought is the answer to a press, too, and the rival who grumbles about that same offer is still speaking then (a phone kept it back for 3.3 s).
+    // (Without the raid's notice: beside a rival's words a phone has room for one.)
+    if (mobile) {
+      await q(() => window.__hd.setOption('textSize', 'default'));
+      await t.page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+      await sleep(900);
+    }
+    await q(() => { const hd = window.__hd; hd.grantGold(1e7); hd.services.ui.toasts.dismissId('tl-go'); hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'Feast while you can. Winter comes from the east.', faction: hd.world.factions.find((x) => x.id > 1 && !x.absent), durationMs: 0 }); });
+    await sleep(700);
+    ok(await there(`${OFFER}.is-in`, 2000) && await t.clickSel(`${OFFER} .toast-action:not(.toast-secondary)`), tag('a press on its button while a rival is speaking'));
+    const said = await t.waitFor(() => [...document.querySelectorAll('.toast:not(.is-out) .toast-message')].some((n) => /Festival begins/.test(n.textContent)), 1500);
+    ok(said && await q(() => window.__hd.services.ui.leaderBanner.isShowing()), tag(`what it brought is said at once, he is speaking still (${(await q(LANE)).lane.join(', ')})`));
+    await q(() => { const hd = window.__hd; hd.services.ui.leaderBanner.hide(); const e = hd.state.worldEvents.pending; if (e) hd.services.events.answer(e.id, 'decline'); });
   } catch (e) {
     ok(false, tag(`unexpected error: ${e && e.stack}`));
   } finally {

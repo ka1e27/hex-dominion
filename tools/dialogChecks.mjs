@@ -76,6 +76,8 @@ async function screen(open, BASE, ok, sleep, allErrors, width, height) {
         const pressed = await t.clickText('.settings button', what);
         ok(pressed && await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag(`Settings > ${what} opens`));
         await sleep(300);
+        // (a finger's list began under nineteen rows of keys, where the two stand one under the other; the mouse's order: tools/optionsControlChecks.mjs)
+        if (what === 'Controls') ok(await q(() => document.querySelector('.hd-controls h3').textContent === 'Touch'), tag('opened with a finger, it begins with the list for touch'));
         await audit(`the window "${what}"`, '.modal-panel');
         await t.clickSel('.modal-close');
         await q(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));

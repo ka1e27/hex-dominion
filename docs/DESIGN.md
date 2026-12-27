@@ -483,7 +483,9 @@ Principles:
 - Every hint points exactly at what it talks about (PLAYFEEL §4 placement rules), can be
   dismissed, and "Hints" in Settings turns them off.
 - "Replay tutorial" in Settings starts it again.
-- The `?` controls card lists everything, with mouse/keyboard and touch columns.
+- The `?` controls card lists everything, with mouse/keyboard and touch columns: every key of the key map, under the player's own names for them.
+  The column of what the player uses (a finger or the mouse) comes first: on a phone the two stand one under the other.
+- **A key answers as its button does,** also when it is refused (a power that is not unlocked yet says how to unlock it).
 
 Sequence (details in PLAYFEEL §4):
 1. **World:** your realm pays gold. Then pan and zoom the map (drag, scroll or pinch). Then
@@ -606,8 +608,8 @@ Everything is drawn procedurally on canvas: no image assets.
   of the map that the card leaves free. Only a phone held upright has no such room: there a notice may cover the card's title for a moment.
 - **Notices stay on the screen:** a phone shows two at most, and when both are long their column scrolls. A Relic's claim and a Duo's reveal have the
   screen to themselves, as a dialog has: what comes in meanwhile comes out after them.
-- **The answer to a press comes at once:** a power refused, an instruction, what a tapped thing is, an offer its envelope brings back. It waits
-  behind no other news and no rival's words.
+- **The answer to a press comes at once:** a power refused, an instruction, what a tapped thing is, an offer its envelope brings back, what an
+  accepted offer brought. It waits behind no other news and no rival's words.
 - **What is closed stays closed.** The countdown of a war band does not come back once its ✕ was pressed: the band still marches on the map, the
   region's card says when it comes and has a Go of its own, and its arrival is news again.
 - **A phone that is turned** keeps what its player was looking at in view: the chosen region beside its card, or the one the hint is about.

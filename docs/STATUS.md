@@ -982,9 +982,14 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - The old checks, run in Safari's engine, found clicks that bought nothing (17X, in the live version too): Safari drops a click when the text under the
     mouse was replaced since the press, even by the same words, and the War Council wrote every price again four times a second. Words on a control
     change in place now, everywhere, and the guard that watches every press of every check reports it if one does not.
-  - Three faults of the notices (17Y, all in the live version), one found by the same checks and two beside it: the ✕ of a raid's notice brought it back
-    within a second, as often as it was pressed; on a phone the envelope of a closed offer did nothing for up to 3.7 s while a rival spoke; and with the
-    phone held sideways an offer pushed a raid's "Go" below the screen after a rival had spoken.
+  - Four faults of the notices (17Y, all in the live version), one found by the same checks and three beside it: the ✕ of a raid's notice brought it back
+    within a second, as often as it was pressed; on a phone the envelope of a closed offer did nothing for up to 3.7 s while a rival spoke, and what an
+    accepted offer brought was said 3.3 s late for the same reason; and with the phone held sideways an offer pushed a raid's "Go" below the screen
+    after a rival had spoken.
+  - Every control of 48 screens and every key of the game, pressed once (17Z; `tools/pressall.mjs`, new, by hand: it lists what does nothing, or is undone
+    by itself a moment later). It names that ✕ on the live version, and nothing here. Found on the way, all in the live version: a dynasty that owned
+    nearly every Boon was offered two and a leftover third card that could not be taken, and a reroll took 1 Renown for the same two; the keys of locked
+    powers were silent; the `?` card left out the General's ability and the key for the speed, and on a phone it began with 19 rows of keys.
   - The audit names campaigns that got stuck (whole dynasties had been missing from it without a word) and reports pairs of
     traits; `tools/labelFit.mjs` fits the card in seconds.
   - Each fix has a regression test that fails on the code before, mutation-checked on copies of the tree.

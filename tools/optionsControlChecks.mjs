@@ -58,6 +58,17 @@ export async function controlChecks({ t, ok, sleep, tag, q, shot, key, openSetti
   const labels = await q(() => ({ send: document.querySelector('.send-fraction-key').textContent, power: document.querySelector('.power-hotkey')?.textContent }));
   ok(p50 === 'Send 50%' && pz === 'Send 25%' && p1 === 'Send 50%', tag(`the rebound key works in battle: 2 -> ${p50}, Z -> ${pz}, the old 1 does nothing (${p1})`));
   ok(labels.send === 'Z' && labels.power === 'Q', tag(`the HUD shows the player's keys (25% "${labels.send}", Rally "${labels.power}")`));
+  // the "?" card: what a mouse player uses comes first, the touch list beside it (a finger's order: tools/dialogChecks.mjs)
+  ok(await t.clickSel('.hd-help') && await t.waitFor(() => !!document.querySelector('.hd-controls'), 3000), tag('a press on "?" opens the Controls card'));
+  const help = await q(() => ({ cols: [...document.querySelectorAll('.hd-controls-col')].map((c) => { const r = c.getBoundingClientRect(); return { head: c.querySelector('h3').textContent, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) }; }), keys: [...document.querySelectorAll('.hd-controls b')].map((b) => b.textContent) }));
+  ok(help.cols[0].head === 'Mouse and keyboard' && help.cols[1].y === help.cols[0].y && help.cols[0].w > 300, tag(`the mouse and the keys first, the touch list beside them (${help.cols.map((c) => `${c.head} at ${c.x}, ${c.w} px wide`).join('; ')})`));
+  ok(help.keys.includes('Z 2 3 4'), tag("it names the player's own keys (Z 2 3 4)"));
+  await t.clickSel('.modal-close');
+  ok(await t.waitFor(() => !document.querySelector('.hd-controls'), 3000), tag('and closes again'));
+  // a power that is not unlocked yet answers its key as it answers a press on its button (the key was silent)
+  const locked = await q(() => [...document.querySelectorAll('.power-btn')].findIndex((b) => b.classList.contains('is-locked')));
+  await key(['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT'][locked]);
+  ok(locked >= 0 && await t.waitFor(() => [...document.querySelectorAll('.toast:not(.is-out) .toast-message')].some((n) => /Unlock this power in the War Council/.test(n.textContent)), 1500), tag(`the key of a locked power (${locked + 1}) says how to unlock it`));
   ok(await t.clickSel('.battle-retreat'), tag('a press on Retreat'));
   ok(await t.waitFor(() => !!document.querySelector('.modal-actions .btn-danger.is-hold'), 3000), tag('the confirm offers a hold button'));
   const aria = await q(() => document.querySelector('.modal-actions .btn-danger').getAttribute('aria-label'));

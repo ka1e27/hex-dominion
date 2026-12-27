@@ -437,7 +437,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   `game/app/features.js` (`FEATURES.supply`, `FEATURES.works`).
 - **The `?` controls card** (`game/ui/controls.js`, data `CONTROLS`, `showControls()`): mouse/keyboard and touch columns for every control (drag to send, Ctrl-drag and
   long-press supply lines, Shift-drag lasso, A select all, 1-4 send size, Space pause, speed, Q/W/E/R/T powers, right-click/Esc cancel, pan, wheel/pinch zoom), reachable from the
-  battle HUD (`?`) and Settings > Controls.
+  battle HUD (`?`) and Settings > Controls. `showControls({ touch })` puts the touch column first (both callers pass `isTouch()`, 17Z); `ui.hints.test.js` goes by `KEY_ACTIONS`, so a new key wants a row.
 - **Touch targets and page zoom.** The viewport stays user-scalable (accessibility). On a coarse pointer the small x buttons (`.coach-dismiss` 24x14, `.toast-close` 20x20) keep their look but get a 44 px hit area (an invisible
   `::after`, overlays.css); `tools/iconMetrics.js` probes the REAL hit size with `elementFromPoint` and `iconcheck` fails under 44 px on touch. `#ui` and modal backdrops are `touch-action: pan-x pan-y` (sliders `pan-y`), so a
   pinch that starts on the HUD, a card, a panel, a modal or a toast no longer zooms the page (it did: `visualViewport.scale` went to 5) while every panel still scrolls; the map zooms from the canvas (`touch-action: none`).
@@ -922,7 +922,9 @@ toast and the chip, and plays a new Relic's claim on the map once no dialog is o
 
 **The draft (`ui/boonDraft.js`):** built once and patched; frames by `data-rarity` = common | rare | legendary | cursed (cursed wins over rarity, the
 word says both); `.is-champion-eye` frame; Reroll shows its Renown price; "Decide later" / × / Escape leave it pending (the HUD's `.hud-boon-chip`
-reopens it, so does the strip's "Choose your Boon"); a replaced offer shows `BOONS.copy.missed`. On a phone the cards become rows. A pick plays
+reopens it, so does the strip's "Choose your Boon"); a replaced offer shows `BOONS.copy.missed`. On a phone the cards become rows. An offer can hold two
+Boons or one (`choices`, a late dynasty): the cards left over are hidden, `last` says so in words. `rerollBoonsInfo(state, world)` gives `reason`: 'none' |
+'empty' (every Boon that is left lies on the table) | 'renown'. A pick plays
 `celebrate` (~0.6 s, instant under Reduce Motion), then the Duo reveal when `pickBoon` returns `duo`.
 
 **The strip and the Reliquary (`ui/boonsPanel.js`, Realm panel):** the strip sits under the Edict line (the War Council on a 360 px phone has no room);
@@ -1140,7 +1142,7 @@ while one of them is pressed. The column does not close up while the mouse is on
 the left edge (`layoutLowLane`).
 A toast that answers a press (a refusal, an instruction, what a tapped `title` says) carries `now: true`: it waits for no banner, takes the slot of the newest
 ordinary toast at the cap, is one more beside nothing but urgent ones, comes first out of the queue and never goes back into it. It gets the class `is-answer`; on
-a low screen `layoutLowLane` scrolls the column to it. An offer that its envelope brought back has `now` as well, but not that class: it leads the column, and it does go back into the queue (17Y). Words that replace one another share an `id` (`refused`, `aim`, `auto`). `setMaxVisible` is asked every
+a low screen `layoutLowLane` scrolls the column to it. An offer that its envelope brought back has `now` as well, but not that class: it leads the column, and it does go back into the queue (17Y). What an accepted offer brought (`eventsLoop.js answer`) is posted with `now`; the merchant's deal needs none (its dialog has ended the banner). Words that replace one another share an `id` (`refused`, `aim`, `auto`). `setMaxVisible` is asked every
 frame, and a lower cap waits for a press on the column.
 The region card's dock starts under what reaches over its place: `layoutTopLane` measures the gold bar, each of its tabs and the battles' rows and sets
 `--dock-top` on `.hd-dock` (app.css; a phone's sheet takes its greatest height from it, a low screen has its own rule). Set as the card opens; after that not under a
@@ -1470,6 +1472,10 @@ check aims at a frontier region once the camera has stopped; the first-note musi
 robust 4 for the autosave; the phone raid toast may wait out a leader's banner (12 s). Music on a slow page: `audio/music.js` drops notes more than
 `lateNoteDropSec` (0.08 s) late with a 0.15 s lookahead, so a main thread that stalls 250-400 ms per frame thins the score (peak voices 7 against 12 at
 --cpu=4, 1440x900) though it never goes silent; an adaptive lookahead (grow it to about 1.5x the measured tick gap) would fix it (game/audio, not changed here).
+
+**Every control, pressed once** (`tools/pressall.mjs`, by hand, no part of the deploy; about half an hour, `--only=raid,hub2 --device=phone` for some, `--device=keys` without a mouse): 48 screens on a desktop and a phone, each
+staged by a small script of its own (`SCENES`), every press from the same state of the game. It compares the page and the state before, 0.28 s and 1.7 s after the press, leaves out what changes by
+itself, and lists what does nothing (`NOTHING`) or is back a moment later (`UNDONE`: the ✕ of a raid's notice, 17Y). A new panel or notice wants a line in `SCENES`.
 
 **Large / Larger text audit** (`tools/textAuditChecks.mjs`, `--only=textaudit`): 360x740 and 390x844 touch phones, each at Large and Larger: Settings,
 Realm, Generals, War Council, Regions, the Codex list and a page, every Challenges hub tab, the five world-event offers, the Merchant's deals, a Duel's HUD

@@ -104,14 +104,23 @@ export function boonRelevant(state, world, b) {
 
 const unit = (...parts) => hash32(...parts) / 4294967296;
 
+const weightsOf = (source) => (source === 'champion' ? BOONS.champEyeWeights : BOONS.rarityWeights);
+
+/** What a draft can still deal: the Boons not owned that can do something here (the Champion's eye: only its rarer ones while they fill the table). */
+function poolOf(state, world, source) {
+  const left = BOON_LIST.filter((x) => !state.boons2.owned.includes(x.id) && boonRelevant(state, world, x));
+  const first = left.filter((x) => weightsOf(source)[x.rarity] > 0);
+  return first.length >= BOONS.choices ? first : left;
+}
+
 /** Draws up to BOONS.choices Boons (no repeats, none owned, only relevant ones), seeded (seed, dynasty, draws). Advances `draws`. */
 function draft(state, world, source) {
   const b = ensureBoons2(state);
   const seed = (state.seed >>> 0) || 0;
   const level = (state.dynasty && state.dynasty.level) || 1;
   const n = b.draws;
-  const weights = source === 'champion' ? BOONS.champEyeWeights : BOONS.rarityWeights;
-  const pool = BOON_LIST.filter((x) => !b.owned.includes(x.id) && boonRelevant(state, world, x));
+  const weights = weightsOf(source);
+  const pool = poolOf(state, world, source);
   const out = [];
   for (let k = 0; k < BOONS.choices; k++) {
     const avail = pool.filter((x) => !out.includes(x.id));
@@ -174,24 +183,28 @@ export function pickBoon(state, id) {
   return out;
 }
 
-/** The reroll's price and whether it can be paid now: `{ cost, can }`. */
-export function rerollBoonsInfo(state) {
+/**
+ * The reroll's price and whether it can be had now: `{ cost, can: true }` or `{ cost, can: false, reason: 'none'|'empty'|'renown' }`.
+ * 'empty': every Boon that is left lies on the table already (it would take the Renown and deal the same cards).
+ */
+export function rerollBoonsInfo(state, world = null) {
+  const cost = BOONS.rerollRenown;
   const p = state && state.boons2 && state.boons2.pending;
-  return { cost: BOONS.rerollRenown, can: !!(p && p.choices && p.choices.length) && renownPoints(state) >= BOONS.rerollRenown };
+  if (!p || !p.choices || !p.choices.length) return { cost, can: false, reason: 'none' };
+  if (poolOf(state, world, p.source).every((x) => p.choices.includes(x.id))) return { cost, can: false, reason: 'empty' };
+  return renownPoints(state) >= cost ? { cost, can: true } : { cost, can: false, reason: 'renown' };
 }
 
 /**
  * Rerolls the pending offer for BOONS.rerollRenown Renown (same source: a Champion's-eye draft stays Rare or better). Returns
- * `{ ok: true, cost, choices }` or `{ ok: false, cost, reason: 'none'|'renown'|'empty' }`. `world` keeps irrelevant Boons out (an
+ * `{ ok: true, cost, choices }` or `{ ok: false, cost, reason: 'none'|'empty'|'renown' }`. `world` keeps irrelevant Boons out (an
  * addition to the contract's `rerollBoons(state)`; without it only the dynasty-rule requirements are checked). MUTATES.
  */
 export function rerollBoons(state, world = null) {
-  const cost = BOONS.rerollRenown;
   const b = ensureBoons2(state);
-  if (!b.pending || !b.pending.choices || !b.pending.choices.length) return { ok: false, cost, reason: 'none' };
-  if (renownPoints(state) < cost) return { ok: false, cost, reason: 'renown' };
+  const { cost, can, reason } = rerollBoonsInfo(state, world);
+  if (!can) return { ok: false, cost, reason };
   const choices = draft(state, world, b.pending.source);
-  if (!choices.length) return { ok: false, cost, reason: 'empty' };
   spendRenown(state, cost);
   b.pending = { choices, source: b.pending.source };
   return { ok: true, cost, choices: choices.slice() };

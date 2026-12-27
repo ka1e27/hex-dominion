@@ -39,12 +39,13 @@ function toggleRow({ label, iconOn, iconOff, checked, onToggle }) {
  * @param {{ onToggleSound?: (v: boolean) => void, onToggleReduceMotion?: (v: boolean) => void,
  *   onToggleHints?: (v: boolean) => void, onToggleSlowBattles?: (v: boolean) => void, onToggleLeaderVoices?: (v: boolean) => void,
  *   onToggleMusic?: (v: boolean) => void, onMusicVolume?: (v: number, final: boolean) => void, onSfxVolume?: (v: number, final: boolean) => void, onReplayTutorial?: () => void, onExport?: () => string, onImport?: (code: string) => boolean,
- *   onReset?: () => void, onClose?: () => void, onCodex?: () => void, forgets?: 'Home Screen' | 'Dock' | null }} [callbacks]  onCodex: Settings > Codex (Phase 8);
+ *   onReset?: () => void, onClose?: () => void, onCodex?: () => void, isTouch?: () => boolean, forgets?: 'Home Screen' | 'Dock' | null }} [callbacks]  onCodex: Settings > Codex (Phase 8);
+ *   isTouch: the player uses a finger (the Controls card shows its list first);
  *   forgets: this browser deletes what a page has stored when it is not visited for a week, unless the page was added there (Safari, every browser of an iPhone)
  */
 export function createSettings({
   onToggleSound, onToggleReduceMotion, onToggleHints, onToggleSlowBattles, onToggleLeaderVoices, onToggleMusic, onMusicVolume, onSfxVolume,
-  onReplayTutorial, onExport, onImport, onReset, onClose, onCodex, onChallenges, onBanner, onOption, onKeyboard, forgets = null,
+  onReplayTutorial, onExport, onImport, onReset, onClose, onCodex, onChallenges, onBanner, onOption, onKeyboard, isTouch, forgets = null,
 } = {}) {
   // Phase 14 (Play your way): Display, the audio extras and Controls (ui/optionsPanel.js); onOption(key, value, final), onKeyboard()
   const opts = createOptionsSection({ onChange: (k, v, final) => onOption?.(k, v, final), onKeyboard: () => onKeyboard?.() });
@@ -90,7 +91,7 @@ export function createSettings({
   // Replay the tutorial (every hint unseen again) and read every control
   const helpRow = h('div.settings-row.settings-help-row', {},
     h('button.btn.btn-secondary.settings-replay', { onClick: () => onReplayTutorial?.() }, icon('star', 16), 'Replay tutorial'),
-    h('button.btn.btn-secondary.settings-controls', { onClick: () => showControls() }, icon('scroll', 16), 'Controls'),
+    h('button.btn.btn-secondary.settings-controls', { onClick: () => showControls({ touch: !!isTouch?.() }) }, icon('scroll', 16), 'Controls'),
     onCodex ? h('button.btn.btn-secondary.settings-codex', { onClick: () => onCodex() }, icon('map', 16), 'Codex') : null);
 
   const voicesRow = toggleRow({
