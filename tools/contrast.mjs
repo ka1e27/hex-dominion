@@ -4,7 +4,10 @@
 // Where something is faded as a whole (a greyed button), a third picture without the fading tells what the letters stood on before both were faded.
 
 /** In the page: every visible line of words under `rootSel`: its colour, how much of it is left (`alpha` its own, `fade` every `opacity` above it), its size and its place. */
-const wordLines = (rootSel) => {
+const wordLines = async (rootSel) => {
+  // What is on its way in or out is waited for, a second at most: a notice that was read as it came up had letters of 1 to 1 (Safari's engine, PLAN-PHASE17 17W).
+  const fading = () => [...document.querySelectorAll(rootSel)].flatMap((e) => e.getAnimations({ subtree: true })).filter((a) => a.transitionProperty === 'opacity' && a.playState === 'running');
+  for (let on = fading(), end = performance.now() + 1000; on.length && performance.now() < end; on = fading()) await Promise.race([Promise.allSettled(on.map((a) => a.finished)), new Promise((r) => setTimeout(r, 1000))]);
   const out = [];
   for (const root of document.querySelectorAll(rootSel)) {
     if (!root.getClientRects().length) continue;
