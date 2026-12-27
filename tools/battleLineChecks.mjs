@@ -39,6 +39,14 @@ const SITES = () => {
   return { hidden, at, rows: boxes.some(([what]) => what === 'battles') };
 };
 
+/** In the page: does a settlement's picture (its flag a hex above its place, its number half a hex below, 0.7 to each side: `hidesSite` in scenes/battle.js) meet the other battles' rows? */
+const MEETS = () => {
+  const { camera, battle, screenPosOfSite } = window.__hd;
+  const r = document.querySelector('.battle-tray').getBoundingClientRect();
+  const z = camera.zoom;
+  return battle.sites.some((s) => { const p = screenPosOfSite(s.id); return p.x + 0.7 * z > r.left && p.x - 0.7 * z < r.right && p.y + 0.5 * z > r.top && p.y - z < r.bottom; });
+};
+
 /** In the page: what of the battle's line is off the screen, outside its pill, cut, in more rows than it needs, or meets the buttons; and whether the five powers have one row. */
 const LINE = () => {
   const top = document.querySelector('.battle-top');
@@ -144,11 +152,11 @@ async function battleLine(open, BASE, ok, sleep, allErrors, { width, height, mob
         const beside = await zoom();
         await q(() => { const sv = window.__hd.services; window.__rows = sv.battleRows; sv.battleRows = () => null; });
         const alone = await zoom();
-        const over = (await q(SITES)).hidden.length;
+        const met = await q(MEETS);
         await q(() => { window.__hd.services.battleRows = window.__rows; });
         await zoom();
         small = Math.min(small, beside / alone);
-        if (!over && beside < alone * 0.99) bad.push(`region ${id}: smaller for rows that cover nothing (${(beside / alone).toFixed(2)})`);
+        if (!met && beside < alone * 0.99) bad.push(`region ${id}: smaller for rows that cover nothing (${(beside / alone).toFixed(2)})`);
       }
       if (a.rows !== rows) bad.push(`region ${id}: ${a.rows ? 'rows' : 'no rows'}`);
       if (a.hidden.length) bad.push(`region ${id}${i % 2 ? ' at Larger text' : ''}: ${a.hidden.join(', ')}`);

@@ -1223,6 +1223,9 @@ and on many desktops. An idle game is left open for hours, and all that time it 
   twofold (`--cpu=2`), three sections side by side; `presses` alone, and slowed threefold as well. Two checks had judged by the machine's speed: they pressed a card half a
   second after the page had made it, when nobody could have seen it yet and the press rule (17L) takes no notice (phase13's Escape in the founding ceremony, the ✕ of an offer in
   goals). Every such wait counts from when the page has drawn the thing now (`look` in tools/robustChecks.mjs). A third found a real fault, the icon that stayed away (17AC).
+- **And with other fonts.** Four signs in the game's words (→ ▲ ≤ ∞) and the emoji of a shared Daily are not in its letters: the machine draws them, 0.6 to 1.06 em wide. The
+  sections that measure words passed with the fonts of a plain Ubuntu (DejaVu, Liberation, Noto Color Emoji; `FONTCONFIG_FILE` names a list of folders), which is what GitHub's machine should
+  have, and with the widest stand-ins, a Chinese font whose signs are as wide as they are high. The whole gate ran with the first of the two.
 
 ## 17AJ. The region its card is about (ninth round)
 On a phone held upright a region's card covers more than half of the map, and often it covered the very region it was about. A picture of the first lesson showed it: a new player
@@ -1280,6 +1283,9 @@ A fresh reader, who knew nothing but the documents, went through the code of 17A
 - Part 10 had never run in Safari's engine: a press there waited behind the page's own promise, and three checks failed. The page records its frames by itself now, and the part passes in both engines.
 - One false alarm less: the reading of how far words stand out takes two or three pictures, and a notice that left between them had letters of 1 to 1 (seen in Safari's engine). What is too weak is read once
   more now, until two readings agree; a word that is really too weak is told as before.
+- And another, found when every section ran in Safari's engine on the final code: with two other battles running, a battle on a tablet was "smaller for rows that cover nothing (0.97)". The game counts a
+  settlement's whole picture: its flag a hex above its place, its number half a hex below, 0.7 to each side. The check of the battle line counted half of that height and nothing beside it. It measures the
+  same picture now. A game that makes room where no settlement lies is caught (0.72 to 0.86), and so is one that never makes any.
 
 ## QA
 - `npm test`
