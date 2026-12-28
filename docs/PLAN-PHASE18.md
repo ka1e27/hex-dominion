@@ -3,7 +3,7 @@
 Status: **in progress, begun 2026-12-28** (branch `claude/phase18-kept-realms`). Lead: the Claude session.
 
 **Why this phase.** Phase 17 made what the game says true. What stood last on its list is what the game keeps to itself: that some browsers
-throw a realm away, and that a region which has just beaten you is not as easy as its card reads.
+throw a realm away, and that a region which has just beaten you is not as easy as its card reads. The battles played to measure the second brought up a third: some battles did not say that they were over.
 
 ## 18A. A realm that may be lost is spoken of in time
 Safari and every browser of an iPhone delete what a page has stored once a week of browsing has passed without a visit to it
@@ -28,9 +28,35 @@ who never opens Settings lost a realm of many hours without a word.
   and after the import; a desktop's browser that keeps what it stores. `PANELS_ONLY=desktop,phone` runs those of the section's three pages. 23 mutations, each caught by its own check.
 - **A run that checks nothing no longer passes.** A misspelt `--only` or `..._ONLY` ran nothing, and `tools/check.mjs` said "ALL CHECKS PASSED". It names the section now, and fails.
 
+## 18B. Battles that stood still, lost a squad or lost count
+Found while 5000 battles were played for the odds of 18D: one of them threw. **Reproduced in the real game:** the Dragon's Lair with the Turncoats Boon. The assault that slew the Dragon went on
+after the region had surrendered to it, on a site that had just changed hands, and failed in the middle of its tick. The tick's events were gone, the end among them, and the battle stood still: won,
+without a card, without a word. The same with Ghost Legion, without any Boon when the perch's garrison fell in the tick the Dragon did, and in the forecast of a drag. It was in the game since
+October. No realm was lost by it: closed and opened again, the game shows the victory card (tried in the live version, and with its save in this one).
+
+- **The Dragon's fall ends the tick** like any victory: every site changes hands, the end is told, nothing is left to go on with.
+- **A tick that fails** still hands out what had happened in it. A battle that ended there ends for its player, and neither the picture nor the realm's other battles stop with it. It is logged once in
+  five seconds of the battle, not twenty times a second. An enemy whose thinking fails stands still, and the battle goes on.
+- **A squad that came upon a rival storming a hamlet of the Free Folk** vanished, uncounted, when the first of the rival's squads had already fallen there. It fights the first one still
+  standing, and begins its own assault when none is left. Very rare: a rival takes such a hamlet in about half a second, and none of 2858 random battles met it (staged by hand).
+- **The last fraction of a squad** (under half a troop) that arrows, flames or the Dragon had worn down was taken off the field uncounted. Too little to be seen, but the sums are exact now.
+- **`tools/battleFuzz.mjs`: random battles against rules that must always hold.** Realms of nine dynasties, islands and the Crown, with any Edict, Challenge, Boon, Relic, Work and General; every kind of
+  region; attacks, defenses, Vendettas and Duels, from hopeless to easy, played by the game's own bots with a hurried hand's orders thrown in. After every tick: nothing threw, every number is
+  finite, no squad and no troops vanish or are counted twice, the end is told once. A copy out of a save plays on beside the battle and stays the same; a forecast changes nothing; the decided battle is
+  settled as the game does it, and the realm's save opens again as it was. 3000 battles take about a minute. After the corrections here and in 18C every rule held in the first 5684.
+- Tests: battle.dragon, app.battles, battle.casualties, and battle.fuzz: 39 of the random battles, in which together everything came up that came up in 3000 (4 s). Browser, `variety`: the Lair is won with
+  Turncoats by an assault that slays its Dragon; on the old code no card came. 12 mutations, each caught.
+
+## 18C. A Deed that was earned is told
+The first thing the random battles found in a save. A Deed waits to be told: for the map, and the first one also for its turn among what is new (Phase 10A). `goals.js` says "kept, not lost", but loading a save
+dropped it. **Reproduced in the live version:** a Deed earned, the game closed before its turn, and it was never announced, nor written into the Chronicle; only the Realm panel had it.
+- The save keeps what has not been told. It is written anew from the table when it is opened, so a code from elsewhere tells nothing that was not earned, and nothing in words of its own.
+- Tests: meta.phase4; save.campaign no longer excuses this list (it compares every field of a realm before and after saving, at every conquest of two dynasties). 5 mutations, each caught.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
 - `node tools/modulepreload.mjs --check`
-- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A)
+- `node tools/battleFuzz.mjs --n=3000` (18B, about a minute)
+- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A); `--only=variety` (18B)
 - the full `node tools/check.mjs`

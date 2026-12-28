@@ -127,7 +127,6 @@ export function resolveCombat(battle, dt, t) {
   }
 
   for (const site of battle.sites) {
-    if (battle.result && battle.dragon) break; // the Dragon fell: the region surrendered this tick
     if (!site.assault) continue;
     const squads = site.assault.squads
       .map((id) => battle.squads.find((s) => s.id === id))
@@ -148,12 +147,8 @@ export function resolveCombat(battle, dt, t) {
     });
     let loss = Math.max(0, atkTotal - traded.atkTroops);
     // a Dragon perched here takes the blows the assault lands (DESIGN §10.13)
-    if (battle.dragon && battle.dragon.perch === site.id && attackerOwner === PLAYER_OWNER) {
-      if (damageDragon(battle, (beforeDef - Math.max(0, traded.defTroops)) * defPerTroop * (boons.dragonDmgMult || 1), t)) { // Dragonbane
-        battle.events.push({ type: 'surrender', sites: cascade(battle, PLAYER_OWNER) });
-        endBattle(battle, 'win', t);
-      }
-    }
+    const slain = battle.dragon && battle.dragon.perch === site.id && attackerOwner === PLAYER_OWNER
+      && damageDragon(battle, (beforeDef - Math.max(0, traded.defTroops)) * defPerTroop * (boons.dragonDmgMult || 1), t); // Dragonbane
     const countBefore = squads.reduce((sum, s) => sum + s.count, 0);
     for (const s of squads) {
       const p = s.power ?? 1;
@@ -166,6 +161,11 @@ export function resolveCombat(battle, dt, t) {
     // PLAN-PHASE17: both sides' losses as they fall; the player's are kept against this site (the defeat card names it)
     casualty(battle, attackerOwner, countBefore - squads.reduce((sum, s) => sum + (dead.has(s.id) ? 0 : s.count), 0), site.owner, site.id);
     garrisonCasualty(battle, site, beforeDef - site.troops, attackerOwner);
+    if (slain) { // the region surrenders with it: every site changes hands and no assault is left to go on with (PLAN-PHASE18 18B)
+      battle.events.push({ type: 'surrender', sites: cascade(battle, PLAYER_OWNER) });
+      endBattle(battle, 'win', t);
+      break;
+    }
     if ((boons.turncoatShare || boons.ghostShare) && attackerOwner === PLAYER_OWNER) site.assault.lost = (site.assault.lost || 0) + (beforeDef - site.troops); // Turncoats
     // The Ashen Host (PLAN-PHASE6): The Fallen Rise, war-band growth, the Gravewarden's passive, the losses log
     const alive = squads.filter((s) => !dead.has(s.id));

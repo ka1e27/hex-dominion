@@ -95,6 +95,41 @@ test('assaults on its perch wound it; its fall wins the battle and the region su
   assert.equal(keepOnly.result, null, '...but the Dragon still holds the Lair');
 });
 
+/** The tick in which the Dragon falls to an assault on its perch, the keep (30 troops, nothing grows), with these Boons. `withGarrison`: the last defender falls in the very same tick. */
+function slain(boons, withGarrison) {
+  const b = createBattle(lair([[0, 'camp', 0, 300], [9, 'keep', 2, 30], [13, 'village', 2, 10]], withGarrison ? 1e9 : 40), { ...P, boons }, E);
+  issue(b, { type: 'send', owner: 0, from: [0], to: 1, fraction: 0.4 });
+  let before = null;
+  while (!b.result && b.sites[1].owner !== 0 && b.t < 60) {
+    b.dragon.flyAt = Infinity; // it stays
+    before = JSON.stringify(b);
+    step(b, 0.05);
+  }
+  if (!withGarrison) return b;
+  const again = JSON.parse(before);
+  again.dragon.hp = 1e-9;
+  step(again, 0.05);
+  return again;
+}
+
+test('the Dragon falls to an assault: that tick ends like any victory, with Turncoats and when the garrison falls with it (PLAN-PHASE18 18B)', () => {
+  for (const [boons, withGarrison] of [[{ turncoatShare: 0.3 }, false], [{ ghostShare: 0.5 }, false], [{}, true], [{ turncoatShare: 0.3 }, true], [{}, false]]) {
+    const say = `${JSON.stringify(boons)}${withGarrison ? ', the garrison with it' : ''}: `;
+    const b = slain(boons, withGarrison);
+    assert.equal(b.result, 'win', say);
+    const told = b.events.map((e) => e.type);
+    for (const type of ['dragonFall', 'surrender', 'end']) assert.equal(told.filter((x) => x === type).length, 1, `${say}one ${type} (${told})`);
+    assert.ok(told.indexOf('dragonFall') < told.indexOf('surrender') && told.indexOf('surrender') < told.indexOf('end'), say);
+    assert.deepEqual(b.events.find((e) => e.type === 'surrender').sites, [1, 2], `${say}the whole region surrenders`);
+    assert.deepEqual(b.sites.map((s) => [s.owner, s.assault]), [[0, null], [0, null], [0, null]], say);
+    assert.ok(b.squads.every((s) => s.count > 0), `${say}no squad of the dead is left`);
+    // the last blows count as every one before them: who fell in that tick was killed, not lost
+    assert.ok(Math.abs(b.stats.killed + b.sites[1].troops - 30) < 1e-6, `${say}${b.stats.killed} killed and ${b.sites[1].troops} left of 30`);
+    const mine = b.squads.reduce((n, s) => n + s.count, 0); // (the War Camp itself is over its cap and bleeds)
+    assert.ok(b.stats.sent > 100 && Math.abs(b.stats.lost + mine - b.stats.sent) < 1e-6, `${say}${b.stats.lost} lost and ${mine} left of the ${b.stats.sent} sent`);
+  }
+});
+
 test('with nowhere left to perch it is driven off and the region surrenders', () => {
   const b = createBattle(lair([[0, 'camp', 0, 40], [13, 'keep', 2, 40]], 1e9), P, E);
   b.sites[1].owner = 0;

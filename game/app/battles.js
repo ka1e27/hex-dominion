@@ -31,6 +31,7 @@ import { pausedCooldownTick } from '../battle/boons.js';
 
 /** At most this many battles at once (DESIGN 10.5; FRONTIER.maxBattles when config/frontier.js lands). */
 export const MAX_BATTLES = MAX_SAVED_BATTLES;
+const FAIL_LOG_SEC = 5; // a battle whose ticks fail says so once in this many of its seconds
 
 // The steward (battle/steward.js `stewardDecide`, the sim engineer's): commands the player's side of every run nobody watches (or set to Auto). Its memo rides in
 // `battle.steward`, so a saved battle resumes its steward exactly. A run with no General gets the weak Militia Captain (DESIGN 10.6, 10.8).
@@ -162,7 +163,14 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
   function stepRun(run, r, events) {
     const b = run.battle;
     emit('beforeStep', run.id);
-    for (const cmd of think(b, b.t)) issue(b, cmd);
+    const guarded = (part) => {
+      try { part(); } catch (err) {
+        if (b.t - r.failedAt < FAIL_LOG_SEC) return;
+        r.failedAt = b.t;
+        console.error(`[battles] a tick of the battle for region ${run.regionId} failed:`, err);
+      }
+    };
+    guarded(() => { for (const cmd of think(b, b.t)) issue(b, cmd); });
     const watched = run.id === focusedId && !run.auto;
     if (!watched && stewardDecide) {
       try {
@@ -171,7 +179,9 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
         for (const cmd of stewardDecide(b, b.t, undefined, g ? commanderStyle(g) : 'captain') || []) issue(b, { ...cmd, owner: PLAYER_OWNER });
       } catch (err) { console.warn('[battles] steward failed:', err); }
     }
-    step(b, TICK_SEC);
+    // a tick that fails half way (PLAN-PHASE18 18B) still tells what had happened in it: a battle that ended there ends for its player, and neither the picture
+    // nor the realm's other battles stop with it
+    guarded(() => step(b, TICK_SEC));
     trackBattle(trackerOf(b), b); // once per STEP (3x speed runs several a frame)
     for (const ev of b.events) events.push(ev);
   }

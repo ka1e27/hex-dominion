@@ -1063,9 +1063,14 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   For the next round: (1) a faster start. About 40 % of what a player downloads is comments; leaving them out on the way to the site would be a small deploy step,
   and "no build step" is a rule of the project, so that is the user's decision. (2) The odds after a defeat (BACKLOG): they hold over many regions, but one that has
   just beaten a player is won 19 % of the time at the next try if they fight the same way, and its card says the same "about 7 in 10" again.
-  Still on claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
+  Deployed 2026-12-28 on the user's word (main 6340f55, Actions run 52191657022, live since 01:07 UTC): all 356 files of the live page are the commit's, and
+  its desktop and phone sections passed on the real address (431 checks).
 
 ## Round ten (Phase 18), begun 2026-12-28: what the game did not say (docs/PLAN-PHASE18.md), branch claude/phase18-kept-realms
   - A realm that may be lost is spoken of in time (18A, live too). Safari and every browser of an iPhone delete a realm that nobody visits for a week, and only Settings
     said so. The map says it now, after a quarter of an hour of play and again after five hours without a new copy, with a button to the save code; a copy of the
     game on the Home Screen says how the realm comes along.
+  - Battles that stood still, lost a squad or lost count (18B, live too). The Dragon slain by an assault with Turncoats or Ghost Legion owned (or together with its garrison) broke the tick: won, and no
+    card came until the game was opened again. A squad could vanish at a hamlet that a rival was storming (very rare), and the last half troop of a squad worn down by arrows was not counted.
+    A tick that fails no longer stops anything. New: tools/battleFuzz.mjs, thousands of random battles against rules that must always hold; 39 of them are a unit test.
+  - A Deed that was earned but not told yet when the game was closed was never told (18C, live too). The save keeps it now.

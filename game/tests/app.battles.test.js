@@ -6,7 +6,7 @@ import { generateWorld } from '../world/generate.js';
 import { createGame, PLAYER_FACTION } from '../meta/state.js';
 import { attackableFrontier, playerBattleStats, enemyBattleStats } from '../meta/progression.js';
 import { buildArena } from '../battle/arena.js';
-import { createBattle } from '../battle/sim.js';
+import { createBattle, issue } from '../battle/sim.js';
 import { PLAYER_OWNER } from '../battle/owner.js';
 import { TICK_SEC } from '../config/battle.js';
 import { serialize, deserialize } from '../meta/save.js';
@@ -190,6 +190,48 @@ test('a lost or retreated attack changes nothing when finished; retreat() ends i
   assert.equal(manager.finish(run.id), null);
   assert.deepEqual(state.owner, owner0);
   assert.equal(state.battles.length, 0);
+});
+
+test('a tick that fails takes neither the frame nor the other battles with it, and a battle that ended in it still ends for its player (PLAN-PHASE18 18B)', () => {
+  const { state, manager, fight } = setup();
+  const [a, c] = attackableFrontier(state, world);
+  const bad = manager.start({ kind: 'attack', regionId: a, battle: fight(a) });
+  const good = manager.start({ kind: 'attack', regionId: c, battle: fight(c) });
+  manager.focus(bad.id); // on screen: the scene ends it when it is told of the end
+  const b = bad.battle;
+  b.sites[0].troops = 5000;
+  Object.assign(b.sites[3], { owner: PLAYER_OWNER, assault: { owner: 1 } }); // an assault that has lost its squads: every tick fails on it, after the keep's turn
+  issue(b, { type: 'send', owner: PLAYER_OWNER, from: [0], to: 1, fraction: 1 });
+  const told = [];
+  const ended = [];
+  const logged = [];
+  manager.on('events', (id, evs) => { if (id === bad.id) told.push(...evs.map((e) => e.type)); });
+  manager.on('ended', (id, result) => ended.push([id, result]));
+  const { error } = console;
+  console.error = (...x) => logged.push(x.join(' '));
+  try { for (let i = 0; i < 1200 && !b.result; i++) manager.tick(TICK_SEC); } finally { console.error = error; }
+  assert.equal(b.result, 'win', 'the keep fell');
+  assert.deepEqual([told.filter((x) => x === 'capture').length, told.at(-1)], [1, 'end'], 'and the scene is told so');
+  assert.deepEqual(ended, [[bad.id, 'win']]);
+  assert.ok(Math.abs(good.battle.t - b.t) < 1e-9, 'the other battle went on beside it');
+  assert.ok(logged.length > 0 && logged.length <= 1 + b.t / 5 && /region \d+ failed/.test(logged[0]), `said once in a while, not twenty times a second (${logged.length} in ${b.t.toFixed(1)} s)`);
+  // the player can still leave a battle whose every tick fails
+  const other = manager.start({ kind: 'attack', regionId: attackableFrontier(state, world)[2], battle: fight(attackableFrontier(state, world)[2]) });
+  Object.assign(other.battle.sites[3], { owner: PLAYER_OWNER, assault: { owner: 1 } });
+  manager.focus(other.id);
+  console.error = () => {};
+  try { manager.tick(TICK_SEC); manager.retreat(other.id); manager.tick(TICK_SEC); } finally { console.error = error; }
+  assert.equal(other.battle.result, 'retreat');
+  // an enemy that cannot think any more stands still; the battle goes on, and so does the one beside it
+  manager.finish(bad.id);
+  manager.finish(other.id);
+  const third = attackableFrontier(state, world).find((id) => id !== c);
+  const mute = manager.start({ kind: 'attack', regionId: third, battle: fight(third) });
+  mute.battle.ai = null;
+  const from = [mute.battle.t, good.battle.t];
+  console.error = () => {};
+  try { for (let i = 0; i < 20; i++) manager.tick(TICK_SEC); } finally { console.error = error; }
+  assert.deepEqual([mute.battle.t - from[0], good.battle.t - from[1]].map((x) => +x.toFixed(6)), [1, 1]);
 });
 
 test('a running battle survives a save round trip as state.battles and keeps stepping afterwards', () => {

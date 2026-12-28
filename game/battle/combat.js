@@ -7,15 +7,12 @@ import { squadPosition } from './position.js';
 import { PLAYER_OWNER, FREE_FOLK_OWNER } from './owner.js';
 import { towerRangeMult } from './features.js';
 import { towerIntervalMult, towerIgnores, onArrow, towerRangeBoonMult } from './boons.js';
-import { casualty } from './casualties.js';
+import { casualty, DEATH_THRESHOLD, isDead } from './casualties.js';
 
-export { PLAYER_OWNER, FREE_FOLK_OWNER };
+export { PLAYER_OWNER, FREE_FOLK_OWNER, DEATH_THRESHOLD, isDead };
 
 /** Baseline stats for Free Folk hamlets that appear as neutrals inside a rival's region. */
 const FREE_FOLK_BASE = Object.freeze({ atk: 1, def: 1, growth: 1, speed: 1 });
-
-/** Troops below this count are considered dead / removed from play (DESIGN/ARCHITECTURE). */
-export const DEATH_THRESHOLD = 0.5;
 
 /**
  * Resolves the {atk, def, growth, speed} stat block for whichever owner controls a site or
@@ -108,11 +105,6 @@ export function applyStrengthTrade({ defTroops, defPerTroop, atkTroops, atkPerTr
   const nextDef = defPerTroop > 0 ? defTroops - traded / defPerTroop : defTroops;
   const nextAtk = atkPerTroop > 0 ? atkTroops - traded / atkPerTroop : atkTroops;
   return { defTroops: nextDef, atkTroops: nextAtk };
-}
-
-/** True if a troop count (squad or garrison) counts as dead. */
-export function isDead(count) {
-  return count < DEATH_THRESHOLD;
 }
 
 /**

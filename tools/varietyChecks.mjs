@@ -331,13 +331,15 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       await toWorld();
     } else ok(false, tag('a Night battle starts'));
 
-    // 6. the Dragon + 8e. V4
+    // 6. the Dragon + 8e. V4. With Turncoats, and slain by an assault on its perch: its tick threw then, and the battle stood still, won, without a card (PLAN-PHASE18 18B)
+    await q(() => { window.__hd.state.boons2.owned.push('turncoats'); });
     if (await battleOn("r.type === 'dragon'")) {
       ok(await t.waitFor(() => !!(window.__hd.battle.dragon && window.__hd.battle.dragon.breath), 30000), tag('the Dragon telegraphs its breath'));
       ok(await q(() => /fire incoming/i.test(window.__hd.featureInfo().hud.text)), tag('the HUD says "fire incoming"'));
       ok(await t.waitFor(() => { const c = document.querySelector('.coach'); return !!c && !c.hidden && /bulwark the target/i.test(c.textContent); }, 3000), tag('V4: "Bulwark the target!"'));
       // the Lair falls with its Dragon: the player's side on Auto (the steward) with a strong army, at 3x
-      // (the steward alone sometimes never assaults the Dragon's perch: after 60 s of battle time every site of ours is sent at the perch now and then, real sends)
+      // (the steward alone sometimes never assaults the Dragon's perch: every site of ours is sent at the perch now and then, real sends; and a Dragon that has
+      // little left falls to the first of them that arrives, not because its last perch was taken)
       await q(async () => {
         const hd = window.__hd; const run = hd.battles.list()[0]; hd.battles.setAuto(run.id, true); hd.battles.setSpeed(3);
         const S = await import(new URL('game/battle/sim.js', document.baseURI).href);
@@ -346,8 +348,9 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
           const b = hd.battle; if (!b || b.result) return;
           for (const s of b.sites) if (s.owner === 0) s.troops = Math.max(s.troops, 3000);
           const dr = b.dragon;
-          if (dr && dr.hp > 0 && dr.perch >= 0 && b.t > 60 && b.t - lastPush > 6) {
+          if (dr && dr.hp > 0 && dr.perch >= 0 && b.t - lastPush > 6) {
             lastPush = b.t;
+            dr.hp = Math.min(dr.hp, 30);
             const from = b.sites.filter((s) => s.owner === 0).map((s) => s.id);
             if (from.length) S.issue(b, { type: 'send', owner: 0, from, to: dr.perch, fraction: 0.5 });
           }

@@ -41,14 +41,17 @@ function handleArrival(battle, squad, toRemove) {
   } else {
     // A third owner is already assaulting this site (only possible around a Free Folk
     // neutral inside a rival's region). The newcomer collides with the lowest-id squad
-    // currently leading that assault instead of joining a three-sided fight on the site.
-    const foeId = Math.min(...toSite.assault.squads);
-    const foe = battle.squads.find((s) => s.id === foeId);
-    if (!foe) {
-      toRemove.add(squad.id);
+    // still standing in that assault instead of joining a three-sided fight on the site.
+    // (The assault's list keeps the ids of the squads that fell in it: the first of them
+    // used to be looked up, and once it had fallen the newcomer vanished, PLAN-PHASE18 18B.)
+    const foe = battle.squads.find((s) => toSite.assault.squads.includes(s.id));
+    if (!foe) { // nobody is left in it: the newcomer begins its own
+      toSite.assault = { owner: squad.owner, squads: [squad.id] };
+      squad.state = 'assault';
+      battle.events.push({ type: 'assault', site: toSite.id, owner: squad.owner });
       return;
     }
-    toSite.assault.squads = toSite.assault.squads.filter((id) => id !== foeId);
+    toSite.assault.squads = toSite.assault.squads.filter((id) => id !== foe.id);
     if (toSite.assault.squads.length === 0) toSite.assault = null;
     squad.state = 'fight';
     squad.foe = foe.id;

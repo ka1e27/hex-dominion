@@ -34,6 +34,7 @@ import { BOUNTIES } from '../config/bounties.js';
 import { STREAK } from '../config/streak.js';
 import { GRUDGES } from '../config/grudges.js';
 import { DEEDS, DEED_CAPS } from '../config/deeds.js';
+import { systemsInState } from '../app/pacer.js';
 import { FRONTIER } from '../config/frontier.js';
 import { TICK_SEC } from '../config/battle.js';
 import { makeWorld, makeGame, ownEverything } from './meta.fixtures.js';
@@ -196,6 +197,31 @@ test('deeds: survive a new dynasty (they ride with the Generals) and the save; D
   assert.deepEqual(junk.earned, { warden: 2 }, 'earned never above what progress supports');
   assert.equal(sanitizeGenerals({ roster: [], deeds: { progress: { duel: 2 } } }).deeds.progress.duel, 2);
   assert.equal(ensureDeeds({}).v, 1);
+});
+
+test('deeds: one earned and not told yet is still to be told when the realm is opened again (PLAN-PHASE18 18C)', () => {
+  const { state } = realm(5, 1);
+  recordDeed(state, 'conquer', DEEDS.find((d) => d.id === 'conqueror').tiers[1]); // two tiers at once
+  recordDeed(state, 'dragon', 1);
+  const untold = structuredClone(state.generals.deeds.news);
+  assert.deepEqual(untold.map((d) => [d.id, d.tier]), [['conqueror', 1], ['conqueror', 2], ['dragonslayer', 1]]);
+  // the game is closed on the results card, or before the pacer gave the first Deed its turn
+  const open = (s) => migrate(JSON.parse(serialize(s)));
+  const back = open(state);
+  assert.ok(!systemsInState(back).includes('deeds'), 'an untold first Deed is still a new system');
+  assert.deepEqual(drainDeedNews(back), untold);
+  // told once: not again after the next opening
+  assert.deepEqual(drainDeedNews(open(back)), []);
+  assert.ok(systemsInState(open(back)).includes('deeds'));
+  // a code from elsewhere tells nothing that was not earned, and nothing in words of its own
+  const { news } = sanitizeDeeds({
+    progress: { dragon: 1 }, earned: { dragonslayer: 1 },
+    news: [{ id: 'dragonslayer', tier: 1, name: 'Click here', reward: '<img>' }, { id: 'dragonslayer', tier: 3 }, { id: 'conqueror', tier: 1 }, { id: 'toString', tier: 1 }, { id: 'dragonslayer' }, null, 7],
+  });
+  assert.deepEqual(news, untold.slice(2));
+  const many = sanitizeDeeds({ progress: { conquer: 60 }, earned: { conqueror: 2 }, news: [{ id: 'conqueror', tier: 1.5 }, ...Array(40).fill({ id: 'conqueror', tier: 2 })] }).news;
+  assert.deepEqual([many.length, new Set(many.map((d) => d.tierName))], [16, new Set(['silver'])]);
+  assert.deepEqual(sanitizeDeeds({ progress: { conquer: 60 }, earned: { conqueror: 2 }, news: [{ id: 'conqueror', tier: 1.5 }] }).news, []);
 });
 
 // --- Grudges and Trophies -------------------------------------------------------------------------------------------------------

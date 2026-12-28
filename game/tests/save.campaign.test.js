@@ -14,7 +14,6 @@ import { TICK_SEC } from '../config/battle.js';
 
 const nothing = (v) => v == null || v === 0; // (inside a field: an empty contract slot, a remainder of 0: left out or not, they mean the same)
 const MAY_DIFFER = [
-  (path) => path.startsWith('.generals.deeds.news'), // the game tells a Deed at once and clears the list; the bot never reads it
   (path) => path === '.frontier.stats.vendettas', // a counter nobody reads (the Realm panel counts the Deed)
   (path, saved) => path.startsWith('.conqueredAt') && saved < 0, // the bot's clock begins at 0, a player's in 1970
 ];

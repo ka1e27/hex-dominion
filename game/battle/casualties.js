@@ -35,6 +35,27 @@ export function casualty(battle, owner, amount, by, at) {
   st.fellAt[at] = (st.fellAt[at] || 0) + amount;
 }
 
+/** Troops below this count are considered dead / removed from play (DESIGN/ARCHITECTURE). */
+export const DEATH_THRESHOLD = 0.5;
+
+/** True if a troop count (squad or garrison) counts as dead. */
+export function isDead(count) {
+  return count < DEATH_THRESHOLD;
+}
+
+/**
+ * Takes the squads that count as dead off the field (flames and arrows wear a squad down between its fights); what was left of them falls
+ * with them and is counted with the rest (PLAN-PHASE18 18B: it was not). An enemy's last fraction is the player's kill.
+ */
+export function clearFallen(battle) {
+  if (!battle.squads.some((q) => isDead(q.count))) return;
+  battle.squads = battle.squads.filter((q) => {
+    if (!isDead(q.count)) return true;
+    casualty(battle, q.owner, q.count, q.owner === PLAYER_OWNER ? null : PLAYER_OWNER);
+    return false;
+  });
+}
+
 /**
  * A settlement's garrison worn down by an assault (the defender's side of a fight at a site): counted as `casualty` counts it, and
  * when the settlement is the player's, also as `stats.lostHome`. Call it before the site changes hands.

@@ -1253,6 +1253,17 @@ parent. Browsers without `cqw` get 12 px letters (the rules stand in `@supports 
   (`overflow: hidden` for the ellipsis) cuts the outline as well and leaves a grey block: it gets padding with a negative margin of the same size (`overflow-clip-margin` is not in every browser).
 - In a check, Reduce Motion is `state.settings.reduceMotion = true` and the class `reduce-motion` on `<html>`. Without it the gold rolls to its number, and what is measured is a number on its way.
 
+**When a battle's tick fails, and what must always hold in one** (PLAN-PHASE18 18B):
+- `stepRun` (app/battles.js) catches what `think` and `step` throw, logs it once in `FAIL_LOG_SEC` of the battle, and hands out the tick's events all the same: an `end` among them ends the battle for the
+  scene. Whatever ends a battle inside `resolveCombat` must `break` after `endBattle`: `cascade` has given every site away and cleared the assault the loop stands in.
+- `site.assault.squads` keeps the ids of the squads that fell in it. Never look its first id up: take the first squad of the field that is on the list.
+- Whoever takes troops off a squad outside a clash or an assault calls `clearFallen(battle)` (battle/casualties.js) afterwards: it takes away the squads under `DEATH_THRESHOLD` and counts the rest of them.
+- `node tools/battleFuzz.mjs [--from= --n= --jobs= --sec=]` plays random battles against such rules (the head of the file lists them); `--only=N` plays one again and says what it was. A new rule of a battle that
+  moves troops without an event has to be taught to `look`, a new field of the realm that a save writes differently is found by `settle`. `--cover` picks the few battles in which everything came up:
+  the list of battle.fuzz.test.js, to be drawn again when a change of the rules moves what comes up.
+- Deeds not told yet are in the save (`state.generals.deeds.news`, PLAN-PHASE18 18C): `sanitizeDeeds` writes them anew from the table. `systemsInState` (app/pacer.js) counts the Deeds as known only when
+  none waits.
+
 **Safari's engine** (PLAN-PHASE17 17U). Practically every browser of an iPhone has it. `node tools/check.mjs --engine=webkit --only=<sections>` runs the sections of check.mjs in it (tools/webkit.js says
 what to install, what it cannot show, and what fails there for its own reasons; Linux only, by hand, no part of the deploy). ui.safari.test.js holds the rules that Chrome does not need:
 - `user-select` counts there only as `-webkit-user-select`: both are written, and `-webkit-touch-callout` with them. The body marks nothing; a new box to write in, or a new text to copy, is added

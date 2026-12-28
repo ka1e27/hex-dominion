@@ -60,6 +60,9 @@ function rewardLine(deed) {
   return deed.text.replace('{v}', String(v));
 }
 
+/** A Deed's tier as it is told when it is earned. */
+const earnedTier = (deed, tier) => ({ id: deed.id, name: deed.name, icon: deed.icon, tier, tierName: DEED_TIERS[tier - 1], reward: rewardLine(deed) });
+
 /**
  * Every deed with its progress toward the next tier, for the Realm panel grid.
  * @returns {{ id, name, icon, tier:number, tiers:number, tierName:string|null, next:number|null, progress:number, goal:number,
@@ -103,9 +106,7 @@ export function recordDeed(state, key, amount = 1) {
     if (deed.key !== key && !(capital && deed.key === 'capitals')) continue;
     const reached = tiersReached(deed, progressOf(deed, d.progress));
     const had = Math.max(0, Math.floor(d.earned[deed.id] || 0));
-    for (let t = had + 1; t <= reached; t++) {
-      out.push({ id: deed.id, name: deed.name, icon: deed.icon, tier: t, tierName: DEED_TIERS[t - 1], reward: rewardLine(deed) });
-    }
+    for (let t = had + 1; t <= reached; t++) out.push(earnedTier(deed, t));
     if (reached > had) d.earned[deed.id] = reached;
   }
   if (out.length) {
@@ -192,6 +193,14 @@ export function sanitizeDeeds(raw) {
       const n = Math.floor(Number(raw.earned[deed.id]));
       const reached = tiersReached(deed, progressOf(deed, out.progress));
       if (Number.isFinite(n) && n > 0 && reached > 0) out.earned[deed.id] = Math.min(n, reached);
+    }
+  }
+  // Earned and not told yet: it waits for the map, the first one also for the pacer's turn (app/goals.js). A game closed before that never told it
+  // (PLAN-PHASE18 18C). Written anew from the table: the words come from here, not from the save.
+  if (Array.isArray(raw.news)) {
+    for (const item of raw.news.slice(-NEWS_MAX)) {
+      const deed = item && BY_ID.get(item.id);
+      if (deed && Number.isInteger(item.tier) && item.tier >= 1 && item.tier <= (out.earned[deed.id] || 0)) out.news.push(earnedTier(deed, item.tier));
     }
   }
   return out;

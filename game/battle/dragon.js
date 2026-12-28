@@ -16,7 +16,7 @@ import { FEATURES } from '../config/features.js';
 import { PLAYER_OWNER } from './owner.js';
 import { tileAt } from './runtime.js';
 import { squadPosition } from './position.js';
-import { casualty } from './casualties.js';
+import { casualty, clearFallen } from './casualties.js';
 import { worldDist, hexRadiusToWorld } from './geom.js';
 
 const D = FEATURES.dragon;
@@ -116,7 +116,7 @@ function breathe(battle, t) {
       hits += 1;
     }
   }
-  battle.squads = battle.squads.filter((q) => q.count >= 0.5);
+  clearFallen(battle);
   battle.events.push({ type: 'dragonBreath', x, y, radius, hits });
   dr.breath = null;
 }
