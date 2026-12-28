@@ -447,7 +447,8 @@ async function unrest(open, BASE, ok, sleep, allErrors, view) {
     await q((id) => window.__hd.selectRegion(id), first.id);
     await sleep(1200);
     const box = () => q(() => { const r = document.querySelector('.region-card-action').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-    const at = await box();
+    await q(() => new Promise((r) => { let n = 0; requestAnimationFrame(function f() { n += 1; if (n < 4) requestAnimationFrame(f); else r(); }); })); // (a busy machine has not even begun to slide the card in)
+    const at = await settledCentre(box, sleep, t.page);
     if (mobile) await t.page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
     else { await t.page.mouse('mouseMoved', at.x, at.y, 'none', 0); await t.page.mouse('mousePressed', at.x, at.y, 'left', 1); }
     const began = await t.waitFor(() => window.__hd.state.unrest.target != null, 60000);
@@ -456,7 +457,7 @@ async function unrest(open, BASE, ok, sleep, allErrors, view) {
     const line = (await cardSays()).line;
     if (mobile) { await t.page.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y - 200 }] }); await t.page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
     else { await t.page.mouse('mouseMoved', at.x - 700, at.y, 'left', 1); await t.page.mouse('mouseReleased', at.x - 700, at.y, 'left', 0); } // (let go elsewhere: no attack)
-    ok(began && !line && Math.hypot(under.x - at.x, under.y - at.y) < 2, tag(`it falls into Unrest while a press is on Attack: nothing moves on its card (${Math.round(under.y - at.y)} px)`));
+    ok(began && !line && Math.hypot(under.x - at.x, under.y - at.y) < 2, tag(`it falls into Unrest while a press is on Attack: nothing moves on its card (${began ? '' : 'NO Unrest, '}${Math.round(under.x - at.x)}, ${Math.round(under.y - at.y)} px${line ? `, "${line}"` : ''})`));
     ok(await t.waitFor(() => /its garrisons are thinning/.test(document.querySelector('.region-card-unrest').textContent) && !document.querySelector('.region-card-unrest').hidden, 3000), tag('and once that is over the card says so'));
 
     // thin enough: told, marked, and it stays

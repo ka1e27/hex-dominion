@@ -79,8 +79,13 @@ async function opened(open, BASE, ok, { name, width, height, mobile, notch }, at
   const outside = (boxes) => [...new Set(boxes.filter((b) => b.l < left - 1 || b.r > right + 1 || b.t < -1 || b.b > (['send', 'power', 'skip'].includes(b.kind) ? foot : height) + 1).map((b) => `${b.kind} at ${Math.round(b.l)},${Math.round(b.t)}..${Math.round(b.r)},${Math.round(b.b)}`))];
   /** Everything in `spec` on the screen and apart from the rest. */
   const placed = async (what, spec, free) => {
-    const boxes = await q(boxesOf, spec);
-    const bad = [...outside(boxes).map((x) => `outside: ${x}`), ...overlaps(boxes, free)];
+    let boxes; let bad;
+    for (let i = 0; i < 5; i += 1) { // (on a busy machine a notice may still be on its way: what stands over another stays there)
+      if (i) await sleep(300);
+      boxes = await q(boxesOf, spec);
+      bad = [...outside(boxes).map((x) => `outside: ${x}`), ...overlaps(boxes, free)];
+      if (!bad.length) break;
+    }
     ok(boxes.length > 0 && !bad.length, tag(`${what}: ${boxes.length} parts on the screen, none over another${bad.length ? `; ${bad.slice(0, 5).join(' | ')}` : ''}`));
     return boxes;
   };
@@ -461,7 +466,8 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     for (const [what, show, wait] of [['an ability', () => window.__hd.services.ui.battleHud.showAbilityBanner('Shield Wall'), 1700], ['a champion’s fall', () => window.__hd.services.ui.battleHud.showChampionBanner('Kael the Unyielding’s champion has fallen!'), 2300]]) {
       await q(show);
       await sleep(600);
-      const banner = (await q(boxesOf, BATTLE)).find((b) => b.kind === 'banner');
+      let banner;
+      for (let i = 0; i < 8 && !banner; i += 1) { if (i) await sleep(100); banner = (await q(boxesOf, BATTLE)).find((b) => b.kind === 'banner'); } // (a busy machine shows it late)
       if (!banner || banner.b > height * 0.5) sunk.push(`${what} ${banner ? `down to ${Math.round(banner.b)}` : 'not shown'}`);
       await sleep(wait);
     }

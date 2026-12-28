@@ -120,6 +120,17 @@ DESIGN 7.4: "Hover: settlements and regions lift/brighten". Regions did; a settl
 - A finger leaves no such light, as before.
 - Tests: a new section, `hover` (`HOVER_ONLY=mouse|touch`), reads the picture itself. 5 mutations, each caught.
 
+## Checks that judged too early
+The whole gate, three sections side by side, failed in four of 57 parts, and the next run in four others; alone each passed. Each was looked into, and none was the game's:
+
+- `marks`: the place of "Attack" was read while the card was still sliding in, so the press lay beside it. Seen again on purpose, with ten busy loops beside the browser. It waits until the card stands, and says what moved.
+- `marks`, `toplane`: they gave a page 0.3 to 20 s for something it did later. They wait for the thing itself now, up to a minute.
+- `robust` step 9 read the pictures 2.5 s after they were lost; it goes on looking for 6 s.
+- `sideways` took a notice on its way for one that lies on a button. What lies there still does so after a second.
+- `controls`: the finger of a busy machine lay still for over 0.45 s before it moved, which means a supply line. It drags once more, up to three times.
+
+The quick way to see such a check fail: a few busy loops beside it (`node -e "for(;;);"`).
+
 ## QA
 - `npm test`, `node tools/checkpure.js`, `node tools/modulepreload.mjs --check`
 - `node tools/check.mjs --only=numbers` (19A; `NUMBERS_ONLY=390x844|740x310|768x1024|1280x720` runs one of its four screens)

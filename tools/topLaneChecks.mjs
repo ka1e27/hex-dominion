@@ -625,9 +625,10 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
     ok(said && withIt.length === others.length + (room ? 1 : 0), tag(`is answered at once, beside ${others.join(' and ')} (${withIt.join(', ')})`));
     ok(await t.clickSel('.battle-auto') && (await sleep(400), true) && await t.clickSel('.battle-auto'), tag('two presses on Auto'));
     await sleep(300);
+    await t.waitFor(() => { const m = [...document.querySelectorAll('.toasts > .toast:not(.is-out)')].map((n) => n.querySelector('.toast-message').textContent).filter((x) => /^Auto/.test(x)); return m.length === 1 && /^Auto off/.test(m[0]); }, 3000); // (a busy machine gets to the second press late)
     const auto = await q(() => ({ says: [...document.querySelectorAll('.toasts > .toast:not(.is-out)')].map((n) => n.querySelector('.toast-message').textContent).filter((m) => /^Auto/.test(m)), old: window.__hd.services.ui.toasts.has('refused') }));
     ok(auto.says.length === 1 && /^Auto off/.test(auto.says[0]) && (room || !auto.old), tag(`one notice, and it says how it stands now (${JSON.stringify(auto.says)})${room ? '' : '; the answer before it does not come back'}`));
-    ok(await t.waitFor(() => !['refused', 'auto'].some((id) => window.__hd.services.ui.toasts.has(id)), 6000) && await t.waitFor((n) => document.querySelectorAll('.toasts > .toast.is-in:not(.is-out)').length === n, 2000, others.length), tag('and then the news is there again'));
+    ok(await t.waitFor(() => !['refused', 'auto'].some((id) => window.__hd.services.ui.toasts.has(id)), 20000) && await t.waitFor((n) => document.querySelectorAll('.toasts > .toast.is-in:not(.is-out)').length === n, 8000, others.length), tag('and then the news is there again'));
     // the same when it was a notice's own button that was pressed, with more news waiting
     await emptied();
     await q(() => { const hd = window.__hd; hd.state.gold = 0; hd.offerEvent('harvest'); });

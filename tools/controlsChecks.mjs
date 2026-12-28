@@ -300,10 +300,14 @@ async function card(open, BASE, ok, sleep, allErrors, { name, width, height, mob
     cast: (id) => q((p) => window.__hd.battle.cooldowns[p] > window.__hd.battle.t, id),
     sizeShown: () => q(() => Number(/\d+/.exec(document.querySelector('.send-fraction-btn[aria-pressed="true"]')?.getAttribute('aria-label') || '0')?.[0])),
     async noLines() { await q(() => { window.__hd.battle.supply = []; }); },
-    /** Troops one drag sends, of a garrison of 100. */
     /** How many a drag sends, and what part of the garrison that was (in %: it grows while a slow machine drags). */
     async drags() {
-      const before = await q(() => window.__hd.battle.stats.sent); await h.drag(g.me, g.foe); await sleep(250);
+      let before;
+      for (let i = 0; i < 3; i += 1) { // (a busy machine may hold the finger still so long that it means a supply line: once more, then)
+        before = await q(() => window.__hd.battle.stats.sent); await h.drag(g.me, g.foe); await sleep(250);
+        if (!mobile || i === 2 || !await q(() => window.__hd.battle.supply.length)) break;
+        await g.noLines(); await h.calm();
+      }
       const [sent, left] = await q((b, id) => [window.__hd.battle.stats.sent - b, window.__hd.battle.sites.find((x) => x.id === id).troops], before, g.me.id);
       return { sent: Math.round(sent), part: Math.round((100 * sent) / (sent + left)) };
     },
