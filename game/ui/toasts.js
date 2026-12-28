@@ -88,7 +88,7 @@ export function createToasts() {
   function stepBack(node) {
     const left = (node._dueMs ?? DEFAULT_DURATION_MS) - (node._held ? 0 : Date.now() - (node._armedAt ?? Date.now()));
     if (left > 1200 && node._data && !node.classList.contains('is-answer')) enqueue({ ...node._data, message: node.dataset.message, duration: Math.max(2500, left) });
-    if (!held && mouseOn()) { dismiss(node); return; } // its room closes once the mouse has left the column
+    if (!held && (mouseOn() || carries(node))) { dismiss(node); return; } // its room closes later
     clearTimeout(node._toastTimer);
     node.remove();
   }
@@ -123,6 +123,19 @@ export function createToasts() {
   let byMouse = false; // (what a finger has touched stays `:hover` after it has gone)
   el.addEventListener('pointerover', (e) => { byMouse = e.pointerType === 'mouse'; });
   const mouseOn = () => byMouse && showing().some((n) => n.matches(':hover'));
+  // And for a finger on its way, which nobody can see coming: A NOTICE WITH A BUTTON DOES NOT MOVE BY ITSELF (PLAN-PHASE19 19D). An offer joins the column
+  // under it, a notice that runs out above it leaves its room until the button has gone, and a rival's words go below (main.js). Only the player's own press closes up.
+  const hasButton = (n) => !!n.querySelector('.toast-action');
+  const asks = () => showing().filter(hasButton).length;
+  const first = (n) => n.classList.contains('is-first');
+  let tight = false;
+  /** The column no longer fits on the screen (asked every frame): the room of what has left it is given up, and if that is not enough an offer does lead it (half of it was off a low screen). */
+  const setTight = (on) => {
+    if (on && tight && !pressHeld() && !mouseOn() && !el.querySelector('.is-out')) for (const n of showing()) if (n.classList.contains('is-event')) n.classList.add('is-first');
+    tight = !!on;
+  };
+  /** Does a notice with a button stand under this one? */
+  const carries = (node) => showing().some((n) => n !== node && hasButton(n) && (first(n) === first(node) ? !!(node.compareDocumentPosition(n) & 4) : first(node)));
   function pump() {
     clearTimeout(pumpTimer);
     if (held || !queue.length || showing().length >= maxVisible) return;
@@ -181,25 +194,26 @@ export function createToasts() {
     const actionBtn = toast.action ? h('button.btn.btn-primary.toast-action', {
       type: 'button',
       'aria-label': toast.action.ariaLabel || toast.action.label,
-      onClick: () => { const fn = node._action; dismiss(node); if (fn) fn(); },
+      onClick: () => { const fn = node._action; dismiss(node, true); if (fn) fn(); },
     }, toast.action.label) : null;
     const secondaryBtn = toast.secondary ? h('button.btn.btn-secondary.toast-action.toast-secondary', {
       type: 'button',
       'aria-label': toast.secondary.ariaLabel || toast.secondary.label,
-      onClick: () => { const fn = node._secondary; dismiss(node); if (fn) fn(); },
+      onClick: () => { const fn = node._secondary; dismiss(node, true); if (fn) fn(); },
     }, toast.secondary.label) : null;
     const node = h(`div.toast.toast-${typeOf(toast)}`, {},
       icon(iconOf(toast), 18),
       h('span.toast-message', { role: 'status', 'aria-live': 'polite' }, ''),
       secondaryBtn,
       actionBtn,
-      h('button.toast-close', { onClick: () => { dismiss(node); node._data.onClose?.(); }, 'aria-label': 'Dismiss' }, icon('close', 12)),
+      h('button.toast-close', { onClick: () => { dismiss(node, true); node._data.onClose?.(); }, 'aria-label': 'Dismiss' }, icon('close', 12)),
     );
     if (secondaryBtn) node.classList.add('has-two');
     if (toast.now && !urgent(toast)) node.classList.add('is-answer'); // (an offer that its envelope brought back is an offer like any other)
     if (toast.accent) { node.style.setProperty('--toast-accent', toast.accent); node.style.setProperty('--vendetta-color', toast.accent); }
     if (toast.seal) { node.classList.add('is-sealed'); node.appendChild(h('span.toast-seal', { 'aria-hidden': 'true' }, icon(toast.seal, 18))); }
     if (toast.className) node.classList.add(...String(toast.className).split(' ').filter(Boolean)); // e.g. 'is-event': a world event's wide toast
+    if (node.classList.contains('is-event') && !asks() && !mouseOn()) node.classList.add('is-first'); // an offer leads the column
     node._action = toast.action ? toast.action.onClick : null;
     node._secondary = toast.secondary ? toast.secondary.onClick : null;
     node.addEventListener('pointerenter', () => hold(node));
@@ -217,12 +231,15 @@ export function createToasts() {
     arm(node, toast.duration ?? DEFAULT_DURATION_MS);
   }
 
-  function dismiss(node) {
+  /** @param {boolean} [pressed] by a press of the player on this very notice */
+  function dismiss(node, pressed = false) {
     if (!node.isConnected) return;
     clearTimeout(node._toastTimer);
     node.classList.remove('is-in');
     node.classList.add('is-out');
-    setTimeout(function close() { if (pressHeld() || mouseOn()) setTimeout(close, 60); else node.remove(); }, 260); // its room closes only once no press, and no mouse, is on the column
+    setTimeout(function close() { // its room closes only once no press, and no mouse, is on the column, and no button would come up with it
+      if (pressHeld() || mouseOn() || (!pressed && !tight && carries(node))) { node.classList.add('is-gone'); setTimeout(close, 60); } else node.remove();
+    }, 260);
     if (queue.length) pumpTimer = setTimeout(pump, 280); // the next one waiting for room
   }
 
@@ -248,5 +265,5 @@ export function createToasts() {
     return queue.some(isId(id)) || [...el.children].some((n) => nodeIs(n, id) && n.isConnected && !n.classList.contains('is-out'));
   }
 
-  return { el, update, destroy, dismissId, has, setHeld, setMaxVisible, isHeld: () => held, queued: () => queue.length, pressHeld, mouseOn };
+  return { el, update, destroy, dismissId, has, setHeld, setMaxVisible, setTight, isHeld: () => held, queued: () => queue.length, pressHeld, mouseOn, asks, count: () => showing().length };
 }

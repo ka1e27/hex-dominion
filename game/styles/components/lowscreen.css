@@ -24,6 +24,7 @@
   .hud-tabs { max-width: calc(100% - var(--low-side) - 16px); } /* clear of the region card */
   .battle-tray { left: var(--sp-2); right: auto; max-width: min(20.5rem, var(--low-lane)); }
   #ui .toasts, .leader-banner { left: var(--sp-2); width: var(--low-lane); transform: none; }
+  .toasts > .toast { width: 100%; }
   #ui[data-battle] .toasts { width: min(18.75rem, var(--low-lane)); } /* narrower still over a battle */
   .toast.is-sealed > .icon:first-child { display: none; } /* the seal is the same picture: the words have its room */
   .leader-card { gap: var(--sp-2); padding: 6px var(--sp-3) 9px 8px; }

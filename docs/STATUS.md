@@ -1108,3 +1108,4 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - The numbers of the map can be read on a phone (19A, live too since the first version): in four battles of five they were under 11 px, half of them 8 px or less. None touches another, none is cut at the edge, and what is said beside
     them lies on none. A new section, `numbers`, reads the canvas itself.
   - Words over the field stand where they belong (19B): a war band's strength in its pill and off the garrisons' numbers, "Captured!" and a Boon's words whole at the edge. What storms a settlement has one number (19C).
+  - A notice with a button does not move by itself (19D, live too): a rival's words, an offer or news that ran out moved "Accept", "Decline" and "Go" by 46 to 134 px just before the press.

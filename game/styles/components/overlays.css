@@ -62,7 +62,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  width: 100%;
+  width: min(360px, 100%); /* its own width, also in a column that an offer makes wider: its button stays where it is */
   padding: var(--sp-2) var(--sp-3);
   border-radius: var(--panel-radius-sm);
   background: var(--panel-bg);
@@ -78,6 +78,7 @@
 }
 .toast.is-in { opacity: 1; transform: translateY(0) scale(1); }
 .toast.is-out { opacity: 0; transform: translateY(-10px) scale(0.98); pointer-events: none; } /* a toast on its way out never takes a click */
+.toast.is-gone { visibility: hidden; } /* it has faded; only its room is left */
 .toast-message { flex: 1; }
 .toast-close { position: relative; background: none; border: none; color: var(--text-dim); padding: 4px; }
 .toast-info .icon { color: var(--text-muted); }
@@ -402,11 +403,11 @@
 /* A world event's toast (DESIGN 10.13; app/eventsLoop.js, class is-event): wider than the plain lane, the words across the full width and the buttons
    on a row of their own under them; and when a rival's line is up, the event toast stacks BELOW it (the banner takes the top slot). */
 .toasts:has(.toast.is-event) { width: min(520px, calc(100vw - 24px)); }
-.toast.is-event { flex-wrap: wrap; position: relative; row-gap: var(--sp-2); }
+.toast.is-event { width: 100%; flex-wrap: wrap; position: relative; row-gap: var(--sp-2); }
 .toast.is-event .toast-message { flex: 1 1 calc(100% - 64px); padding-right: 22px; line-height: 1.35; }
 .toast.is-event .toast-secondary { margin-left: 26px; }
 .toast.is-event .toast-action { flex: 1 1 0; }
 .toast.is-event .toast-close { position: absolute; top: 4px; right: 4px; }
-/* the top lane (main.js layoutTopLane): event offers lead the toast column, right under the leader banner */
-.toasts > .toast.is-event { order: -1; }
+/* the top lane (main.js layoutTopLane): event offers lead the toast column, right under the leader banner, unless that would push a notice with a button down (ui/toasts.js) */
+.toasts > .toast.is-first { order: -1; }
 /* (no transition on the column's push: mid-slide the toasts would pass under the banner) */

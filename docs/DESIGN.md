@@ -646,6 +646,9 @@ Everything is drawn procedurally on canvas: no image assets.
 - **The map stays where it is let go.** Thrown, it glides on; held still first, it does not.
 - **Notices never lie over an open region card** where there is room beside it: on a tablet and in a small window they stand in the middle
   of the map that the card leaves free. Only a phone held upright has no such room: there a notice may cover the card's title for a moment.
+- **A notice with a button ("Accept", "Decline", a raid's "Go") does not move by itself.** What comes while it is up goes under it: an offer, news, a rival's words (these
+  wait for a moment where there is no room). News that runs out above it leaves its room until the button has gone. Only the player's own press on a notice closes up,
+  a screen too small for both, or a battle that begins elsewhere (its row stands at the top).
 - **Notices stay on the screen:** a phone shows two at most, and when both are long their column scrolls. A Relic's claim and a Duo's reveal have the
   screen to themselves, as a dialog has: what comes in meanwhile comes out after them. Under 360 px a notice's button stands under its words.
 - **A dot between two facts ends a line, it never begins the next one** ("All tiers earned · +1% income each").

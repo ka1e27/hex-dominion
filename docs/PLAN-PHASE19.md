@@ -37,7 +37,24 @@ Now they share one, their sum, in their colour, beside the settlement's own and 
 
 - Tests: render.storms (3), two squads in a storm on all four screens of `numbers`. 14 mutations, each caught.
 
+## 19D. A notice with a button does not move by itself
+A check failed once on a busy machine: a real press on a Duel's "Decline" did nothing. Repeated 176 times on slowed-down pages it was lost twice: a rival had begun to speak in the third of a second between the finger's way to the button and the
+page's hearing of it, his words pushed the offer down, and the finger met the map (or the offer's words). The game held everything still *while* a finger was down, not on its way. Measured in every frame on four screens, live too:
+
+- a rival's words pushed an offer's buttons down by 76 to 134 px,
+- an offer that came while a raid's "Go" was up went in above it: 113 to 134 px,
+- news that ran out above a "Go" drew it up by 46 px,
+- and on a wide screen an offer made the column wider, and "Go" went 80 px to the side.
+
+All of them are 0 now. What comes goes under the button, what leaves above it leaves its room; the player's own press on a notice closes up as ever, and a column that no longer fits on the screen gives the room up. A rival who finds no
+room waits up to 8 s, as he does while a card is open. Where a low phone has no room for a "Go" and an offer (592x280: half of the offer was off its column), the offer leads as before. One thing does push
+notices down still: a battle that begins elsewhere, whose row belongs at the top. Rule: DESIGN §7.5; contract: INTEGRATION-NOTES, "The top lane".
+
+- The two checks that had failed: `variety` waits for the press to be heard (it gave it half a second); `controls` measures a battle's speed again where a busy moment has slowed it (2.6 for 3x).
+- Tests: `still` in the section `toplane` (`TOPLANE_ONLY=still`, `still-390`): four screens, the button's place read in every frame; the version before fails 26 of its 62 checks. 17 mutations, each caught (four after the checks had been made stronger).
+
 ## QA
 - `npm test`, `node tools/checkpure.js`, `node tools/modulepreload.mjs --check`
 - `node tools/check.mjs --only=numbers` (19A; `NUMBERS_ONLY=390x844|740x310|768x1024|1280x720` runs one of its four screens)
+- `node tools/check.mjs --only=toplane` (19D; `TOPLANE_ONLY=still`), `variety`, `controls`
 - the full `node tools/check.mjs`

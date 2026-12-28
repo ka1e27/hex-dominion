@@ -147,6 +147,18 @@ export function createLeaderBanner({ below } = {}) {
     if (key !== medalKey && drawMedallion(medal, speaker)) medalKey = key;
   }
 
+  const words = (data) => {
+    nameEl.textContent = data.name || '';
+    titleEl.textContent = data.title || '';
+    lineEl.textContent = data.line;
+  };
+
+  /** How high these words will be. Asked only while none are up. @param {LeaderBannerData} data */
+  function heightOf(data) {
+    words(data);
+    return card.offsetHeight;
+  }
+
   /** @param {LeaderBannerData|null} data  a falsy value (or no line) hides the banner */
   function update(data) {
     if (!data || !data.line) {
@@ -160,9 +172,7 @@ export function createLeaderBanner({ below } = {}) {
 
     speaker = f;
     seal();
-    nameEl.textContent = data.name || '';
-    titleEl.textContent = data.title || '';
-    lineEl.textContent = data.line;
+    words(data);
     srEl.textContent = `${data.title ? `${data.title} ` : ''}${data.name || ''}: ${data.line}`;
     card.dataset.faction = f.emblem;
 
@@ -197,5 +207,5 @@ export function createLeaderBanner({ below } = {}) {
     seal();
   }
 
-  return { el, update, hide, isShowing, reflow, destroy };
+  return { el, update, hide, isShowing, reflow, heightOf, destroy };
 }

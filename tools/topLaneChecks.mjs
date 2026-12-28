@@ -137,7 +137,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     await q(() => { const hd = window.__hd; hd.services.ui.leaderBanner.update({ name: 'Gashrok', title: 'Khan', line: 'Your borders grow fat. We will see how they hold.', faction: hd.world.factions.find((x) => x.id > 1 && !x.absent), durationMs: 0 }); });
     await sleep(700);
     const lane0 = await q(LANE);
-    ok(lane0.lane[0] === 'banner' && await t.clickSel('.hud-event-pip') && await there(OFFER, 900), tag(`a press on it while a rival speaks beside a raid's Go brings the offer back at once (${lane0.lane.join(', ')}, then ${(await q(LANE)).lane.join(', ')})`));
+    ok(lane0.lane.includes('banner') && await t.clickSel('.hud-event-pip') && await there(OFFER, 900), tag(`a press on it while a rival speaks beside a raid's Go brings the offer back at once (${lane0.lane.join(', ')}, then ${(await q(LANE)).lane.join(', ')})`));
     await q(() => window.__hd.services.ui.leaderBanner.hide());
     ok(await t.clickSel('.hud-btn[aria-label="War Council"]') && await t.waitFor((s) => !document.querySelector(s), 2000, OFFER), tag('a dialog opens: the offer steps back'));
     ok(await t.clickSel('.council-close') && await there(OFFER, 3000), tag(`and is there again once the dialog has closed (${JSON.stringify(await q(() => { const n = window.__hd.services.ui.toasts; return { council: !document.querySelector('.council-close')?.closest('[hidden]') && !!document.querySelector('.council-close')?.offsetParent, held: n.isHeld(), queued: n.queued(), lane: [...n.el.children].map((x) => x.dataset.id) }; }))})`));
@@ -707,12 +707,167 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
   }
 }
 
+/**
+ * A notice with a button does not move by itself (PLAN-PHASE19 19D): a rival's line, an offer or other news pushed "Decline" from under the finger that was on its way to it, and a
+ * notice that ran out above it drew it up. All of it by the game's own means; the place of the button is read in every frame.
+ */
+async function still(open, BASE, ok, sleep, allErrors, { width, height, mobile }) {
+  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile, init: 'window.__HD_TEST_NO_PACING = true;' });
+  const q = (fn, ...a) => t.page.eval(fn, ...a);
+  const tag = (s) => `toplane still ${width}x${height}: ${s}`;
+  const up = (id) => t.waitFor((i) => { const n = document.querySelector(`.toast[data-id="${i}"].is-in:not(.is-out)`); return !!n && !n.getAnimations().length; }, 6000, id);
+  const say = (id, more) => q((i, m) => window.__hd.services.ui.toasts.update({ id: i, type: 'info', icon: 'coin', message: `News: ${i}`, duration: 60000, ...m }), id, more || {});
+  const go = (id) => q((i) => window.__hd.services.ui.toasts.update({ id: i, type: 'warning', icon: 'sword', message: 'Raiders from Duskmere march on Winterborough: they strike in 12 s', duration: 60000, action: { label: 'Go', onClick() { window.__went = i; } } }), id);
+  const [SHORT, LONG] = ['No.', 'Your borders grow fat, and your towers are thin. We shall see to it.'];
+  const line = (words = LONG) => q((l) => { const hd = window.__hd; hd.services.leaderLine({ name: 'Gashrok', title: 'Khan', line: l, faction: hd.world.factions.find((x) => x.id > 1 && !x.absent) }); }, words);
+  const lane = () => q(LANE);
+  /** How far the button of that notice goes from its place, at most, while `what` happens. */
+  const strays = async (id, what) => {
+    let last = '';
+    for (let k = 0, same = 0; k < 40 && same < 4; k++) { const now = await q((i) => { const b = document.querySelector(`.toast[data-id="${i}"] .toast-action`); return b ? JSON.stringify(b.getBoundingClientRect()) : ''; }, id); same = now && now === last ? same + 1 : 0; last = now; await sleep(100); } // (a tab that has just come or gone above it)
+    await q((i) => {
+      const at = () => { const b = document.querySelector(`.toast[data-id="${i}"]:not(.is-out) .toast-action`); return b && b.getBoundingClientRect(); };
+      const was = at();
+      const w = window.__stray = { max: 0, on: true, why: '' };
+      (function look() {
+        const r = at();
+        const by = r ? Math.hypot(r.x - was.x, r.y - was.y) : 0;
+        if (!r) w.gone = true;
+        else if (by > w.max) { w.max = by; const c = document.querySelector('.toasts'); w.why = `${Math.round(was.y)} to ${Math.round(r.y)}, pushed ${c.style.marginTop || 0}, ${[...c.children].map((n) => `${n.dataset.id}${n.classList.contains('is-out') ? ' (out)' : ''}`).join(' ')}, words ${document.querySelector('.leader-banner').dataset.state}`; }
+        if (w.on) requestAnimationFrame(look); })();
+    }, id);
+    const out = await what();
+    const w = await q(() => { window.__stray.on = false; return window.__stray; });
+    return { by: `${Math.round(w.max)}${w.max > 1 ? ` px: ${w.why}` : ''}`, ok: w.max <= 1 && !w.gone, out };
+  };
+  const clear = async () => {
+    await q(() => { const { toasts, leaderBanner } = window.__hd.services.ui; leaderBanner.hide(); const e = window.__hd.state.worldEvents.pending; if (e) window.__hd.services.events.answer(e.id, 'decline'); for (const id of ['world-event', 'st-go', 'st-go2', 'st-news', 'st-late']) toasts.dismissId(id); });
+    return t.waitFor(() => { const { toasts, leaderBanner } = window.__hd.services.ui; leaderBanner.hide(); for (const n of toasts.el.children) if (!n.classList.contains('is-out')) toasts.dismissId(n.dataset.id); window.__quiet = !toasts.el.children.length && !toasts.queued() && leaderBanner.el.dataset.state === 'idle' ? (window.__quiet || 0) + 1 : 0; return window.__quiet > 8; }, 15000); // (a Deed may still be on its way)
+  };
+  try {
+    ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
+    await q(() => { const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; hd.conquerRegions(6); hd.state.stats.battlesWon = 6; });
+    await sleep(900);
+    ok(await clear(), tag('no notice is up'));
+
+    // a rival speaks while an offer waits for its answer: under it, or (no room there) not now
+    await q(() => { window.__hd.state.settings.leaderVoices = false; window.__hd.offerEvent('duel'); });
+    ok(await up('world-event'), tag('a Duel is offered'));
+    await q(() => { window.__hd.state.settings.leaderVoices = true; });
+    const low = height < 480;
+    for (const words of low ? [LONG, SHORT] : [LONG]) {
+      const a = await strays('world-event', async () => { await line(words); await sleep(900); return lane(); });
+      const end = await q(() => { const b = document.querySelector('.leader-banner'); return b.dataset.state === 'in' ? Math.round(b.firstElementChild.getBoundingClientRect().bottom) : 0; });
+      ok(a.ok && !a.out.overlaps.length && a.out.lane.join() === (low && words === LONG ? 'event' : 'event,banner') && end <= height - 7, tag(`a rival speaks${low ? (words === LONG ? ', too long for the room that is left' : ', and his few words fit') : ''}: the offer's buttons stay where they are (moved ${a.by} px; ${a.out.lane.join(', ')}${a.out.overlaps.length ? `; over one another: ${a.out.overlaps.join(', ')}` : ''}; down to ${end} of ${height})`));
+    }
+    const b = await strays('world-event', async () => { const gone = await t.waitFor(() => document.querySelector('.leader-banner').dataset.state === 'idle', 9000); await sleep(200); return { gone }; });
+    ok(b.out.gone && b.ok, tag(`and when the words have gone (moved ${b.by} px)`));
+    ok(await t.clickSel('.toast[data-id="world-event"] .toast-secondary') && await t.waitFor(() => !window.__hd.state.worldEvents.pending, 3000), tag('Decline declines it'));
+
+    // words that came before the notice stand above it; the next ones wait until those have gone
+    if (!low) {
+      await clear();
+      await line(SHORT);
+      await sleep(500);
+      await go('st-go');
+      await t.waitFor(() => !!document.querySelector('.toast[data-id="st-go"].is-in'), 9000);
+      await sleep(400);
+      const above = await lane();
+      const c = await strays('st-go', async () => { await line(); await sleep(700); return { then: await lane() }; });
+      ok(c.ok && !c.out.then.overlaps.length, tag(`a second rival speaks while the first one's words are above a raid's Go: that stays (moved ${c.by} px; ${above.lane.join(', ')}, then ${c.out.then.lane.join(', ')})`));
+    }
+
+    // words under a notice make room for what joins that
+    if (!low) {
+      await clear();
+      await go('st-go');
+      await up('st-go');
+      const f = await strays('st-go', async () => {
+        await line(); await sleep(600);
+        const one = await lane();
+        await say('st-late', { now: true, message: 'The answer to a press, in so many words that they take two lines of a phone' }); await sleep(900);
+        return { one, two: await lane() };
+      });
+      ok(f.ok && f.out.one.lane.join() === 'toast,banner' && f.out.two.lane.join() === 'toast,toast,banner' && !f.out.two.overlaps.length, tag(`what is said to a press comes between a raid's Go and a rival's words, which give way (moved ${f.by} px; ${f.out.one.lane.join(', ')}, then ${f.out.two.lane.join(', ')}${f.out.two.overlaps.length ? '; one over another' : ''})`));
+    }
+
+    // an offer while a raid's Go is up
+    await clear();
+    await q(() => { window.__hd.state.settings.leaderVoices = false; });
+    await go('st-go');
+    await up('st-go');
+    const d = await strays('st-go', async () => { await q(() => window.__hd.offerEvent('merchant')); const there = await up('world-event'); return { there, ...await lane() }; });
+    ok(d.out.there && d.ok && !d.out.overlaps.length, tag(`an offer comes under a raid's Go (moved ${d.by} px; ${d.out.lane.join(', ')})`));
+
+    // news above a Go runs out, or steps back for something more urgent
+    await clear();
+    await say('st-news', { duration: 1500 });
+    await up('st-news');
+    await go('st-go');
+    await up('st-go');
+    const e = await strays('st-go', async () => { const left = await t.waitFor(() => !document.querySelector('.toast[data-id="st-news"]:not(.is-out)'), 5000); await sleep(700); return { left }; });
+    ok(e.out.left && e.ok, tag(`news that runs out above a raid's Go leaves its room (moved ${e.by} px)`));
+    const hidden = await q(() => { const n = document.querySelector('.toast.is-out'); return !n || getComputedStyle(n).visibility === 'hidden'; });
+    ok(hidden, tag('and nothing of it can be reached with Tab'));
+    const pressed = await t.clickSel('.toast[data-id="st-go"] .toast-action') && await t.waitFor(() => window.__went === 'st-go', 2000);
+    ok(pressed && await t.waitFor(() => !document.querySelector('.toasts').children.length, 2000), tag('the press on Go arrives, and the room is given back'));
+
+    // the player's own press on a notice closes up at once, as ever
+    await clear();
+    await say('st-news');
+    await up('st-news');
+    await go('st-go');
+    await up('st-go');
+    const y = () => q(() => document.querySelector('.toast[data-id="st-go"]').getBoundingClientRect().y);
+    const y0 = await y();
+    ok(await t.clickSel('.toast[data-id="st-news"] .toast-close') && await t.waitFor((was) => document.querySelector('.toast[data-id="st-go"]').getBoundingClientRect().y < was - 20, 1500, y0), tag(`news above it that the player closes: the Go comes up (${Math.round(y0 - await y())} px)`));
+
+    if (mobile) { // two notices fit on a phone: news steps back for a second Go; with two of these a rival waits
+      await clear();
+      await say('st-news');
+      await up('st-news');
+      await go('st-go');
+      await up('st-go');
+      const g = await strays('st-go', async () => { await go('st-go2'); const there = await up('st-go2'); await sleep(400); return { there, ...await lane() }; });
+      ok(g.ok && g.out.there && g.out.lane.join() === 'toast,toast' && g.out.queued === 1, tag(`news above a Go steps back for a second one: the first stays (moved ${g.by} px; ${g.out.lane.join(', ')}, ${g.out.queued} waiting)`));
+      await q(() => { window.__hd.state.settings.leaderVoices = true; });
+      const h = await strays('st-go2', async () => { await line(); await sleep(700); return lane(); });
+      ok(h.ok && h.out.lane.join() === 'toast,toast', tag(`two buttons are up: a rival waits, and neither goes (moved ${h.by} px; ${h.out.lane.join(', ')})`));
+      await q(() => { window.__hd.state.settings.leaderVoices = false; window.__hd.services.ui.toasts.dismissId('st-go2'); });
+    }
+    if (width === 320) { // a small phone at Larger text: the room that long news leaves is given up when an offer needs it
+      await q(() => window.__hd.setOption('textSize', 'larger'));
+      await clear();
+      await say('st-news', { duration: 1500, message: 'The harvest is in, and the granaries of the realm are full to the roof. '.repeat(2) });
+      await up('st-news');
+      await go('st-go');
+      await up('st-go');
+      await t.waitFor(() => !document.querySelector('.toast[data-id="st-news"]:not(.is-out)'), 5000);
+      await sleep(600);
+      const kept = await q(() => document.querySelectorAll('.toasts > .is-gone').length);
+      await q(() => window.__hd.offerEvent('merchant'));
+      const there = await up('world-event');
+      await sleep(600);
+      const fit = await q(() => { const c = document.querySelector('.toasts'); return { end: Math.round(c.getBoundingClientRect().bottom), scrolls: c.scrollHeight > c.clientHeight + 1, of: innerHeight }; });
+      ok(kept === 1 && there && !fit.scrolls && fit.end <= fit.of - 7, tag(`at Larger text that room is given up when an offer needs it: both notices fit (${kept} left its room; to ${fit.end} of ${fit.of}${fit.scrolls ? ', and it scrolls' : ''})`));
+    }
+  } catch (err) {
+    ok(false, tag(`unexpected error: ${err && err.stack}`));
+  } finally {
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs.map((x) => `[toplane still ${width}x${height}] ${x}`));
+    await t.page.close();
+  }
+}
+
 export async function topLaneChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== top lane: the leader banner, event offers, Vendettas, Deeds, contracts and streak toasts share one column (desktop, phone) ==');
   await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
   const only = process.env.TOPLANE_ONLY;
   for (const view of [{ width: 1440, height: 900, mobile: false, name: 'desktop' }, { width: 390, height: 844, mobile: true, name: 'phone' }]) if (!only || only === view.name) await scenario(open, BASE, ok, sleep, allErrors, view);
+  await Promise.all([[390, 844, true], [740, 310, true], [1280, 720, false], [320, 568, true]].map(([width, height, mobile]) => ({ width, height, mobile })).filter((v) => !only || only === 'still' || only === `still-${v.width}`).map((v) => still(open, BASE, ok, sleep, allErrors, v)));
   for (const three of [[[390, 844, true], [360, 740, true], [740, 310, true]], [[768, 1024, true], [1280, 720, false], [375, 553, true]]]) {
     await Promise.all(three.map(([width, height, mobile]) => ({ width, height, mobile, name: `${width}x${height}` })).filter((v) => !only || only === v.name).map((v) => hung(open, BASE, ok, sleep, allErrors, v)));
   }

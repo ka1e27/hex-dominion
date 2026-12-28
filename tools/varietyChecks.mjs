@@ -186,8 +186,9 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(!!duel1 && duel1.kind === 'duel', tag('a Duel is offered'));
     await offerUp('duel');
     ok(await pressSel('.toast[data-id="world-event"]:not(.is-out) .toast-secondary'), tag('a real press on Decline'));
-    await sleep(500);
-    ok(await q(() => !window.__hd.state.worldEvents.pending && window.__hd.battles.list().length === 0), tag('the Duel is declined: no battle'));
+    const declined = await t.waitFor(() => !window.__hd.state.worldEvents.pending, 3000); // (a busy page hears of a press late)
+    await sleep(300);
+    ok(declined && await q(() => window.__hd.battles.list().length === 0), tag('the Duel is declined: no battle'));
     const plague = await q(() => window.__hd.offerEvent('plague'));
     ok(!!plague && plague.kind === 'plague', tag('a Plague is reported'));
     await sleep(700);

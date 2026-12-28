@@ -644,7 +644,7 @@ function boot() {
     toasts: createToasts(),
     tooltip: createTooltip(),
     // Rival leaders (DESIGN 3.6): a click-through banner under whatever top chrome is on screen.
-    leaderBanner: createLeaderBanner({ below: () => topNews() }),
+    leaderBanner: createLeaderBanner({ below: () => (bannerUnder ? [...topNews(), ui.toasts.el] : topNews()) }),
   };
   /** What hangs at the top of the screen: the gold bar and its tabs, the running battles, a battle's own line and buttons. A rival's words stand under all of it. */
   const topChrome = () => [ui.hud.el, ui.hud.tabsEl, ui.tray.el, ...ui.battleHud.el.querySelectorAll('.battle-top, .battle-topright')].filter((n) => n.getClientRects().length > 0);
@@ -697,10 +697,26 @@ function boot() {
   ui.leaderBanner.update = (data) => {
     // THE CLICK RULE for the top lane (Phase 15B): a line that arrives (or swaps in, at another height) while a press is on a toast would push the toast
     // column down under the finger; it waits (heldLine, spoken by syncHeldLine once the press is over) like a line that arrives over a card
-    if (data && data.line && ui.toasts.pressHeld?.() && ui.toasts.el.querySelector(':scope > .toast:not(.is-out)')) { heldLine = { data, at: performance.now(), epoch: container.epoch }; return; }
+    if (data && data.line && lineWaits(data)) { heldLine = { data, at: performance.now(), epoch: container.epoch }; return; }
+    if (data && data.line && !bannerUp()) bannerUnder = ui.toasts.asks() > 0;
     bannerUpdate(data);
     if (data && data.faction && data.line) voiceSfx.say(Number(data.faction.id) || 0, String(data.line));
   };
+
+  // A notice with a button does not move by itself (PLAN-PHASE19 19D): the finger that was on its way to "Decline" found the map. A line that comes while one is
+  // up goes under the notices, where there is room for it; where there is none, or while an earlier one is up, it waits like the ones over a card.
+  let bannerUnder = false; // the line that is up stands under the notices
+  const bannerUp = () => ui.leaderBanner.el.dataset.state === 'in' || ui.leaderBanner.el.dataset.state === 'out';
+  function lineWaits(data) {
+    const { toasts } = ui;
+    if (!toasts.count()) return false;
+    if (toasts.pressHeld()) return true;
+    if (!toasts.asks()) return false;
+    if (bannerUp()) return true;
+    if (smallLane() && toasts.asks() > 1) return true; // (other news steps back for it)
+    const end = lowScreen() ? laneEnd : renderer.cssHeight - 8;
+    return toasts.el.getBoundingClientRect().bottom + 8 + ui.leaderBanner.heightOf(data) > end;
+  }
 
   // Leader voices: one gate for every scene. `speak` returns the line it showed, or null when the gate
   // (setting off, hint on screen, once per battle, 15 s gap) blocked it, so callers never need to check.
@@ -733,7 +749,7 @@ function boot() {
     const up = modalUp();
     ui.toasts.setHeld(up); // no notice over a Relic's claim or a Duo's reveal either, which are no dialogs (on a phone held sideways one hid half of the Duo's name)
     if (up) { modalSeenAt = performance.now(); if (ui.leaderBanner.isShowing()) ui.leaderBanner.hide(); return; }
-    if (heldLine && performance.now() - modalSeenAt > 400 && !ui.toasts.pressHeld?.()) releaseHeldLine();
+    if (heldLine && performance.now() - modalSeenAt > 400 && !lineWaits(heldLine.data)) releaseHeldLine();
   }
   function releaseHeldLine() {
     if (!heldLine || modalUp()) return;
@@ -1493,8 +1509,8 @@ function boot() {
   };
   // THE CLICK RULE for the lane: a button must not move under a pointer. When the banner leaves, the column does NOT close up during a press (`clickDue`: until
   // its click has come), while the mouse is on a toast, or while one with a button (an offer, a raid's or a Vendetta's Go) is on screen: the gap stays until it
-  // is safe (the press went to the hint bubble that slid into the Go's place: goals check, Vendetta), or until the column no longer fits with it. Moving DOWN for
-  // a new banner happens at once (or the two would overlap), but for a press on the column itself.
+  // is safe (the press went to the hint bubble that slid into the Go's place: goals check, Vendetta), or until the column no longer fits with it. Nor does it move
+  // DOWN then: a new banner goes under a column with a button in it, or waits (`lineWaits`). Any other column moves down at once, but for a press on it.
   /** A low screen: the battles' rows and the notices, each under what hangs above it, never over the send row. */
   function layoutLowLane(low) {
     const { el: trayEl } = ui.tray;
@@ -1550,7 +1566,7 @@ function boot() {
   }
   function layoutTopLane() {
     const banner = ui.leaderBanner.el;
-    const bannerUp = banner.dataset.state === 'in' || banner.dataset.state === 'out';
+    const bannerIn = bannerUp();
     const low = lowScreen();
     layoutLowLane(low);
     const trayUnder = low || ui.tray.el.hidden ? 0 : pushUnder(ui.tray.el, trayPush, topChrome());
@@ -1581,8 +1597,8 @@ function boot() {
     const one = banner.dataset.state === 'in' || (low && !ui.battleHud.el.hidden && (isSmallLowScreen(renderer.cssWidth, renderer.cssHeight) || ui.tray.el.querySelectorAll('.tray-row').length > 1));
     ui.toasts.setMaxVisible(smallLane() ? (one ? 1 : 2) : Infinity);
     let push = low || !ui.toasts.el.firstElementChild ? 0 : pushUnder(ui.toasts.el, lanePush, topNews());
-    if (bannerUp) {
-      ui.leaderBanner.reflow();
+    if (bannerIn) ui.leaderBanner.reflow();
+    if (bannerIn && !bannerUnder) {
       // layout boxes, not the card's slide-in transform (both are absolutely placed in #ui)
       const card = banner.firstElementChild || banner;
       if (card.offsetHeight > 0) {
@@ -1593,6 +1609,7 @@ function boot() {
       }
     }
     const past = low ? notices.offsetTop + notices.offsetHeight > laneEnd + 6 : !!laneRooms.get(notices); // an offer that joins a raid's Go, pushed down by a rival's words, put that off a phone held sideways
+    ui.toasts.setTight(past || !!laneRooms.get(notices));
     if (push < lanePush ? clickDue() || (!past && (ui.toasts.mouseOn() || notices.querySelector('.toast:not(.is-out) .toast-action'))) : clickDue(notices)) push = lanePush;
     if (Math.abs(push - lanePush) > 0.5) {
       lanePush = push;

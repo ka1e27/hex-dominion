@@ -1097,14 +1097,14 @@ back, 3 cold runs each: with the preload block title 2190 ms / map 3918 ms; with
 - Gallery: `tools/phase8shots.mjs` -> `screenshots/phase8/` (event toasts, drafts of new Boons, the Realm strip and Reliquary, battle pops).
 
 **The top lane (lead, after the Phase 8 review).** All top-centre notices share ONE column, each in its own slot: the leader banner first (placed under
-the HUD / tabs / tray / battle top by `leaderBanner.js`'s `below` rule), then the toasts, event offers first (`.toasts > .toast.is-event { order: -1 }`),
+the HUD / tabs / tray / battle top by `leaderBanner.js`'s `below` rule), then the toasts, event offers first (`.toasts > .toast.is-first { order: -1 }`),
 then Deeds, contracts, Trophies, streak and Vendetta toasts in arrival order. main.js `layoutTopLane()` (inside `syncUiFlags`, before the coach measures)
 pushes the toast column below the banner's layout box (`margin-top`, transitioned) while the banner is in or fading out. The old fixed offsets
 (`#ui[data-toast] .leader-banner { 148px }`, `#ui[data-event-toast] ...`) are gone: they overlapped whenever the column was taller than one row.
 A phone (< 768 px) shows at most two notices: `toasts.setMaxVisible(n)` (1 while the banner is in, else 2); toasts past the cap wait in the toasts' queue
 and come out as others leave, and an event offer (it has a countdown) takes the slot of the newest ordinary toast, which steps back into the queue.
 The column never moves UP under a pointer (THE CLICK RULE): when the banner leaves, the gap is kept while a pointer is down or a toast with a button (an offer,
-a raid's or a Vendetta's Go) is on screen, and closes once it is safe; moving down for a new banner is immediate. The push is not transitioned (mid-slide
+a raid's or a Vendetta's Go) is on screen, and closes once it is safe; moving down for a new banner is immediate where no button is up (19D, below). The push is not transitioned (mid-slide
 the toasts passed under the banner). Found by the goals check: the banner's fade ended mid-press, the column jumped ~100 px and the press on the
 Vendetta's Go landed on the hint bubble that slid into its place. Urgent toasts (an action button or `is-event`) also take a phone slot from the newest
 ordinary toast. Checks: `tools/hintMonitor.js` fails any frame in which two top notices' layout boxes intersect, or a phone shows more than two (so every check.mjs
@@ -1201,7 +1201,11 @@ main.js) a new line waits (`heldLine`) and a banner already showing leaves; the 
 **The top lane (notices, never overlapping).** Owner: main.js `layoutTopLane()` (inside `syncUiFlags`, before the coach measures). One column under the top
 chrome: the leader banner first (placed by `leaderBanner.js`'s `below` rule), then the toasts (event offers first via `order: -1`, then everything else in
 arrival order). The toast column is pushed below the banner's layout box while it is in or fading out; it never moves UP under a pointer or while a toast
-with a button is on screen (THE CLICK RULE), unless it no longer fits with the gap (17Y: then only a press holds it). Phones (< 768 px): at most two notices (`toasts.setMaxVisible`: 1 while the banner is in, else 2); a toast that
+with a button is on screen (THE CLICK RULE), unless it no longer fits with the gap (17Y: then only a press holds it). **Nor DOWN, since PLAN-PHASE19 19D: a notice with a
+button does not move by itself.** Every line goes through `ui.leaderBanner.update`: `lineWaits()` keeps it back (at most 8 s, `heldLine`) while a press is on the column, and, with a button in
+the column, while an earlier line is up, with two buttons on a phone, or with no room under them (`leaderBanner.heightOf`); otherwise `bannerUnder` puts it under the notices, and it gives way when these grow. In `ui/toasts.js` an
+offer leads the column (`is-first`) only where no button would be pushed; what leaves above a button by itself keeps its room (`carries`; `is-gone`: invisible, out of Tab's way) until that has gone,
+the player's own press on it closes up, or the column no longer fits (`setTight`; if giving that room up is not enough, an offer under a "Go" does come to lead). A notice has its own width (360 px), so an offer that makes the column wider moves nothing sideways. Phones (< 768 px): at most two notices (`toasts.setMaxVisible`: 1 while the banner is in, else 2); a toast that
 fires while the banner is up waits in main.js's `toastQueue` (dropped after 9 s; `dismissId(id)`, and a newer notice with the same id, take it off that list as well); urgent toasts (an action button or `is-event`) take the slot of the newest
 ordinary toast. Callers `speak()` BEFORE `toasts.update()`. A toast with an `id` already on screen updates in place (no new notice).
 `tools/hintMonitor.js` fails any frame where two top notices intersect or a phone shows more than two; `check.mjs --only=toplane` stages the mix.
