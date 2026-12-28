@@ -1,7 +1,7 @@
 // Unrest (PLAN-PHASE11b): a structural catch-up for map walls. When nothing on the frontier reads Easy or Fair (the card's label, its
 // commander credited) for `idleSec` active seconds, the weakest frontier region (the best power ratio) falls into Unrest: its garrisons and
-// settlement caps thin by `perMin` per active minute, up to `max`, until the player attacks it, it reads Easy or Fair, or something else on the
-// frontier does. Then it calms and recovers `recoverPerMin` per active minute. Read by game/meta/unrest.js (the clock), unrestState.js (the
+// settlement caps thin by `perMin` per active minute, up to `max`, until it reads Easy or Fair: so it stays (PLAN-PHASE19 19E), until the player
+// attacks it or something else on the frontier reads Easy or Fair. Then it calms and recovers `recoverPerMin` per active minute. Read by game/meta/unrest.js (the clock), unrestState.js (the
 // multiplier progression.js applies to troops and caps, so labels and the win chance include it), the world scene and tools/campaign.mjs.
 // Never in a challenge (the Daily and Scenarios keep their tuning).
 
@@ -18,7 +18,9 @@ export const UNREST = Object.freeze({
   copy: Object.freeze({
     label: 'Unrest',
     thinning: 'Unrest: its garrisons are thinning (−{pct}%)',
+    thinned: 'Unrest: its garrisons have thinned (−{pct}%)',
     recovering: 'Unrest: its garrisons are recovering (−{pct}%)',
     toast: '{region} is in Unrest: with nothing else to fight, its garrisons are thinning.',
+    eased: '▲ {region} is easier now: Unrest has thinned its garrisons.',
   }),
 });

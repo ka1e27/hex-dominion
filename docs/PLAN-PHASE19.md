@@ -53,8 +53,22 @@ notices down still: a battle that begins elsewhere, whose row belongs at the top
 - The two checks that had failed: `variety` waits for the press to be heard (it gave it half a second); `controls` measures a battle's speed again where a busy moment has slowed it (2.6 for 3x).
 - Tests: `still` in the section `toplane` (`TOPLANE_ONLY=still`, `still-390`): four screens, the button's place read in every frame; the version before fails 26 of its 62 checks. 17 mutations, each caught (four after the checks had been made stronger).
 
+## 19E. A wall that opens stays open, and says so
+When nothing on the frontier reads Easy or Fair for a minute and a half, the weakest region there falls into Unrest and its garrisons thin until it can be fought (Phase 11b). **Measured** on 40 worlds, a player at such a wall, half an hour of
+play: the region read Fair after about two minutes, began to recover in the same moment, and read Hard again after 10 to 50 seconds; then nothing happened for a minute and a half, it thinned a step, read Fair for 10 to 50 seconds, and so on in
+a circle. **It could be fought for 10 to 37 % of the time, and nobody was told when.** Whoever waited for it looked at "Hard". Live too, since the first version of the rule.
+
+- **It stays as thin as it took,** until it is attacked or another region reads Easy or Fair; then it recovers as before. On the same 40 worlds it can be fought all of the time. A region whose General has gone elsewhere reads Hard meanwhile: it waits,
+  and thins on only after the whole minute and a half.
+- **It is told:** "▲ Corworth is easier now: Unrest has thinned its garrisons.", with the ▲ on the map that a purchase gives. News that comes in a battle has its mark on the map after the battle.
+- Its card says "have thinned", no longer "are recovering" at the moment it opened (or "are thinning" at the most that it thins). The guide says the same.
+- **Found on the way:** the Unrest's line went into an open card at once, also under a press: "Attack" slid 45 px away under the held mouse button. The card follows within a second now, never under a press; the same for Quick Conquest's button.
+- The pace is the same (`tools/campaign.mjs --policy=human`, 32 worlds, the first hour: 28 battles, 1.6 to 1.8 minutes of longest idling before and after): the simulated player attacks in the second a region turns Fair. People do not.
+- Tests: `meta.unrest.test.js` (7; five of them fail on the version before), step 7 of the section `marks` (`MARKS_STEPS=7`; 14 of its checks fail there). 17 mutations, each caught (two after the tests had been made stronger).
+
 ## QA
 - `npm test`, `node tools/checkpure.js`, `node tools/modulepreload.mjs --check`
 - `node tools/check.mjs --only=numbers` (19A; `NUMBERS_ONLY=390x844|740x310|768x1024|1280x720` runs one of its four screens)
 - `node tools/check.mjs --only=toplane` (19D; `TOPLANE_ONLY=still`), `variety`, `controls`
+- `node tools/check.mjs --only=marks` (19E; `MARKS_STEPS=7`)
 - the full `node tools/check.mjs`

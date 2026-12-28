@@ -1461,6 +1461,7 @@ export function createWorldScene(services) {
     ui.hud.el.hidden = false;
     inWorld = true;
     enteredAtMs = performance.now();
+    if (improvedUntilMs === Infinity) improvedUntilMs = enteredAtMs + 20000;
     services.pendingIdlePop = null;
     // Starting neighbours are not a "first contact": mark them met silently (new realm, new dynasty, or a
     // save from before leaders existed), so a leader never speaks late, after the tutorial.
@@ -2282,6 +2283,8 @@ export function createWorldScene(services) {
     // the "▲" marks for a change made outside this scene (a Boon picked in its draft, app/boons.js): the labels before it, then the comparison
     frontierRanks,
     noteEasier,
+    /** A region in Unrest has thinned until it can be fought (app/unrestLoop.js tells it): its mark, which waits for the map while a battle is in view. */
+    markEased(id) { improvedIds.add(id); improvedUntilMs = inWorld ? performance.now() + 20000 : Infinity; markDirty(); },
     devSurrender(id) { onSurrender(id); },
     devFlyToRegion,
     onCommander, onFestival, onMuster, onGeneralsOpen, onGeneralsClose, onTrain, onHeal, onRespec, onPickSkill, onHire, onWatchGeneral, updateGenerals,
@@ -2297,6 +2300,8 @@ export function createWorldScene(services) {
     },
     /** Re-pushes the open card's data (what the 1 s refresh and every gold-dependent change does). */
     devRefreshCard() { refreshRegionCard(); },
+    /** The open card is behind the times, and no press of the player's made it so: it is refreshed on the next frame without a press on it. */
+    refreshCardSoon() { lastCardMs = -1e9; },
     markDirtyNow() { markDirty(); },
     /** Pushes the HUD now (a pip pressed, a streak changed). */
     updateHudNow() { updateHud(performance.now(), { force: true }); },

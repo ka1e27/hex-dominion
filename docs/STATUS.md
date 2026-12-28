@@ -1109,3 +1109,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     them lies on none. A new section, `numbers`, reads the canvas itself.
   - Words over the field stand where they belong (19B): a war band's strength in its pill and off the garrisons' numbers, "Captured!" and a Boon's words whole at the edge. What storms a settlement has one number (19C).
   - A notice with a button does not move by itself (19D, live too): a rival's words, an offer or news that ran out moved "Accept", "Decline" and "Go" by 46 to 134 px just before the press.
+  - A wall that opens stays open, and says so (19E, live too): the region that Unrest thins for a player with nothing to fight read Fair for 10 to 50 s at a time, a tenth to a third of the time, and nobody was told. It stays so until it is
+    attacked, with a notice and a ▲ on the map. The pace of a campaign is the same.

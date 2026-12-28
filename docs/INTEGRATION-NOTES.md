@@ -1298,6 +1298,11 @@ parent. Browsers without `cqw` get 12 px letters (the rules stand in `@supports 
 - Never let it into `difficulty` itself: the label is what bounties, contracts, Quick Conquest, the Unrest's choice and the ▲ marks go by. A region would get "Deadly", and pay for it, by being lost to.
 - The numbers are measured: `node tools/defeatAudit.mjs` (exit 1 when the law is off). To be run again after a change of the battle rules or of the odds.
 
+**Unrest** (Phase 11b, PLAN-PHASE19 19E; DESIGN 5.3): `state.unrest = { idleSec, target, thin, toasted }`, no more. The target is thinning while `idleSec` has run out (`thins()` in meta/unrest.js), and only holds what it lost while it
+has not: `tickUnrest` sets the clock to 0 while the target itself is the only region that reads Easy or Fair. It returns `eased` once, in the tick in which the thinning got it there.
+- `createUnrestLoop` says it (`UNREST.copy.eased`, the notice's id is `easier`, like a purchase's) and calls `onEased`: `worldScene.markEased(id)`, whose 20 s begin on the map (`improvedUntilMs = Infinity` while a battle is in view).
+- What refreshes an open region's card without a press of the player's calls `worldScene.refreshCardSoon()`, never `devRefreshCard()`: the refresh waits for a press on the card (THE CLICK RULE).
+
 **Safari's engine** (PLAN-PHASE17 17U). Practically every browser of an iPhone has it. `node tools/check.mjs --engine=webkit --only=<sections>` runs the sections of check.mjs in it (tools/webkit.js says
 what to install, what it cannot show, and what fails there for its own reasons; Linux only, by hand, no part of the deploy). ui.safari.test.js holds the rules that Chrome does not need:
 - `user-select` counts there only as `-webkit-user-select`: both are written, and `-webkit-touch-callout` with them. The body marks nothing; a new box to write in, or a new text to copy, is added

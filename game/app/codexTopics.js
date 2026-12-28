@@ -195,8 +195,8 @@ export const CODEX_TOPICS = [
       'The twist shows on the region’s label before you attack.'],
     numbers: [['Twists', list(TWISTS.map((t) => (FEATURES.copy.twistNames && FEATURES.copy.twistNames[t]) || nameOf(t)))], ['Blizzard speed', pct(FEATURES.blizzard.speed)], ['Night tower range', pct(FEATURES.night.towerRange)]] },
   { id: 'unrest', group: 'map', title: 'Unrest', icon: 'flag', seen: (s) => later(s) || !!o(s.unrest).toasted || anyKeys(o(s.unrest).thin), // PLAN-PHASE11b
-    lines: ['When nothing on your frontier reads Easy or Fair for a while, the weakest region there falls into Unrest: its garrisons thin minute by minute until you attack it or something becomes Easy or Fair.',
-      'Its label and its chance of winning already count the thinning. Once calm it slowly recovers. There is no Unrest in a challenge.'],
+    lines: ['When nothing on your frontier reads Easy or Fair for a while, the weakest region there falls into Unrest: its garrisons thin minute by minute until it reads Easy or Fair, and you are told.',
+      'It stays that thin until you attack it, or another region reads Easy or Fair; then it slowly recovers. Its label and its chance of winning count the thinning. There is no Unrest in a challenge.'],
     numbers: [['Starts after', secs(UNREST.idleSec)], ['Thins', `${pct(UNREST.perMin)} a minute, at most ${pct(UNREST.max)}`], ['Recovers', `${pct(UNREST.recoverPerMin)} a minute`]] },
   { id: 'worldEvents', group: 'map', title: 'World events', icon: 'envelope', seen: evAny,
     lines: ['Now and then something happens in the world: a merchant caravan, a plague among your rivals, a duel, deserters, a rich harvest.',

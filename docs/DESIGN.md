@@ -358,6 +358,8 @@ Easy / Fair / Hard / Deadly. If you outmatch a region by ≥ 3×, it **offers su
 conquer it instantly without a battle. (Makes second dynasties fast in the early game.)
 Surrender is never offered before you have won your first battle, so the tutorial battle
 always happens.
+- **A wall opens by itself (Unrest).** When no frontier region reads Easy or Fair for 90 s of play, the weakest of them falls into Unrest: its garrisons thin (20 % a minute, 40 % at most) until it reads
+  Easy or Fair. So it stays until it is attacked or another region can be fought; then it slowly recovers. A notice and the ▲ on the map say when it can be fought. Not in a challenge.
 - **The bar shows your chance of winning**, not a raw power ratio. It's derived from the same
   calibration as the labels (e.g. "about 1 in 5"), so a Deadly region never looks like a close
   fight. Your Army Power and their Strength stay as small numbers beside it.

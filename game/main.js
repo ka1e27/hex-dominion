@@ -1019,8 +1019,9 @@ function boot() {
     getState: () => cur().state, getWorld: () => cur().world, ui,
     isActive: () => sessionStarted && (sceneManager.name === 'world' || sceneManager.name === 'battle') && !document.hidden
       && !services.battles.paused && !document.documentElement.hasAttribute('data-dialog'),
-    onChange: () => { if (sceneManager.name === 'world') worldScene.devRefreshCard(); },
+    onChange: () => worldScene.refreshCardSoon(),
     onFirst: () => pacer.introduce('unrest'),
+    onEased: (id) => worldScene.markEased(id),
   });
   // world events (DESIGN 10.13): the Merchant, the Plague, the Duel, offered on the same active clock (never in the very first battle)
   services.events = createEventsLoop({
@@ -1040,7 +1041,7 @@ function boot() {
   // PLAN-PHASE17: a Boon picked in its draft marks the frontier regions it made easier ("▲"), like a War Council purchase
   services.labelMarks = { before: () => worldScene.frontierRanks(), after: (before) => worldScene.noteEasier(before) };
   services.quick = createQuickConquest({ getState: () => cur().state, getWorld: () => cur().world, ui, services });
-  services.onQuickReady = () => { if (sceneManager.name === 'world') worldScene.devRefreshCard(); };
+  services.onQuickReady = () => worldScene.refreshCardSoon();
   services.sceneName = () => sceneManager.name;
   services.onGoalsChanged = (opts) => { if (sceneManager.name === 'world') worldScene.onGoalsChanged?.(opts); };
   services.battles.on('finished', (id, out, snapshot) => services.goals.onFinished(snapshot, out)); // (in a challenge too: a lost attack kept its streak there; goals.js keeps the board out, PLAN-PHASE17 17AF)

@@ -1,4 +1,4 @@
-// Real-browser checks for the "▲ easier now" marks (PLAN-PHASE16 §16C, PLAN-PHASE17), run by tools/check.mjs (`--only=marks`; MARKS_ONLY=desktop|phone, MARKS_STEPS=1,6), desktop
+// Real-browser checks for the "▲ easier now" marks (PLAN-PHASE16 §16C, PLAN-PHASE17), run by tools/check.mjs (`--only=marks`; MARKS_ONLY=desktop|phone, MARKS_STEPS=1,6; 7 is on a page of its own), desktop
 // 1440x900 and a 390x844 phone, seed 7. Dev hooks only set the stage (conquests, Army levels, gold) and read state; every purchase is a real press.
 // The stage is FOUND, not assumed: a search in the page clones the save and tries every Work (or War Council upgrade) at rising Army levels
 // until one flips a frontier label (or, for step 1, flips none), conquering one more region when this realm has none, so a retune of the
@@ -10,7 +10,9 @@
 //   5. a Boon picked in its draft (opened with a real press on the HUD's Boon chip) that makes a label easier: the same, once the draft closes
 //   6. what a player spends in the Generals panel and the Realm panel (PLAN-PHASE18 18O): a General trained, a Legacy (desktop); a wounded General healed, a
 //      mercenary hired while he is (phone): nothing over the open panel, the news and the mark once it closes, however long it stayed open
-//   7. no console errors
+//   7. a region that Unrest has thinned until it can be fought (PLAN-PHASE19 19E): told, marked, and it stays so; the open card follows, but not under a press; the news that
+//      comes in a battle has its mark on the map after it
+//   and no console errors
 import { makeOpen, settledCentre } from './robustChecks.mjs';
 
 const INIT = 'window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true;';
@@ -267,10 +269,98 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
   }
 }
 
+/** In the page: nothing on the frontier reads Easy or Fair, and one region is a step of thinning (`short`) away from it. Returns that region, or null. */
+const WALL = async (short) => {
+  const hd = window.__hd; const { state, world } = hd;
+  const imp = (p) => import(new URL(p, document.baseURI).href);
+  const { difficulty, attackableFrontier } = await imp('game/meta/progression.js');
+  const { bestFreeGeneral } = await imp('game/meta/generals.js');
+  const { commanderFor } = await imp('game/meta/edicts.js');
+  const card = (st, id) => { const g = bestFreeGeneral(st, world, id, 'attack', Date.now()); return difficulty(st, world, id, { commander: commanderFor(st, g ? g.id : null) }); };
+  const good = (st, id) => { const d = card(st, id); return d.surrender || d.label === 'Easy' || d.label === 'Fair'; };
+  window.__card = (id) => card(state, id).label;
+  for (const u of ['recruitment', 'steel', 'armour', 'muster']) state.upgrades[u] = 0;
+  for (let k = 0; k < 30; k++) { const id = attackableFrontier(state, world).find((i) => good(state, i)); if (id == null) break; hd.conquerRegion(id); }
+  const ids = attackableFrontier(state, world);
+  let best = null;
+  for (const id of ids) for (let thin = 0.02; thin < 0.4; thin += 0.01) {
+    const st = structuredClone(state); st.unrest = { idleSec: 0, target: id, thin: { [id]: thin }, toasted: true };
+    if (good(st, id)) { if (!best || thin < best.thin) best = { id, thin }; break; }
+  }
+  if (!best) return null;
+  state.unrest = { idleSec: short == null ? 80 : 95, target: short == null ? null : best.id, thin: short == null ? {} : { [best.id]: best.thin - short }, toasted: true };
+  return { ...best, name: world.regions[best.id].name, label: card(state, best.id).label, other: ids.find((i) => i !== best.id) };
+};
+
+async function unrest(open, BASE, ok, sleep, allErrors, view) {
+  const { name, mobile } = view;
+  const tag = (m) => `marks ${name}: Unrest: ${m}`;
+  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { ...view, init: INIT });
+  const q = (fn, ...a) => t.page.eval(fn, ...a);
+  const told = (w) => t.waitFor((words) => [...document.querySelectorAll('.toasts > .toast')].some((n) => (n.dataset.message || '') === words), 20000, w);
+  const news = (r) => `▲ ${r.name} is easier now: Unrest has thinned its garrisons.`;
+  const cardSays = () => q(() => { const c = document.querySelector('.region-card'); return { chip: (c.querySelector('.matchup-chip') || c.querySelector('.region-card-matchup')).textContent.trim(), line: c.querySelector('.region-card-unrest').hidden ? '' : c.querySelector('.region-card-unrest').textContent }; });
+  try {
+    ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('a new realm'));
+    await q(() => { const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.state.stats.battlesWon = 9; });
+    await sleep(1500);
+    // the line joins an open card, but not under a press
+    const first = await q(WALL, null);
+    ok(!!first && first.label === 'Hard', tag(`nothing reads Easy or Fair, and ${first && first.name} (Hard) could be thinned to it`));
+    await q((id) => window.__hd.selectRegion(id), first.id);
+    await sleep(1200);
+    const box = () => q(() => { const r = document.querySelector('.region-card-action').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const at = await box();
+    if (mobile) await t.page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+    else { await t.page.mouse('mouseMoved', at.x, at.y, 'none', 0); await t.page.mouse('mousePressed', at.x, at.y, 'left', 1); }
+    const began = await t.waitFor(() => window.__hd.state.unrest.target != null, 16000);
+    await sleep(500);
+    const under = await box();
+    const line = (await cardSays()).line;
+    if (mobile) { await t.page.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: at.y - 200 }] }); await t.page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+    else { await t.page.mouse('mouseMoved', at.x - 700, at.y, 'left', 1); await t.page.mouse('mouseReleased', at.x - 700, at.y, 'left', 0); } // (let go elsewhere: no attack)
+    ok(began && !line && Math.hypot(under.x - at.x, under.y - at.y) < 2, tag(`it falls into Unrest while a press is on Attack: nothing moves on its card (${Math.round(under.y - at.y)} px)`));
+    ok(await t.waitFor(() => /its garrisons are thinning/.test(document.querySelector('.region-card-unrest').textContent) && !document.querySelector('.region-card-unrest').hidden, 3000), tag('and once that is over the card says so'));
+
+    // thin enough: told, marked, and it stays
+    const r = await q(WALL, 0.01);
+    ok(await told(news(r)), tag(`thinned enough, it is told: "${news(r)}"`));
+    ok(await q((id) => window.__hd.improvedRegions().includes(id) && window.__card(id) === 'Fair', r.id), tag('its label reads Fair and wears the mark'));
+    ok(await t.waitFor(() => /Fair/.test(document.querySelector('.region-card-matchup').textContent) && /have thinned/.test(document.querySelector('.region-card-unrest').textContent), 3000), tag(`the open card too (${JSON.stringify(await cardSays())})`));
+    const later = await q(async (id) => { const { tickUnrest } = await import(new URL('game/meta/unrest.js', document.baseURI).href); const seen = new Set(); let again = 0; for (let k = 0; k < 240; k++) { if (tickUnrest(window.__hd.state, window.__hd.world, 5, Date.now()).eased != null) again += 1; seen.add(window.__card(id)); } return { seen: [...seen], again }; }, r.id);
+    ok(later.seen.join() === 'Fair' && !later.again, tag(`twenty minutes on it still reads Fair, and nothing is told twice (${later.seen.join()})`));
+
+    // in a battle: the news there, the mark on the map after it
+    ok(await t.waitFor(() => window.__hd.improvedRegions().length === 0, 26000), tag('the mark is gone 20 s later'));
+    await q((id) => window.__hd.startBattle(id), r.other);
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag('a battle elsewhere'));
+    const b = await q(WALL, 0.01);
+    ok(!!b && await told(news(b)), tag(`the news comes in the battle: ${b && b.name}`));
+    await sleep(21000);
+    await q(() => window.__hd.winBattle());
+    ok(await t.waitFor(() => !!document.querySelector('.results-card:not([hidden]) .btn-primary'), 15000), tag('it is won'));
+    await sleep(1500);
+    await t.clickSel('.results-card .btn-primary');
+    ok(await t.waitFor((id) => window.__hd.scene === 'world' && window.__hd.improvedRegions().includes(id), 8000, b.id), tag('and the map marks the region after it, though that was over 20 s ago'));
+    ok(await t.waitFor(() => window.__hd.improvedRegions().length === 0, 26000), tag('that mark goes too, 20 s later'));
+  } catch (e) {
+    ok(false, tag(`unexpected error: ${e && e.stack}`));
+  } finally {
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs.map((e) => `[marks ${name} unrest] ${e}`));
+    await t.page.close();
+  }
+}
+
 export async function labelMarkChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== marks: "▲ easier now" after a Work, a War Council purchase, a Boon, a General trained or healed, a hire and a Legacy: one toast, gone 20 s later ==');
   const open = makeOpen(launch, sleep);
   const only = process.env.MARKS_ONLY;
   const pages = [{ width: 1440, height: 900, mobile: false, name: 'desktop', panels: ['train', 'legacy'] }, { width: 390, height: 844, mobile: true, name: 'phone', panels: ['heal', 'hire'] }];
-  await Promise.all(pages.filter((p) => !only || only === p.name).map((p) => scenario(open, BASE, ok, sleep, allErrors, p))); // (each mostly waits for marks to go)
+  const steps = process.env.MARKS_STEPS ? process.env.MARKS_STEPS.split(',') : null;
+  await Promise.all(pages.filter((p) => !only || only === p.name).flatMap((p) => [ // (each mostly waits for marks to go)
+    ...(!steps || steps.some((s) => s !== '7') ? [scenario(open, BASE, ok, sleep, allErrors, p)] : []),
+    ...(!steps || steps.includes('7') ? [unrest(open, BASE, ok, sleep, allErrors, p)] : []),
+  ]));
 }
