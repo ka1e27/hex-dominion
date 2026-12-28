@@ -4,7 +4,7 @@
 import { BATTLE, POWERS, SUPPLY } from '../config/battle.js';
 import { PALETTES, PALETTE_IDS, PALETTE_BAR } from '../config/palettes.js';
 import { TEXT_SIZES, HOLD_CONFIRM_MS, EFFECTS_IDS } from '../config/options.js';
-import { ECONOMY, DYNASTY } from '../config/meta.js';
+import { ECONOMY, DYNASTY, DIFFICULTY } from '../config/meta.js';
 import { PAR, BOUNTY_FRACTION_PER_CROWN, CROWN_KEYS } from '../config/crowns.js';
 import { PROSPERITY } from '../config/prosperity.js';
 import { WORKS, WORK_TYPES } from '../config/works.js';
@@ -99,6 +99,7 @@ const fs = POWERS.firestorm;
 const bul = POWERS.bulwark;
 const mar = POWERS.march;
 const levy = POWERS.levy;
+const edge = DIFFICULTY.winAtLabelEdge;
 
 /** @type {Array<{ id, group, title, icon, lines: string[], numbers: Array<[string, string]>, seen: (state) => boolean }>} */
 // who adds Bounty Board slots: a Legacy node or an Edict that sets more than the base (the row said 3 while the board held 4 or 5, PLAN-PHASE17 17J)
@@ -114,6 +115,12 @@ export const CODEX_TOPICS = [
       'Squads that meet on the road fight there; what arrives attacks the garrison. Take the enemy keep to win the battle.',
       'Ctrl-drag (a long press on touch) sets up a supply line that keeps sending on its own.'],
     numbers: [['Send sizes', BATTLE.sendFractions.map(pct).join(' · ')], ['Supply line', `${pct(SUPPLY.fraction)} every ${secs(SUPPLY.intervalSec)}`]] },
+  { id: 'odds', group: 'battles', title: 'Choosing a fight', icon: 'eye', seen: () => true, // PLAN-PHASE18 18F
+    lines: ['A region’s card weighs your Power against its Strength: Easy, Fair, Hard or Deadly, and your chance to win in words. A region far weaker than your army offers its surrender: it is yours without a battle.',
+      'Scout a region to see its settlements, how its defenders fight and what to strike first. Sabotage then thins its garrisons.',
+      'A region that beat you also says how often the same attack would win. That is far less than its chance, until your army is clearly stronger.'],
+    numbers: [['Easy', `${pct(edge.Easy)} or more to win`], ['Fair', `${pct(edge.Fair)} to ${pct(edge.Easy)}`], ['Hard', `${pct(edge.Hard)} to ${pct(edge.Fair)}`], ['Deadly', `under ${pct(edge.Hard)}`],
+      ['Sabotage', `−${pct(INTEL.sabotage.step)} garrisons, ${INTEL.sabotage.maxLevel} times at most`]] },
   { id: 'rally', group: 'battles', title: 'Rally', icon: 'horn', seen: (s) => won(s) || seenHint(s, 'B4'),
     lines: ['Rally sends troops from every settlement you hold to one target at once.', 'Use it to land one big blow where a trickle would be beaten piecemeal.'],
     numbers: [['Each site sends', pct(rally.share)], ['Cooldown', secs(rally.cooldown)]] },

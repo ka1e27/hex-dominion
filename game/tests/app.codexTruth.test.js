@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { CODEX_TOPICS, PANEL_TOPICS, codexData } from '../app/codexTopics.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { foundDynasty, playerBattleStats, enemyBattleStats } from '../meta/progression.js';
+import { foundDynasty, playerBattleStats, enemyBattleStats, attackableFrontier, winChance } from '../meta/progression.js';
+import { scout, sabotage, canSabotage } from '../meta/intel.js';
 import { bounty, incomePerSec, regionIncome, paysGold } from '../meta/economy.js';
 import { prosperityLevel } from '../meta/prosperity.js';
 import { xpToNext } from '../meta/generalsState.js';
@@ -49,6 +50,21 @@ test('Codex bounty: the page reads the whole realm, as bounty() pays (a cheap an
   assert.equal(bounty(state, world, low.id), bounty(state, world, high.id), 'the bounty does not depend on the region taken');
   assert.ok(bounty(state, world, low.id) >= ECONOMY.bountySeconds * incomePerSec(state, world) - 1e-9, 'at least that many seconds of the realm\'s income');
   assert.match(row('income', 'Bounty'), new RegExp(`^${ECONOMY.bountySeconds} s of your whole realm`));
+});
+
+test('Codex, Choosing a fight: a label promises the chance that the card gives at its edges, and Sabotage takes what the page says, as often as it says (PLAN-PHASE18 18F)', () => {
+  const at = Object.fromEntries(ECONOMY.difficultyLabels.map((l) => [l.label, `${Math.round(winChance(l.min) * 100)}%`]));
+  assert.deepEqual(['Easy', 'Fair', 'Hard', 'Deadly'].map((l) => row('odds', l)), [`${at.Easy} or more to win`, `${at.Fair} to ${at.Easy}`, `${at.Hard} to ${at.Fair}`, `under ${at.Hard}`]);
+  const world = generateWorld(7);
+  const state = { ...createGame(7, world, 0), gold: 1e9 };
+  const id = attackableFrontier(state, world)[0];
+  const before = enemyBattleStats(world, state, id).troopMult;
+  scout(state, world, id);
+  let times = 0;
+  for (; canSabotage(state, world, id); times += 1) sabotage(state, world, id);
+  const [, step, most] = /^−(\d+)% garrisons, (\d+) times at most$/.exec(row('odds', 'Sabotage'));
+  assert.equal(times, Number(most));
+  assert.ok(Math.abs(enemyBattleStats(world, state, id).troopMult / before - (1 - (step / 100) * times)) < 1e-9);
 });
 
 test('Codex Prosperity: "Grows after" names the very times at which the level rises (30 min read "1 h"; Grand Festival halves the growth)', () => {

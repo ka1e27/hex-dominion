@@ -101,9 +101,9 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       await q(() => document.querySelector('.codex-topic[data-topic="sending"]').focus());
       await key('ArrowDown');
       const f = await q(() => document.activeElement && document.activeElement.dataset.topic);
-      ok(f === 'rally', tag(`ArrowDown moves to the next topic (${f})`));
+      ok(f === 'odds', tag(`ArrowDown moves to the next topic (${f})`));
       await key('Enter');
-      ok(await q(() => document.querySelector('.codex').dataset.topic === 'rally' && document.activeElement === document.querySelector('.codex-page-title')), tag('Enter opens the page and moves focus to its title'));
+      ok(await q(() => document.querySelector('.codex').dataset.topic === 'odds' && document.activeElement === document.querySelector('.codex-page-title')), tag('Enter opens the page and moves focus to its title'));
     }
 
     // 7. revisit hints

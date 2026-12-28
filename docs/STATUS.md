@@ -1076,3 +1076,4 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - A Deed that was earned but not told yet when the game was closed was never told (18C, live too). The save keeps it now.
   - A region that beat you says so (18D). Its card said "about 3 in 4" again after a defeat, and the same army loses there again: the next attack is won a third as often as the card says, after two
     defeats a fifth. The defeat card and the region's card say the odds of the same attack again, until the army has clearly grown. Measured in 117 worlds, 28 of them never seen by the rule.
+  - The guide has a page on choosing a fight (18F): what Easy, Fair, Hard and Deadly promise, Scout, Sabotage and surrender. None of its 44 pages said it.

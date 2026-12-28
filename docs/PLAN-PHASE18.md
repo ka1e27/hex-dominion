@@ -78,11 +78,15 @@ said "about 3 in 4" once more, and a player who believed it lost three times in 
 - Tests: meta.intel, app.battles, meta.phase4, meta.phase5, playtest.fixes, ui.challengePanels. Browser, `panels` (`PANELS_ONLY=defeat`): on a phone an attack lost, tried again and lost again, both cards, a
   reload, and an army that grows until the line goes. The random battles check it too. 38 mutations, each caught.
 
+## 18F. The guide explains a region's card
+The Codex had 44 pages and none on the first thing a player reads of every region: what Easy, Fair, Hard and Deadly promise, what Scout and Sabotage do, when a region surrenders. "Choosing a fight" says
+it now, second in the list and open from the start, with the odds of a region that beat you (18D). Its numbers come from config, and app.codexTruth asks the game the same questions. 4 mutations, each caught.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
 - `node tools/modulepreload.mjs --check`
 - `node tools/battleFuzz.mjs --n=3000` (18B, about a minute)
 - `node tools/defeatAudit.mjs --seeds=72-99 --jobs=4` (18D, about nine minutes; after a change of the battle rules or of the odds)
-- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D); `--only=variety` (18B)
+- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D); `--only=variety` (18B); `--only=codex` (18F)
 - the full `node tools/check.mjs`
