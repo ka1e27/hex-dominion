@@ -310,9 +310,12 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     await closeNotices();
 
     // --- a hint at one of the card's own buttons stands beside the card, not over what it says
-    await onlyHint('M3');
-    await t.waitFor(() => window.__hd.services.tutorial.current?.id === 'M3', 4000); // (it comes on the quiet map, and leads on inside the card)
+    await q(() => window.__hd.selectRegion(null)); // it comes on the quiet map, where no card is open and its region is to be seen, and leads on inside the card of that region (PLAN-PHASE18 18K, 18L)
     const works = await q(() => window.__hd.hintFacts().worksRegion);
+    await q((id) => window.__hd.flyToRegion(id), works);
+    await sleep(900);
+    await onlyHint('M3');
+    ok(await t.waitFor(() => window.__hd.services.tutorial.current?.id === 'M3', 6000), tag('the hint about Works comes on the quiet map'));
     await q((id) => window.__hd.selectRegion(id), works);
     await hinted('the hint at Build', 'Tap Build', MAP);
     await pressable('Build, brought into view', '.works-panel:not(.is-forts) .works-slot[data-state="empty"] .works-build');

@@ -224,6 +224,8 @@ game, with a mouse, a keyboard and a finger: the 37 lines of the Controls card, 
 - "Recruitment", bought at Larger text on a folded phone, hung out of the box that says so.
 - The audit has a rule for such dots (`dots`). It caught the first try at the festival's button, too: with the dot glued to both sides, name and price were wider than a folded phone's button. Two of the audit's own
   trials were wrong: one bought a power in a realm that had sworn Iron Will, and one measured words that the message of a purchase lay over.
+- The whole gate after it: one part of 56 failed, on a trial of its own. `sideways` asked for the hint about Works while another region's card was open; since 18K that hint waits for the quiet map, and since 18L
+  for its region to be on the screen. The trial closes the card and goes there first, as a player does.
 - Tests: ui.dotted (new; the stand-in page of ui.challengePanels is a file of its own now, ui.standin.js), textaudit, panels.
 
 ## QA
