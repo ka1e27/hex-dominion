@@ -9,6 +9,7 @@
 //   codex.close();  codex.isOpen()
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { dotted } from './format.js';
 import { watchDialog } from './dialogs.js';
 
 let seq = 0;
@@ -90,7 +91,7 @@ export function createCodex({ onClose, onRevisitHints } = {}) {
     } else {
       pageTitle.textContent = t.title;
       pageText.replaceChildren(...t.lines.map((l) => h('p', {}, l)));
-      pageNums.replaceChildren(...t.numbers.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
+      pageNums.replaceChildren(...t.numbers.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, dotted(v))]));
     }
     pageNums.hidden = t.locked || !t.numbers.length;
     el.classList.add('is-page');

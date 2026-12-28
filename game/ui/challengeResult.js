@@ -69,7 +69,7 @@ export function createChallengeResult(cb = {}) {
     shareBox.hidden = !d.share;
     copyMsg.textContent = '';
     if (d.share) {
-      const text = h('output.chr-share-text', { 'aria-label': 'Share text' }, d.share);
+      const text = h('output.chr-share-text', { 'aria-label': 'Share text' }, d.share.split(/(\S+ ·)/).map((s, i) => (i % 2 ? h('span', {}, s) : s))); // each dot stays with the fact before it; the line itself is the one that is copied
       const copy = h('button.btn.btn-secondary.chr-copy', { type: 'button', onClick: async () => {
         const ok = await copyText(d.share);
         copyMsg.textContent = ok ? 'Copied: paste it anywhere' : 'Select the line and copy it';

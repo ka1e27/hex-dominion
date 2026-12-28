@@ -1261,7 +1261,7 @@ export function createWorldScene(services) {
     services.pacer.introduce('keepCopy');
     noteCopy(state);
     ui.toasts.update({
-      id: 'keep-copy', className: 'is-asking', type: 'warning', icon: 'scroll', duration: 15000, message: 'This browser may delete your realm after a week without a visit.',
+      id: 'keep-copy', type: 'warning', icon: 'scroll', duration: 15000, message: 'This browser may delete your realm after a week without a visit.',
       action: { label: 'Keep a copy', onClick: () => services.openSettings({ saveCode: true }) },
     });
   }

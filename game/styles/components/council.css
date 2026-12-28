@@ -27,7 +27,7 @@
    edge, beside the prices, and a press goes through it. It takes no row of its own, so a purchase never moves the Buy buttons (council.js); in the header,
    where it was until PLAN-PHASE18 18G, an upright phone had room for "Boug..." and a desktop for half of "Bought Forced March +14 levels, now level 15" */
 .council-status {
-  position: absolute; z-index: 1; left: var(--sp-3); bottom: var(--sp-2); width: max-content; max-width: calc(100% - 2 * var(--sp-3) - 6.5rem);
+  position: absolute; z-index: 1; left: var(--sp-3); bottom: var(--sp-2); width: max-content; min-width: min-content; max-width: calc(100% - 2 * var(--sp-3) - 6.5rem);
   padding: 4px 14px; border-radius: 16px; border: 1px solid var(--panel-border-light); background: var(--panel-bg-solid); box-shadow: var(--panel-shadow); pointer-events: none;
   font-size: var(--fs-sm); font-weight: 800; line-height: 1.35; text-wrap: balance; color: var(--good);
   opacity: 0; transition: opacity var(--dur-fast) var(--ease-out);

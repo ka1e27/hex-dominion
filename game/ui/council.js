@@ -3,7 +3,7 @@
 // game/meta/upgrades.js and passes the finished view data in.
 import { h, clear, setText } from './dom.js';
 import { icon } from './icons.js';
-import { shortNumber } from './format.js';
+import { shortNumber, dotted } from './format.js';
 import { watchDialog } from './dialogs.js';
 
 const TABS = [['army', 'Army'], ['realm', 'Realm'], ['powers', 'Powers']];
@@ -188,11 +188,10 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
         if (key !== effectKey) {
           effectKey = key;
           const diff = d.next == null ? { head: '', cur, next: nxt, tail: '' } : effectDiff(cur, nxt);
-          const glue = (t) => t.replace(/ ·/g, ' ·'); // a "·" separator never starts a line
-          setText(headEl, glue(diff.head));
-          setText(currentEl, glue(diff.cur));
-          setText(nextEl, glue(diff.next));
-          setText(tailEl, glue(diff.tail));
+          setText(headEl, dotted(diff.head));
+          setText(currentEl, dotted(diff.cur));
+          setText(nextEl, dotted(diff.next));
+          setText(tailEl, dotted(diff.tail));
           effectEl.setAttribute('aria-label', d.next == null ? `${cur}, at its maximum` : `now ${cur}, next level ${nxt}`); // the whole values for a screen reader
         }
         const maxed = d.next == null;

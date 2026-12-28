@@ -3,6 +3,7 @@
 // Browser only; plain data in (the scene builds it from game/meta/deeds.js and the trophies).
 import { h, setText } from './dom.js';
 import { icon } from './icons.js';
+import { dotted } from './format.js';
 
 /**
  * @typedef {Object} DeedCell
@@ -62,7 +63,7 @@ export function createDeedsSection() {
       const goal = Math.max(1, d.goal || 1);
       const frac = maxed ? 1 : Math.max(0, Math.min(1, (d.progress || 0) / goal));
       c.barFill.style.width = `${Math.round(frac * 100)}%`;
-      setText(c.line, d.line || '');
+      setText(c.line, dotted(d.line));
       if (c.el.dataset.tier !== String(d.tier)) c.el.dataset.tier = String(d.tier);
       c.el.classList.toggle('is-maxed', maxed);
       const tierWord = ['not yet earned', 'bronze', 'silver', 'gold'][Math.min(3, d.tier)] || `tier ${d.tier}`;

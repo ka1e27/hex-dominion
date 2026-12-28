@@ -1096,3 +1096,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - What the game tells you to do, done (18O, live too): every line of the Controls card, the guide's how-to's and the hints' words tried in the running game. After a card that the mouse had opened, Space opened
     it again instead of pausing; hints and notices named the old keys after a change of keys; a trackpad's pinch hardly zoomed; the guide said that a General's skill makes regions easier, which it never does,
     while healing, training and a Legacy, which do, were not marked with ▲. Two new sections, `controls` and `guide`: a line without a trial fails.
+  - The whole text audit (18P): on the narrowest phones the notice of a war band lost its ✕ and half of its "Go" (live too); in about ten places a line began with the stray dot between two facts; a strip of the
+    region card's gold button looked out under Settings.

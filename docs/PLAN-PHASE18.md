@@ -209,13 +209,30 @@ game, with a mouse, a keyboard and a finger: the 37 lines of the Controls card, 
   `tools/a11ycheck.mjs`: three of its lines about the focus passed with the focus on nothing (the whole page holds the word they look for).
   105 mutations, each caught. The Space above came out of one that was not: with its key taken away the game still "paused", because a card had opened.
 
+## 18P. What the whole text audit found
+18G to 18O had each been tried with the part of the text audit they touched. All of it together, on twelve screens and at three text sizes, found what none of the parts had:
+
+- **On the narrowest phones a war band's notice lost its ✕, and "Go" with it** (live too). "The Crimson Legion marches on Brambleborough: arrives in 90 s" with "Go" and ✕ beside it is wider than a phone of 320 px
+  at Larger text, or a folded one at any size: the ✕ was off the screen and "Go" half off, for a war band that is on its way. Under 360 px every notice that has a button has it under its words now, as the
+  offers do, and the ✕ in its corner. (18A had done it for its own notice alone.)
+- **Lines that began with a stray dot.** Two facts are parted by a "·", and where the second went to a line of its own, the dot went with it. Shown on the old code by opening every panel at 14 widths and three
+  text sizes: every Deed's reward, a region's "next in 5h 47m" (nearly every phone), the festival's and the wreck's price, what an option can be in the guide, the shared line of a
+  challenge, a notice made of several, the step of the founding, a line of the Chronicle. The dot ends a line now (`dotted` in ui/format.js), as it already did in the War Council. A dozen more places say two facts
+  like this (the Generals, the Regions list, Boons, Relics, a joining General ...); none of them ever breaks there, and they are as they were.
+- **A gold strip under Settings.** On a phone Settings lies over an open region card, and is a little shorter: a strip of the card's gold button looked out below, like a bar that fills. The card is out of sight
+  while Settings is open, and back when it closes.
+- "Recruitment", bought at Larger text on a folded phone, hung out of the box that says so.
+- The audit has a rule for such dots (`dots`). It caught the first try at the festival's button, too: with the dot glued to both sides, name and price were wider than a folded phone's button. Two of the audit's own
+  trials were wrong: one bought a power in a realm that had sworn Iron Will, and one measured words that the message of a purchase lay over.
+- Tests: ui.dotted (new; the stand-in page of ui.challengePanels is a file of its own now, ui.standin.js), textaudit, panels.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
 - `node tools/modulepreload.mjs --check`
 - `node tools/battleFuzz.mjs --n=3000` (18B, about a minute)
 - `node tools/defeatAudit.mjs --seeds=72-99 --jobs=4` (18D, about nine minutes; after a change of the battle rules or of the odds)
-- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K, 18L, 18M); `--only=phase7` (18I); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J, 18N);
+- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K, 18L, 18M); `--only=phase7` (18I); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J, 18N, 18P: all of it, about 13 minutes);
   `--only=powers` (18N; `POWERS_ONLY=phone|desktop` runs one of its two pages); `--only=controls`, `--only=guide`, `--only=marks`, `--only=options` (18O; `CONTROLS_ONLY=mouse|touch`, and
   `CONTROLS_LINE=<pattern>` tries only the lines that match; `GUIDE_ONLY=phone|desktop`; `MARKS_ONLY=desktop|phone` and `MARKS_STEPS=6`; `OPTIONS_ONLY=desktop|phone`)
 - `node tools/randomPlayer.mjs` (18G, by hand, about twenty minutes; look at its pictures)

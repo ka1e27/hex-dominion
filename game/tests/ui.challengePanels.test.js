@@ -6,63 +6,15 @@ import assert from 'node:assert/strict';
 import { chronicleOnConquest, chroniclePanelData } from '../meta/chronicle.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { makeWorld, makeGame } from './meta.fixtures.js';
+import { FakeElement, find, words, putPage, takePageAway } from './ui.standin.js';
 
-// --- the stand-in page -------------------------------------------------------------------------------------------------------
-class FakeNode {}
-class FakeText extends FakeNode {
-  constructor(text) { super(); this.nodeType = 3; this.data = String(text); }
-  get textContent() { return this.data; }
-}
-class FakeElement extends FakeNode {
-  constructor(tag) {
-    super();
-    Object.assign(this, { nodeType: 1, tagName: tag, childNodes: [], attributes: {}, dataset: {}, listeners: {}, hidden: false, disabled: false, type: '', title: '', parentNode: null, scrollTop: 0, tabIndex: 0 });
-    this.style = { setProperty: (k, v) => { this.style[k] = v; } };
-    const set = this.classes = new Set();
-    this.classList = { add: (...c) => c.forEach((x) => set.add(x)), remove: (...c) => c.forEach((x) => set.delete(x)), contains: (c) => set.has(c),
-      toggle: (c, on = !set.has(c)) => { if (on) set.add(c); else set.delete(c); return on; } };
-  }
-  get children() { return this.childNodes.filter((n) => n.nodeType === 1); }
-  get childElementCount() { return this.children.length; }
-  get firstChild() { return this.childNodes[0] || null; }
-  get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
-  get offsetWidth() { return 0; }
-  get textContent() { return this.childNodes.map((c) => c.textContent).join(''); }
-  set textContent(v) { this.replaceChildren(...(v === '' ? [] : [String(v)])); }
-  put(child, at) { const n = child instanceof FakeNode ? child : new FakeText(child); n.remove?.(); n.parentNode = this; this.childNodes.splice(at, 0, n); return n; }
-  appendChild(c) { return this.put(c, this.childNodes.length); }
-  append(...list) { for (const c of list) this.appendChild(c); }
-  prepend(...list) { list.reverse().forEach((c) => this.put(c, 0)); }
-  insertBefore(c, ref) { c.remove?.(); return this.put(c, ref ? this.childNodes.indexOf(ref) : this.childNodes.length); }
-  removeChild(c) { this.childNodes = this.childNodes.filter((x) => x !== c); c.parentNode = null; return c; }
-  remove() { this.parentNode?.removeChild(this); }
-  replaceChildren(...list) { this.childNodes = []; this.append(...list); }
-  replaceWith(n) { const p = this.parentNode; const at = p.childNodes.indexOf(this); this.remove(); p.put(n, at); }
-  setAttribute(k, v) { this.attributes[k] = String(v); }
-  getAttribute(k) { return k in this.attributes ? this.attributes[k] : null; }
-  hasAttribute(k) { return k in this.attributes; }
-  removeAttribute(k) { delete this.attributes[k]; }
-  addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); }
-  querySelectorAll(sel) { return find(this, sel.slice(1)); } // a single class is all the cards ask for
-  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
-  click() { if (!this.disabled) for (const fn of this.listeners.click || []) fn({}); }
-}
-
-const real = { document: globalThis.document, Node: globalThis.Node, window: globalThis.window, MutationObserver: globalThis.MutationObserver };
 const ui = {};
-const watchers = []; // what the panels asked to be told of, so that a test can say "now it is shown"
+let watchers = []; // what the panels asked to be told of, so that a test can say "now it is shown"
 before(async () => {
-  globalThis.Node = FakeNode;
-  globalThis.document = { documentElement: new FakeElement('html'), createElement: (t) => new FakeElement(t), createElementNS: (_n, t) => new FakeElement(t), createTextNode: (t) => new FakeText(t), addEventListener() {} };
-  globalThis.window = { addEventListener() {}, removeEventListener() {} };
-  globalThis.MutationObserver = class { constructor(fn) { watchers.push(fn); } observe() {} disconnect() {} };
+  watchers = putPage();
   Object.assign(ui, await import('../ui/realm.js'), await import('../ui/council.js'), await import('../ui/relicClaim.js'), await import('../ui/regionCard.js'), await import('../ui/results.js'));
 });
-after(() => { Object.assign(globalThis, real); });
-
-/** What a player can read: the words of everything that is not hidden, a space between two elements. */
-const words = (n) => (n.nodeType === 3 ? n.data : n.hidden ? '' : n.childNodes.map(words).join(' ')).replace(/\s+/g, ' ').trim();
-const find = (n, cls) => (n.classes?.has(cls) ? [n] : []).concat(...(n.childNodes || []).map((c) => find(c, cls)));
+after(takePageAway);
 
 // --- the Realm panel ---------------------------------------------------------------------------------------------------------
 function realmData() {

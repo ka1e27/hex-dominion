@@ -15,6 +15,11 @@ export function shortNumber(n) {
   return formatNum(n);
 }
 
+/** The "·" between two facts ends a line, it never begins the next one: the space before it does not break. For words that may take two lines. */
+export function dotted(text) {
+  return String(text ?? '').replace(/ ·/g, '\u00a0·');
+}
+
 /** `+950` / `-950` / `+1.2K` — for stat deltas (income change, troop losses). */
 export function formatSigned(n) {
   if (typeof n !== 'number' || !Number.isFinite(n)) return NO_VALUE;

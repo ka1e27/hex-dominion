@@ -37,6 +37,8 @@
   }
   /* the tutorial's "Attack!" bubble opens room above the button: the sheet grows by that much, so no row is pushed out of sight */
   .hd-dock:has(.region-card-hintslot[data-px]:not([data-px="0"])) { --sheet: 76%; }
+  /* Settings lies over the sheet and ends above its lower edge: a strip of the card's gold button showed there, like a bar that fills (PLAN-PHASE18 18P). The card is back as Settings closes */
+  #ui:has(> .settings:not([hidden])) .hd-dock { visibility: hidden; }
   @keyframes hd-sheet-in {
     0% { opacity: 0; transform: translateY(40px); }
     100% { opacity: 1; transform: translateY(0); }

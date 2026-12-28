@@ -14,7 +14,8 @@
 //            9. the whole continent: "Found a Dynasty" points at the Realm button; the commander picked for a region does not follow its number to the next one
 //   phone   10. a label tapped in a dialog explains itself there and then, over the dialog      11. a slow tap on a region opens its card
 //           12. a scouted region's card is whole on a 390 x 844 screen, and as tall with the gold for a Sabotage as without it (17O)
-//           13. on an iPhone the page does not zoom into a chosen box by itself, and Settings says that its browser may delete the realm; nowhere else is any of it (17U)
+//           13. on a phone Settings puts a region's card out of sight while it lies over it (18P);
+//               on an iPhone the page does not zoom into a chosen box by itself, and Settings says that its browser may delete the realm; nowhere else is any of it (17U)
 //               and the way out Settings names works: Copy here, Import in an empty copy of the game,
 //               the results of the challenges with it (PLAN-PHASE17 17AD)
 //           14. the map speaks of that week in time, to somebody who is there, and its button leads to the code; no browser that keeps what it stores says it (PLAN-PHASE18 18A)
@@ -496,7 +497,18 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     await sleep(1200);
     const late = await p.eval(() => [...document.querySelectorAll('.toast')].map((e) => e.textContent));
     ok(!(await note()) && !late.some((x) => x.includes(tag.title)), say('and it does not come back as a toast when the dialog closes'));
-    // --- 13. what only an iPhone needs
+    // --- 13. Settings over an open region's card: a strip of the card's gold button showed under it (PLAN-PHASE18 18P). The card is there again as Settings closes
+    const card = () => { const e = document.querySelector('.region-card'); return e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'; };
+    await p.eval(() => window.__hd.selectRegion(window.__hd.world.startRegion));
+    const cards = [await t.waitFor(card, 4000)];
+    await t.clickSel('.hud .btn-icon[aria-label="Settings"]');
+    await t.waitFor(() => !document.querySelector('.settings').hidden, 4000);
+    cards.push(await p.eval(card));
+    await t.clickSel('.settings-close');
+    cards.push(await t.waitFor(card, 4000));
+    ok(cards.join() === 'true,false,true', say(`a region's card is out of sight while Settings lies over it, and back when it closes (${cards.map((c) => (c ? 'shown' : 'hidden')).join(', ')})`));
+    await p.eval(() => window.__hd.selectRegion(null));
+    // what only an iPhone needs
     const line = await p.eval(() => document.querySelector('meta[name="viewport"]').content);
     ok(/,maximum-scale=1$/.test(line) && !/user-scalable/.test(line), say(`an iPhone is told not to zoom into a chosen box by itself (${line})`));
     await t.clickSel('.hud .btn-icon[aria-label="Settings"]');

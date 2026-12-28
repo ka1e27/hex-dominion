@@ -7,6 +7,7 @@
 // Council) is one toast, not a pile.
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { dotted } from './format.js';
 
 const DEFAULT_ICON = { info: 'bell', success: 'star', warning: 'flame' };
 const DEFAULT_DURATION_MS = 4200;
@@ -47,7 +48,7 @@ export function createToasts() {
   const pressHeld = () => pressing || Date.now() - pressUpAt < PRESS_SETTLE_MS;
   /** Runs `fn` now, or once the press on the column is over. */
   const afterPress = (fn) => { if (!pressHeld()) { fn(); return; } setTimeout(() => afterPress(fn), pressing ? 60 : Math.max(20, PRESS_SETTLE_MS - (Date.now() - pressUpAt) + 10)); };
-  const say = (node, message) => { clearTimeout(node._sayTimer); node._sayTimer = setTimeout(() => afterPress(() => { const m = node.querySelector('.toast-message'); if (m && node.dataset.message === message) m.textContent = message; }), 40); };
+  const say = (node, message) => { clearTimeout(node._sayTimer); node._sayTimer = setTimeout(() => afterPress(() => { const m = node.querySelector('.toast-message'); if (m && node.dataset.message === message) m.textContent = dotted(message); }), 40); };
   el.addEventListener('pointerdown', (e) => { if (e.target instanceof Element && e.target.closest('.toast')) pressing = true; }, true);
   const pressEnd = () => { if (!pressing) return; pressing = false; pressUpAt = Date.now(); setTimeout(pump, PRESS_SETTLE_MS + 20); };
   if (typeof window !== 'undefined') { window.addEventListener('pointerup', pressEnd, true); window.addEventListener('pointercancel', pressEnd, true); }

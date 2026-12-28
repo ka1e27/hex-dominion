@@ -645,7 +645,8 @@ Everything is drawn procedurally on canvas: no image assets.
 - **Notices never lie over an open region card** where there is room beside it: on a tablet and in a small window they stand in the middle
   of the map that the card leaves free. Only a phone held upright has no such room: there a notice may cover the card's title for a moment.
 - **Notices stay on the screen:** a phone shows two at most, and when both are long their column scrolls. A Relic's claim and a Duo's reveal have the
-  screen to themselves, as a dialog has: what comes in meanwhile comes out after them.
+  screen to themselves, as a dialog has: what comes in meanwhile comes out after them. Under 360 px a notice's button stands under its words.
+- **A dot between two facts ends a line, it never begins the next one** ("All tiers earned · +1% income each").
 - **A challenge speaks for itself alone** (a Daily or a scenario, PLAN-PHASE9): its realm ends with it, so its panels and cards promise nothing that only the realm keeps (Deeds, Trophies, the Reliquary, records, a founding,
   the Bounty Board, the Treasury, Prosperity with time). Where it pays no gold, nothing there speaks of gold: no income, bounty or reward, nothing for sale, no coins, no streak. A loss that ends it says so, before a battle is
   given up and on its card, which then offers no Retry. No hints show there. What its battles say of themselves holds: a lost attack ends its streak as it ends the realm's.

@@ -8,6 +8,7 @@
 // scene's glue (app/dynasty.js) builds the data and owns every rule; this file only remembers which Edict and Challenges are ticked until "Found".
 import { h, setText } from './dom.js';
 import { icon } from './icons.js';
+import { dotted } from './format.js';
 import { watchDialog } from './dialogs.js';
 import { createLegacyTree } from './legacyTree.js';
 import { createSaveMapButton } from './saveMapButton.js';
@@ -221,7 +222,7 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
     });
     el.dataset.page = PAGES[page].id;
     setText(titleEl, titleFor(PAGES[page].id));
-    setText(kickerEl, data ? `Dynasty ${toRoman(data.level)} · step ${page + 1} of ${PAGES.length}` : '');
+    setText(kickerEl, data ? dotted(`Dynasty ${toRoman(data.level)} · step ${page + 1} of ${PAGES.length}`) : '');
     backBtn.hidden = page === 0;
     nextBtn.hidden = page === PAGES.length - 1;
     setText(nextLabel, page === PAGES.length - 2 ? 'Review' : 'Next');

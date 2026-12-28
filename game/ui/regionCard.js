@@ -10,7 +10,7 @@
 // whose data is identical to the last one does nothing at all.
 import { h, setText } from './dom.js';
 import { icon } from './icons.js';
-import { shortNumber, formatRate, formatClock, formatDurationWords } from './format.js';
+import { shortNumber, formatRate, formatClock, formatDurationWords, dotted } from './format.js';
 import { createCrownRow } from './crownRow.js';
 import { createIntelPanel } from './intelPanel.js';
 import { createWorksPanel } from './worksPanel.js';
@@ -352,8 +352,9 @@ export function createRegionCard({
     musterRow.hidden = !data.muster;
     if (data.muster) setText(musterText, data.muster.fill != null ? `Militia ${Math.round(data.muster.fill * 100)}%` : 'Militia');
     if (p) {
-      setText(prosperityText, p.level ? `Prosperity ${p.label} · +${p.bonusPct}% income` : 'Prosperity: newly held');
-      setText(prosperityNext, p.nextInMs != null ? ` · next in ${formatDurationWords(p.nextInMs / 1000)}` : '');
+      const next = p.nextInMs != null;
+      setText(prosperityText, dotted(`${p.level ? `Prosperity ${p.label} · +${p.bonusPct}% income` : 'Prosperity: newly held'}${next ? ' ·' : ''}`)); // (each of the two is a box of its own: the dot between them ends the first)
+      setText(prosperityNext, next ? `next in ${formatDurationWords(p.nextInMs / 1000)}` : '');
     }
     // Fixed at conquest: a false key renders as a struck-through "missed" crown.
     const showCrowns = data.parSec != null && !!data.crowns;

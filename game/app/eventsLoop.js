@@ -19,7 +19,7 @@ import { recordChronicle } from '../meta/chronicle.js';
 import { createModal } from '../ui/modal.js';
 import { h, setText } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { shortNumber } from '../ui/format.js';
+import { shortNumber, dotted } from '../ui/format.js';
 import { theFaction, leaderOf } from '../core/format.js';
 
 const TOAST_ID = 'world-event';
@@ -82,7 +82,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
     if (ev.kind === 'shipwreck') { // PLAN-PHASE12 §12C: salvage it for gold, or search it for a Relic (opt-in: the x just lets it lapse)
       ui.toasts.update({
         ...base,
-        action: { label: `${c.shipwreckSalvage} · ${shortNumber(ev.gold)}`, ariaLabel: `Shipwreck: ${c.shipwreckSalvage} for ${shortNumber(ev.gold)} gold`, onClick: () => answer(ev.id, 'salvage') },
+        action: { label: dotted(`${c.shipwreckSalvage} · ${shortNumber(ev.gold)}`), ariaLabel: `Shipwreck: ${c.shipwreckSalvage} for ${shortNumber(ev.gold)} gold`, onClick: () => answer(ev.id, 'salvage') },
         secondary: { label: c.shipwreckLeave, ariaLabel: `Shipwreck: ${c.shipwreckLeave}`, onClick: () => answer(ev.id, 'leave') },
       });
       return;
@@ -90,7 +90,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
     const short = getState().gold < ev.gold;
     ui.toasts.update({
       ...base,
-      action: { label: `${c.harvestAccept} · ${shortNumber(ev.gold)}`, ariaLabel: `${c.harvestAccept} for ${shortNumber(ev.gold)} gold${short ? ' (not enough gold yet)' : ''}`, onClick: () => answer(ev.id, 'accept') },
+      action: { label: dotted(`${c.harvestAccept} · ${shortNumber(ev.gold)}`), ariaLabel: `${c.harvestAccept} for ${shortNumber(ev.gold)} gold${short ? ' (not enough gold yet)' : ''}`, onClick: () => answer(ev.id, 'accept') },
       secondary: { label: 'Decline', ariaLabel: 'Decline the Harvest Festival', onClick: () => answer(ev.id, 'decline') },
     });
   }

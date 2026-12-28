@@ -1235,6 +1235,9 @@ hangs under the bar is measured (the top lane, above) and needs nothing. A rule 
 The send row keeps to one line from 344 px up at every text size, and from 320 px at the usual and the Large one: Auto goes without its picture and the four sizes stand closer (at the
 larger sizes by the rules up to 400 px in options.css). The Challenges' four tabs are of one width, each icon over its word, on every phone (challenges.css).
 The Demolish question's two buttons go under its words where these would have less than 6rem beside them (works.css); the row is a flex row only while it asks.
+Every notice with a button (`.toast:has(> .toast-action)`) has it under its words, the ✕ in the corner (PLAN-PHASE18 18P): beside a long region's name neither had room.
+**The "·" between two facts** (18P): words that may take two lines go through `dotted(text)` (ui/format.js), which makes the space before each dot one that does not break. `setText` and `h` do not do it
+by themselves: two components compare a button's words with what they are about to write. A dot that parts two elements belongs into the first one (the region card's Prosperity). The audit's `dots` finds the rest.
 The coach's tail (`tailSpot` in ui/coach.js) stands at the middle of its target, or at the nearest spot where it passes between what lies in its way.
 `calledName(name)` (meta/generals.js) is the one word a General goes by where there is no room for more: the first that is no honorific (`GENERALS.honorifics`).
 A world is generated again from its seed at every load, and three tests pin existing worlds byte for byte: a region's name is never corrected afterwards.
@@ -1606,7 +1609,7 @@ its place and so slides sideways (`sideways`: a box with `overflow-y: auto` scro
 like the lane's columns in main.js). New in PLAN-PHASE18: seen from its edges inwards a control belongs to another one (`taken`, 18J: the finger's square of a ✕ lay over a notice's "Go"), and whether
 words are cut above or below is measured on the letters (`inkOf`), not on the box of their line: a line is often a little higher than its row, and all of it is there.
 Since 17T also a late realm (`lateRealm`: every Boon, Relic and Deed, nine Generals, the longest numbers) on six screens (`TEXTAUDIT_ONLY=late`, or one of them: `late-320x568`), words under 12 px
-(`tiny`), and after each panel at 360 px its words against what is behind them (`wordContrast` in tools/contrast.mjs: two pictures, with the words and without, taken once nothing it reads is on its way in or out; what is too weak is read again until two readings agree). `overSnow` paints the map white for it: a
+(`tiny`), a line that begins with the "·" between two facts (`dots`, PLAN-PHASE18 18P), and after each panel at 360 px its words against what is behind them (`wordContrast` in tools/contrast.mjs: two pictures, with the words and without, taken once nothing it reads is on its way in or out; what is too weak is read again until two readings agree). `overSnow` paints the map white for it: a
 panel lets a tenth of the map through. Letters with an outline are judged by the middle of the pixels at them, all others by their worst tenth. What leaves by itself (a Relic's claim, a Duo's reveal)
 is held on the screen for it (`holdMoments`): on a busy machine it had faded before its picture was taken. `--cpu=3` slows the page down three times and shows whether a check depends on the machine. `check.mjs --only=dialogs` (tools/dialogChecks.mjs, `DIALOGS_ONLY=360x740`) opens what no other section does, with the longest words, under the same audit.
 The pages of a section that measures nothing by the clock run three at a time (`threeAtATime`). Each section has a time limit of its own, 20 minutes (`CHECK_SECTION_LIMIT_MIN`).

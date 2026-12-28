@@ -7,6 +7,7 @@
 // not drift, nothing fades. Fits a 360 px phone (the scroll and the credits go full screen). Browser only: no game rules here.
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { dotted } from './format.js';
 import { watchDialog } from './dialogs.js';
 
 /**
@@ -154,7 +155,7 @@ export function createEnding({ camera, reduceMotion, sfx }) {
     sectionsEl.replaceChildren(...(d.sections || []).map((s) => h('section.ending-section', { 'data-section': s.id },
       h('h3.ending-section-title', {}, icon(s.icon || 'star', 18), h('span', {}, s.heading)),
       ...(s.rows && s.rows.length ? [h('dl.ending-rows', {}, ...s.rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd.nums', {}, v)]))] : []),
-      ...(s.lines && s.lines.length ? [h('ul.ending-lines', {}, ...s.lines.map((x) => h('li', {}, x)))] : []))));
+      ...(s.lines && s.lines.length ? [h('ul.ending-lines', {}, ...s.lines.map((x) => h('li', {}, dotted(x))))] : []))));
     creditsTitle.textContent = d.credits?.title || 'Hex Dominion';
     creditsLine.textContent = d.credits?.line || 'made with Claude';
     creditsMore.replaceChildren(...(d.credits?.more || []).map((x) => h('p', {}, x)));

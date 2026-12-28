@@ -15,11 +15,12 @@
   .works-head { flex-wrap: wrap; }
   .toast.is-event .toast-secondary { margin-left: 0; } /* an offer's two buttons have the whole width ("Muster everywhere") */
   .toast.is-sealed > .icon:first-child { display: none; } /* the seal is the same picture: the words have its room */
-  /* a button with words of its own stands under the notice's, as an offer's do: beside it they had one line for each word at Larger text (PLAN-PHASE18 18A) */
-  .toast.is-asking { flex-wrap: wrap; position: relative; row-gap: var(--sp-2); }
-  .toast.is-asking .toast-message { flex: 1 1 calc(100% - 64px); padding-right: 22px; }
-  .toast.is-asking .toast-action { flex: 1 1 0; }
-  .toast.is-asking .toast-close { position: absolute; top: 4px; right: 4px; }
+  /* a notice's button stands under its words, as an offer's do: beside them "Keep a copy" left one line for each word at Larger text (PLAN-PHASE18 18A), and a
+     long name pushed the ✕ of a war band's or a Vendetta's notice off the screen, "Go" with it (18P) */
+  .toast:has(> .toast-action) { flex-wrap: wrap; position: relative; row-gap: var(--sp-2); }
+  .toast:has(> .toast-action) .toast-message { flex: 1 1 calc(100% - 40px); padding-right: 22px; } /* (no room beside it for a button, whether its icon is in the row or not) */
+  .toast:has(> .toast-action) .toast-action { flex: 1 1 0; }
+  .toast:has(> .toast-action) .toast-close { position: absolute; top: 4px; right: 4px; }
 
   /* the map's list of battles: the name has the whole line, under it the sword or shield (it says what kind it is), the bar and the clock */
   #ui:not([data-battle]) .tray-chip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; gap: 3px 6px; }
