@@ -118,7 +118,7 @@ async function surfaces(a, tag) {
   await a.escape();
   ok(await a.waitFor(() => document.querySelector('.settings').hidden), 'Escape closes Settings, also on the title screen');
   ok(await ev(() => !document.getElementById('world').hasAttribute('inert') && !document.querySelector('.title-screen').closest('[inert]')), 'nothing stays inert afterwards');
-  ok(await ev(() => /settings/i.test(document.activeElement?.textContent || '')), `focus is restored to the Settings button (${JSON.stringify(await a.active())})`);
+  ok(await ev(() => document.activeElement?.tagName === 'BUTTON' && /settings/i.test(document.activeElement.textContent)), `focus is restored to the Settings button (${JSON.stringify(await a.active())})`);
 
   // ---- world -------------------------------------------------------------------------------------------------------------------------------------
   await ev(() => [...document.querySelectorAll('.title-actions button')].find((x) => /new realm/i.test(x.textContent)).click());
@@ -194,13 +194,13 @@ async function surfaces(a, tag) {
   ok(await a.waitFor(() => !!document.querySelector('.modal-backdrop')), 'Retreat asks for confirmation');
   const rd = await a.find('dialog', /^Retreat\?$/);
   ok(rd.length === 1, `the confirmation is a dialog named by its title (${snippet(rd)})`);
-  ok(await ev(() => /keep fighting/i.test(document.activeElement?.textContent || '')), 'focus starts on the SAFE choice ("Keep fighting")');
+  ok(await ev(() => document.activeElement?.tagName === 'BUTTON' && /keep fighting/i.test(document.activeElement.textContent)), 'focus starts on the SAFE choice ("Keep fighting")');
   await a.escape();
   ok(await a.waitFor(() => !document.querySelector('.modal-backdrop')), 'Escape dismisses the confirmation');
   await ev(() => window.__hd.winBattle());
   ok(await a.waitFor(() => { const c = document.querySelector('.results-card'); return c && !c.hidden; }, 20000), 'the results card appears');
   await sleep(600);
-  ok(await ev(() => /continue/i.test(document.activeElement?.textContent || '')), 'results: focus is on Continue');
+  ok(await ev(() => document.activeElement?.tagName === 'BUTTON' && /continue/i.test(document.activeElement.textContent)), 'results: focus is on Continue');
   const rdlg = await a.find('dialog', /victory/i);
   ok(rdlg.length === 1, `results is a dialog named VICTORY (${snippet(rdlg)})`);
   ok(await a.waitFor(() => /^Victory\./.test(document.querySelector('.results-card [role=status]')?.textContent || ''), 3000), 'a polite status says "Victory. ... gold"');

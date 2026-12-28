@@ -8,7 +8,7 @@ import { labelOf } from './keymap.js';
 export const CONTROLS = Object.freeze({
   mouse: Object.freeze([
     ['Drag', 'the map to move it'],
-    ['Scroll', 'to zoom'],
+    ['Scroll', 'to zoom (or pinch a trackpad)'],
     ['Click', 'a glowing region to see what it offers'],
     ['Drag', 'from one of your settlements to any settlement to send troops'],
     ['1 2 3 4', 'send 25 / 50 / 75 / 100% of a garrison (or use the bar)'],

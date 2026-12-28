@@ -137,6 +137,7 @@ tools/                                  (none of it is imported by the game)
   robustChecks.mjs keepsakeChecks.mjs playtestChecks.mjs   the robustness, Keepsakes and playtest-fix scenarios check.mjs runs (own Chrome each)
   sidewaysChecks.mjs textAuditChecks.mjs   phones held sideways: where things are; every panel's words whole, in reach and readable, by text size
   barChecks.mjs dialogChecks.mjs contrast.mjs   the gold bar at every width with any number; the dialogs, notices and banners that come up rarely; words against what is behind them, by pixels
+  hands.mjs powerChecks.mjs controlsChecks.mjs guideChecks.mjs   what a player's hands do; every power, every line of the Controls card and the guide's how-to's, done as they say
   a11ycheck.mjs                         the accessibility tree, dialogs, touch targets, Reduce Motion and a keyboard-only game
   shots.mjs playtest.mjs                screenshot tour; first-session playtest with real input
   hints.mjs hintMonitor.js              tutorial hint placement at 9 viewports with real input, measured after every frame (exits 1 on a miss)

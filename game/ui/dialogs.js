@@ -1,7 +1,8 @@
 // Dialog manager (DESIGN §7.5a): every panel that takes over the screen (Settings, War Council, Realm, the welcome-back card, the controls card, confirmations,
 // the results card) behaves the same way for a keyboard and a screen reader. Browser only; no game-logic imports.
 //
-//   * focus MOVES IN when it opens (the least destructive button, or what the dialog names with `data-autofocus`) and is RESTORED to the opener on close;
+//   * focus MOVES IN when it opens (the least destructive button, or what the dialog names with `data-autofocus`) and is RESTORED to the opener on close
+//     (an opener that the mouse pressed is left as every such press leaves a button, without it: `openedByMouse`);
 //   * everything behind it is `inert` (the canvas, the rest of the UI): not focusable, not clickable, not in the accessibility tree;
 //   * Tab is TRAPPED inside the topmost dialog; Escape closes the topmost one only (one handler per layer, topmost first), also on the title screen,
 //     where the map's own input is switched off;
@@ -18,7 +19,7 @@ import { cameUp, isStaleKey } from './press.js';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** @type {Array<{ el: HTMLElement, opts: DialogOptions, opener: HTMLElement|null }>} */
+/** @type {Array<{ el: HTMLElement, opts: DialogOptions, opener: HTMLElement|null, byMouse?: boolean }>} */
 const stack = [];
 const inerted = new Set();
 const subscribers = new Set();
@@ -114,9 +115,17 @@ export function closeDialog(el) {
   if (wasTop && insideOrNowhere) {
     const back = stack.length ? null : entry.opener;
     if (stack.length) focusInitialIfLost(stack[stack.length - 1]);
-    else if (back && back.isConnected && shown(back) && !back.closest('[inert]')) back.focus({ preventScroll: true });
+    else if (back && back.isConnected && shown(back) && !back.closest('[inert]')) {
+      back.focus({ preventScroll: true });
+      if (entry.byMouse) back.blur(); // (Tab goes on from there all the same)
+    }
   }
   notify();
+}
+
+/** The mouse pressed `el`, and a dialog that this opened has the focus by now. Space is the pause key: with the focus back on "?" or "Retreat" it opened that card again. */
+export function openedByMouse(el) {
+  for (const d of stack) if (d.opener === el) d.byMouse = true;
 }
 
 function focusInitialIfLost(entry) {

@@ -34,6 +34,8 @@ export async function controlChecks({ t, ok, sleep, tag, q, shot, key, openSetti
   await t.clickSel('.keybind-key[data-action="send25"]');
   await key('KeyZ');
   ok(await q(() => window.__hd.options().keys.send25 === 'KeyZ'), tag('Send 25% rebound to Z'));
+  for (const [action, code] of [['ability', 'KeyH'], ['mute', 'KeyN']]) { await t.clickSel(`.keybind-key[data-action="${action}"]`); await key(code); }
+  ok(await q(() => window.__hd.options().keys.ability === 'KeyH' && window.__hd.options().keys.mute === 'KeyN'), tag("the General's ability to H, the sound to N"));
   await t.clickText('.keybind-modal button', 'Done');
   await sleep(250);
   // hold to confirm on, by a real press
@@ -58,6 +60,22 @@ export async function controlChecks({ t, ok, sleep, tag, q, shot, key, openSetti
   const labels = await q(() => ({ send: document.querySelector('.send-fraction-key').textContent, power: document.querySelector('.power-hotkey')?.textContent }));
   ok(p50 === 'Send 50%' && pz === 'Send 25%' && p1 === 'Send 50%', tag(`the rebound key works in battle: 2 -> ${p50}, Z -> ${pz}, the old 1 does nothing (${p1})`));
   ok(labels.send === 'Z' && labels.power === 'Q', tag(`the HUD shows the player's keys (25% "${labels.send}", Rally "${labels.power}")`));
+  // every other sentence that names a key names the player's own as well (PLAN-PHASE18 18O): the ability's button, two of the hints, the notice about the sound
+  const ability = await q(() => document.querySelector('.battle-ability')?.getAttribute('aria-label') || '');
+  ok(/^[A-Z][^(]+ \(H\)/.test(ability), tag(`the ability's button says H ("${ability.slice(0, 60)}")`));
+  for (const [id, want] of [['B2', 'Choose how much to send: press Z, 2, 3, 4 or tap the bar.'], ['G1', 'Your Marshal commands here: press H or tap the ability once per battle.']]) {
+    await q(async (one) => {
+      const { TUTORIAL_STEPS } = await import(new URL('game/scenes/timing.js', document.baseURI).href); const { state } = window.__hd;
+      state.stats.battlesWon = Math.max(1, state.stats.battlesWon); state.tutorial = { seen: Object.fromEntries(TUTORIAL_STEPS.filter((s) => s.id !== one).map((s) => [s.id, true])), done: false }; state.settings.hints = true;
+    }, id);
+    const shown = await t.waitFor((w) => { const c = document.querySelector('.coach'); return !!c && !c.hidden && c.querySelector('.coach-text').textContent === w; }, 12000, want);
+    ok(shown, tag(`the hint ${id} says "${await q(() => { const c = document.querySelector('.coach'); return c && !c.hidden ? c.querySelector('.coach-text').textContent : ''; })}"`));
+  }
+  await q(() => { window.__hd.state.settings.hints = false; });
+  await key('KeyN');
+  const quiet = await q(() => [window.__hd.state.settings.sound, ...[...document.querySelectorAll('.toast:not(.is-out) .toast-message')].map((n) => n.textContent)]);
+  await key('KeyN');
+  ok(quiet[0] === false && quiet.includes('Sound off: press N to turn it back on') && await q(() => window.__hd.state.settings.sound === true), tag(`N mutes, and says how to undo it (${JSON.stringify(quiet)})`));
   // the "?" card: what a mouse player uses comes first, the touch list beside it (a finger's order: tools/dialogChecks.mjs)
   ok(await t.clickSel('.hd-help') && await t.waitFor(() => !!document.querySelector('.hd-controls'), 3000), tag('a press on "?" opens the Controls card'));
   const help = await q(() => ({ cols: [...document.querySelectorAll('.hd-controls-col')].map((c) => { const r = c.getBoundingClientRect(); return { head: c.querySelector('h3').textContent, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) }; }), keys: [...document.querySelectorAll('.hd-controls b')].map((b) => b.textContent) }));

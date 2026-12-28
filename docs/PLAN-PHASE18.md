@@ -186,6 +186,29 @@ whether that will be a tap or a drag. No check had ever cast Bulwark on the scre
 - Tests: input; app.pacer; **a new section, `powers`:** every power, cast with taps, clicks and keys, quick and slow, on one's own settlements, on others and with nobody to call. On the live version it
   fails in 30 places. `textaudit` reads the card with a war band. 25 mutations, each caught.
 
+## 18O. What the game tells you to do, done
+18N was a sentence of the game's own that could not be followed: the Controls card had promised Bulwark all along. So every sentence that tells a player what to press was done as it says, in the running
+game, with a mouse, a keyboard and a finger: the 37 lines of the Controls card, what the guide's 44 pages ask for, the words of the hints. All but these held:
+
+- **The old keys.** Whoever gave Rally, Firestorm, the sizes, the ability, "select all", Pause or Mute another key (Settings > Keyboard controls) was still told the old one by six hints, by the name a
+  screen reader reads on the ability's button and by "Sound off: press M to turn it back on". All of them ask the key map now, as the HUD and the Controls card did.
+- **A mouse cannot long-press.** The hint about supply lines told it to. "Ctrl-drag (or switch on Auto)" now; a finger still reads "long-press".
+- **A trackpad's pinch hardly zoomed.** The first hint of all says "Scroll (or pinch) to zoom". A browser tells of that pinch as a wheel turned with Ctrl held, in very small steps; the game took it for a wheel, and
+  fingers twice as far apart made the map 1.11 times as large. Twice as large now, as with two fingers on a touch screen; a real wheel keeps its speed. Safari on a Mac has events of its own for it, and what it
+  zooms by itself is the page; the map takes them now. (From their descriptions, which do not agree on every point: it could not be tried here. An iPhone sends them too, beside its two fingers, and nothing
+  changes there.)
+- **"Space: pause" brought the card back** that says so (live too). A closing card hands the keyboard to the button that opened it, also when a mouse had pressed that button; the next Space then pressed "?" again,
+  or, after "Retreat" and "Keep fighting", asked about the retreat a second time. A card that the mouse opened leaves the keyboard on nothing now, as every other press of a mouse does, and Tab still goes on from
+  there. Opened with a key, or with a finger (a screen reader), it gives the focus back as before.
+- **What makes a region easier** (▲, 17C). The guide named "a General's skill". No skill has ever moved a region's card, which credits its commander by level alone (30 skills at 168 stages of 12 worlds: never).
+  What does was neither in the guide nor marked on the map: healing the only General makes some region easier in 48 % of those stages, the Legacy "Veteran Camp" in 43 %, training by a level in 5 %. The guide
+  names them now and the map marks them. And the marks wait while the panel they were bought in lies over the map: they ran out after 20 s, with the player still in it.
+- Tests: ui.hints, input, app.codexTruth; **two new sections.** `controls` opens the Controls card on the screen and tries every line of it, on a desktop and on a phone; a line without a trial fails, so a new
+  one brings its own. `guide` does what no other section had: Muster, and Hold to confirm for both kinds of Demolish, a New Realm over a save and Reset, by finger, mouse and a held Enter. `marks` buys in the
+  Generals panel and the Realm panel as well, `options` gives the ability and the sound other keys and reads what is said. On the code before, `controls`, `marks` and `options` fail on just these points.
+  `tools/a11ycheck.mjs`: three of its lines about the focus passed with the focus on nothing (the whole page holds the word they look for).
+  105 mutations, each caught. The Space above came out of one that was not: with its key taken away the game still "paused", because a card had opened.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -193,6 +216,7 @@ whether that will be a tap or a drag. No check had ever cast Bulwark on the scre
 - `node tools/battleFuzz.mjs --n=3000` (18B, about a minute)
 - `node tools/defeatAudit.mjs --seeds=72-99 --jobs=4` (18D, about nine minutes; after a change of the battle rules or of the odds)
 - `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K, 18L, 18M); `--only=phase7` (18I); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J, 18N);
-  `--only=powers` (18N; `POWERS_ONLY=phone|desktop` runs one of its two pages)
+  `--only=powers` (18N; `POWERS_ONLY=phone|desktop` runs one of its two pages); `--only=controls`, `--only=guide`, `--only=marks`, `--only=options` (18O; `CONTROLS_ONLY=mouse|touch`, and
+  `CONTROLS_LINE=<pattern>` tries only the lines that match; `GUIDE_ONLY=phone|desktop`; `MARKS_ONLY=desktop|phone` and `MARKS_STEPS=6`; `OPTIONS_ONLY=desktop|phone`)
 - `node tools/randomPlayer.mjs` (18G, by hand, about twenty minutes; look at its pictures)
 - the full `node tools/check.mjs`

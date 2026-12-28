@@ -5,15 +5,18 @@ import assert from 'node:assert/strict';
 import { CODEX_TOPICS, PANEL_TOPICS, codexData } from '../app/codexTopics.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { foundDynasty, playerBattleStats, enemyBattleStats, attackableFrontier, winChance } from '../meta/progression.js';
+import { foundDynasty, playerBattleStats, enemyBattleStats, attackableFrontier, winChance, frontier, difficulty, conquer } from '../meta/progression.js';
 import { scout, sabotage, canSabotage } from '../meta/intel.js';
 import { bounty, incomePerSec, regionIncome, paysGold } from '../meta/economy.js';
 import { prosperityLevel } from '../meta/prosperity.js';
-import { xpToNext } from '../meta/generalsState.js';
+import { xpToNext, wound, pickSkill } from '../meta/generalsState.js';
+import { bestFreeGeneral } from '../meta/generals.js';
+import { train, heal, hireMercenary, ensureRenown } from '../meta/renown.js';
+import { buy } from '../meta/upgrades.js';
 import { recordDeed } from '../meta/deeds.js';
 import { buyLegacy, ensureLegacy } from '../meta/legacy.js';
-import { workScope } from '../meta/works.js';
-import { edictMods, lateRivals } from '../meta/edicts.js';
+import { workScope, canBuild, buildWork } from '../meta/works.js';
+import { edictMods, lateRivals, commanderFor } from '../meta/edicts.js';
 import { fallenLine, seaLines, laneLine } from '../meta/rivals.js';
 import { ensureBoons2, ensureRelics } from '../meta/boonsState.js';
 import { boonsUnlocked } from '../meta/boons.js';
@@ -25,6 +28,7 @@ import { PROSPERITY } from '../config/prosperity.js';
 import { GENERALS } from '../config/generals.js';
 import { WORK_TYPES } from '../config/works.js';
 import { BOUNTIES } from '../config/bounties.js';
+import { BOON_LIST } from '../config/boons.js';
 import { EVENTS } from '../config/events.js';
 import { ASHEN } from '../config/ashen.js';
 import { TIDE, LANE, SEA_FACTION } from '../config/sea.js';
@@ -65,6 +69,56 @@ test('Codex, Choosing a fight: a label promises the chance that the card gives a
   const [, step, most] = /^−(\d+)% garrisons, (\d+) times at most$/.exec(row('odds', 'Sabotage'));
   assert.equal(times, Number(most));
   assert.ok(Math.abs(enemyBattleStats(world, state, id).troopMult / before - (1 - (step / 100) * times)) < 1e-9);
+});
+
+// PLAN-PHASE18 18O: the page named "a General's skill", and no skill has ever moved a region's card (it credits its commander by level: GENERALS.cardCredit); what moves it
+// most, a wounded General healed and the Legacy of the Veteran Camp, was neither on the page nor marked on the map.
+test('Codex, The War Council: all that the page says can make a region easier does so somewhere, and a skill, which it no longer names, nowhere', () => {
+  const [, list] = /shows a green ▲ for a while: (.+)\.$/.exec(topic('council').lines.find((l) => l.includes('▲')));
+  const named = list.split(/, | or /);
+  const now = 1e12;
+  const RANK = { Easy: 0, Fair: 1, Hard: 2, Deadly: 3 };
+  const ranks = (s, w) => new Map(frontier(s, w).map((id) => [id, RANK[difficulty(s, w, id, { commander: commanderFor(s, bestFreeGeneral(s, w, id, 'attack', now)?.id ?? null) }).label]]));
+  const lead = (s) => s.generals.roster[0];
+  const hurt = (s) => { wound(lead(s), now); return s; };
+  /** What each of them is: [the state it is bought in, the purchases, any of which will do]. */
+  const WAYS = {
+    'a War Council level': [(s) => s, ['recruitment', 'steel', 'armour'].map((id) => (s) => buy(s, id))],
+    'a Work': [(s) => s, WORK_TYPES.map((type) => (s, w) => w.regions.some((r) => s.owner[r.id] === 0 && canBuild(s, w, r.id, type) && buildWork(s, w, r.id, type)))],
+    'a General trained': [(s) => s, [(s) => train(s, lead(s).id)]],
+    healed: [hurt, [(s) => heal(s, lead(s).id, now)]],
+    'a mercenary hired': [hurt, [(s) => hireMercenary(s)]],
+    'a Legacy': [(s) => s, [(s) => buyLegacy(s, 'veteranCamp').ok]],
+    'a Boon': [(s) => s, BOON_LIST.map((b) => (s) => ensureBoons2(s).owned.push(b.id))],
+  };
+  assert.deepEqual([...named].sort(), Object.keys(WAYS).sort(), 'every thing the page names is tried here');
+  const seen = new Set();
+  let skills = 0;
+  for (let seed = 1; seed <= 6; seed += 1) {
+    const world = generateWorld(seed);
+    const realm = { ...createGame(seed, world, now), gold: 1e12 };
+    ensureRenown(realm).points = 1e6; ensureLegacy(realm).points = 1e3;
+    for (let n = 0; n < 5; n += 1) conquer(realm, world, attackableFrontier(realm, world).sort((a, b) => world.regions[a].tier - world.regions[b].tier || a - b)[0], now);
+    for (let level = 0; level <= 24; level += 1) { // the same realm with ever stronger armies: somewhere a label is about to change
+      const state = structuredClone(realm);
+      for (const id of ['recruitment', 'steel', 'armour']) state.upgrades[id] = level;
+      for (const [name, [stage, tries]] of Object.entries(WAYS)) {
+        if (seen.has(name)) continue;
+        const before = ranks(stage(structuredClone(state)), world);
+        for (const act of tries) {
+          const s = stage(structuredClone(state));
+          if (act(s, world) && [...ranks(s, world)].some(([id, r]) => before.has(id) && r < before.get(id))) { seen.add(name); break; }
+        }
+      }
+      const s = structuredClone(state);
+      lead(s).level = GENERALS.maxLevel;
+      const was = ranks(s, world);
+      for (let tier = 0; tier < GENERALS.skillLevels.length; tier += 1) { assert.ok(pickSkill(lead(s), level % 2)); skills += 1; }
+      assert.deepEqual([...ranks(s, world)], [...was], 'the card credits a level, never a skill');
+    }
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(WAYS).sort(), 'each of them made some region easier');
+  assert.ok(skills >= 100);
 });
 
 test('Codex Prosperity: "Grows after" names the very times at which the level rises (30 min read "1 h"; Grand Festival halves the growth)', () => {

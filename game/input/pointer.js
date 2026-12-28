@@ -22,6 +22,8 @@
 
 export const LONG_PRESS_MS = 450;
 const WHEEL_ZOOM_SPEED = 0.0015;
+const PINCH_WHEEL_SPEED = 0.01;    // a trackpad's pinch (below): fingers twice as far apart, a map twice as large, as with two fingers on a touch screen
+const PINCH_WHEEL_STEP_MAX = 40;   // its steps are far smaller than a notch of a real wheel (53 to 120), which keeps its speed when Ctrl is held
 const VELOCITY_WINDOW_MS = 120;
 const VELOCITY_MAX_SAMPLES = 8;
 
@@ -43,6 +45,11 @@ export function normalizeWheelDelta(deltaX, deltaY, deltaMode) {
 /** Smooth zoom factor for a normalised wheel deltaY (scroll up -> zoom in). */
 export function wheelZoomFactor(dy, speed = WHEEL_ZOOM_SPEED) {
   return Math.exp(-dy * speed);
+}
+
+/** Is this wheel event a trackpad's pinch? Browsers tell of one as a wheel turned with Ctrl held: deltaY = -100 ln(how much further apart the fingers are), in many small steps. */
+export function trackpadPinch(event, dy) {
+  return !!event.ctrlKey && !event.deltaMode && Math.abs(dy) < PINCH_WHEEL_STEP_MAX;
 }
 
 export function pinchMidpoint(ax, ay, bx, by) {
@@ -87,6 +94,8 @@ export function createInput(canvas, camera, handlers = {}) {
   let pinch = null; // { spread, midSx, midSy } while drag.ids.length === 2
   let panRef = null; // { sx, sy } while drag.kind === 'pan' && ids.length === 1
   let vHist = [];
+  let mouseAt = null; // { sx, sy }: where the mouse was last seen over the canvas
+  let gestureScale = 1; // of Safari's pinch: how far it has come
 
   canvas.style.touchAction = 'none';
 
@@ -241,6 +250,7 @@ export function createInput(canvas, camera, handlers = {}) {
   function onPointerMove(event) {
     if (!enabled) return;
     const { sx, sy } = getPos(event);
+    if (event.pointerType === 'mouse') mouseAt = { sx, sy };
     const s = active.get(event.pointerId);
 
     if (!s) {
@@ -309,7 +319,17 @@ export function createInput(canvas, camera, handlers = {}) {
     event.preventDefault();
     const { sx, sy } = getPos(event);
     const { dy } = normalizeWheelDelta(event.deltaX, event.deltaY, event.deltaMode);
-    camera.zoomAt(wheelZoomFactor(dy), sx, sy);
+    camera.zoomAt(wheelZoomFactor(dy, trackpadPinch(event, dy) ? PINCH_WHEEL_SPEED : WHEEL_ZOOM_SPEED), sx, sy);
+  }
+
+  // Safari on a Mac tells of a trackpad's pinch in events of its own: `scale` since the pinch began. An iPhone sends them too, beside the pointers of its two
+  // fingers, which zoom the map already.
+  function onGesture(event) {
+    const before = event.type === 'gesturestart' ? 1 : gestureScale;
+    gestureScale = event.scale;
+    if (!enabled || active.size) return;
+    event.preventDefault(); // (or the page itself is zoomed)
+    camera.zoomAt(gestureScale / before, mouseAt ? mouseAt.sx : camera.viewW / 2, mouseAt ? mouseAt.sy : camera.viewH / 2);
   }
 
   function onContextMenu(event) {
@@ -352,6 +372,8 @@ export function createInput(canvas, camera, handlers = {}) {
     canvas.removeEventListener('pointerup', onPointerUp);
     canvas.removeEventListener('pointercancel', onPointerUp);
     canvas.removeEventListener('wheel', onWheel);
+    canvas.removeEventListener('gesturestart', onGesture);
+    canvas.removeEventListener('gesturechange', onGesture);
     canvas.removeEventListener('contextmenu', onContextMenu);
     window.removeEventListener('keydown', onKeyDown);
     canvas.style.touchAction = '';
@@ -362,6 +384,8 @@ export function createInput(canvas, camera, handlers = {}) {
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
+  canvas.addEventListener('gesturestart', onGesture, { passive: false });
+  canvas.addEventListener('gesturechange', onGesture, { passive: false });
   canvas.addEventListener('contextmenu', onContextMenu);
   window.addEventListener('keydown', onKeyDown);
 

@@ -298,10 +298,11 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
         const spent = multi ? a.left <= 0 : a.used;
         setText(abilityLabel, spent ? `${a.name} used` : a.armed ? `${a.name}: pick a target` : multi ? `${a.name} · ${a.left}` : a.name);
         const dis = !a.ready && !a.armed;
+        const key = labelOf('ability');
         if (abilityBtn.disabled !== dis) abilityBtn.disabled = dis;
         abilityBtn.classList.toggle('is-used', !!spent);
         abilityBtn.classList.toggle('is-armed', !!a.armed);
-        setAttr(abilityBtn, 'aria-label', spent ? `${a.name}: used this battle` : multi ? `${a.name} (G), ${a.left} of ${a.uses} uses left: ${a.desc || ''}${a.armed ? '. Pick a target, or press again to cancel' : ''}` : `${a.name} (G): ${a.desc || ''}${a.armed ? '. Pick a target, or press again to cancel' : ''}`);
+        setAttr(abilityBtn, 'aria-label', spent ? `${a.name}: used this battle` : multi ? `${a.name} (${key}), ${a.left} of ${a.uses} uses left: ${a.desc || ''}${a.armed ? '. Pick a target, or press again to cancel' : ''}` : `${a.name} (${key}): ${a.desc || ''}${a.armed ? '. Pick a target, or press again to cancel' : ''}`);
         setAttr(abilityBtn, 'title', a.desc || a.name);
       }
     }

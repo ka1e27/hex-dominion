@@ -7,7 +7,7 @@ import { placeHint, TIP_GAP } from '../ui/coach.js';
 import { siteBox, siteHalf, regionLabelBox, unionBox, distPointBox, overlapArea, visibleFraction, boxOfRect } from '../app/hintTargets.js';
 import { migrateTutorial } from '../meta/save.js';
 import { CONTROLS, liveKey } from '../ui/controls.js';
-import { KEY_ACTIONS, defaultBindings, keyLabel, setBindings } from '../ui/keymap.js';
+import { KEY_ACTIONS, defaultBindings, keyLabel, setBindings, withKeys } from '../ui/keymap.js';
 import { TUTORIAL_STEPS } from '../scenes/timing.js';
 import { RULES } from '../app/tutorialRules.js';
 
@@ -154,6 +154,47 @@ test('the controls card names every key of the key map, and the player\'s own on
       assert.ok(shown().includes('F9'), `${a.label}, moved to F9`);
     }
   } finally { setBindings(defaultBindings()); }
+});
+
+// PLAN-PHASE18 18O: the hints, the notice about the sound and the ability's button kept naming Q, W, G, M and Space after the player had given those another key.
+test('a hint that names a key names the player\'s own', () => {
+  const words = TUTORIAL_STEPS.flatMap((s) => [s.text, s.textTouch, s.textAim].filter(Boolean).map((text) => ({ id: s.id, scene: s.scene, text })));
+  const said = (id) => withKeys(TUTORIAL_STEPS.find((s) => s.id === id).text);
+  try {
+    setBindings(defaultBindings());
+    assert.match(said('B2'), /: press 1–4 or tap the bar\.$/);
+    assert.match(said('B4'), /shift-drag to lasso, A for all/);
+    assert.match(said('B5'), / Press Q or tap Rally, /);
+    assert.match(said('C3'), /^Space pauses\. /);
+    assert.match(said('P1'), /^Firestorm: press W /);
+    assert.match(said('G1'), /: press G or tap the ability /);
+    for (const { id, scene, text } of words) {
+      assert.doesNotMatch(withKeys(text), /[{}]/, `${id}: every key it asks for exists`);
+      assert.doesNotMatch(text, /\b[Pp]ress ([A-Z0-9]|Space)\b|\b[A-Z] for all|\bSpace pauses/, `${id} asks the key map instead of naming a key itself`);
+      if (scene !== 'battle') assert.doesNotMatch(text, /[{}]/, `${id}: only a battle's hints go through the key map (scenes/battle.js)`);
+    }
+    const moved = { send25: 'KeyZ', power1: 'KeyX', power2: 'KeyC', ability: 'KeyH', selectAll: 'KeyJ', pause: 'KeyP' };
+    setBindings({ ...defaultBindings(), ...moved });
+    assert.match(said('B2'), /: press Z, 2, 3, 4 or tap the bar\.$/);
+    assert.match(said('B4'), /shift-drag to lasso, J for all/);
+    assert.match(said('B5'), / Press X or tap Rally, /);
+    assert.match(said('C3'), /^P pauses\. /);
+    assert.match(said('P1'), /^Firestorm: press C /);
+    assert.match(said('G1'), /: press H or tap the ability /);
+    assert.equal(withKeys('nothing to say {here}'), 'nothing to say {here}', 'only the names of the key map mean a key');
+    assert.equal(withKeys('{power1}, then {power2}'), 'X, then C', 'every one of a sentence');
+  } finally { setBindings(defaultBindings()); }
+});
+
+// PLAN-PHASE18 18O: "Ctrl-drag (or long-press, or switch on Auto)" told a player with a mouse to do what only a finger can (input/pointer.js: a mouse has no long press).
+test('a hint tells a mouse only what a mouse can do, and a finger only what a finger can', () => {
+  for (const s of TUTORIAL_STEPS) {
+    if (s.textTouch) assert.doesNotMatch(s.text, /long-press|\bfinger|two fingers/i, `${s.id}, for a mouse: "${s.text}"`);
+    assert.doesNotMatch(s.textTouch || s.text, /[Cc]trl|[Ss]hift-|[Rr]ight-click|\bEsc\b|\bpress (\{|Tab)|\b[Cc]lick\b|[Ss]croll/, `${s.id}, for a finger: "${s.textTouch || s.text}"`);
+  }
+  const c1 = TUTORIAL_STEPS.find((s) => s.id === 'C1');
+  assert.match(c1.text, /Ctrl-drag/);
+  assert.match(c1.textTouch, /long-press a settlement, then drag/);
 });
 
 test('placeHint: the longer tail passes between two controls where there is room for it (17S: on a narrow phone the gold stands above the five buttons)', () => {

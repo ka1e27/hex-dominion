@@ -3,45 +3,15 @@
 // power off, as the beginning of a drag from it does. No check had ever cast it.
 // Run by tools/check.mjs (`--only=powers`); POWERS_ONLY=phone|desktop runs one of its two pages.
 import { makeOpen } from './robustChecks.mjs';
+import { hands, SLOW, QUICK } from './hands.mjs';
 
 const POWERS = ['rally', 'firestorm', 'bulwark', 'march', 'levy'];
 const NAMES = { rally: 'Rally', firestorm: 'Firestorm', bulwark: 'Bulwark', march: 'Forced March', levy: 'Levy' };
-const QUICK = 70; // ms a press takes
-const SLOW = 700; // longer than the finger that means a supply line (game/input/pointer.js LONG_PRESS_MS)
 
 async function powers(open, BASE, ok, sleep, allErrors, { name, width, height, mobile }) {
   const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile, init: 'window.__HD_TEST_NO_PACING = true; window.__HD_TEST_NO_BOON_MOMENTS = true;' });
-  const q = (fn, ...a) => t.page.eval(fn, ...a);
   const tag = (s) => `powers ${name}: ${s}`;
-  const touch = (type, points) => t.page.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, id) => ({ x: p.x, y: p.y, id: id + 1 })) });
-  const press = async (at, ms = QUICK) => {
-    if (mobile) { await touch('touchStart', [at]); await sleep(ms); await touch('touchEnd', []); return; }
-    await t.page.mouse('mouseMoved', at.x, at.y, 'none', 0); await sleep(60);
-    await t.page.mouse('mousePressed', at.x, at.y, 'left', 1); await sleep(ms);
-    await t.page.mouse('mouseReleased', at.x, at.y, 'left', 0);
-  };
-  const drag = async (a, b) => {
-    const at = (i) => ({ x: a.x + ((b.x - a.x) * i) / 8, y: a.y + ((b.y - a.y) * i) / 8 });
-    if (!mobile) { await t.page.drag(a, b, 8); return; }
-    await touch('touchStart', [a]);
-    for (let i = 1; i <= 8; i++) { await sleep(30); await touch('touchMove', [at(i)]); }
-    await touch('touchEnd', []);
-  };
-  const key = async (k, code, vk, text) => {
-    for (const type of ['keyDown', 'keyUp']) { await t.page.send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, ...(text && type === 'keyDown' ? { text } : {}) }); await sleep(40); }
-  };
-  /** Everything ready again, no troops on the road, a hundred in every settlement; the rival sits still (nothing but what is pressed here happens in this battle). */
-  const calm = async () => {
-    await q(() => {
-      const b = window.__hd.battle;
-      b.ai.nextThink = 1e9; b.ai.memo = {}; b.squads = []; b.pending = [];
-      for (const id of Object.keys(b.cooldowns)) b.cooldowns[id] = 0;
-      for (const s of b.sites) { s.troops = 100; s.bulwarkUntil = 0; }
-      b.effects.marchUntil = 0;
-      for (const x of document.querySelectorAll('.toasts .toast-close')) x.click();
-    });
-    await sleep(350);
-  };
+  const { q, touch, press, drag, key, calm, field, openGround } = hands(t, { mobile, sleep });
   /** What a check asks: what each power still has to wait, which one is aimed, what marches where, which settlements stand under a shield, the news, the view. */
   const read = () => q((ids) => {
     const hd = window.__hd; const b = hd.battle; const { x, y, zoom } = hd.camera;
@@ -55,12 +25,6 @@ async function powers(open, BASE, ok, sleep, allErrors, { name, width, height, m
   }, POWERS);
   const cast = (s, id) => s.wait[id] > 0;
   const moved = (a, b) => Math.hypot(a.view[0] - b.view[0], a.view[1] - b.view[1]) * a.view[2];
-  /** Its settlements, clear of the controls and of one another (a finger's width), the player's and the others'. */
-  const field = () => q(() => {
-    const all = window.__hd.siteInfo().map((s) => ({ ...s, y: s.y + 4 }));
-    const clear = (s) => { const n = document.elementFromPoint(s.x, s.y); return n && n.id === 'world' && !all.some((o) => o.id !== s.id && Math.hypot(o.x - s.x, o.y - s.y) < 30); };
-    return { own: all.filter((s) => s.owner === 0), clear: all.filter(clear) };
-  });
   const button = (id) => q((label) => {
     const n = [...document.querySelectorAll('.power-btn')].find((b) => (b.getAttribute('aria-label') || '').startsWith(label)); const r = n && n.getBoundingClientRect();
     return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
@@ -156,11 +120,7 @@ async function powers(open, BASE, ok, sleep, allErrors, { name, width, height, m
     ok(sent.to.includes(foe.id) && !cast(sent, 'bulwark') && !sent.armed && /Power cancelled/.test(sent.news) && moved(before, sent) < 4, tag(`with Bulwark waiting, a drag from a settlement of yours sends troops instead, and says so (the view moved ${moved(before, sent).toFixed(1)} px; "${sent.news}")`));
     await calm();
     await aim('bulwark');
-    const open2 = await q((near) => { // open ground: no settlement of the player's within reach of the finger, on the way or at its end
-      const sites = window.__hd.siteInfo();
-      for (let y = innerHeight * 0.3; y < innerHeight * 0.75; y += 14) for (let x = innerWidth * 0.12; x < innerWidth * 0.6; x += 14) if (document.elementFromPoint(x, y).id === 'world' && document.elementFromPoint(x + 60, y).id === 'world' && sites.every((s) => Math.hypot(s.x - x, s.y - y) > near)) return { x, y };
-      return null;
-    }, 62);
+    const open2 = await openGround(62, 60); // (no settlement within reach of the finger, on the way or at its end)
     const still = await read();
     if (open2) await drag(open2, { x: open2.x + 60, y: open2.y });
     await sleep(500);

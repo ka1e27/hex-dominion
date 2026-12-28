@@ -144,7 +144,8 @@ export function createWorldScene(services) {
 
   // Upgrades made visible (backlog "label arrows"): a purchase that makes a frontier region's label easier marks it "▲" on the map, so the
   // loop "fight, then upgrade" shows what the upgrade bought. The marks last while the council is open and 20 s after it closes.
-  // PLAN-PHASE17: the same for a Work built or upgraded (it helps the battles next door), a General's skill and a mercenary hired.
+  // PLAN-PHASE17: the same for a Work built or upgraded (it helps the battles next door) and a mercenary hired. PLAN-PHASE18 18O: and for a General trained or
+  // healed and a Legacy bought here; not for a skill, for the card credits its commander by level alone (GENERALS.cardCredit).
   const LABEL_RANK = { Easy: 0, Fair: 1, Hard: 2, Deadly: 3 };
   const improvedIds = new Set();
   let improvedUntilMs = 0;
@@ -191,8 +192,8 @@ export function createWorldScene(services) {
     for (const r of world.regions) if (!derived.revealed[r.id]) derived.hidden.push(r.id);
     const labels = [];
     const frontierSet = new Set(derived.frontier);
-    if (improvedIds.size) { // the "▲" marks hold while the council is open, then 20 s more
-      if (!ui.council.el.hidden) improvedUntilMs = nowMs + 20000;
+    if (improvedIds.size) { // the "▲" marks hold while the panel they were bought in lies over the map, then 20 s more
+      if (panelOpen()) improvedUntilMs = nowMs + 20000;
       else if (nowMs >= improvedUntilMs) improvedIds.clear();
     }
     for (const region of world.regions) {
@@ -206,7 +207,7 @@ export function createWorldScene(services) {
       // PLAN-PHASE11: the map reads what the card reads (its default commander credited): a plain label said Hard where the card said Fair
       if (frontierSet.has(region.id)) {
         datum.difficulty = difficulty(state, world, region.id, { commander: commanderFor(region.id) }); datum.kind = 1;
-        if (improvedIds.has(region.id) && (!ui.council.el.hidden || nowMs < improvedUntilMs)) datum.improved = true; // "▲": an upgrade just made it easier
+        if (improvedIds.has(region.id) && (panelOpen() || nowMs < improvedUntilMs)) datum.improved = true; // "▲": an upgrade just made it easier
       }
       else if (rivalCapital) datum.kind = 2;
       else if (owned) datum.kind = 3;
@@ -496,18 +497,22 @@ export function createWorldScene(services) {
   const afterRenown = () => { updateGenerals(); updateHud(performance.now(), { force: true }); services.autosave.save(); };
   function onTrain(id) {
     const { state } = container.get();
+    const before = frontierRanks();
     const res = train(state, id);
     if (!res) { refused('Not enough Renown to train.'); return; }
     sfx.play('upgrade');
     ui.generals.setStatus?.(`${generalById(state, id).name} reaches level ${res.level}`);
     announce(`${generalById(state, id).name} reaches level ${res.level}`);
+    noteEasier(before);
     afterRenown();
   }
   function onHeal(id) {
     const { state } = container.get();
+    const before = frontierRanks();
     if (!heal(state, id, Date.now())) { refused('That General cannot be healed now.'); return; }
     sfx.play('upgrade', { volume: 0.6 });
     announce(`${generalById(state, id).name} is fit to command again`);
+    noteEasier(before); // the map credits the best General who is free
     afterRenown();
   }
   function onRespec(id) {
@@ -520,12 +525,10 @@ export function createWorldScene(services) {
   function onPickSkill(id, choice) {
     const { state } = container.get();
     const g = generalById(state, id);
-    const before = frontierRanks();
     if (!g || !pickSkill(g, choice)) { refused('That skill cannot be chosen now.'); return; }
     sfx.play('upgrade', { pitch: 1.1 });
     announce(`${g.name} learns a new skill`);
     tutorial.notify('skillPicked');
-    noteEasier(before); // the card credits its commander: a sharper General can make a region easier
     afterRenown();
   }
   function onHire() {
@@ -1123,8 +1126,9 @@ export function createWorldScene(services) {
     if (pageId === 'edict') tutorial.notify('ceremonyEdicts');
   }
   function onBuyLegacy(id, where) {
+    const before = where === 'ceremony' ? null : frontierRanks();
     const res = services.dynasty.buy(id, where);
-    if (where === 'ceremony') refreshCeremony(); else updateRealm();
+    if (before) { if (res.ok) noteEasier(before); updateRealm(); } else refreshCeremony();
     return res;
   }
   function onCeremonyFound(choice) {

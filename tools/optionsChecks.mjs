@@ -1,4 +1,4 @@
-// Real-browser checks for Play your way (PLAN-PHASE14 §14B), run by tools/check.mjs (`--only=options`). Desktop 1440x900 (presets, patterns,
+// Real-browser checks for Play your way (PLAN-PHASE14 §14B), run by tools/check.mjs (`--only=options`; OPTIONS_ONLY=desktop|phone). Desktop 1440x900 (presets, patterns,
 // high contrast, Effects, the keyboard map, hold to confirm, the volume sliders, persistence) and a 360x740 phone (text sizes fit: optionsFitChecks.mjs).
 // Real presses and keys for everything a player does; dev hooks only to stage and to read. Shots go to screenshots/phase14/ unless PHASE14_SHOTS=0.
 import { mkdir } from 'node:fs/promises';
@@ -6,7 +6,7 @@ import { makeOpen } from './robustChecks.mjs';
 import { fitChecks } from './optionsFitChecks.mjs';
 
 export const OUT = 'screenshots/phase14';
-const VK = { Escape: 27, Enter: 13, Space: 32, ArrowRight: 39, ArrowLeft: 37, Digit1: 49, Digit2: 50, KeyZ: 90, KeyW: 87, KeyQ: 81 };
+const VK = { Escape: 27, Enter: 13, Space: 32, ArrowRight: 39, ArrowLeft: 37, Digit1: 49, Digit2: 50, KeyZ: 90, KeyW: 87, KeyQ: 81, KeyH: 72, KeyN: 78 };
 
 /** Helpers shared with the phone checks. */
 export function helpers(t, sleep, name) {
@@ -91,6 +91,7 @@ export async function optionsChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== options (Play your way): presets, patterns, text size, high contrast, Effects, keys, hold to confirm, audio ==');
   if (process.env.PHASE14_SHOTS !== '0') await mkdir(OUT, { recursive: true });
   const open = makeOpen(launch, sleep);
-  await desktop(open, BASE, ok, sleep, allErrors);
-  await fitChecks({ open, BASE, ok, sleep, allErrors, helpers });
+  const only = process.env.OPTIONS_ONLY;
+  if (!only || only === 'desktop') await desktop(open, BASE, ok, sleep, allErrors);
+  if (!only || only === 'phone') await fitChecks({ open, BASE, ok, sleep, allErrors, helpers });
 }

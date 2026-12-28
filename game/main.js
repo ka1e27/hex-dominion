@@ -26,7 +26,7 @@ import { recordChronicle } from './meta/chronicle.js';
 import { assign, generalById, freeGenerals, calledName } from './meta/generals.js';
 import { playerBattleStats, attackableFrontier } from './meta/progression.js';
 import { GENERALS } from './config/generals.js';
-import { onDialogChange, dialogCount } from './ui/dialogs.js';
+import { onDialogChange, dialogCount, openedByMouse } from './ui/dialogs.js';
 import { announce } from './ui/live.js';
 import { createSettings } from './ui/settings.js';
 import { createCoach } from './ui/coach.js';
@@ -89,7 +89,7 @@ import { PLAYER_FACTION } from './meta/state.js';
 import { archipelagoFor } from './world/archipelago.js'; // dev: __hd.seaRealm (Phase 12)
 // Phase 14 (Play your way): the device's options, the keyboard map, the colour-vision presets, hold to confirm, the leader voices
 import { loadOptions, saveOptions } from './app/options.js';
-import { setBindings, matches as keyMatches } from './ui/keymap.js';
+import { setBindings, labelOf, matches as keyMatches } from './ui/keymap.js';
 import { setPalette, paintWorld, setPatterns, setEffects } from './render/accessibility.js';
 import { setHoldToConfirm } from './ui/holdConfirm.js';
 import { clickDue } from './ui/press.js';
@@ -1372,6 +1372,7 @@ function boot() {
     if (e.detail === 0 || !e.target || !e.target.closest) return;
     const b = e.target.closest('button, [role="button"], summary');
     if (b && document.activeElement === b) b.blur();
+    else if (b && e.pointerType !== 'touch') openedByMouse(b); // (the card it opened would give it back)
   });
   // M mutes and unmutes the sound from anywhere (not while typing, and not inside a dialog): it says so, in a toast a screen reader announces too
   window.addEventListener('keydown', (e) => {
@@ -1382,7 +1383,7 @@ function boot() {
     st.sound = !st.sound;
     applyHiddenMute();
     ui.settings.update({ sound: st.sound });
-    ui.toasts.update({ id: 'sound-toggle', type: 'info', icon: st.sound ? 'sound-on' : 'sound-off', message: st.sound ? 'Sound on' : 'Sound off: press M to turn it back on', duration: 2200, now: true });
+    ui.toasts.update({ id: 'sound-toggle', type: 'info', icon: st.sound ? 'sound-on' : 'sound-off', message: st.sound ? 'Sound on' : `Sound off: press ${labelOf('mute')} to turn it back on`, duration: 2200, now: true });
     autosave.saveSettings();
   });
   document.addEventListener('visibilitychange', () => {

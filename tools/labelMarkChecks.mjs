@@ -1,5 +1,5 @@
-// Real-browser checks for the "▲ easier now" marks (PLAN-PHASE16 §16C, PLAN-PHASE17), run by tools/check.mjs (`--only=marks`), desktop 1440x900
-// and a 390x844 phone, seed 7. Dev hooks only set the stage (conquests, Army levels, gold) and read state; every purchase is a real press.
+// Real-browser checks for the "▲ easier now" marks (PLAN-PHASE16 §16C, PLAN-PHASE17), run by tools/check.mjs (`--only=marks`; MARKS_ONLY=desktop|phone, MARKS_STEPS=1,6), desktop
+// 1440x900 and a 390x844 phone, seed 7. Dev hooks only set the stage (conquests, Army levels, gold) and read state; every purchase is a real press.
 // The stage is FOUND, not assumed: a search in the page clones the save and tries every Work (or War Council upgrade) at rising Army levels
 // until one flips a frontier label (or, for step 1, flips none), conquering one more region when this realm has none, so a retune of the
 // numbers moves the stage, never the check.
@@ -8,7 +8,9 @@
 //   3. the marks are gone 20 s later
 //   4. a War Council purchase that makes a label easier: once the council closes, "▲ <region> is easier now", and the mark
 //   5. a Boon picked in its draft (opened with a real press on the HUD's Boon chip) that makes a label easier: the same, once the draft closes
-//   6. no console errors
+//   6. what a player spends in the Generals panel and the Realm panel (PLAN-PHASE18 18O): a General trained, a Legacy (desktop); a wounded General healed, a
+//      mercenary hired while he is (phone): nothing over the open panel, the news and the mark once it closes, however long it stayed open
+//   7. no console errors
 import { makeOpen, settledCentre } from './robustChecks.mjs';
 
 const INIT = 'window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true;';
@@ -26,6 +28,9 @@ const SEARCH = async (mode) => {
   const { ensureBoons2 } = await imp('game/meta/boonsState.js');
   const { BOON_LIST } = await imp('game/config/boons.js');
   const { commanderFor } = await imp('game/meta/edicts.js');
+  const { train, heal, hireMercenary, ensureRenown } = await imp('game/meta/renown.js');
+  const { wound } = await imp('game/meta/generalsState.js');
+  const { ensureLegacy, buyLegacy } = await imp('game/meta/legacy.js');
   const RANK = { Easy: 0, Fair: 1, Hard: 2, Deadly: 3 };
   const ranks = (st) => new Map(frontier(st, hd.world).map((id) => {
     const g = bestFreeGeneral(st, hd.world, id, 'attack', Date.now());
@@ -36,6 +41,15 @@ const SEARCH = async (mode) => {
     const base = structuredClone(hd.state);
     for (const u of ['recruitment', 'steel', 'armour']) base.upgrades[u] = Math.max(base.upgrades[u] || 0, lv);
     base.gold = 1e9;
+    if (['train', 'heal', 'hire', 'legacy'].includes(mode)) {
+      ensureRenown(base).points = 999; ensureLegacy(base).points = 99;
+      if (mode === 'heal' || mode === 'hire') for (const g of base.generals.roster) wound(g, Date.now());
+      const st = structuredClone(base); const [g] = st.generals.roster;
+      const act = { train: () => train(st, g.id), heal: () => heal(st, g.id, Date.now()), hire: () => hireMercenary(st), legacy: () => buyLegacy(st, 'veteranCamp').ok };
+      const flipped = act[mode]() ? easier(ranks(base), ranks(st)) : [];
+      if (flipped.length) return { lv, id: g.id, name: mode === 'legacy' ? 'Veteran Camp' : g.name, flipped };
+      continue;
+    }
     const before = ranks(base);
     if (mode === 'council') {
       for (const id of ['recruitment', 'steel', 'armour']) {
@@ -69,7 +83,7 @@ const SEARCH = async (mode) => {
   return null;
 };
 
-async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
+async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name, panels }) {
   const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile, init: INIT });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   const tag = (s) => `marks ${name}: ${s}`;
@@ -114,6 +128,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(await t.clickSel('.works-panel:not(.is-forts) .works-choice', work), tag(`a press on ${work}`));
     await sleep(700);
   };
+  const steps = process.env.MARKS_STEPS ? process.env.MARKS_STEPS.split(',') : ['1', '2', '4', '5', '6']; // (3 is the end of 2)
   try {
     ok(await t.atTitle(), tag('boots'));
     ok(await t.clickText('button', 'New Realm'), tag('New Realm'));
@@ -122,8 +137,8 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     await sleep(2500);
 
     // 1. a Work that makes nothing easier
-    const none = await findStage('none');
-    ok(!!none, tag(`a Work that flips no label exists (${none && `${none.work} in ${none.regionName}`})`));
+    const none = steps.includes('1') && await findStage('none');
+    if (steps.includes('1')) ok(!!none, tag(`a Work that flips no label exists (${none && `${none.work} in ${none.regionName}`})`));
     if (none) {
       await q((lv, ups) => { for (const u of ups) window.__hd.state.upgrades[u] = Math.max(window.__hd.state.upgrades[u] || 0, lv); }, none.lv, ARMY);
       await build(none.region, none.work);
@@ -136,8 +151,8 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     }
 
     // 2. a Work that makes a neighbour easier: one toast says both
-    const flip = await findStage('flip');
-    ok(!!flip, tag(`a Work that makes a frontier region easier exists (${flip && `${flip.work} in ${flip.regionName}`})`));
+    const flip = steps.includes('2') && await findStage('flip');
+    if (steps.includes('2')) ok(!!flip, tag(`a Work that makes a frontier region easier exists (${flip && `${flip.work} in ${flip.regionName}`})`));
     if (flip) {
       await q((lv, ups) => { for (const u of ups) window.__hd.state.upgrades[u] = Math.max(window.__hd.state.upgrades[u] || 0, lv); }, flip.lv, ARMY);
       const want = await names(flip.flipped);
@@ -154,8 +169,8 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     }
 
     // 4. a War Council purchase (Phase 16C): the toast once the council closes, and the mark
-    const buyIt = await findStage('council');
-    ok(!!buyIt, tag(`a War Council level that makes a frontier region easier exists (${buyIt && `${buyIt.name} at level ${buyIt.lv}`})`));
+    const buyIt = steps.includes('4') && await findStage('council');
+    if (steps.includes('4')) ok(!!buyIt, tag(`a War Council level that makes a frontier region easier exists (${buyIt && `${buyIt.name} at level ${buyIt.lv}`})`));
     if (buyIt) {
       await q((lv, ups) => { for (const u of ups) window.__hd.state.upgrades[u] = Math.max(window.__hd.state.upgrades[u] || 0, lv); }, buyIt.lv, ARMY);
       await q(() => window.__hd.grantGold(1e9)); // a high level costs more than the stage's first grant
@@ -185,8 +200,8 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     }
 
     // 5. a Boon picked in its draft (PLAN-PHASE17): the same news once the draft closes
-    const boon = await findStage('boon');
-    ok(!!boon, tag(`a Boon that makes a frontier region easier exists (${boon && `${boon.name} at Army level ${boon.lv}`})`));
+    const boon = steps.includes('5') && await findStage('boon');
+    if (steps.includes('5')) ok(!!boon, tag(`a Boon that makes a frontier region easier exists (${boon && `${boon.name} at Army level ${boon.lv}`})`));
     if (boon) {
       await q((lv, ups) => { for (const u of ups) window.__hd.state.upgrades[u] = Math.max(window.__hd.state.upgrades[u] || 0, lv); }, boon.lv, ARMY);
       const want = await names(boon.flipped);
@@ -203,6 +218,45 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       const m = await marked();
       ok(boon.flipped.every((id) => m.includes(id)), tag(`the map marks ${want.join(', ')}`));
     }
+
+    // 6. what is bought in the Generals panel and the Realm panel
+    const PANELS = {
+      train: { what: 'a General trained', open: '.hud-generals', panel: '.generals', buy: (g) => `.general-card[data-id="${g.id}"] .general-train`, close: '.generals-close', stay: 22000,
+        done: (id) => window.__hd.state.generals.roster.find((g) => g.id === id).level > window.__was },
+      heal: { what: 'a wounded General healed', open: '.hud-generals', panel: '.generals', buy: (g) => `.general-card[data-id="${g.id}"] .general-heal`, close: '.generals-close',
+        done: (id) => !window.__hd.state.generals.roster.find((g) => g.id === id).woundedUntil },
+      hire: { what: 'a mercenary hired while the others are wounded', open: '.hud-generals', panel: '.generals', buy: () => '.generals-hire', close: '.generals-close',
+        done: () => window.__hd.state.generals.roster.length > window.__heads },
+      legacy: { what: 'a Legacy bought in the Realm panel', open: '.hud-btn[aria-label^="Realm"]', panel: '.realm', buy: () => '.realm .legacy-node[data-node="veteranCamp"] .legacy-buy', close: '.realm-close',
+        done: () => window.__hd.state.generals.legacy.nodes.veteranCamp === true && window.__hd.state.generals.legacy.spent > 0 }, // (points only ever grow)
+    };
+    for (const mode of steps.includes('6') ? panels : []) {
+      const P = PANELS[mode];
+      ok(await t.waitFor(() => window.__hd.improvedRegions().length === 0, 26000), tag(`no mark is left (before ${P.what})`));
+      const stage = await findStage(mode);
+      ok(!!stage, tag(`${P.what} makes a frontier region easier somewhere (${stage && `Army level ${stage.lv}`})`));
+      if (!stage) continue;
+      await q(async (lv, ups, m) => {
+        const hd = window.__hd; for (const u of ups) hd.state.upgrades[u] = Math.max(hd.state.upgrades[u] || 0, lv);
+        const { ensureRenown } = await import(new URL('game/meta/renown.js', document.baseURI).href); const { ensureLegacy } = await import(new URL('game/meta/legacy.js', document.baseURI).href);
+        const { wound } = await import(new URL('game/meta/generalsState.js', document.baseURI).href);
+        ensureRenown(hd.state).points = 999; ensureLegacy(hd.state).points = 99; if (m === 'heal' || m === 'hire') for (const g of hd.state.generals.roster) wound(g, Date.now());
+        window.__was = hd.state.generals.roster[0].level; window.__heads = hd.state.generals.roster.length;
+        for (const b of document.querySelectorAll('.toasts .toast-close')) b.click();
+      }, stage.lv, ARMY, mode);
+      const want = await names(stage.flipped);
+      await sleep(600);
+      ok(await t.clickSel(P.open), tag(`a press on ${P.panel === '.realm' ? 'Realm' : 'Generals'}`));
+      ok(await t.waitFor((sel) => { const p = document.querySelector(sel); return !!p && !p.hidden && p.getClientRects().length > 0; }, 4000, P.panel), tag('the panel opens'));
+      await sleep(500);
+      ok(await t.clickSel(P.buy(stage)) && await t.waitFor(P.done, 3000, stage.id), tag(`a real press: ${P.what} (${stage.name})`));
+      if (P.stay) await sleep(P.stay);
+      ok(!(await toasts()).some((m) => m.includes('▲')), tag(`nothing about it over the open panel${P.stay ? `, ${P.stay / 1000} s on` : ''}`));
+      ok(await t.clickSel(P.close), tag('a press on Close'));
+      ok(await t.waitFor((w) => [...document.querySelectorAll('.toasts > .toast')].some((n) => (n.dataset.message || n.textContent).includes(w)), 4000, `▲ ${want[0]}`), tag(`once it closes: "▲ ${want[0]} ..." (${JSON.stringify(await toasts())})`));
+      const m = await marked();
+      ok(stage.flipped.every((id) => m.includes(id)), tag(`the map marks ${want.join(', ')} (${JSON.stringify(m)})`));
+    }
   } catch (e) {
     ok(false, tag(`unexpected error: ${e && e.stack}`));
   } finally {
@@ -214,8 +268,9 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
 }
 
 export async function labelMarkChecks({ launch, BASE, ok, sleep, allErrors }) {
-  console.log('\n== marks: "▲ easier now" after a Work, a War Council purchase and a Boon, one toast, gone 20 s later ==');
+  console.log('\n== marks: "▲ easier now" after a Work, a War Council purchase, a Boon, a General trained or healed, a hire and a Legacy: one toast, gone 20 s later ==');
   const open = makeOpen(launch, sleep);
-  await scenario(open, BASE, ok, sleep, allErrors, { width: 1440, height: 900, mobile: false, name: 'desktop' });
-  await scenario(open, BASE, ok, sleep, allErrors, { width: 390, height: 844, mobile: true, name: 'phone' });
+  const only = process.env.MARKS_ONLY;
+  const pages = [{ width: 1440, height: 900, mobile: false, name: 'desktop', panels: ['train', 'legacy'] }, { width: 390, height: 844, mobile: true, name: 'phone', panels: ['heal', 'hire'] }];
+  await Promise.all(pages.filter((p) => !only || only === p.name).map((p) => scenario(open, BASE, ok, sleep, allErrors, p))); // (each mostly waits for marks to go)
 }

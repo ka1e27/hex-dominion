@@ -69,7 +69,7 @@ import { createBattleBoons } from './battleBoons.js';
 import { championTitle } from '../meta/leaders.js';
 import { createThreatWatch } from './battleThreat.js';
 import { createForecast, forecastText, shownOutcome, cutText } from './battleForecast.js';
-import { matches, bindingOf, actionFor } from '../ui/keymap.js';
+import { matches, bindingOf, actionFor, withKeys } from '../ui/keymap.js';
 import { cameUp, isDoublePress, pressing } from '../ui/press.js';
 import { isLowScreen, isSmallLowScreen, remPx, uiEdges } from '../ui/screen.js';
 import {
@@ -1634,7 +1634,7 @@ export function createBattleScene(services) {
     }
     const res = phase === 'live' ? hintTarget(def) : null;
     if (!res) { hideCoach(); return; }
-    const text = res.aim && def.textAim ? def.textAim : (services.isTouch() && def.textTouch) || def.text;
+    const text = withKeys(res.aim && def.textAim ? def.textAim : (services.isTouch() && def.textTouch) || def.text);
     coachSig = `${def.id}|${res.key || ''}|${text}`;
     // the bubble also keeps off the enemy keep(s): the castle is what the whole fight is about (a phone hint used to sit right on it)
     const keepBoxes = battle.sites.filter((s) => s.type === 'keep' && s.owner !== PLAYER_OWNER).map((s) => () => siteBoxOf(s));

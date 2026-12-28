@@ -68,7 +68,7 @@ were wrong in every fight, and the one tip a losing player gets never said what 
 - **The gap.** 16C's green ▲ followed only a War Council purchase. Other choices also make a frontier region easier, and
   nothing on the map said so:
   - a Work, which helps the battles next door
-  - a General's skill (the card credits its default commander)
+  - a General's skill (the card credits its default commander; by level alone, as it turned out: PLAN-PHASE18 18O)
   - a mercenary hired
   - a Boon (some change attack or the War Camp, like Blood Price; Kingslayer thins a keep's starting garrison)
 - **Now.** All of these mark the region ▲ for 20 s, as the council does.

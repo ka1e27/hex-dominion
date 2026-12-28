@@ -346,6 +346,9 @@ Three tabs, each item shows level, current → next effect, and cost (exponentia
 - **Powers:** unlock Firestorm / Bulwark / Forced March / Levy, then level each (bigger
   effect, shorter cooldown). Rally levels here too.
 
+**What a purchase made easier is marked.** When something the player buys or chooses lowers a frontier region's label (Hard to Fair), a green ▲ stands beside it: a level here, a Work, a General
+trained or healed, a mercenary hired, a Legacy, a Boon. A notice names it once the panel closes, and the marks stay for 20 s from then. A General's skill moves no label: the card credits its commander by level.
+
 No upgrade is a strict prerequisite for another. Costs rise so that later regions require
 spending idle income, which is what makes the idle half matter.
 
@@ -509,11 +512,15 @@ Principles:
   drag, the War Council, the next dynasty.
 - "Replay tutorial" in Settings starts it again.
 - The `?` controls card lists everything, with mouse/keyboard and touch columns: every key of the key map, under the player's own names for them.
+  Whatever else names a key (a hint, a notice, a button read aloud) names the player's own too. **What a sentence tells a player to press works as it says**, and a check does it.
   The column of what the player uses (a finger or the mouse) comes first: on a phone the two stand one under the other.
 - **A key answers as its button does,** also when it is refused (a power that is not unlocked yet says how to unlock it).
+- **Whoever plays with the mouse has the keys for the game.** A button or a card that the mouse has used leaves the keyboard's focus on nothing, so Space pauses. Whoever plays with the keyboard keeps the focus
+  where it was: a card gives it back to the button that opened it.
 
 Sequence (details in PLAYFEEL §4):
-1. **World:** your realm pays gold. Then pan and zoom the map (drag, scroll or pinch). Then
+1. **World:** your realm pays gold. Then pan and zoom the map (drag, scroll or pinch, on a trackpad as on a touch screen:
+   fingers twice as far apart, a map twice as large). Then
    click a glowing region, then Attack.
 2. **Battle 1 (the essentials):**
    - drag from the War Camp (green arrow = capture)

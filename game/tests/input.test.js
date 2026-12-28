@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createClock, createPaidClock, createRest, createFixedStepper } from '../input/clock.js';
 import { MAP_REST } from '../scenes/timing.js';
 import {
-  tapThreshold, normalizeWheelDelta, wheelZoomFactor,
+  tapThreshold, normalizeWheelDelta, wheelZoomFactor, trackpadPinch,
   pinchMidpoint, pinchSpread, velocityFromSamples, LONG_PRESS_MS, createInput,
 } from '../input/pointer.js';
 import { createCamera } from '../render/camera.js';
@@ -347,4 +347,102 @@ test('a finger held still: a long press where the scene listens for one, a plain
     mock.timers.reset();
     globalThis.window = realWindow;
   }
+});
+
+// PLAN-PHASE18 18O: "Scroll (or pinch) to zoom", says the first hint. A trackpad's pinch reaches the page as wheel events with ctrlKey and very small steps (Chrome, Edge, Firefox) or as
+// Safari's own gesture events: the first zoomed the map by a tenth where the fingers had doubled their distance, the second zoomed the page and not the map.
+describe("a trackpad's pinch", () => {
+  /** A canvas and a real camera; `on` fires an event, `spread(scale, steps)` is Chrome's pinch, `gesture` Safari's. */
+  const table = () => {
+    const on = {};
+    const canvas = { style: {}, clientWidth: 800, clientHeight: 600, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }), addEventListener: (type, fn) => { on[type] = fn; }, removeEventListener: (type) => { delete on[type]; } };
+    const camera = createCamera();
+    camera.resize(800, 600);
+    camera.zoom = 20;
+    const input = createInput(canvas, camera, {});
+    let kept = 0; // events the page itself no longer acts on
+    const fire = (type, e = {}) => on[type]?.({ type, preventDefault: () => { kept += 1; }, clientX: 500, clientY: 200, deltaX: 0, deltaMode: 0, ...e });
+    const spread = (scale, steps = 12, e = {}) => { for (let i = 0; i < steps; i++) fire('wheel', { ctrlKey: true, deltaY: (-100 * Math.log(scale)) / steps, ...e }); };
+    const gesture = (...scales) => { fire('gesturestart', { scale: 1 }); for (const scale of scales) fire('gesturechange', { scale }); fire('gestureend', { scale: scales.at(-1) }); };
+    return { on, camera, input, fire, spread, gesture, kept: () => kept };
+  };
+  const close = (a, b, by = 1e-6) => Math.abs(a - b) <= by * Math.max(1, Math.abs(b));
+  const realWindow = globalThis.window;
+  const withWindow = (fn) => { globalThis.window = { addEventListener() {}, removeEventListener() {} }; try { fn(); } finally { globalThis.window = realWindow; } };
+
+  test('as wheel events with ctrlKey: the map grows as far as the fingers part, whatever the number of steps', () => withWindow(() => {
+    for (const steps of [3, 12, 60]) {
+      const t = table();
+      const under = t.camera.screenToWorld(500, 200);
+      t.spread(2, steps);
+      assert.ok(close(t.camera.zoom, 40), `twice as far in ${steps} steps: ${t.camera.zoom} px a hex, from 20`);
+      const now = t.camera.screenToWorld(500, 200);
+      assert.ok(close(now.x, under.x, 1e-3) && close(now.y, under.y, 1e-3), 'the land under the pointer stays there');
+      t.spread(0.5, steps);
+      assert.ok(close(t.camera.zoom, 20), `and back: ${t.camera.zoom}`);
+    }
+  }));
+
+  test('a mouse wheel keeps its speed, with Ctrl held as well; so does a scroll with two fingers', () => withWindow(() => {
+    for (const deltaY of [-100, 100, -120, 53, -40]) {
+      const [plain, held] = [table(), table()];
+      plain.fire('wheel', { deltaY }); held.fire('wheel', { deltaY, ctrlKey: true });
+      assert.ok(close(plain.camera.zoom, 20 * wheelZoomFactor(deltaY)) && close(held.camera.zoom, plain.camera.zoom), `${deltaY}: ${held.camera.zoom} with Ctrl, ${plain.camera.zoom} without`);
+    }
+    const t = table();
+    t.fire('wheel', { deltaY: -4 });
+    assert.ok(close(t.camera.zoom, 20 * wheelZoomFactor(-4)), 'a small step without ctrlKey is a scroll');
+    assert.equal(trackpadPinch({ ctrlKey: true, deltaMode: 1 }, -16), false, 'lines are a wheel\'s');
+  }));
+
+  test("as Safari's gesture events: the scale since the start, around the pointer, and the page itself stays as it is", () => withWindow(() => {
+    const t = table();
+    t.fire('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 620, clientY: 140 });
+    const under = t.camera.screenToWorld(620, 140);
+    t.gesture(1.2, 1.5, 2);
+    assert.ok(close(t.camera.zoom, 40), `twice as far: ${t.camera.zoom}`);
+    const now = t.camera.screenToWorld(620, 140);
+    assert.ok(close(now.x, under.x, 1e-3) && close(now.y, under.y, 1e-3), 'the land under the pointer stays there');
+    assert.equal(t.kept(), 4, 'its start and every step are kept from the page');
+    t.fire('pointermove', { pointerId: 2, pointerType: 'touch', clientX: 100, clientY: 500 }); // (an iPad has both: a finger on the glass is not where the pointer is)
+    t.gesture(0.8, 0.5);
+    assert.ok(close(t.camera.zoom, 20), `the next pinch begins at 1 again: ${t.camera.zoom}`);
+    const last = t.camera.screenToWorld(620, 140);
+    assert.ok(close(last.x, under.x, 1e-3) && close(last.y, under.y, 1e-3), 'still around the pointer');
+    for (const scale of [0, NaN, undefined, -1]) t.gesture(scale);
+    assert.ok(close(t.camera.zoom, 20), 'a scale that is none changes nothing');
+    t.gesture(2);
+    assert.ok(close(t.camera.zoom, 40), 'nor does it spoil the next one');
+  }));
+
+  test('no pointer yet: around the middle of the map', () => withWindow(() => {
+    const t = table();
+    const mid = t.camera.screenToWorld(400, 300);
+    t.gesture(2);
+    const now = t.camera.screenToWorld(400, 300);
+    assert.ok(close(t.camera.zoom, 40) && close(now.x, mid.x, 1e-3) && close(now.y, mid.y, 1e-3), JSON.stringify(now));
+  }));
+
+  test("an iPhone's two fingers send gesture events beside their pointers: those zoom the map already, once", () => withWindow(() => {
+    const t = table();
+    const finger = (type, id, x) => t.fire(type, { pointerId: id, pointerType: 'touch', button: 0, clientX: x, clientY: 300, timeStamp: 0 });
+    finger('pointerdown', 1, 350); finger('pointerdown', 2, 450);
+    t.fire('gesturestart', { scale: 1 });
+    finger('pointermove', 1, 300); finger('pointermove', 2, 500);
+    t.fire('gesturechange', { scale: 2 });
+    assert.ok(close(t.camera.zoom, 40), `twice as far: ${t.camera.zoom} px a hex`);
+    assert.equal(t.kept(), 0, 'and nothing changes for them');
+    finger('pointerup', 1, 300); finger('pointerup', 2, 500);
+    t.fire('gestureend', { scale: 2 });
+    assert.ok(close(t.camera.zoom, 40));
+  }));
+
+  test('while the map takes no input it is deaf to them; a scene that ends leaves no listener behind', () => withWindow(() => {
+    const t = table();
+    t.input.setEnabled(false);
+    t.spread(2); t.gesture(2);
+    assert.equal(t.camera.zoom, 20);
+    t.input.destroy();
+    assert.deepEqual(Object.keys(t.on), []);
+  }));
 });

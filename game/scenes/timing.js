@@ -131,33 +131,33 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'W2', scene: 'world', text: 'Click a glowing region to see what it offers.', textTouch: 'Tap a glowing region to see what it offers.', anchor: 'region', after: ['W1'], seenOn: ['regionSelected'] },
   { id: 'W3', scene: 'world', text: 'Attack! Battles take a minute or two.', anchor: 'attack', seenOn: ['battleStart'] },
   { id: 'B1', scene: 'battle', text: "Drag from your War Camp to a settlement. The arrow turns green and says 'capture' if you'll take it.", textTouch: "Drag from your War Camp to a settlement. Green: you'll take it.", anchor: 'camp', seenOn: ['send'] },
-  { id: 'B2', scene: 'battle', text: 'Choose how much to send: press 1–4 or tap the bar.', textTouch: 'Choose how much to send: tap the bar.', anchor: 'sendBar', after: ['B1'], seenOn: ['sizeChanged'], lesson: true, timeoutSec: HINT_PACE.lessonSec },
+  { id: 'B2', scene: 'battle', text: 'Choose how much to send: press {sends} or tap the bar.', textTouch: 'Choose how much to send: tap the bar.', anchor: 'sendBar', after: ['B1'], seenOn: ['sizeChanged'], lesson: true, timeoutSec: HINT_PACE.lessonSec },
   { id: 'B3', scene: 'battle', text: 'Captured settlements grow troops for you. Take their keep (the castle) to win.', anchor: 'enemyKeep', after: ['B1'], seenOn: ['capture'], activeOnly: true, timeoutSec: 10 },
   {
     id: 'B4', scene: 'battle', anchor: 'twoSites', after: ['B1'], seenOn: ['multiSend'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
-    text: 'Click your settlements to select several (or shift-drag to lasso, A for all), then click a target.',
+    text: 'Click your settlements to select several (or shift-drag to lasso, {selectAll} for all), then click a target.',
     textTouch: 'Tap your settlements to select several, then tap a target.',
   },
   {
     id: 'B5', scene: 'battle', anchor: 'rally', after: ['B1'], seenOn: ['rally'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
-    text: 'Rally: every settlement you own sends half its troops to one place at once. Press Q or tap Rally, then pick the target.',
+    text: 'Rally: every settlement you own sends half its troops to one place at once. Press {power1} or tap Rally, then pick the target.',
     textTouch: 'Rally: every settlement you own sends half its troops to one place at once. Tap Rally, then tap the target.',
     textAim: 'Now pick where everyone goes: click a settlement.',
   },
   {
     id: 'C1', scene: 'battle', anchor: 'supply', after: ['B1'], seenOn: ['supplyCreated'], needs: 'supply', lesson: true, timeoutSec: HINT_PACE.lessonSec,
-    text: 'Set up a supply line: Ctrl-drag (or long-press, or switch on Auto) and troops keep flowing on their own.',
+    text: 'Set up a supply line: Ctrl-drag (or switch on Auto) and troops keep flowing on their own.',
     textTouch: 'Set up a supply line: long-press a settlement, then drag. Or switch on Auto.',
   },
   { id: 'C2', scene: 'battle', text: 'You can only attack where your land touches theirs. Take the near settlements first.', anchor: 'blocked', after: ['B1'], seenOn: [], needs: 'supply', timeoutSec: 6 },
   {
     id: 'C3', scene: 'battle', anchor: 'pauseSpeed', after: ['B1'], seenOn: ['pauseOrSpeed'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
-    text: 'Space pauses. The speed button runs the battle faster.',
+    text: '{pause} pauses. The speed button runs the battle faster.',
     textTouch: 'Tap pause to stop the battle. The speed button runs it faster.',
   },
   {
     id: 'P1', scene: 'battle', anchor: 'firestorm', seenOn: ['firestorm'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
-    text: 'Firestorm: press W (or tap it), then click where it should land. Powers recharge; watch the ring.',
+    text: 'Firestorm: press {power2} (or tap it), then click where it should land. Powers recharge; watch the ring.',
     textTouch: 'Firestorm: tap it, then tap where it should land. Powers recharge; watch the ring.',
   },
   {
@@ -188,7 +188,7 @@ export const TUTORIAL_STEPS = Object.freeze([
   {
     // after the second battle's own lessons (supply lines, pause and speed), and it steps aside after 12 s on screen: it must never crowd them out
     id: 'G1', scene: 'battle', anchor: 'ability', after: ['C3'], seenOn: ['abilityUsed'], needs: 'frontier', timeoutSec: 12,
-    text: 'Your Marshal commands here: press G or tap the ability once per battle.',
+    text: 'Your Marshal commands here: press {ability} or tap the ability once per battle.',
     textTouch: 'Your Marshal commands here: tap the ability once per battle.',
   },
   { id: 'G2', scene: 'world', calm: true, intro: 'generals', anchor: 'generalsBtn', seenOn: ['generalsOpened', 'skillPicked'], needs: 'frontier', timeoutSec: 12, text: 'A General grew stronger: open Generals to choose a skill.' },

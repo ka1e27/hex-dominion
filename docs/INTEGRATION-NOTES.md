@@ -55,6 +55,9 @@ describes the code as built; fix the code or this file, never leave them disagre
   `onDragMove(kind, sx,sy,wx,wy)` · `onDragEnd(kind, sx,sy,wx,wy,{cancelled})` · `onCancel()` ·
   `onKey(key, event)`. 'pan' drags are handled by the input layer itself (with fling, by the last 120 ms before the release: held still first, no glide).
 - Two fingers always become pan/pinch and cancel a send/lasso (`cancelled: true`).
+- A trackpad's pinch arrives as `wheel` events with `ctrlKey` and deltaY = -100 ln(scale) in small steps (`trackpadPinch`: pixels, under 40 a step; a wheel's notch with Ctrl held is larger and keeps the wheel's
+  speed), in Safari on a Mac as `gesturestart` / `gesturechange` with `scale` since the start (`onGesture`: around the last place of the mouse, never while a pointer is down, because an iPhone sends them beside
+  its fingers' pointers). PLAN-PHASE18 18O.
 - `createClock().tick(nowMs) → dt` (clamped 0.25 s); `createFixedStepper(step, cap=12)
   .advance(dt, speed, stepFn) → alpha`. `alpha` is the fraction of the NEXT tick already elapsed.
 - **Hit-test settlements in SCREEN space**: project the anchor with `worldToScreen`, then
@@ -563,7 +566,8 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   Escape (capture phase, topmost dialog only) and restores focus to the opener on close. `onDialogChange(count)` is how the battle pauses itself while a dialog is open.
 - `data-dialog` is also what `input/pointer.js` and the global M-mute handler check: **no map shortcut fires inside a dialog or on a focused button/input** (Space and Enter on a
   button activate it, they never also pause). Letter shortcuts use `event.code`.
-- A mouse or touch press blurs the button it pressed (`click.detail > 0`, `main.js`), so Space (pause) never re-presses "Speed"; keyboard activation keeps focus.
+- A mouse or touch press blurs the button it pressed (`click.detail > 0`, `main.js`), so Space (pause) never re-presses "Speed"; keyboard activation keeps focus. A dialog that the mouse opened (`openedByMouse(button)`, from the same click)
+  gives the focus back and takes it off again: Space pauses, Tab goes on from that button. (A finger's keeps it, for a screen reader; PLAN-PHASE18 18O.)
 - Live regions: each toast message is its own polite status; `announce(text)` writes to one global polite region (the map cursor, the battle cursor, hints, results, import and copy
   messages); the gold counter is deliberately NOT live. Reduce Motion follows the OS until the player chooses (`reduceMotionSet`), cuts the camera (`camera.instant`) and stills every loop.
 - `tools/a11ycheck.mjs [--only=desktop|phone|motion|keyboard]`: the browser's own accessibility tree (CDP `Accessibility.getFullAXTree`): no unnamed controls, dialogs trap and restore focus,
@@ -1515,7 +1519,8 @@ dense smoke (`ambient.js`). Reduce Motion still applies on top.
 mute M), `matches(action, e)` (a digit binding also answers to the numpad), `rebind` SWAPS when the key is taken (so the map never holds a conflict;
 `findConflicts` and `sanitizeBindings` cover junk storage), reserved keys (Escape, Tab, Enter, arrows, brackets, plus, minus, modifiers) are refused.
 battleHud, battle.js (pause, select all) and the M handler read it; the HUD relabels its key chips on `onBindingsChange`; the Controls card shows the player's
-keys. The dialog is `ui/keybindings.js` (Settings > Keyboard controls). **Hold to confirm** (`ui/holdConfirm.js makeHoldButton`): wired once, reads the
+keys. **No sentence names a key itself** (PLAN-PHASE18 18O): `labelOf(action)` where code builds the words, `{power1}`, `{ability}`, `{pause}` ... and `{sends}` (the four sizes) in a battle's hints, which
+battle.js passes through `withKeys(text)`; the map's hints name none (ui.hints.test.js holds both). The dialog is `ui/keybindings.js` (Settings > Keyboard controls). **Hold to confirm** (`ui/holdConfirm.js makeHoldButton`): wired once, reads the
 option at press time (`html[data-hold-confirm]` shows the fill and the "Hold" word); a tap only nudges, an early release or blur cancels, Space/Enter hold
 works. Applied to every `danger` modal action (Retreat, Delete forever), modal actions with `hold: true` (New Realm over a save) and the Works / Forts
 Demolish buttons (wired in regionCard.js, so worksPanel keeps its import purity).

@@ -110,6 +110,14 @@ export function setBindings(b) {
 export const getBindings = () => ({ ...live });
 export const bindingOf = (action) => live[action] || null;
 export const labelOf = (action) => keyLabel(live[action]);
+/** A sentence in which `{pause}`, `{power1}` ... stand for that action's key and `{sends}` for those of the four sizes: the player's own, as on the HUD and the Controls card (PLAN-PHASE18 18O). */
+export function withKeys(text) {
+  return text.replace(/\{(\w+)\}/g, (asked, id) => {
+    if (id !== 'sends') return ACTION_IDS.includes(id) ? labelOf(id) : asked;
+    const keys = ['send25', 'send50', 'send75', 'send100'].map(labelOf);
+    return keys.join('') === '1234' ? '1–4' : keys.join(', ');
+  });
+}
 /** Called whenever the bindings change (the battle HUD relabels its power hotkeys). */
 export function onBindingsChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
