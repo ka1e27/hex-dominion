@@ -9,7 +9,8 @@
 // The sites come from `scoutReport(...).sites` (game/meta/intel.js): `{ x, y, elev, garrison, neutral, ... }`
 // with x/y the tile centre in world units. Elevation contract (INTEGRATION-NOTES "Art"): everything is
 // anchored at `topY = cy - elevOffset(tile, s)` so it sits on the raised top, not on the baseline.
-import { drawTroopBadge } from './sprites.js';
+import { drawTroopBadge, troopLabel } from './sprites.js';
+import { layoutBadges, labelEms } from './badgeLayout.js';
 import { elevOffset } from './tiles.js';
 import { ACCENTS } from './palette.js';
 import { INTEL } from '../config/intel.js';
@@ -39,26 +40,32 @@ function anchorOf(cam, site, s) {
  * @param {{ x: number, y: number, elev?: number, garrison: number, neutral?: boolean, id?: number }[]} sites
  * @param {number|object} faction owner faction id (or faction object) of the region
  * @param {number} s px per world unit (camera.zoom)
- * @param {{ alpha?: number, force?: boolean, skip?: (site: object) => boolean }} [opts]
- *   `force` ignores the zoom fade (e.g. for the selected region on a phone, where the map is small);
- *   `alpha` is an extra 0..1 multiplier (fog reveal); `skip` hides individual sites.
+ * @param {{ alpha?: number, force?: boolean, skip?: (site: object) => boolean, minFont?: number }} [opts]
+ *   `force` ignores the zoom fade (the selected region: an overview is often below it);
+ *   `alpha` is an extra 0..1 multiplier (fog reveal); `skip` hides individual sites; `minFont` is the least height of the numbers, in px
+ *   (render/badgeLayout.js: as far as there is room).
+ * @returns {{ id: *, x: number, y: number, w: number, h: number }[]} the badges drawn: their middles and sizes, in px
  */
 export function drawScoutedGarrisons(ctx, cam, sites, faction, s, opts = {}) {
-  if (!sites || sites.length === 0) return;
+  const drawn = [];
+  if (!sites || sites.length === 0) return drawn;
   const fade = opts.force ? 1 : badgeAlphaAtZoom(s);
   const alpha = fade * (opts.alpha ?? 1);
-  if (alpha <= 0.01) return;
+  if (alpha <= 0.01) return drawn;
   const vb = cam.visibleBounds(2);
   ctx.save();
   ctx.globalAlpha *= alpha;
-  for (const site of sites) {
+  const at = sites.map((site) => anchorOf(cam, site, s));
+  const fit = layoutBadges(at.map((p, i) => ({ ...p, ems: labelEms(troopLabel(sites[i].garrison)) })), s * 0.95, opts.minFont || 0);
+  for (const [i, site] of sites.entries()) {
     if (site.x < vb.minX || site.x > vb.maxX || site.y < vb.minY || site.y > vb.maxY + 2) continue;
     if (opts.skip && opts.skip(site)) continue;
-    const a = anchorOf(cam, site, s);
-    drawTroopBadge(ctx, a.x, a.y + INTEL.marks.badgeDropUnits * s, site.garrison,
-      site.neutral ? FREE_FOLK : faction, s * 0.95);
+    const box = { id: site.id, x: at[i].x + fit.at[i].dx, y: at[i].y + INTEL.marks.badgeDropUnits * s + fit.at[i].dy, w: fit.at[i].w, h: fit.h };
+    drawTroopBadge(ctx, box.x, box.y, site.garrison, site.neutral ? FREE_FOLK : faction, s * 0.95, { h: box.h });
+    drawn.push(box);
   }
   ctx.restore();
+  return drawn;
 }
 
 /**
@@ -70,20 +77,23 @@ export function drawScoutedGarrisons(ctx, cam, sites, faction, s, opts = {}) {
  * @param {{ x: number, y: number, elev?: number }} site a ScoutSite (the weak point)
  * @param {number} s px per world unit
  * @param {number} t seconds (any monotonic clock)
- * @param {{ alpha?: number, reduceMotion?: boolean }} [opts] reduceMotion draws a still ring
+ * @param {{ alpha?: number, reduceMotion?: boolean, box?: { x: number, y: number, w: number, h: number } }} [opts] reduceMotion draws a still ring;
+ *   `box` is the site's badge (drawScoutedGarrisons): the ring goes round it, never through its number
  */
 export function drawWeakPointMarker(ctx, cam, site, s, t, opts = {}) {
   if (!site) return;
   const alpha = opts.alpha ?? 1;
   if (alpha <= 0.01) return;
   const a = anchorOf(cam, site, s);
-  const cx = a.x;
-  const cy = a.y + s * INTEL.marks.ringDropUnits;
+  const { box } = opts;
+  const cx = box ? box.x : a.x;
+  const cy = box ? box.y : a.y + s * INTEL.marks.ringDropUnits;
   const period = INTEL.marks.ringPeriodSec;
   const phase = opts.reduceMotion ? 0.25 : ((t % period) + period) % period / period; // 0..1
   const breathe = opts.reduceMotion ? 1 : 1 + Math.sin(phase * Math.PI * 2) * 0.045;
-  const r = INTEL.marks.ringRadiusUnits * s * breathe;
-  const ry = r * 0.55;
+  const flat = INTEL.marks.ringRadiusUnits * s;
+  const r = Math.max(flat, box ? box.w * INTEL.marks.ringRound[0] : 0) * breathe;
+  const ry = Math.max(flat * 0.55, box ? box.h * INTEL.marks.ringRound[1] : 0) * breathe;
   const core = Math.max(1.5, s * 0.06);
 
   ctx.save();

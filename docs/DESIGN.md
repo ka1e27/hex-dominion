@@ -426,7 +426,8 @@ reveals:
   "Aggressive: will counterattack early".
 - **A suggested weak point:** the site to hit first, by garrison and defence.
 
-On the world map, a scouted region's settlements show their garrison badges. The leader may
+On the world map, a scouted region's settlements show their garrison badges, and the names of
+regions keep off them. The badges of the region that is looked at show however far out the map is. The leader may
 react with a line (trigger `scouted`).
 
 **Sabotage** (only after scouting; at most 2 times per region).
@@ -575,6 +576,7 @@ Everything is drawn procedurally on canvas: no image assets.
   dark outline. Always legible over any terrain.
 - Squads: a tight cluster of little soldier dots (up to 12 drawn, count on a small pill)
   in the owner colour with a leading banner, a faint dust trail, and a gentle bob.
+  Each carries its count; those that storm a settlement stand on one spot and fight as one, and share one number beside the settlement's.
 
 ### 7.3 Territory
 - Owned land is tinted in the owner colour; the border of each owner's territory is a crisp
@@ -694,7 +696,8 @@ Everything is drawn procedurally on canvas: no image assets.
     opaque where text sits. Big letters, and words on a control that cannot be pressed now, ≥ 3:1. It is measured on the pixels
     (`tools/contrast.mjs`), not worked out from the colours.
   - Words that lie straight on the map (a power's name, the reveals) have a dark outline or ground of their own that holds over snow.
-  - Text floor of 12 px on phones, upright or sideways (map chips 11 px).
+  - Text floor of 12 px on phones, upright or sideways (map chips 11 px). The troop numbers of a battle and of a scouted region are map chips; the count under a squad on the march is 10 px at least. Only where
+    two numbers would touch are they smaller, as large as there is room for (PLAN-PHASE19 19A). They grow with Settings → Text size.
   - Touch targets ≥ 44 px.
   - A visible focus ring on every control.
 - **Assist:** a 0.5× battle speed (Settings → "Slow battles"; when on, the speed button

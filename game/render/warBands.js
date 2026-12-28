@@ -7,17 +7,26 @@
 import { formatNum } from '../core/format.js';
 import { arcPoints, drawLongboat, drawSeaLane } from './seaMarks.js';
 
+/** The first of these places ([x, y] of its corner) for a pill of w x h px where nothing of `avoid` is; if there is none, the one that hides least. */
+function freePlace(places, p, w, h, avoid) {
+  const [x, y] = places.map(([dx, dy]) => {
+    const [x0, y0] = [p.x + dx, p.y + dy];
+    const hides = avoid.reduce((n, o) => n + Math.max(0, Math.min(o.x1, x0 + w) - Math.max(o.x0, x0)) * Math.max(0, Math.min(o.y1, y0 + h) - Math.max(o.y0, y0)), 0);
+    return [dx, dy, hides];
+  }).reduce((best, at) => (at[2] < best[2] - 0.5 ? at : best));
+  return [x, y];
+}
+
 /**
  * @param {CanvasRenderingContext2D} ctx
  * @param {object} camera
  * @param {{ from: {x:number,y:number}, to: {x:number,y:number}, progress: number, color: string, strength?: number }[]} bands
- * @param {{ time?: number }} [opts]
+ * @param {{ time?: number, avoid?: {x0:number, x1:number, y0:number, y1:number}[] }} [opts] avoid: the boxes of what is written on the map already (names, garrisons)
  */
 export function drawWarBands(ctx, camera, bands, { time, avoid = [] } = {}) {
   if (!bands || !bands.length) return;
-  const hits = (bx) => avoid.some((o) => bx.x0 < o.x1 && bx.x1 > o.x0 && bx.y0 < o.y1 && bx.y1 > o.y0);
   for (const b of bands) {
-    if (b.sea) { drawSeaBand(ctx, camera, b, time, hits); continue; }
+    if (b.sea) { drawSeaBand(ctx, camera, b, time, avoid); continue; }
     const k0 = 0.3; // the band sets out from its border, not from the middle of its region (where the region's name sits)
     const a0 = camera.worldToScreen(b.from.x, b.from.y);
     const z = camera.worldToScreen(b.to.x, b.to.y);
@@ -67,17 +76,16 @@ export function drawWarBands(ctx, camera, bands, { time, avoid = [] } = {}) {
       ctx.font = '800 11px Nunito, system-ui, sans-serif';
       const w = ctx.measureText(text).width + 10;
       const hgt = 15; const r = 7.5;
-      // below the band, else beside it or above: the first spot no region name has taken (labels.js returns its boxes)
-      const spots = [[-w / 2, 9], [12, -hgt / 2], [-w - 12, -hgt / 2], [-w / 2, -24 - hgt], [-w / 2, 22]];
-      let [x0, y0] = spots[0];
-      for (const [sx, sy] of spots) { if (!hits({ x0: px + sx, x1: px + sx + w, y0: py + sy, y1: py + sy + hgt })) { x0 = sx; y0 = sy; break; } }
-      y0 += bob;
+      // below the band, else beside it or above, where no name of a region (labels.js returns its boxes) and no garrison's number is
+      const places = [[-w / 2, 9], [12, -hgt / 2], [-w - 12, -hgt / 2], [-w / 2, -24 - hgt], [-w / 2, 22], [0, 22], [-w, 22], [14, -26], [-w - 5, -26]];
+      const [x0, top] = freePlace(places, { x: px, y: py }, w, hgt, avoid);
+      const y0 = top + bob;
       ctx.beginPath();
       ctx.moveTo(x0 + r, y0); ctx.arcTo(x0 + w, y0, x0 + w, y0 + hgt, r); ctx.arcTo(x0 + w, y0 + hgt, x0, y0 + hgt, r); ctx.arcTo(x0, y0 + hgt, x0, y0, r); ctx.arcTo(x0, y0, x0 + w, y0, r);
       ctx.fillStyle = 'rgba(14, 18, 28, 0.9)'; ctx.fill();
       ctx.strokeStyle = b.color; ctx.lineWidth = 1.4; ctx.stroke();
       ctx.fillStyle = '#f3ead7'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(text, 0, y0 + hgt / 2 + 0.5);
+      ctx.fillText(text, x0 + w / 2, y0 + hgt / 2 + 0.5);
     }
     ctx.restore();
   }
@@ -87,7 +95,7 @@ export function drawWarBands(ctx, camera, bands, { time, avoid = [] } = {}) {
  * A raid that comes by sea (PLAN-PHASE12: the Sea Kings strike any coast of yours): a longboat on a dotted arc over the water from the
  * raiders' coast to your region, the strength badge beside it. `b.from` / `b.to` are world points; the arc bows out to sea.
  */
-function drawSeaBand(ctx, camera, b, time, hits) {
+function drawSeaBand(ctx, camera, b, time, avoid) {
   const a = camera.worldToScreen(b.from.x, b.from.y);
   const z = camera.worldToScreen(b.to.x, b.to.y);
   const pts = arcPoints(a, z, 0.28, 24);
@@ -104,9 +112,8 @@ function drawSeaBand(ctx, camera, b, time, hits) {
   ctx.font = '800 11px Nunito, system-ui, sans-serif';
   const w = ctx.measureText(text).width + 10;
   const hgt = 15; const r = 7.5;
-  const spots = [[-w / 2, 9], [16, -hgt / 2], [-w - 16, -hgt / 2], [-w / 2, -30 - hgt]];
-  let [x0, y0] = spots[0];
-  for (const [sx, sy] of spots) { if (!hits({ x0: p.x + sx, x1: p.x + sx + w, y0: p.y + sy, y1: p.y + sy + hgt })) { x0 = sx; y0 = sy; break; } }
+  const places = [[-w / 2, 9], [16, -hgt / 2], [-w - 16, -hgt / 2], [-w / 2, -30 - hgt], [0, 22], [-w, 22], [14, -30], [-w - 14, -30]];
+  const [x0, y0] = freePlace(places, p, w, hgt, avoid);
   ctx.translate(p.x, p.y);
   ctx.beginPath();
   ctx.moveTo(x0 + r, y0); ctx.arcTo(x0 + w, y0, x0 + w, y0 + hgt, r); ctx.arcTo(x0 + w, y0 + hgt, x0, y0 + hgt, r); ctx.arcTo(x0, y0 + hgt, x0, y0, r); ctx.arcTo(x0, y0, x0 + w, y0, r);

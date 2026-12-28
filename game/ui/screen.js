@@ -1,4 +1,5 @@
 // What the interface has to work with on this screen. Browser only (nothing runs on import, so the pure helper is testable in Node).
+import { TEXT_SIZES } from '../config/options.js';
 
 /**
  * A low, wide screen: a phone held sideways, where the browser's own bars leave 310 to 340 px (280 on a small one), or a desktop window at 200 % zoom.
@@ -26,6 +27,9 @@ export function uiEdges() {
   const foot = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom')) || 0;
   return { ...(r && r.width > 0 ? { left: r.left, right: r.right } : { left: 0, right: window.innerWidth }), bottom: window.innerHeight - foot };
 }
+
+/** Settings > Text size as a factor (main.js writes its name on the page): what is drawn on the map grows with it, as the interface does. */
+export const textScale = () => TEXT_SIZES[document.documentElement.dataset.textSize] || 1;
 
 /** One rem in px: 16, more with Settings > Text size. */
 export const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;

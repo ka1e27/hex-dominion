@@ -79,6 +79,7 @@ game/
             palette.js          every colour and faction tint
             territory.js overlays.js    region tint/borders (baked) and hover/selected/frontier/arena outlines (per frame)
             labels.js crownPips.js intelMarks.js    region names and chips, crown pips, scout/sabotage marks
+            badgeLayout.js              how large the troop numbers of a map are and where they and the words beside them stand (config/badges.js) - pure
             clouds.js cloudLayer.js     fog of the unknown, reveal transition, cloud shadows
             prosperityDecor.js          prosperity decoration baked into the chunks (from prosperityPlan)
             ambient.js ambientCaravans.js ambientBirds.js ambientSprites.js ambientArt.js
@@ -93,6 +94,7 @@ game/
             worldLayers.js              shared title/world helpers: y-sorted settlements, tile picking, framing
             cardRoom.js                 the chosen region stays in sight beside its card (PLAN-PHASE17 17AJ); the scene calls `follow` in every frame
             arenaOwnership.js           what the player SEES owned inside an arena (capture ripple, flood) - pure
+            battleBadges.js             a battle's troop numbers: one arrangement per zoom, and free ground for whatever is written about a settlement
             battleForecast.js           what the drag and the spoken cursor say about a send, and how often they ask (previewSend) - pure
             battleThreat.js             which of the player's sites hold against the squads marching on them (plays the battle on, too) - pure
             stuckHint.js                when the "Stuck?" coach hint is due (60 s, hints on, ready power, never in tutorial battle steps) - pure

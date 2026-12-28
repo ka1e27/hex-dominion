@@ -1102,3 +1102,9 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - Every section in Safari's engine (18R). On a desktop the first "Attack" slid 99 px down from under the mouse as the hint about it came (live too, in every browser): the hint stands under the card now, and the
     card does not move. The other failures there were the checks' own.
   - The last gate on the final code: 1624 unit tests, 54 of 56 browser parts at the first try; the other two looked too early on a busy machine, wait now, and pass. Not deployed: `main` is Phase 17.
+
+## Round eleven (Phase 19), begun 2026-12-28: what could not be read (docs/PLAN-PHASE19.md), branch claude/phase19-next
+- The user: "Keep working". Phase 18 waits for a word on its deploy; this round is on a branch of its own on top of it.
+  - The numbers of the map can be read on a phone (19A, live too since the first version): in four battles of five they were under 11 px, half of them 8 px or less. None touches another, none is cut at the edge, and what is said beside
+    them lies on none. A new section, `numbers`, reads the canvas itself.
+  - Words over the field stand where they belong (19B): a war band's strength in its pill and off the garrisons' numbers, "Captured!" and a Boon's words whole at the edge. What storms a settlement has one number (19C).

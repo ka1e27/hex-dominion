@@ -40,7 +40,7 @@ import { regionsListData } from '../app/regionsList.js';
 import { announce } from '../ui/live.js';
 import { createModal } from '../ui/modal.js';
 import { pressing, isDoublePress } from '../ui/press.js';
-import { uiEdges } from '../ui/screen.js';
+import { textScale, uiEdges } from '../ui/screen.js';
 import { saveTapestry } from './worldImage.js';
 import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
 import { shortNumber } from '../ui/format.js';
@@ -66,6 +66,7 @@ import { throneLines, usurperOnFrontier } from '../meta/crown.js'; // PLAN-PHASE
 import { CROWN } from '../config/crown.js';
 import { MAX_BATTLES } from '../app/battles.js';
 import { KEEP_COPY } from '../config/pacing.js';
+import { BADGES } from '../config/badges.js';
 import { fortsPanelData, buildFort, upgradeFort, demolishFort, fortName, fortsToast, fortsMarksData } from '../meta/forts.js';
 import { drawFortMarks } from '../render/fortMarks.js';
 import { drawRelicMarks, relicMarkPos } from '../render/relicMarks.js';
@@ -2031,7 +2032,7 @@ export function createWorldScene(services) {
       });
     }
     drawRelicMarks(ctx, camera, world, derived.relicMarks || [], { t: state.settings.reduceMotion ? undefined : t, alpha: fogAlpha, skip: (id) => !isVisibleRegion(id) && !services.devRevealAll });
-    drawIntelMarks(ctx, state, t);
+    const garrisons = drawIntelMarks(ctx, state, t);
     ambient.drawAir(ctx, camera, vb);
     celebrateProspering(nowMs);
     showHeldWelcome(nowMs);
@@ -2053,7 +2054,7 @@ export function createWorldScene(services) {
     renderer.clouds.draw(ctx, camera, services.devRevealAll ? [] : derived.hidden, tm, nowMs, fogAlpha);
     for (const d of derived.labels) d.priority = d.regionId === selectedRegionId ? 0 : d.kind;
     const labelBoxes = drawRegionLabels(ctx, camera, derived.labels, {
-      fade: Math.min(1, fogAlpha * 1.5), time: state.settings.reduceMotion ? undefined : t,
+      fade: Math.min(1, fogAlpha * 1.5), time: state.settings.reduceMotion ? undefined : t, garrisons,
     });
     // incoming war bands, marching keep to keep (DESIGN 10.1)
     if (state.frontier && state.frontier.incoming && state.frontier.incoming.length) {
@@ -2070,7 +2071,8 @@ export function createWorldScene(services) {
         // PLAN-PHASE12: a raid that lands from the sea (raid.landing, the Sea Kings) is drawn as a longboat on a dotted arc
         bands.push({ from, to, progress: (f.activeSec - raid.announcedAt) / span, color: fac.color, strength: raid.strength, sea: !!raid.landing });
       }
-      drawWarBands(ctx, camera, bands, { time: state.settings.reduceMotion ? undefined : t, avoid: labelBoxes || [] });
+      const written = [...(labelBoxes || []), ...garrisons.map((b) => ({ x0: b.x - b.w / 2, x1: b.x + b.w / 2, y0: b.y - b.h / 2, y1: b.y + b.h / 2 }))];
+      drawWarBands(ctx, camera, bands, { time: state.settings.reduceMotion ? undefined : t, avoid: written });
     }
     // crossed swords over every region being fought over (DESIGN 10.5), above its name
     drawBattleMarkers(ctx, camera, services.battles.list().filter((r) => anchors[r.regionId]).map((r) => ({ x: anchors[r.regionId].x, y: anchors[r.regionId].y, kind: r.kind })), {
@@ -2151,19 +2153,21 @@ export function createWorldScene(services) {
     // orchards, haystacks, cottages or paving arrive together.
   }
 
-  /** Scouted regions wear their garrison badges; only the SELECTED one also gets the weak-point ring. */
+  /** Scouted regions wear their garrison badges; only the SELECTED one also gets the weak-point ring. Returns the badges: the names keep off them. */
   function drawIntelMarks(ctx, state, t) {
+    const all = [];
+    const minFont = BADGES.minFontPx * textScale(); // numbers that can be read
     for (const { id, report } of derived.scouted) {
-      drawScoutedGarrisons(ctx, camera, report.sites, state.owner[id], camera.zoom, {
-        // A phone's overview sits below the badge fade zoom: still show the selected region's garrisons.
-        force: id === selectedRegionId && services.isPhone(),
-        alpha: fogAlpha,
-      });
-      if (id === selectedRegionId) {
+      const chosen = id === selectedRegionId;
+      // An overview, on a phone always, sits below the badge fade zoom: still show the selected region's garrisons.
+      const drawn = drawScoutedGarrisons(ctx, camera, report.sites, state.owner[id], camera.zoom, { force: chosen, minFont, alpha: fogAlpha });
+      if (chosen) {
         const weak = report.sites.find((s) => s.id === report.weakPoint);
-        drawWeakPointMarker(ctx, camera, weak, camera.zoom, t, { reduceMotion: state.settings.reduceMotion });
+        drawWeakPointMarker(ctx, camera, weak, camera.zoom, t, { reduceMotion: state.settings.reduceMotion, box: weak && drawn.find((b) => b.id === weak.id) });
       }
+      for (const box of drawn) all.push({ ...box, chosen });
     }
+    return all;
   }
 
   let lastCardMs = 0;

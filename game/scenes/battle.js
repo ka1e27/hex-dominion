@@ -71,7 +71,9 @@ import { createThreatWatch } from './battleThreat.js';
 import { createForecast, forecastText, shownOutcome, cutText } from './battleForecast.js';
 import { matches, bindingOf, actionFor, withKeys } from '../ui/keymap.js';
 import { cameUp, isDoublePress, pressing } from '../ui/press.js';
-import { isLowScreen, isSmallLowScreen, remPx, uiEdges } from '../ui/screen.js';
+import { isLowScreen, isSmallLowScreen, remPx, textScale, uiEdges } from '../ui/screen.js';
+import { BADGES } from '../config/badges.js';
+import { createBattleBadges } from './battleBadges.js';
 import {
   frameInRect, openCameraLimits, pickLandTile,
 } from './worldLayers.js';
@@ -263,7 +265,11 @@ export function createBattleScene(services) {
   const feat = createBattleFeatures({
     ctx, camera, renderer, sfx, ui, container, reduceMotion, tutorial, siteWorldPos, playerFaction: PLAYER_FACTION,
     ownerFaction: (owner) => (owner === PLAYER_OWNER ? PLAYER_FACTION : owner === FREE_FOLK_OWNER ? -1 : battle.arena.enemyFaction),
+    badgeBox: (site) => numbers.boxOf(site),
+    spotFor: (site, w, h) => numbers.spotFor(site, w, h),
   });
+  // The settlements' troop numbers: large enough to read on a phone, and none over another (scenes/battleBadges.js)
+  const numbers = createBattleBadges({ camera, siteWorldPos, siteLabel: (site) => feat.badgeLabel(site), screenWidth: () => renderer.cssWidth });
 
   // The Ashen Host (PLAN-PHASE6 §6B): The Fallen Rise's wisps, Firestorm burning the dead, the Barrow Keep's Rising (scenes/battleAshen.js)
   const ashen = createBattleAshen({ ctx, camera, renderer, sfx, ui, reduceMotion, siteWorldPos });
@@ -1719,11 +1725,12 @@ export function createBattleScene(services) {
   let badges = [];
   /** The troop badges, drawn over the squads: a war band massed at its own camp used to hide the camp's number (defense battles). */
   function drawSiteBadges(t) {
-    for (const b of badges) renderer.sites.drawSite(ctx, b.x, b.y, b.s, 'camp', b.owner, b.troops, t, { badgeOnly: true, pulse: b.pulse, flash: b.flash });
+    for (const b of badges) renderer.sites.drawSite(ctx, b.x, b.y, b.s, 'camp', b.owner, b.troops, t, { badgeOnly: true, pulse: b.pulse, flash: b.flash, badge: b.badge });
   }
 
   function drawSites(t, nowMs) {
     badges = [];
+    numbers.update(battle.sites);
     const list = battle.sites.map((site) => ({ site, p: siteWorldPos(site) }));
     list.sort((a, b) => a.p.y - b.p.y);
     const chips = [];
@@ -1740,6 +1747,7 @@ export function createBattleScene(services) {
       }
       const flashUntil = siteFlash.get(site.id) || 0;
       const owner = own.siteOwner(site.id, nowMs);
+      const at0 = sp.x;
       sp.x += refusalShake(site.id, nowMs);
       // fortifications (DESIGN 10.3) read on the field: Walls are a stone ring round the keep / fort, an Arrow Tower fortification wears a shield
       if ((site.defMult ?? 1) > 1) drawWallRing(sp.x, sp.y, s, owner);
@@ -1752,9 +1760,12 @@ export function createBattleScene(services) {
         flash: flashUntil > nowMs ? (flashUntil - nowMs) / 700 : 0,
         hideBadge: true, // the badges go on top of the squads (drawSiteBadges, after units.draw)
       });
-      badges.push({ x: sp.x, y: sp.y, s, owner, troops: feat.badgeLabel(site) ?? Math.floor(site.troops), pulse: !!site.assault, flash: flashUntil > nowMs ? (flashUntil - nowMs) / 700 : 0 }); // Night: '?' until scouted or next to your land
+      const box = numbers.boxOf(site);
+      box.x += sp.x - at0; // (it shakes with its settlement)
+      box.h *= s / camera.zoom; // (and drops in with the camp)
+      badges.push({ x: sp.x, y: sp.y, s, owner, troops: numbers.labelOf(site), pulse: !!site.assault, flash: flashUntil > nowMs ? (flashUntil - nowMs) / 700 : 0, badge: box }); // Night: '?' until scouted or next to your land
       const threat = phase === 'live' ? threats.get(site.id) : undefined;
-      if (threat) chips.push({ x: sp.x, y: sp.y, s, threat });
+      if (threat) chips.push({ site, y: sp.y, s, threat });
     }
     return chips;
   }
@@ -1864,31 +1875,27 @@ export function createBattleScene(services) {
     if (state.stats.battlesWon + state.stats.battlesLost > 0 || phase !== 'live') return;
     const camp = campSite();
     if (!camp) return;
-    const p = siteScreenPos(camp);
-    const half = Math.max(22, 0.62 * camera.zoom);
     ctx.save();
     ctx.font = '800 12px Nunito, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const w = ctx.measureText('War Camp').width + 16;
-    const x = p.x - w / 2;
-    const y = p.y + half * 0.7;
+    const at = numbers.spotFor(camp, w, 20);
     ctx.fillStyle = 'rgba(10,14,22,0.82)';
     ctx.beginPath();
-    ctx.roundRect(x, y, w, 20, 10);
+    ctx.roundRect(at.x - w / 2, at.y - 10, w, 20, 10);
     ctx.fill();
     ctx.strokeStyle = factionColor(PLAYER_FACTION);
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.fillStyle = '#fff6dc';
-    ctx.fillText('War Camp', p.x, y + 10.5);
+    ctx.fillText('War Camp', at.x, at.y + 0.5);
     ctx.restore();
   }
 
   function drawOverlays(t, nowMs) {
     drawWaitingLines();
     drawQueuedOrders();
-    drawCampTag();
     drawSiteCursor(t);
     if (drag && drag.kind === 'send') {
       drawReach(t, nowMs);
@@ -2052,7 +2059,8 @@ export function createBattleScene(services) {
     feat.drawGround(t, nowMs); // high water, Night's tower reach, the Shrine rings, the Dragon's warning
     throne.drawGround(t, nowMs); // the borrowed Tide, the Plague's ring and aura, the Rising's ash ring (PLAN-PHASE13)
     const chips = drawSites(t, nowMs);
-    renderer.units.draw(ctx, camera, battle, alpha, t, { still: reduceMotion(), championColor: run && run.vendetta ? factionColor(run.vendetta.faction) : undefined });
+    const squadFont = BADGES.squadMinFontPx * textScale();
+    renderer.units.draw(ctx, camera, battle, alpha, t, { still: reduceMotion(), minFont: squadFont, storms: true, championColor: run && run.vendetta ? factionColor(run.vendetta.faction) : undefined });
     if (!stopped) fx.update(dt);
     fx.draw(ctx, camera);
     feat.drawAir(t, nowMs); // the Dragon, its health and its breath
@@ -2062,7 +2070,9 @@ export function createBattleScene(services) {
     boonFx.drawAir(t, nowMs); // the Boons' small icon pops (Phase 7)
     drawSiteBadges(t); // over the squads AND the dust a busy camp kicks up: the number is always readable
     feat.drawTags(); // Siege: the Gate's tag, the padlock on the keep it shuts
-    renderer.sites.drawThreatChips(ctx, chips, t); // last, so nothing covers the readout
+    drawCampTag(); // (what stays where it is takes its place before what comes and goes)
+    renderer.units.drawStorms(ctx, camera, battle, squadFont, numbers.spotFor);
+    renderer.sites.drawThreatChips(ctx, chips, t, numbers.minFont(), (chip, w, h) => numbers.spotFor(chip.site, w, h)); // last, so nothing covers the readout
     feat.drawWeather(t); // Night's shade, the Blizzard's snow: over the field, under the arrows and the HUD
     drawOverlays(t, nowMs);
     void world0;
@@ -2149,6 +2159,7 @@ export function createBattleScene(services) {
     hiddenIds = world.regions.filter((r) => !reveal[r.id]).map((r) => r.id);
     own = createArenaOwnership(world, battle, regionId, state.owner);
     feat.reset(battle, world, regionId);
+    numbers.reset();
     ashen.reset(battle);
     seaFx.reset(battle);
     throne.reset(battle);

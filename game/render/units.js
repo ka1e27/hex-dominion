@@ -1,7 +1,8 @@
 // Battle squad rendering (DESIGN §7.2): squads interpolated between fixed simulation ticks, standing
 // on the raised tile tops, facing along their path, plus the enemy INTENT lines (faint dashed
 // route to each hostile squad's target). Browser only; no game/battle mutation.
-import { drawSquad, drawTroopBadge } from './sprites.js';
+import { drawSquad, drawTroopBadge, troopLabel } from './sprites.js';
+import { badgeHeight, badgeWidth, labelEms } from './badgeLayout.js';
 import { drawLongboat, drawWading } from './seaMarks.js';
 import { squadPosition } from '../battle/sim.js';
 import { tileAt } from '../battle/runtime.js';
@@ -111,6 +112,9 @@ export function intentWorthDrawing(battle, sq) {
   return !!target && target.owner !== sq.owner;
 }
 
+/** Is this squad one of those that storm a settlement now? They stand on one spot, fight as one (battle/resolve.js) and share one number (drawStorms). */
+const inStorm = (battle, sq) => sq.state === 'assault' && !!battle.sites[sq.to]?.assault?.squads.includes(sq.id);
+
 export function createUnitLayer() {
   let prev = new Map(); // squad id -> { x, y, lift } as of the START of the most recent sim tick
 
@@ -152,6 +156,8 @@ export function createUnitLayer() {
    * @param {object} battle BattleState
    * @param {number} alpha fixed-step interpolation alpha (0..1)
    * @param {number} t seconds, for the marching bob / banner flutter
+   * @param {{still?: boolean, championColor?: string, minFont?: number, storms?: boolean}} [opts] minFont: the least height of a count, in px;
+   *   storms: the squads that storm a settlement go without theirs (drawStorms)
    */
   function draw(ctx, camera, battle, alpha, t, opts = {}) {
     // Back to front so nearer squads overlap farther ones.
@@ -163,16 +169,34 @@ export function createUnitLayer() {
       // a Vendetta's Champion (PLAN-PHASE4 §4D) wears its leader's pennant and a gold ring
       const champ = sq.champion ? (opts.championColor || factionColor(sq.owner)) : null;
       if (champ) drawChampionMark(ctx, screen.x, screen.y, s, champ, t, { still: !!opts.still, layer: 'under' });
+      const bare = !!opts.storms && inStorm(battle, sq);
       // PLAN-PHASE12: a squad on a sea lane sails a small longboat (its badge rides above the sail); one on a ford wades through ripples
       if (sq.lane) {
         drawLongboat(ctx, screen.x, screen.y, s * 1.25, p.dx, p.dy, factionColor(sq.owner), opts.still ? null : t);
-        drawTroopBadge(ctx, screen.x, screen.y + s * 0.55, sq.count, sq.owner, s * 0.9);
+        const h = badgeHeight(s * 0.9, opts.minFont);
+        if (!bare) drawTroopBadge(ctx, screen.x, screen.y + s * 0.55 + (h - badgeHeight(s * 0.9)) / 2, sq.count, sq.owner, s * 0.9, { h });
         if (champ) drawChampionMark(ctx, screen.x, screen.y, s, champ, t, { still: !!opts.still });
         continue;
       }
       if (p.ford) drawWading(ctx, screen.x, screen.y, s, opts.still ? null : t);
-      drawSquad(ctx, screen.x, screen.y, sq.count, sq.owner, s, t, p.dx, p.dy, { phase: sq.id * 1.7 });
+      drawSquad(ctx, screen.x, screen.y, sq.count, sq.owner, s, t, p.dx, p.dy, { phase: sq.id * 1.7, minFont: opts.minFont, bare });
       if (champ) drawChampionMark(ctx, screen.x, screen.y, s, champ, t, { still: !!opts.still });
+    }
+  }
+
+  /**
+   * What storms a settlement, as one number. It used to be a number for each squad, over one another and half under the settlement's own.
+   * @param {(site: object, w: number, h: number) => {x: number, y: number}} spot the middle of a badge of that size (scenes/battleBadges.js)
+   */
+  function drawStorms(ctx, camera, battle, minFont, spot) {
+    const s = camera.zoom * SQUAD_SIZE_FACTOR * 0.9;
+    const h = badgeHeight(s, minFont);
+    for (const site of battle.sites) {
+      if (!site.assault) continue;
+      const count = battle.squads.reduce((n, sq) => (sq.to === site.id && inStorm(battle, sq) ? n + sq.count : n), 0);
+      if (count <= 0) continue;
+      const at = spot(site, badgeWidth(h, labelEms(troopLabel(count))), h);
+      drawTroopBadge(ctx, at.x, at.y, count, site.assault.owner, s, { h });
     }
   }
 
@@ -241,5 +265,5 @@ export function createUnitLayer() {
     return sq ? interpolated(battle, sq, alpha) : null;
   }
 
-  return { snapshot, draw, drawIntent, reset, positionOf };
+  return { snapshot, draw, drawStorms, drawIntent, reset, positionOf };
 }

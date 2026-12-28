@@ -12,6 +12,8 @@ import {
   clamp, clamp01, lerp, arc, hump, easeOutCubic, easeInCubic, easeOutQuad, easeInQuad, easeOutBack,
 } from './fx-easing.js';
 import { rgba } from './palette.js';
+import { onScreen } from './badgeLayout.js';
+import { textWidth } from './spriteCache.js';
 
 const TAU = Math.PI * 2;
 
@@ -158,14 +160,16 @@ export function drawParticle(ctx2d, p, cam) {
       const fontPx = toPx(p.size, cam, 14, 64);
       const popT = clamp01(p.t / 0.12);
       const scale = popT >= 1 ? 1 : lerp(1.4, 1.0, easeOutBack(popT));
+      const font = `800 ${fontPx}px Nunito, system-ui, sans-serif`;
+      const line = Math.max(2.5, fontPx * 0.2);
       ctx2d.globalAlpha = life < 0.7 ? 1 : 1 - (life - 0.7) / 0.3;
       ctx2d.save();
-      ctx2d.translate(s.x, s.y);
+      ctx2d.translate(onScreen(s.x, textWidth(ctx2d, font, p.text) * scale + line, cam.viewW), s.y); // ("Captured!" at a settlement by the screen's edge is whole)
       if (scale !== 1) ctx2d.scale(scale, scale);
-      ctx2d.font = `800 ${fontPx}px Nunito, system-ui, sans-serif`;
+      ctx2d.font = font;
       ctx2d.textAlign = 'center';
       ctx2d.textBaseline = 'middle';
-      ctx2d.lineWidth = Math.max(2.5, fontPx * 0.2);
+      ctx2d.lineWidth = line;
       ctx2d.strokeStyle = 'rgba(8,10,16,0.82)';
       ctx2d.strokeText(p.text, 0, 0);
       ctx2d.fillStyle = p.color;

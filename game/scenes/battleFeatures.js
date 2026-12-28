@@ -262,11 +262,11 @@ export function createBattleFeatures(deps) {
     const z = camera.zoom;
     for (const s of battle.sites) {
       if (s.type === 'gate' && s.owner !== PLAYER_OWNER) {
-        const p = screenOf(worldPos(s));
-        drawSiteTag(ctx, p.x, p.y + Math.max(16, z * 0.62), 'Gate', factionColor(deps.ownerFaction(s.owner)));
+        drawSiteTag(ctx, (w, h) => deps.spotFor(s, w, h), 'Gate', factionColor(deps.ownerFaction(s.owner)));
       } else if (s.type === 'keep' && gateBlocks(battle, PLAYER_OWNER, s.id)) {
-        const p = screenOf(worldPos(s));
-        drawPadlock(ctx, p.x + Math.max(22, z * 0.66), p.y - z * 0.08, Math.max(14, z * 0.45));
+        const box = deps.badgeBox(s);
+        const size = Math.max(14, z * 0.45);
+        drawPadlock(ctx, box.x + Math.max(22, z * 0.66, box.w / 2 + size * 0.45), box.y - z * 0.03, size);
       }
     }
   }

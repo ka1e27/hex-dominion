@@ -98,6 +98,8 @@ function drawOccupiedBadge(ctx, x, y, size, color) {
 }
 
 const NUDGES = [0, 0.25, -0.25, 0.5, -0.5]; // fractions of the label's own height (PLAYFEEL: up to 0.5)
+const FAR_NUDGES = [...NUDGES, 0.75, -0.75, 1, -1]; // off the garrisons scouts report
+const CHOSEN_NUDGES = [...FAR_NUDGES, 1.5, -1.5, 2, -2]; // the selected region's: far out its settlements stand close together
 const PAD = 2;
 
 function overlaps(a, b) {
@@ -112,7 +114,8 @@ function overlaps(a, b) {
  * @param {CanvasRenderingContext2D} ctx screen-space
  * @param {object} camera
  * @param {RegionLabelDatum[]} labelData
- * @param {{fade?: number, time?: number}} [opts] fade: extra 0..1 opacity (labels ease in with the mists);
+ * @param {{fade?: number, time?: number, garrisons?: {x:number, y:number, w:number, h:number, chosen?:boolean}[]}} [opts] garrisons: the badges on scouted regions
+ *   (render/intelMarks.js), a label hides as little of them as it can, and one that would lie on those of the selected region (`chosen`) is left out; fade: extra 0..1 opacity (labels ease in with the mists);
  *   time: seconds, flickers the sabotage torch (omit for Reduce Motion: a still torch)
  */
 export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
@@ -159,10 +162,22 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
   const out = [];
   for (const c of cands) {
     let chosen = null;
-    for (const n of NUDGES) {
+    const near = (opts.garrisons || []).filter((b) => Math.abs(b.x - c.x) < c.halfW + b.w && Math.abs(b.y - c.top - c.h / 2) < c.h * 2.5 + b.h);
+    const own = c.priority === 0;
+    for (const n of near.length ? (own ? CHOSEN_NUDGES : FAR_NUDGES) : NUDGES) {
       const dy = n * c.h;
       const box = { x0: c.x - c.halfW, x1: c.x + c.halfW, y0: c.top + dy, y1: c.top + dy + c.h };
-      if (!placed.some((o) => overlaps(box, o))) { chosen = { box, dy }; break; }
+      if (placed.some((o) => overlaps(box, o))) continue;
+      let hides = 0;
+      let taken = false;
+      for (const b of near) {
+        const part = Math.max(0, Math.min(box.x1, b.x + b.w / 2) - Math.max(box.x0, b.x - b.w / 2)) * Math.max(0, Math.min(box.y1, b.y + b.h / 2) - Math.max(box.y0, b.y - b.h / 2));
+        hides += part;
+        if (part >= 0.5 && b.chosen && !own) taken = true;
+      }
+      if (taken) continue;
+      if (!chosen || hides < chosen.hides - 0.5) chosen = { box, dy, hides };
+      if (hides < 0.5) break;
     }
     if (!chosen) continue;
     placed.push(chosen.box);

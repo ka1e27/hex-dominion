@@ -140,9 +140,10 @@ export function createSiteSpriteCache() {
    * @param {string} type @param {number|object} factionId
    * @param {number} troops @param {number} t seconds, for banner flutter / pulses
    * @param {{highlight?:boolean, selected?:boolean, dim?:boolean, pulse?:boolean, hideBadge?:boolean,
-   *   phase?:number, bannerDrop?:number, flash?:number}} [opts]
+   *   phase?:number, bannerDrop?:number, flash?:number, badge?:{x:number, y:number, h:number}}} [opts]
    *   phase: stable per-site banner flutter offset (radians); bannerDrop 0..1 sinks the flag;
-   *   flash 1..0 draws a fading red ring on the badge. (Threat chips: drawThreatChips.)
+   *   flash 1..0 draws a fading red ring on the badge; badge: where that stands and its height, if not in the settlement's own size (scenes/battleBadges.js).
+   *   (Threat chips: drawThreatChips.)
    */
   function drawSite(ctx, screenX, screenY, s, type, factionId, troops, t, opts = {}) {
     // `badgeOnly`: just the troop badge (and its flash), drawn in a second pass OVER the squads so a crowd at the gate never hides the number
@@ -204,10 +205,11 @@ export function createSiteSpriteCache() {
 
   function drawBadgePart(ctx, screenX, screenY, s, troops, factionId, t, opts) {
     {
-      const badgeS = s * 0.95;
-      const badgeY = screenY - s * 0.05;
-      drawTroopBadge(ctx, screenX, badgeY, troops, factionId, badgeS, {
+      const badgeX = opts.badge ? opts.badge.x : screenX;
+      const badgeY = opts.badge ? opts.badge.y : screenY - s * 0.05;
+      drawTroopBadge(ctx, badgeX, badgeY, troops, factionId, s * 0.95, {
         pulse: opts.pulse ? t : false,
+        h: opts.badge ? opts.badge.h : undefined,
       });
       if (opts.flash) {
         // A brief red ring when the site was just lost, pulsing outward from the badge.
@@ -216,7 +218,7 @@ export function createSiteSpriteCache() {
         ctx.strokeStyle = `rgba(235,87,87,${0.85 * f})`;
         ctx.lineWidth = Math.max(2, s * 0.08);
         ctx.beginPath();
-        ctx.arc(screenX, badgeY, s * (0.42 + (1 - f) * 0.5), 0, Math.PI * 2);
+        ctx.arc(badgeX, badgeY, s * (0.42 + (1 - f) * 0.5), 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -224,43 +226,34 @@ export function createSiteSpriteCache() {
   }
 
   /**
-   * Threat chips ("−14 · holds" green / "falls, 6 short" red) hanging under the troop badges of
-   * threatened settlements. Drawn as their OWN pass after squads and fx so nothing covers them, and
-   * nudged down when two chips would overlap (neighbouring settlements).
-   * @param {{x:number, y:number, s:number, threat:{text:string, holds:boolean}}[]} items x,y = the site's
-   *   screen anchor (the same point passed to drawSite), s = its size
+   * Threat chips ("−14 · holds" green / "falls, 6 short" red) at the troop badges of threatened settlements.
+   * Drawn as their OWN pass after squads and fx so nothing covers them.
+   * @param {{y:number, s:number, threat:{text:string, holds:boolean}}[]} items y, s = the settlement's place and size
+   * @param {number} minFont the least height of the words, in px
+   * @param {(item:object, w:number, h:number) => {x:number, y:number}} spot the middle of a chip of that size (scenes/battleBadges.js)
    */
-  function drawThreatChips(ctx, items, t) {
+  function drawThreatChips(ctx, items, t, minFont, spot) {
     if (!items.length) return;
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const placed = [];
     for (const it of items.slice().sort((p, q) => p.y - q.y)) {
-      const font = Math.max(10.5, it.s * 0.3);
+      const font = Math.max(minFont, it.s * 0.3);
       const h = font * 1.55;
       ctx.font = `800 ${font}px Nunito, system-ui, sans-serif`;
       const w = ctx.measureText(it.threat.text).width + font * 1.1;
-      const badgeS = it.s * 0.95;
-      const badgeBottom = it.y - it.s * 0.05 + Math.max(10, badgeS * 0.62) / 2;
-      let cy = badgeBottom + 3 + h / 2;
-      for (let guard = 0; guard < 6; guard++) {
-        const hit = placed.find((r) => Math.abs(r.x - it.x) < (r.w + w) / 2 + 2 && Math.abs(r.y - cy) < (r.h + h) / 2 + 1);
-        if (!hit) break;
-        cy = hit.y + (hit.h + h) / 2 + 2;
-      }
-      placed.push({ x: it.x, y: cy, w, h });
+      const { x, y: cy } = spot(it, w, h);
       const color = it.threat.holds ? ACCENTS.good : ACCENTS.bad;
       ctx.globalAlpha = it.threat.holds ? 1 : 0.86 + 0.14 * Math.sin(t * 7);
       ctx.beginPath();
-      ctx.roundRect(it.x - w / 2, cy - h / 2, w, h, h / 2);
+      ctx.roundRect(x - w / 2, cy - h / 2, w, h, h / 2);
       ctx.fillStyle = 'rgba(10,12,18,0.88)';
       ctx.fill();
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = color;
       ctx.stroke();
       ctx.fillStyle = color;
-      ctx.fillText(it.threat.text, it.x, cy + 0.5);
+      ctx.fillText(it.threat.text, x, cy + 0.5);
     }
     ctx.restore();
   }

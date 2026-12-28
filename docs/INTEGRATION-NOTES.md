@@ -82,7 +82,7 @@ describes the code as built; fix the code or this file, never leave them disagre
   derives its flutter from the banner's SCREEN position and flags shimmer while the camera pans.
   `drawSquad(..., dirX, dirY, {phase})` takes the same option. The integration layer renders site
   banners from baked 36-frame strips (`render/sites.js`) instead of redrawing them each frame.
-- `drawTroopBadge(ctx, x, y, count, faction, s, {pulse})`, `drawDragArrow(ctx, x1, y1, x2, y2,
+- `drawTroopBadge(ctx, x, y, count, faction, s, {pulse, h})` (`h`: its height in px; without it, the size of its settlement: see "The troop numbers of the map" at the end), `drawDragArrow(ctx, x1, y1, x2, y2,
   color, t)`, `drawRangeCircle`, `drawEmblem`, `drawSelectionRing`.
 - Hills' colour is deliberately overridden to `#7e9450` (DESIGN's swatch was lighter than grass).
   `drawHexTint` blends with 'overlay' — which only works against real terrain pixels (see
@@ -279,7 +279,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   (frontier only; data `intelPanelData`, callbacks `onScout`/`onSabotage` on `worldScene`). The panel patches its own
   DOM; its button labels/costs are rebuilt only when the value changes (a rebuild between pointerdown and pointerup
   would swallow the click, same trap as the card). World scene: `derived.scouted` (300 ms refresh) feeds
-  `drawScoutedGarrisons` (badges, zoom fade 8 to 11; a phone forces them for the SELECTED region) and the
+  `drawScoutedGarrisons` (badges, zoom fade 8 to 11; forced for the SELECTED region) and the
   weak-point ring (selected scouted region only); `labels.js` draws the torch right of a sabotaged region's name
   (reserved in the collision box, flickers unless Reduce Motion). Toasts on scout/sabotage; the `scouted` leader
   line speaks on purchase, `sabotaged` speaks at the BATTLE START and replaces `battleStart`/`capitalBattleStart`,
@@ -1618,3 +1618,13 @@ The pages of a section that measures nothing by the clock run three at a time (`
 Fixed: the Council's effect line wraps between the values instead of an ellipsis (`council.css`; the compact rule is measured once, so a text-size change
 used to leave it stale); a rival's name wraps (`goals.css`); below 480 px at Large/Larger a Regions row puts its status under a long name and a slider row
 wraps its slider under the label (`options.css`).
+
+## The troop numbers of the map (PLAN-PHASE19 19A)
+Numbers in `config/badges.js`; where each stands and how large it is: `render/badgeLayout.js` (pure). `layoutBadges(sites, s, minFont)` gives one height for all of them and an offset for each: none over another, each at most half a hex from its place, and smaller again
+only where that cannot be had. `spotBeside(box, w, h, taken, width)` finds the place for words about one; `onScreen(x, w, width)` keeps either whole at the screen's edge without a jump when its settlement leaves the screen.
+- **A battle** asks `scenes/battleBadges.js`: `update(sites)` once a frame before anything is drawn, then `boxOf(site)` for the badge and `spotFor(site, w, h)` for whatever is written about it. `spotFor` remembers what it gave: what stays (the Gate's tag, "War Camp") asks first, what
+  comes and goes (the threat chips) last. Anything new that is written at a settlement goes through it; `reset()` belongs to every new battle (a badge is as wide as the widest number it has shown).
+- **Squads:** `renderer.units.draw(..., { storms: true })` leaves out the counts of the squads that storm a settlement, and `renderer.units.drawStorms(ctx, camera, battle, minFont, spot)` draws their sum at `spot(site, w, h)`: one without the other shows none, or both.
+- **The world map:** `drawScoutedGarrisons` returns the boxes it drew. They go to `drawRegionLabels` as `garrisons` (`chosen`: of the selected region), and the names keep off them; both go to `drawWarBands` as `avoid`, for the strength of a band on its way.
+- **What is written for a moment** (`floatText`, a Boon's icon and words) is kept on the screen by `onScreen` as well.
+- **What stands on the canvas** can be asked in a check: `tools/canvasWords.mjs` (`WORDS_INIT` as the page's init script, `wordsOf(page)` for one frame's words with their places and sizes; it follows a baked sprite to where it is drawn).

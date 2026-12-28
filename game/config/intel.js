@@ -120,5 +120,6 @@ export const INTEL = Object.freeze({
     ringPeriodSec: 1.9,       // weak-point ring pulse
     ringRadiusUnits: 0.8,      // half-width of the ring, in world units (the ring is a ground ellipse)
     ringDropUnits: 0.24,       // ring centre sits this far below the settlement anchor, around building and badge
+    ringRound: Object.freeze([0.66, 0.82]), // and at least this wide and high, in the size of the badge it goes round (an ellipse round a rectangle)
   }),
 });

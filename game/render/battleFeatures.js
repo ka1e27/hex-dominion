@@ -274,13 +274,14 @@ export function drawSnow(ctx, w, h, t, still) {
   ctx.restore();
 }
 
-/** A small label pill under a site (screen px): the Gate's "Gate". */
-export function drawSiteTag(ctx, x, y, text, color) {
+/** A small label pill beside a site (`spot`: the middle of one of that size, screen px): the Gate's "Gate". */
+export function drawSiteTag(ctx, spot, text, color) {
   ctx.save();
   ctx.font = '800 11px Nunito, system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const w = ctx.measureText(text).width + 14;
+  const { x, y } = spot(w, 18);
   ctx.fillStyle = 'rgba(10, 12, 18, 0.85)';
   ctx.beginPath(); ctx.roundRect(x - w / 2, y - 9, w, 18, 9); ctx.fill();
   ctx.strokeStyle = color;

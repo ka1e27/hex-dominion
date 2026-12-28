@@ -10,6 +10,7 @@
 import { icon } from '../ui/icons.js';
 import { BOON_ICONS } from '../app/boons.js';
 import { drawBurnGround } from '../render/ashenFx.js';
+import { onScreen } from '../render/badgeLayout.js';
 import { hexRadiusToWorld } from '../battle/geom.js';
 import { effects } from '../render/accessibility.js';
 
@@ -112,7 +113,7 @@ export function createBattleBoons(deps) {
       const a = k < 0.12 ? k / 0.12 : k > 0.7 ? Math.max(0, 1 - (k - 0.7) / 0.3) : 1;
       const s = camera.worldToScreen(p.x, p.y);
       const lift = still ? 0 : 26 * Math.min(1, k * 1.6);
-      const x = s.x;
+      const x = onScreen(s.x, BADGE_PX, camera.viewW);
       const y = s.y - 30 - lift;
       ctx.globalAlpha = a;
       const r = BADGE_PX / 2;
@@ -125,11 +126,12 @@ export function createBattleBoons(deps) {
       if (p.text) {
         const w = ctx.measureText(p.text).width;
         ctx.fillStyle = 'rgba(14, 18, 28, 0.78)';
+        const x0 = x + r + 14 + w <= camera.viewW ? x + r + 2 : x - r - 12 - w; // its words: right of it, or left of it by the screen's edge
         ctx.beginPath();
-        ctx.roundRect(x + r + 2, y - 9, w + 10, 18, 9);
+        ctx.roundRect(x0, y - 9, w + 10, 18, 9);
         ctx.fill();
         ctx.fillStyle = COLORS[p.boon] || '#ffe7a0';
-        ctx.fillText(p.text, x + r + 7, y + 0.5);
+        ctx.fillText(p.text, x0 + 5, y + 0.5);
       }
     }
     ctx.restore();

@@ -13,6 +13,7 @@ import {
 import { buildSettlement } from './sprites-buildings.js';
 import { bake, blit, bannerStrip, blitStrip, quant, rung, ctxScale } from './spriteCache.js';
 import { makeCanvas, contextOf } from './canvas.js';
+import { badgeHeight } from './badgeLayout.js';
 
 function resolveFaction(f) {
   if (f == null) {
@@ -509,15 +510,18 @@ function measureBadgeText(label, fontPx) {
   return measureCtx.measureText(label).width;
 }
 
+/** What a badge says: a count in short, or a string as it is (Night's '?' for a hidden garrison). */
+export const troopLabel = (count) => (typeof count === 'string' ? count : shortNum(count));
+
 /**
  * Rounded troop-count pill, owner colour, bold white numerals with a dark
  * outline — legible over any terrain (DESIGN §7.2).
- * @param {{pulse?: boolean|number}} [opts]
+ * @param {{pulse?: boolean|number, h?: number}} [opts] `h`: its height in px, where it is not to follow from `s` (render/badgeLayout.js)
  */
 export function drawTroopBadge(ctx, x, y, count, faction, s, opts = {}) {
   const f = resolveFaction(faction);
-  const label = typeof count === 'string' ? count : shortNum(count); // a string is drawn as is (Night's '?' for a hidden garrison)
-  const h = Math.max(10, s * 0.62);
+  const label = troopLabel(count);
+  const h = opts.h ?? badgeHeight(s);
   const phase = typeof opts.pulse === 'number' ? opts.pulse : (opts.pulse ? now() / 1000 : null);
   const pulse = phase != null ? 1 + Math.sin(phase * 6) * 0.07 : 1;
   // Phase 8 perf: a still badge is the same drawing baked once per (label, colours, size) and blitted; a pulsing one is drawn live
@@ -531,7 +535,7 @@ export function drawTroopBadge(ctx, x, y, count, faction, s, opts = {}) {
       return { w: W, h: (hc * 1.5 + 6) * dpr, ox: W / 2, oy: (hc * 0.6 + 3) * dpr };
     }, (bctx, ox, oy, q) => {
       bctx.scale(dpr, dpr);
-      drawTroopBadge(bctx, ox / dpr, oy / dpr, label, f, q / dpr / 0.62, { live: true });
+      drawTroopBadge(bctx, ox / dpr, oy / dpr, label, f, 0, { live: true, h: q / dpr });
     });
     if (b) { blit(ctx, b, x, y, dpr, want); return; }
   }
@@ -567,7 +571,7 @@ export function drawTroopBadge(ctx, x, y, count, faction, s, opts = {}) {
 /**
  * A tight cluster of soldier dots (up to 12 drawn) with a leading banner and
  * a count pill, facing (dirX, dirY). `t` drives the gentle marching bob.
- * @param {{phase?: number}} [opts] stable per-squad banner flutter phase (see drawBanner)
+ * @param {{phase?: number, minFont?: number, bare?: boolean}} [opts] stable per-squad banner flutter phase (see drawBanner); the least height of the count, in px; `bare`: without it
  */
 export function drawSquad(ctx, x, y, count, faction, s, t, dirX, dirY, opts = {}) {
   const f = resolveFaction(faction);
@@ -626,7 +630,9 @@ export function drawSquad(ctx, x, y, count, faction, s, t, dirX, dirY, opts = {}
     ctx.fill();
   }
 
-  drawTroopBadge(ctx, x, y + s * 0.7, count, f, s * 0.9);
+  if (opts.bare) return;
+  const h = badgeHeight(s * 0.9, opts.minFont);
+  drawTroopBadge(ctx, x, y + s * 0.7 + (h - badgeHeight(s * 0.9)) / 2, count, f, s * 0.9, { h }); // (it grows downward, away from the soldiers)
 }
 
 // ---------------------------------------------------------- selection / fx
