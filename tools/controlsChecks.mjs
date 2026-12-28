@@ -259,7 +259,17 @@ async function card(open, BASE, ok, sleep, allErrors, { name, width, height, mob
     ok(await t.waitFor(() => !document.querySelector('.controls-modal'), 3000), tag('"Got it" closes it'));
     await sleep(400);
     if (!opener) return;
-    if (mobile) { ok(await q((sel) => !!document.activeElement?.matches(sel), opener), tag('closed with a finger, it gives the focus back to its button (a screen reader goes on from there)')); return; }
+    if (mobile) {
+      const back = () => q((sel) => !!document.activeElement?.matches(sel), opener);
+      ok(await back(), tag('closed with a finger, it gives the focus back to its button (a screen reader goes on from there)'));
+      // Safari gives a pressed button no focus (PLAN-PHASE18 18Q): the same once more as there
+      await q(() => { document.activeElement.blur(); addEventListener('mousedown', window.__noFocus = (e) => { if (e.target.closest?.('button')) e.preventDefault(); }, true); });
+      await open(); await t.waitFor(() => !!document.querySelector('.controls-modal'), 4000); await sleep(400);
+      await t.clickText('.controls-modal .modal-actions button', 'Got it'); await t.waitFor(() => !document.querySelector('.controls-modal'), 3000); await sleep(400);
+      ok(await back(), tag('and where a press gives a button no focus, as on an iPhone, too'));
+      await q(() => { removeEventListener('mousedown', window.__noFocus, true); document.activeElement?.blur(); });
+      return;
+    }
     // a mouse's press leaves the keyboard's focus on nothing (main.js), a card it opened as well; Tab goes on from that button all the same
     const on = await q(() => document.activeElement?.tagName); await h.key('Tab', 'Tab', 9); await sleep(150);
     const [now, next] = await q((sel) => {

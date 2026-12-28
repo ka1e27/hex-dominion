@@ -228,6 +228,14 @@ game, with a mouse, a keyboard and a finger: the 37 lines of the Controls card, 
   for its region to be on the screen. The trial closes the card and goes there first, as a player does.
 - Tests: ui.dotted (new; the stand-in page of ui.challengePanels is a file of its own now, ui.standin.js), textaudit, panels.
 
+## 18Q. The hands' checks in Safari's engine
+`powers`, `controls` and `guide` had only ever run in Chrome. In the engine of every iPhone browser all of it held but one thing (live too, and always so):
+
+- **A card closed with a finger gave the focus back to nobody.** Safari gives a pressed button no focus, so a card did not know which one had opened it, and VoiceOver was left at the top of the page. The press tells
+  it now (`openedBy`). No ring shows round the button: that is the keyboard's. A mouse leaves the focus on nothing, as before.
+- `tools/webkit.js`: a second finger that came after the first was played beside it instead of with it, and the first was never lifted: three fingers, one of them for ever. Both pinches passed once that was put right.
+- Tests: controls (in Chrome a press that gives no focus is staged, so the deploy sees it as well). 3 mutations, each caught.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -237,5 +245,6 @@ game, with a mouse, a keyboard and a finger: the 37 lines of the Controls card, 
 - `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K, 18L, 18M); `--only=phase7` (18I); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J, 18N, 18P: all of it, about 13 minutes);
   `--only=powers` (18N; `POWERS_ONLY=phone|desktop` runs one of its two pages); `--only=controls`, `--only=guide`, `--only=marks`, `--only=options` (18O; `CONTROLS_ONLY=mouse|touch`, and
   `CONTROLS_LINE=<pattern>` tries only the lines that match; `GUIDE_ONLY=phone|desktop`; `MARKS_ONLY=desktop|phone` and `MARKS_STEPS=6`; `OPTIONS_ONLY=desktop|phone`)
+- `node tools/check.mjs --engine=webkit --only=powers,controls,guide` (18Q)
 - `node tools/randomPlayer.mjs` (18G, by hand, about twenty minutes; look at its pictures)
 - the full `node tools/check.mjs`

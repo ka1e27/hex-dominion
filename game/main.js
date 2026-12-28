@@ -26,7 +26,7 @@ import { recordChronicle } from './meta/chronicle.js';
 import { assign, generalById, freeGenerals, calledName } from './meta/generals.js';
 import { playerBattleStats, attackableFrontier } from './meta/progression.js';
 import { GENERALS } from './config/generals.js';
-import { onDialogChange, dialogCount, openedByMouse } from './ui/dialogs.js';
+import { onDialogChange, dialogCount, openedBy } from './ui/dialogs.js';
 import { announce } from './ui/live.js';
 import { createSettings } from './ui/settings.js';
 import { createCoach } from './ui/coach.js';
@@ -1372,7 +1372,7 @@ function boot() {
     if (e.detail === 0 || !e.target || !e.target.closest) return;
     const b = e.target.closest('button, [role="button"], summary');
     if (b && document.activeElement === b) b.blur();
-    else if (b && e.pointerType !== 'touch') openedByMouse(b); // (the card it opened would give it back)
+    else if (b) openedBy(b, !isTouch()); // (the card it opened would give a mouse's back)
   });
   // M mutes and unmutes the sound from anywhere (not while typing, and not inside a dialog): it says so, in a toast a screen reader announces too
   window.addEventListener('keydown', (e) => {

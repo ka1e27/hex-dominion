@@ -1098,3 +1098,4 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     while healing, training and a Legacy, which do, were not marked with ▲. Two new sections, `controls` and `guide`: a line without a trial fails.
   - The whole text audit (18P): on the narrowest phones the notice of a war band lost its ✕ and half of its "Go" (live too); in about ten places a line began with the stray dot between two facts; a strip of the
     region card's gold button looked out under Settings.
+  - The checks that play with real fingers now run in Safari's engine too (18Q). There a card closed with a finger gave the focus back to nobody (live too): VoiceOver was left at the top of the page.

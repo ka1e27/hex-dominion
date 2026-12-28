@@ -219,7 +219,10 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
       await room();
       const points = p.touchPoints || [];
       if (points.length > 1 || fingers.length) {
-        if (p.type === 'touchStart') { fingers = points; await gesture('pointerdown', points); } else if (p.type === 'touchMove') { fingers = points; await gesture('pointermove', points); } else { await gesture(p.type === 'touchCancel' ? 'pointercancel' : 'pointerup', fingers); fingers = []; }
+        const others = (list) => (down ? list.slice(1) : list); // a first finger that came alone is the mouse, and stays it until all are lifted
+        if (p.type === 'touchStart') { const there = new Set(fingers.map((f) => f.id)); await gesture('pointerdown', others(points).filter((f) => !there.has(f.id))); fingers = points; }
+        else if (p.type === 'touchMove') { fingers = points; if (down) await pointer(to(points[0].x, points[0].y)); await gesture('pointermove', others(points)); }
+        else { await gesture(p.type === 'touchCancel' ? 'pointercancel' : 'pointerup', others(fingers)); fingers = []; if (down) { down = false; await pointer(lift()); } }
       } else if (p.type === 'touchStart') { down = true; await drawn(); await pointer(to(points[0].x, points[0].y), press()); } else if (p.type === 'touchMove') await pointer(to(points[0].x, points[0].y));
       else if (down) { down = false; await (p.type === 'touchCancel' ? pointer(to(2, 2), lift()) : pointer(lift())); } // (a cancelled touch clicks nothing)
     },

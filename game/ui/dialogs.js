@@ -2,7 +2,7 @@
 // the results card) behaves the same way for a keyboard and a screen reader. Browser only; no game-logic imports.
 //
 //   * focus MOVES IN when it opens (the least destructive button, or what the dialog names with `data-autofocus`) and is RESTORED to the opener on close
-//     (an opener that the mouse pressed is left as every such press leaves a button, without it: `openedByMouse`);
+//     (an opener that the mouse pressed is left as every such press leaves a button, without it: `openedBy`);
 //   * everything behind it is `inert` (the canvas, the rest of the UI): not focusable, not clickable, not in the accessibility tree;
 //   * Tab is TRAPPED inside the topmost dialog; Escape closes the topmost one only (one handler per layer, topmost first), also on the title screen,
 //     where the map's own input is switched off;
@@ -123,9 +123,13 @@ export function closeDialog(el) {
   notify();
 }
 
-/** The mouse pressed `el`, and a dialog that this opened has the focus by now. Space is the pause key: with the focus back on "?" or "Retreat" it opened that card again. */
-export function openedByMouse(el) {
-  for (const d of stack) if (d.opener === el) d.byMouse = true;
+/**
+ * `el` was pressed, and a dialog that this opened has the focus by now. By the mouse: Space is the pause key, and with the focus back on "?" or "Retreat" it opened that card again.
+ * By a finger: Safari gives a pressed button no focus, so the dialog has not found out who opened it, and a screen reader on an iPhone was left at the top of the page.
+ */
+export function openedBy(el, mouse) {
+  const top = stack[stack.length - 1];
+  if (mouse) { for (const d of stack) if (d.opener === el) d.byMouse = true; } else if (top && !top.opener && !top.el.contains(el)) top.opener = el;
 }
 
 function focusInitialIfLost(entry) {
