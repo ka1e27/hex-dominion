@@ -5,6 +5,7 @@ import { createPacer, systemsInState } from '../app/pacer.js';
 import { createTutorialController } from '../app/tutorial.js';
 import { createStateContainer } from '../app/stateContainer.js';
 import { foundDynasty } from '../meta/progression.js';
+import { serialize, deserialize } from '../meta/save.js';
 import { PACING } from '../config/pacing.js';
 import { TUTORIAL_STEPS, HINT_PACE } from '../scenes/timing.js';
 
@@ -155,4 +156,100 @@ test('tutorial: an urgent step takes the turn of one that only waits for the pla
   assert.equal(b.tut.pick(battle)?.id, 'C1');
   assert.equal(b.tut.pick({ ...battle, telegraph: true, bulwarkUnlocked: true })?.id, 'V4', '"Bulwark the target!" does not wait behind the supply lines');
   assert.equal(b.tut.pick(battle)?.id, 'C1');
+});
+
+// PLAN-PHASE18 18L. A player who only drags had "Choose how much to send" over every battle from the second one on, for all of it: no Rally, no supply lines, no pause, no Firestorm was ever
+// taught, and on the map "Build Works" stood for good and none of the systems after it was named.
+const fight = (battle, more) => ({
+  scene: 'battle', battle, live: true, t: 30, battlesBefore: battle, ownSites: 3, enemySites: 3, captured: 1, rallyReady: true, firestormReady: true, selectedCount: 2,
+  features: { supply: true, frontier: true }, ...more,
+});
+test('tutorial: a lesson nobody follows leaves the battle to the player, and the next battle brings the next one', () => {
+  const lessons = TUTORIAL_STEPS.filter((d) => d.lesson).map((d) => d.id);
+  assert.deepEqual(lessons, ['B2', 'B4', 'B5', 'C1', 'C3', 'P1', 'P2'], 'the controls of a battle');
+  const { state, tut } = teach(...lessons, 'C2');
+  lessons.forEach((id, i) => {
+    const facts = fight(i + 1);
+    assert.equal(tut.pick(facts)?.id, id, `battle ${i + 1} teaches ${id}`);
+    tut.update(HINT_PACE.lessonSec - 0.1);
+    assert.equal(tut.pick(facts)?.id, id, 'its time is not up yet');
+    tut.update(0.2);
+    assert.equal(state.tutorial.seen[id], true, 'now it is');
+    assert.equal(tut.pick(facts), null, `${id} is the one control of its battle`);
+    if (id !== 'B2') return;
+    // what is no control still comes: why an order was refused, at the refusal
+    const refused = fight(1, { hasBlocked: true, noRouteSeen: true });
+    assert.equal(tut.pick(refused)?.id, 'C2');
+    tut.update(6);
+    assert.equal(tut.pick(refused), null);
+  });
+  // the rest belongs to that battle: of two at once, the other may teach
+  const two = teach('B2', 'B4');
+  two.tut.pick(fight(4)); two.tut.update(HINT_PACE.lessonSec);
+  assert.equal(two.tut.pick(fight(4)), null);
+  assert.equal(two.tut.pick(fight(5))?.id, 'B4');
+  assert.equal(two.tut.pick(fight(4)), null, 'and back in the first one it is quiet still');
+  // and what ends without being a control leaves the battle its lesson
+  const keep = teach('B3', 'B4');
+  assert.equal(keep.tut.pick(fight(4))?.id, 'B3');
+  keep.tut.update(10);
+  assert.equal(keep.tut.pick(fight(4))?.id, 'B4');
+  // a player who does what a lesson says gets the next one in the same battle, and so does one who puts it away
+  for (const done of [(t) => t.notify('sizeChanged'), (t) => t.dismiss()]) {
+    const one = teach('B2', 'B4');
+    one.tut.pick(fight(4)); one.tut.update(20); done(one.tut);
+    assert.equal(one.tut.pick(fight(4))?.id, 'B4');
+  }
+});
+
+test('tutorial: a hint about something the game goes on without ends by itself, and the systems after it are named', () => {
+  assert.deepEqual(TUTORIAL_STEPS.filter((d) => d.timeoutSec == null).map((d) => d.id), ['W2', 'W3', 'B1', 'M1', 'M4', 'D1', 'K1'], 'the steps without an end: how to attack, the War Council, the next dynasty, and two lines on cards');
+  const { state, map, tut } = teach('M3', 'V1');
+  const facts = { ...map, featureRegion: 9 };
+  // in pieces: the player opens a rival's card again and again
+  for (let i = 0; i < 8; i++) {
+    assert.equal(tut.pick(facts)?.id, 'M3', `visit ${i + 1}: "Build Works" is up`);
+    tut.update(HINT_PACE.systemSec / 8 + 0.01);
+    if (i < 7) assert.equal(tut.pick({ ...facts, cardOpen: true, calmSec: 0 }), null);
+  }
+  assert.equal(state.tutorial.seen.M3, true, 'the pieces add up');
+  assert.deepEqual(state.tutorial.sec, {}, 'and nothing is kept of a hint that is over');
+  assert.equal(tut.pick(facts)?.id, 'V1');
+});
+
+test("tutorial: a hint's time is kept with the realm, and stands still while nobody is there or the player is doing what it says", () => {
+  // most visits to an idle game are shorter than a hint's time
+  const first = teach('M3', 'V1');
+  first.tut.pick(first.map); first.tut.update(HINT_PACE.systemSec - 1);
+  const later = deserialize(serialize(first.state));
+  assert.equal(later.tutorial.sec.M3, HINT_PACE.systemSec - 1);
+  const again = createTutorialController({ getState: () => later });
+  assert.equal(again.pick(first.map)?.id, 'M3');
+  again.update(1.1);
+  assert.equal(later.tutorial.seen.M3, true, 'the second visit counts on from the first');
+  // nobody there: the game was left open, and what nobody read counted as read
+  const away = teach('V1');
+  const facts = { ...away.map, featureRegion: 9 };
+  away.tut.pick(facts);
+  away.tut.update(9.9, HINT_PACE.hereSec);
+  for (let i = 0; i < 100; i++) away.tut.update(1, HINT_PACE.hereSec + 1);
+  assert.equal(away.tut.pick(facts)?.id, 'V1', 'it waits for somebody to come back');
+  away.tut.update(0.2, 0);
+  assert.equal(away.state.tutorial.seen.V1, true);
+  // the player is doing it: "Tap Build" stays on the card for as long as the card is open, "Now pick where everyone goes" while Rally waits for its target
+  for (const id of ['M3', 'F4', 'R1']) {
+    const { state, map, tut } = teach(id);
+    const card = { ...map, cardOpen: true, calmSec: 0, ownCard: true };
+    tut.pick(map); tut.update(5); tut.pick(card);
+    tut.update(100);
+    assert.equal(tut.pick(card)?.id, id, `${id} leads on for as long as the player follows it`);
+    tut.pick({ ...map, cardOpen: true, calmSec: 0 }); tut.pick(map); // closed, and the map is quiet again
+    tut.update(HINT_PACE.systemSec - 5);
+    assert.equal(state.tutorial.seen[id], true, `${id} ends when nobody does`);
+  }
+  const rally = teach('B5');
+  rally.tut.pick(fight(3)); rally.tut.pick(fight(3, { aiming: true })); rally.tut.update(100);
+  assert.equal(rally.tut.pick(fight(3, { aiming: true }))?.id, 'B5');
+  rally.tut.pick(fight(3)); rally.tut.update(HINT_PACE.lessonSec);
+  assert.equal(rally.tut.pick(fight(3)), null, 'put away again, Rally has the time of any lesson');
 });

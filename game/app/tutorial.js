@@ -1,6 +1,6 @@
 // The tutorial controller (DESIGN §6, PLAYFEEL §4). State is a SET of seen steps (`state.tutorial.seen`, id -> true), not a counter: a step shows
 // when it is unseen, its `after` steps are seen, its feature is on and its rule (game/app/tutorialRules.js) holds for the facts the scene passes
-// to `pick`; it is marked seen when the player does the thing (`notify`), dismisses it, or its timeout runs out while it is on screen.
+// to `pick`; it is marked seen when the player does the thing (`notify`), dismisses it, or its time on the screen is up (`state.tutorial.sec` counts it).
 // One step is current at a time and it stays current until it is seen, its rule stops holding, or an `urgent` step is due (that one goes first; the
 // other comes back after it). This file touches only `state.tutorial` and `state.settings.hints`, never the DOM: scenes turn the step's `anchor` into
 // a target and feed the coach (game/ui/coach.js).
@@ -16,7 +16,8 @@ import { RULES } from './tutorialRules.js';
  */
 export function createTutorialController({ getState, getRealm = getState, pacer = null, newHintGapSec = 0 }) {
   let current = null;
-  let sinceShownSec = 0;
+  let doing = false; // the player is following it: its region's card is open, or Rally waits for its target
+  let battle = null; let restIn = null; // the battle being watched, and the one that has had its lesson: a player who left it alone gets the next one in the next battle (18L)
   // Phase 10A: a NEW step (never current before) waits newHintGapSec of play after the previous new one; urgent steps never wait
   const started = new Set();
   let lastNewAt = -Infinity;
@@ -37,7 +38,8 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
 
   function markSeen(id) {
     seenMap()[id] = true;
-    if (current && current.id === id) { current = null; sinceShownSec = 0; }
+    delete getState().tutorial.sec?.[id];
+    if (current && current.id === id) current = null;
   }
 
   function eligible(def, facts) {
@@ -46,6 +48,7 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
     if (isSeen(def.id)) return false;
     if (def.needs && !facts.features[def.needs]) return false;
     if (def.after && !def.after.every(isSeen)) return false;
+    if (def.lesson && restIn != null && restIn === facts.battle) return false;
     const rule = RULES[def.id];
     if (!rule || !rule(facts)) return false;
     // Phase 10A: a `calm` step waits for a quiet moment on the map (facts.calmSec; a scene that does not report it is always calm). One that leads on inside
@@ -61,17 +64,21 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
    */
   function pick(facts) {
     if (!hintsOn()) { current = null; return null; }
-    const f = { features: {}, ...facts, seen: isSeen };
+    battle = facts.battle;
+    current = choose({ features: {}, ...facts, seen: isSeen });
+    doing = !!current && !!(current.onCard ? facts.ownCard : facts.aiming);
+    return current;
+  }
+
+  function choose(f) {
     // an urgent step goes first, and takes the turn of one that only waits for the player: "Build Works", ignored, kept the first war band's hint away (18K)
     const urgent = TUTORIAL_STEPS.find((def) => def.urgent && eligible(def, f)) || null;
     if (current && (current.urgent || !urgent) && eligible(current, f)) return current;
     let next = urgent || TUTORIAL_STEPS.find((def) => eligible(def, f)) || null;
     if (next && !started.has(next.id) && !next.urgent && playSec() - lastNewAt < hintGap()) next = null; // its turn comes a little later
     if (next && !started.has(next.id)) { started.add(next.id); lastNewAt = playSec(); }
-    if (next !== current) sinceShownSec = 0;
-    current = next;
-    if (current && current.intro && pacer) pacer.introduce(current.intro);
-    return current;
+    if (next && next.intro && pacer) pacer.introduce(next.intro);
+    return next;
   }
 
   /**
@@ -90,11 +97,20 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
     return false;
   }
 
-  /** @param {number} dtSec  (counted while the hint is on screen; the shell only calls it then) */
-  function update(dtSec) {
-    if (!current || current.timeoutSec == null || !allowed(current)) return;
-    sinceShownSec += dtSec;
-    if (sinceShownSec >= current.timeoutSec) markSeen(current.id);
+  /**
+   * The time of the hint on the screen (the shell only calls it then). Nobody there to read it, or the player doing it: it stands still.
+   * It is kept with the realm: most sessions of an idle game are shorter than a hint's time, and "Build Works" began anew in each.
+   * @param {number} dtSec
+   * @param {number} [quietSec]  how long nobody has touched the game
+   */
+  function update(dtSec, quietSec = 0) {
+    if (!current || current.timeoutSec == null || doing || quietSec > HINT_PACE.hereSec || !allowed(current)) return;
+    const { tutorial } = getState();
+    const sec = tutorial.sec ??= {};
+    sec[current.id] = (sec[current.id] || 0) + dtSec;
+    if (sec[current.id] < current.timeoutSec) return;
+    if (current.lesson) restIn = battle;
+    markSeen(current.id);
   }
 
   /**
@@ -121,7 +137,7 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
     state.settings.hints = true;
     started.clear();
     current = null;
-    sinceShownSec = 0;
+    restIn = null;
   }
 
   // "Revisit the tutorial hints" in the Codex: on, every step is unseen again; off, the record and the player's Hints setting are what they were (plus what

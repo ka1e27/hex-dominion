@@ -117,7 +117,11 @@ clicks ([MDN](https://developer.mozilla.org/docs/Web/CSS/-webkit-tap-highlight-c
 buttons only: every tab, switch, row and label showed it (live too; seen in Chrome, not checked on a real iPhone).
 
 - It is off everywhere. **A press shows in the game's own way:** the big buttons give way as before, every other control dims while it is pressed.
-- Tests: ui.safari (no rule brings the box back; whatever is left out of the dimming has a pressed look of its own), and `panels` on a phone. 8 mutations, each caught.
+- **The three cards of a Boon showed nothing at all** (live too; found by comparing 667 controls of 48 screens at rest and pressed). The animation that deals them kept its last frame, and an animation
+  wins over every other look: no card dimmed, and the chosen one did not lift nor the others fall away, as they were drawn to. They do now. What had lain hidden behind it as well, a card that rises 4 px
+  under the mouse, is gone: nothing moves under a press.
+- Tests: ui.safari (no rule brings the box back; whatever is left out of the dimming has a pressed look of its own; no control has an animation that keeps its last frame), `panels` on a phone, and
+  `phase7`, which looks at every frame of a pick. 13 mutations, each caught.
 
 ## 18J. What is to be seen of a button is that button's
 Found by the random player on a tablet. The ✕ of a notice has an invisible square of 44 px round it, for the finger. On every touch screen it lay over the last 5 px of a war band's or a Vendetta's gold
@@ -139,12 +143,26 @@ Found by the random player on a tablet. The ✕ of a notice has an invisible squ
   and on a desktop.
 - Tests: app.pacer; `panels` (`PANELS_ONLY=hints`). 20 mutations, each caught.
 
+## 18L. A hint nobody follows ends by itself
+**Reproduced in the live version, at the player's own pace.** Somebody who only drags had "Choose how much to send" over the second battle and over every one after it: 170 of 170 seconds, six battles in a
+row. One hint is up at a time, and that one waited to be followed. So selecting several, Rally, supply lines, pause and speed, Firestorm and the Marshal were never taught, "Stuck?" never came, and no
+leader speaks over a hint. On the map "Build Works" did the same to Fortify, the Festival, the treasures, the Generals, the Bounty Board, the Codex and the Challenges (141 of 155 s, and none of them).
+DESIGN §6 has always said "one control per battle".
+
+- **A battle's control has 25 s on the screen.** Left alone until then, it leaves the battle to the player, and the next battle brings the next one. Whoever does what it says, or puts it away, gets the
+  next one in the same battle, as before. What is no control (why an order was refused) comes in any battle.
+- **Scout has 25 s, Works and Fortify have 40.** The time adds up over the visits to the map and is kept in the save (`state.tutorial.sec`): most visits to an idle game are shorter than that. Only what
+  the game cannot go on without waits for ever: the region, Attack, the first drag, the War Council, the next dynasty.
+- **The time stands still while nobody is there** (no press, no key, no moved mouse for 20 s). The game is left open for hours, and the hints of two new systems had come, gone and counted as read. **And
+  while the player is doing it:** its region's card is open, or Rally waits for its target.
+- Tests: app.pacer, ui.hints (the save); `panels` (`PANELS_ONLY=lessons`): two battles on a phone, and a map that nobody touches. 39 mutations, each caught.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
 - `node tools/modulepreload.mjs --check`
 - `node tools/battleFuzz.mjs --n=3000` (18B, about a minute)
 - `node tools/defeatAudit.mjs --seeds=72-99 --jobs=4` (18D, about nine minutes; after a change of the battle rules or of the odds)
-- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J)
+- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K, 18L); `--only=phase7` (18I); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J)
 - `node tools/randomPlayer.mjs` (18G, by hand, about twenty minutes; look at its pictures)
 - the full `node tools/check.mjs`

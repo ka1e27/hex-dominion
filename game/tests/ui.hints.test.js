@@ -104,6 +104,9 @@ test('migrateTutorial: the old linear tutorial becomes a set of seen steps, and 
   assert.deepEqual(Object.keys(finished.seen).sort(), ['B1', 'B3', 'B5', 'M1', 'W0', 'W1', 'W2', 'W3']);
   // the new shape passes through, junk is dropped
   assert.deepEqual(migrateTutorial({ seen: { W0: true, B2: true, nonsense: true, X: false }, done: true }), { seen: { W0: true, B2: true }, done: true });
+  // so does the time of a hint that is not over (PLAN-PHASE18 18L)
+  assert.deepEqual(migrateTutorial({ seen: { W0: true }, done: false, sec: { M3: 12.5, W0: 3, nonsense: 4, B2: '9', B4: -1, B5: NaN, C1: Infinity } }), { seen: { W0: true }, done: false, sec: { M3: 12.5 } });
+  for (const sec of [null, 7, 'M3', [1, 2], {}]) assert.deepEqual(migrateTutorial({ seen: {}, sec }), { seen: {}, done: false });
 });
 
 test('the step table and the rules agree: every step has a rule, a scene and a way to be seen; ids are unique', () => {

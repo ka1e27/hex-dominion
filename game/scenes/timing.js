@@ -49,6 +49,10 @@ export const HINT_PACE = Object.freeze({
   attackHintDelaySec: 2.5, // W3 "Attack!" only once the card has been open this long: a player who presses Attack on their own never needs it
   calmSec: 6,              // a `calm` step waits for this long on the map with no card, panel or dialog open (not on top of a return from battle)
   newHintGapSec: 10,       // a NEW step becomes current at most once per this many play seconds (urgent steps excepted): no hint storms
+  // PLAN-PHASE18 18L: a hint nobody follows ends by itself after so long on the screen, all in all; ignored, one kept every later one away for good
+  lessonSec: 25,           // a control (it leaves the battle to the player then, and the next battle brings the next one), and Scout
+  systemSec: 40,           // a system that takes several steps: Works, Fortify
+  hereSec: 20,             // ... and its time runs only while somebody is there: the last press, key or moved mouse is no longer ago than this
   // W2 flies to its region once the map has stood still this long, no finger on it; a flight the player's own hand cut short is made once more, after a longer rest
   frameRestSec: Object.freeze([0.5, 2.5]),
 });
@@ -98,7 +102,7 @@ export const DEFEAT = Object.freeze({
 
 /**
  * The tutorial (DESIGN §6, PLAYFEEL §4): one hint at a time, each pointing exactly at what it talks about, each marked SEEN when the player does
- * the thing (or dismisses it, or its timeout runs out). Steps are a set of seen ids, not a counter: the order below is the priority when several
+ * the thing (or dismisses it, or its time runs out). Steps are a set of seen ids, not a counter: the order below is the priority when several
  * are eligible (the urgent ones first), `after` lists steps that must be seen first, and the rules that say WHEN a step is eligible live in game/app/tutorialRules.js.
  * @typedef {Object} TutorialStep
  * @property {string} id
@@ -113,7 +117,8 @@ export const DEFEAT = Object.freeze({
  * @property {string} anchor        logical target key resolved by the scene that owns the step
  * @property {string[]} [after]     steps that must be seen before this one can show
  * @property {string[]} seenOn      the events that mark it seen (whether or not it is on screen: the player already knows it)
- * @property {number} [timeoutSec]  seen after this long ON SCREEN (never blocks the player)
+ * @property {number} [timeoutSec]  seen after this long ON SCREEN, all in all, while somebody is there and not yet doing it (18L). Only what the game cannot go on without has none
+ * @property {boolean} [lesson]  a control of the battle: left alone until its time is up, it is the only one of its battle (18L)
  * @property {boolean} [activeOnly]  its events only mark it seen while it is the step on screen (B3: a capture before it showed should still show it)
  * @property {string} [needs]       a feature flag that must be on (supply lines, works, frontier): the step stays silent until that feature lands
  * @property {boolean} [afterDone] it may show after the first tutorial is done (founding a dynasty sets `tutorial.done`): Phase 5 features of later dynasties
@@ -126,43 +131,43 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'W2', scene: 'world', text: 'Click a glowing region to see what it offers.', textTouch: 'Tap a glowing region to see what it offers.', anchor: 'region', after: ['W1'], seenOn: ['regionSelected'] },
   { id: 'W3', scene: 'world', text: 'Attack! Battles take a minute or two.', anchor: 'attack', seenOn: ['battleStart'] },
   { id: 'B1', scene: 'battle', text: "Drag from your War Camp to a settlement. The arrow turns green and says 'capture' if you'll take it.", textTouch: "Drag from your War Camp to a settlement. Green: you'll take it.", anchor: 'camp', seenOn: ['send'] },
-  { id: 'B2', scene: 'battle', text: 'Choose how much to send: press 1–4 or tap the bar.', textTouch: 'Choose how much to send: tap the bar.', anchor: 'sendBar', after: ['B1'], seenOn: ['sizeChanged'] },
+  { id: 'B2', scene: 'battle', text: 'Choose how much to send: press 1–4 or tap the bar.', textTouch: 'Choose how much to send: tap the bar.', anchor: 'sendBar', after: ['B1'], seenOn: ['sizeChanged'], lesson: true, timeoutSec: HINT_PACE.lessonSec },
   { id: 'B3', scene: 'battle', text: 'Captured settlements grow troops for you. Take their keep (the castle) to win.', anchor: 'enemyKeep', after: ['B1'], seenOn: ['capture'], activeOnly: true, timeoutSec: 10 },
   {
-    id: 'B4', scene: 'battle', anchor: 'twoSites', after: ['B1'], seenOn: ['multiSend'],
+    id: 'B4', scene: 'battle', anchor: 'twoSites', after: ['B1'], seenOn: ['multiSend'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
     text: 'Click your settlements to select several (or shift-drag to lasso, A for all), then click a target.',
     textTouch: 'Tap your settlements to select several, then tap a target.',
   },
   {
-    id: 'B5', scene: 'battle', anchor: 'rally', after: ['B1'], seenOn: ['rally'],
+    id: 'B5', scene: 'battle', anchor: 'rally', after: ['B1'], seenOn: ['rally'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
     text: 'Rally: every settlement you own sends half its troops to one place at once. Press Q or tap Rally, then pick the target.',
     textTouch: 'Rally: every settlement you own sends half its troops to one place at once. Tap Rally, then tap the target.',
     textAim: 'Now pick where everyone goes: click a settlement.',
   },
   {
-    id: 'C1', scene: 'battle', anchor: 'supply', after: ['B1'], seenOn: ['supplyCreated'], needs: 'supply',
+    id: 'C1', scene: 'battle', anchor: 'supply', after: ['B1'], seenOn: ['supplyCreated'], needs: 'supply', lesson: true, timeoutSec: HINT_PACE.lessonSec,
     text: 'Set up a supply line: Ctrl-drag (or long-press, or switch on Auto) and troops keep flowing on their own.',
     textTouch: 'Set up a supply line: long-press a settlement, then drag. Or switch on Auto.',
   },
   { id: 'C2', scene: 'battle', text: 'You can only attack where your land touches theirs. Take the near settlements first.', anchor: 'blocked', after: ['B1'], seenOn: [], needs: 'supply', timeoutSec: 6 },
   {
-    id: 'C3', scene: 'battle', anchor: 'pauseSpeed', after: ['B1'], seenOn: ['pauseOrSpeed'],
+    id: 'C3', scene: 'battle', anchor: 'pauseSpeed', after: ['B1'], seenOn: ['pauseOrSpeed'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
     text: 'Space pauses. The speed button runs the battle faster.',
     textTouch: 'Tap pause to stop the battle. The speed button runs it faster.',
   },
   {
-    id: 'P1', scene: 'battle', anchor: 'firestorm', seenOn: ['firestorm'],
+    id: 'P1', scene: 'battle', anchor: 'firestorm', seenOn: ['firestorm'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
     text: 'Firestorm: press W (or tap it), then click where it should land. Powers recharge; watch the ring.',
     textTouch: 'Firestorm: tap it, then tap where it should land. Powers recharge; watch the ring.',
   },
   {
-    id: 'P2', scene: 'battle', anchor: 'selection', after: ['B4'], seenOn: ['selectionCleared'],
+    id: 'P2', scene: 'battle', anchor: 'selection', after: ['B4'], seenOn: ['selectionCleared'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
     text: 'Right-click or Esc clears your selection.',
     textTouch: 'Tap an empty spot to clear your selection.',
   },
   { id: 'M1', scene: 'world', calm: true, text: 'Spend gold in the War Council to grow stronger.', anchor: 'council', seenOn: ['councilOpened'] },
-  { id: 'M2', scene: 'world', intro: 'scout', text: 'Scout a region to see its garrisons and weak point.', anchor: 'scout', after: ['M1'], seenOn: ['scouted'] },
-  { id: 'M3', scene: 'world', calm: true, onCard: true, intro: 'works', text: 'Build Works in your regions: Barracks and Stables help the battles next to them.', anchor: 'worksRegion', after: ['M1'], seenOn: ['workBuilt'], needs: 'works' },
+  { id: 'M2', scene: 'world', intro: 'scout', text: 'Scout a region to see its garrisons and weak point.', anchor: 'scout', after: ['M1'], seenOn: ['scouted'], timeoutSec: HINT_PACE.lessonSec },
+  { id: 'M3', scene: 'world', calm: true, onCard: true, intro: 'works', text: 'Build Works in your regions: Barracks and Stables help the battles next to them.', anchor: 'worksRegion', after: ['M1'], seenOn: ['workBuilt'], needs: 'works', timeoutSec: HINT_PACE.systemSec },
   { id: 'M4', scene: 'world', text: 'Found a Dynasty: start again, stronger, on a new continent.', anchor: 'realm', seenOn: ['realmOpened'] },
   // the Living Frontier (DESIGN 10.1, 10.3, 10.5): a war band is coming (on the map, or while you fight elsewhere); two battles at once; fortify the border
   {
@@ -179,7 +184,7 @@ export const TUTORIAL_STEPS = Object.freeze([
     textTouch: 'Two battles at once: tap one in the tray to switch. The other keeps going.',
   },
   {
-    id: 'F4', scene: 'world', calm: true, onCard: true, intro: 'fortify', anchor: 'fortRegion', seenOn: ['fortBuilt'], needs: 'frontier',
+    id: 'F4', scene: 'world', calm: true, onCard: true, intro: 'fortify', anchor: 'fortRegion', seenOn: ['fortBuilt'], needs: 'frontier', timeoutSec: HINT_PACE.systemSec,
     text: 'Fortify your border: Arrow Towers and Walls defend a region when it is attacked.',
   },
   // Generals and Renown (DESIGN 10.11, 10.12)

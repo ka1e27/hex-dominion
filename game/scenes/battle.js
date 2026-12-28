@@ -1468,6 +1468,7 @@ export function createBattleScene(services) {
     const own = battle.sites.filter((s) => s.owner === PLAYER_OWNER);
     return {
       scene: 'battle',
+      battle: run.id,
       live: phase === 'live',
       t: battle.t,
       battlesBefore: state.stats.battlesWon + state.stats.battlesLost,
@@ -1477,6 +1478,7 @@ export function createBattleScene(services) {
       rallyReady: powerReady('rally'),
       firestormReady: powerReady('firestorm'),
       selectedCount: selection.size,
+      aiming: !!targeting && targeting.power === 'rally',
       noRouteSeen,
       hasBlocked: !!blockedSite(),
       // the Living Frontier's steps (F2, F3)

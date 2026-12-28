@@ -139,8 +139,24 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
 
     // 4. a press on a card takes it
     const pickId = (second.find((c) => !['scorchedEarth', 'engineers'].includes(c.id)) || second[0]).id; // the Duo below needs both of its halves free
+    // (every frame is looked at until the draft is gone: the card dims under the mouse, then lifts, and the other two fall away; the animation that dealt them held all three still, 18I)
+    await q((id) => {
+      const seen = window.__pick = { dims: 1, lifts: 1, others: 1 }; const draft = document.querySelector('.boon-draft');
+      const look = () => {
+        if (draft.hidden) return;
+        for (const c of draft.querySelectorAll('.boon-card')) {
+          const s = getComputedStyle(c); const scale = s.transform === 'none' ? 1 : new DOMMatrix(s.transform).a;
+          if (c.dataset.boon !== id) seen.others = Math.min(seen.others, Number(s.opacity)); else { seen.dims = Math.min(seen.dims, Number(s.opacity)); seen.lifts = Math.max(seen.lifts, scale); }
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    }, pickId);
     ok(await pressSel(`.boon-card[data-boon="${pickId}"]`), tag(`a press on ${pickId}`));
     ok(await t.waitFor(() => { const d = document.querySelector('.boon-draft'); return !!d && d.hidden; }, 5000), tag('the draft closes after the pick'));
+    const pick = await q(() => window.__pick);
+    ok(pick.lifts > 1.02 && pick.others < 0.6, tag(`the chosen card lifted and the others fell away (${pick.lifts.toFixed(2)} times its size; the others down to ${pick.others.toFixed(2)})`));
+    if (!mobile) ok(pick.dims < 0.97, tag(`it dimmed under the press (down to ${pick.dims.toFixed(2)})`)); // (an imitated finger never presses a control in Chrome)
     const b1 = await boons();
     ok(b1.owned.includes(pickId) && !b1.pending, tag(`${pickId} is owned; nothing pending`));
     ok(await t.waitFor(() => window.__hd.scene === 'world', 10000), tag('the map is reached'));

@@ -167,14 +167,15 @@ function smallIntList(value) {
  * it covered (W0 to W3, B1, B3, B5, M1) and will meet the new ones (send size, selecting several, supply lines, pause and speed, powers, scouting,
  * works, the dynasty) when they become relevant.
  * @param {unknown} raw
- * @returns {{ seen: Object<string, boolean>, done: boolean }}
+ * @returns {{ seen: Object<string, boolean>, done: boolean, sec?: Object<string, number> }}
  */
 export function migrateTutorial(raw) {
   const src = plainObject(raw);
   const seen = {};
   if (src.seen && typeof src.seen === 'object' && !Array.isArray(src.seen)) {
     for (const [id, v] of Object.entries(src.seen)) if (v && /^[A-Z]\d{1,2}$/.test(id)) seen[id] = true;
-    return { seen, done: !!src.done };
+    const sec = Object.entries(plainObject(src.sec)).filter(([id, v]) => /^[A-Z]\d{1,2}$/.test(id) && !seen[id] && Number.isFinite(v) && v > 0);
+    return { seen, done: !!src.done, ...(sec.length ? { sec: Object.fromEntries(sec) } : {}) };
   }
   const OLD_ORDER = [['W0', 'W1'], ['W2'], ['W3'], ['B1'], ['B3'], ['B5'], ['M1']];
   const reached = src.done ? OLD_ORDER.length : Math.max(0, Math.min(OLD_ORDER.length, num(src.step, 0)));

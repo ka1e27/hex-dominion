@@ -140,6 +140,8 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 | M3 | after the 3rd conquest | "Build Works in your regions: Barracks and Stables help the battles next to them."; its card open: "Tap Build"; the list open: "Pick Barracks" | an owned frontier region, its Build button, Barracks | a Work built |
 | M4 | continent conquered | "Found a Dynasty: start again, stronger, on a new continent." | Realm button | Realm opened |
 
+B2, B4, B5, C1, C3, P1 and P2 also end after 25 s on the screen, and then no other of them comes in that battle; M2 ends after 25 s, M3 after 40 s, over all visits together (PLAN-PHASE18 18L).
+
 The `?` button in the battle HUD shows a one-screen controls card (mouse/keyboard and touch
 columns) covering every control above.
 

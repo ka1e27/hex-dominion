@@ -1,5 +1,5 @@
-// Real-browser checks for the map's panels and presses (PLAN-PHASE17 17L; run by tools/check.mjs, `--only=panels`): three pages side by side, then two more, seed 7
-// (PANELS_ONLY=desktop,phone: those of the five alone).
+// Real-browser checks for the map's panels and presses (PLAN-PHASE17 17L; run by tools/check.mjs, `--only=panels`): three pages side by side, then two more, then the last two, seed 7
+// (PANELS_ONLY=desktop,phone: those of the parts alone).
 // Real clicks, taps and keys; dev hooks only set the stage and read state.
 //   desktop  1. settings changed on the title are there after a reload, and nothing else of the save moved
 //            2. M twice: the toast's icon goes with its words        3. Settings > Copy copies the realm of NOW
@@ -22,6 +22,8 @@
 //               chance; still there after a reload, and gone once the army is clearly stronger (PLAN-PHASE18 18D)
 //   hints   16. paced as the player has them (every other check skips their waits): "Build Works" waits for a quiet map and leads on inside the card of the region it points
 //               at, to Build and to Barracks; a rival's card has the screen for itself; and the first war band is explained although that lesson still waits (PLAN-PHASE18 18K)
+//   lessons 17. paced as the player has them: "Choose how much to send", left alone, leaves the battle to the player, and the next battle brings the next control; Rally's words
+//               stay while it waits for its target. And a hint nobody is there to read waits for somebody to come back (PLAN-PHASE18 18L)
 import { makeOpen } from './robustChecks.mjs';
 
 async function begin(open, url, opts, sleep) {
@@ -793,6 +795,89 @@ async function hints(open, BASE, ok, sleep, allErrors) {
   }
 }
 
+async function lessons(open, BASE, ok, sleep, allErrors) {
+  const url = `${BASE}/index.html?dev=1&seed=7`;
+  const words = () => { const c = document.querySelector('.coach'); return c.hidden ? '' : c.querySelector('.coach-text').textContent; };
+  const says = (t, start, ms) => t.waitFor((w) => { const c = document.querySelector('.coach'); return !c.hidden && c.querySelector('.coach-text').textContent.startsWith(w); }, ms, start);
+  const quiet = (t, ms) => t.waitFor(() => document.querySelector('.coach').hidden, ms);
+  /** A few regions, the player's own pace, and only these steps left to teach, some with a part of their time gone. */
+  const stage = (t, left, sec) => t.page.eval(async ([ids, gone]) => {
+    const { TUTORIAL_STEPS } = await import(new URL('game/scenes/timing.js', document.baseURI).href);
+    for (const b of document.querySelectorAll('.toasts .toast-close')) b.click();
+    window.__hd.state.tutorial = { seen: Object.fromEntries(TUTORIAL_STEPS.filter((s) => !ids.includes(s.id)).map((s) => [s.id, true])), done: false, sec: gone };
+    window.__HD_TEST_NO_PACING = false;
+  }, [left, sec]);
+  const begun = async (t, regions) => {
+    const there = await t.enter();
+    await t.page.eval((n) => { const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.conquerRegions(n); hd.state.stats.battlesWon = 3; }, regions);
+    await sleep(3000);
+    return there;
+  };
+
+  const battles = async () => {
+    const t = await begin(open, url, { width: 390, height: 844, mobile: true }, sleep);
+    const p = t.page;
+    const say = (s) => `panels lessons: ${s}`;
+    const attack = async () => { await p.eval(() => { const hd = window.__hd; hd.startBattle(hd.challengeNext()); }); return t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 15000); };
+    try {
+      ok(await begun(t, 3), say('the game starts'));
+      await stage(t, ['B2', 'C3'], { B2: 23 });
+      await p.eval(() => { window.__hd.state.settings.hints = true; });
+      ok(await attack() && await says(t, 'Choose how much to send', 5000), say('a battle that is not the first: how much to send'));
+      const from = Date.now();
+      const left = await quiet(t, 6000);
+      let other = '';
+      while (left && !other && Date.now() - from < 13000) { await sleep(400); other = await p.eval(words); }
+      ok(left && !other, say(`left alone it leaves the battle to the player, and no other lesson takes its place${left ? other && ` ("${other}")` : `: still there after 6 s, with 2 of its 25 s left ("${await p.eval(words)}")`}`));
+      await p.eval(() => window.__hd.winBattle());
+      ok(await t.waitFor(() => [...document.querySelectorAll('.results-action')].some((b) => b.getClientRects().length && !b.disabled), 20000), say('the battle is won'));
+      await sleep(900);
+      await t.clickSel('.results-action');
+      await t.waitFor(() => window.__hd.scene === 'world', 15000);
+      await sleep(800);
+      ok(await attack() && await says(t, 'Tap pause to stop the battle', 14000), say(`the next battle brings the next control (it says "${await p.eval(words)}")`));
+      // Rally has two steps: its time stands still while it waits for its target
+      await stage(t, ['B5'], { B5: 5 });
+      await p.eval(() => window.__hd.services.battles.setSpeed(3));
+      const rally = await says(t, 'Rally: every settlement', 12000);
+      await t.clickSel('.power-btn');
+      const aims = await says(t, 'Now pick where everyone goes', 3000);
+      await p.eval(() => { window.__hd.state.tutorial.sec.B5 = 24.5; });
+      await sleep(2500);
+      const still = await p.eval(words);
+      await t.clickSel('.power-btn'); // (put away again)
+      ok(rally && aims && /^Now pick/.test(still) && await quiet(t, 4000), say(`Rally's words stay while it waits for its target, and end like any other's when it does not ("${still}")`));
+      ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+    } finally {
+      allErrors.push(...t.unexpected());
+      await p.close();
+    }
+  };
+
+  const away = async () => {
+    const t = await begin(open, url, { width: 1280, height: 720 }, sleep);
+    const p = t.page;
+    const say = (s) => `panels lessons, nobody there: ${s}`;
+    const read = () => !!window.__hd.state.tutorial.seen.V1;
+    try {
+      ok(await begun(t, 6), say('the game starts'));
+      await stage(t, ['V1'], { V1: 7 });
+      await sleep(18500); // (the last press was the title's: 20 s ago somebody is no longer there)
+      await p.eval(() => { const hd = window.__hd; hd.services.pacer.introduce('variety'); hd.state.settings.hints = true; });
+      const came = await says(t, 'Some regions hold a treasure', 12000);
+      await sleep(11000);
+      ok(came && await says(t, 'Some regions hold a treasure', 100) && !await p.eval(read), say(`a hint waits on a map that nobody touches, however long (it says "${await p.eval(words)}")`));
+      await p.mouse('mouseMoved', 700, 600, 'none', 0);
+      ok(await t.waitFor(read, 5000) && await quiet(t, 1000), say('the mouse moves: its last 3 s run, and it has been read'));
+      ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+    } finally {
+      allErrors.push(...t.unexpected());
+      await p.close();
+    }
+  };
+  await Promise.all([battles(), away()]);
+}
+
 export async function mapPanelChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== panels: the map\'s panels and presses, desktop and phone ==');
   const open = makeOpen(launch, sleep);
@@ -800,4 +885,5 @@ export async function mapPanelChecks({ launch, BASE, ok, sleep, allErrors }) {
   const wanted = (parts) => parts.filter((part) => !only || only.includes(part.name)).map((part) => part(open, BASE, ok, sleep, allErrors));
   await Promise.all(wanted([desktop, realm, phone]));
   await Promise.all(wanted([defeat, hints]));
+  await Promise.all(wanted([lessons]));
 }

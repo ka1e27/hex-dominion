@@ -1082,7 +1082,10 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - A random player (18G): tools/randomPlayer.mjs taps all over the running game in an order nobody thought of, against rules that must always hold. It found that the War Council's answer to a purchase
     could not be read on a phone ("Boug...", live too).
   - No line across the shade round a battle, no bright strip at the screen's edge when the field shakes (18H, live too): most battles on a phone held sideways began with one.
-  - No box of the browser's own under a finger, blue in Chrome, grey on an iPhone; every control dims while it is pressed (18I, live too).
+  - No box of the browser's own under a finger, blue in Chrome, grey on an iPhone; every control dims while it is pressed (18I, live too). And the Boon cards show the pick: the chosen one lifts, the
+    others fall away. It had been drawn so from the start and never been seen (live too).
   - The last 5 px of a war band's or a Vendetta's "Go" put the notice away on every touch screen (18J, live too).
   - "Build Works", "Fortify your border" and the Festival's hint lead on inside the card now, and an ignored one no longer keeps the first war band's, world event's and Vendetta's hints away (18K, live
     too). The checks had skipped the hints' waits, and with them the fault; one check runs at the player's pace now.
+  - A hint nobody follows ends by itself (18L, live too). "Choose how much to send", ignored, stood over every battle from the second one on, and neither Rally nor supply lines, pause or Firestorm was
+    ever taught; "Build Works" did the same to all the systems after it. Now each battle brings the next control, as the design had it, and a hint waits while nobody is there to read it.

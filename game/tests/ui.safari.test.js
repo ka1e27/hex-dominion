@@ -59,6 +59,16 @@ test('every control shows that it is pressed: by a look of its own, or it dims (
   for (const kind of own) assert.ok(says(kind, 'transform'), `${kind} is left out, so it has a pressed look of its own`);
 });
 
+test('no animation keeps its last frame on a control: it wins over every look of its own, and a Boon card showed neither a press nor that it was chosen (18I)', () => {
+  const ui = new URL('../ui/', import.meta.url);
+  const controls = new Set(readdirSync(ui).filter((f) => f.endsWith('.js')).flatMap((f) => [...readFileSync(new URL(f, ui), 'utf8').matchAll(/h\('button((?:\.[\w-]+)+)/g)].flatMap(([, kinds]) => kinds.slice(1).split('.'))));
+  assert.ok(controls.has('boon-card') && controls.size > 60, `the scan reads the buttons (${controls.size} kinds)`);
+  const keeps = (declarations) => declarations.some(([name, value]) => /^animation(-fill-mode)?$/.test(name) && /\b(both|forwards)\b/.test(value));
+  const last = (selector) => [...selector.trim().split(/[\s>+~]+/).pop().split('::')[0].matchAll(/\.([\w-]+)/g)].map((m) => m[1]);
+  const held = SHEETS.flatMap((file) => blocksOf(file).filter(([, declarations]) => keeps(declarations)).flatMap(([list]) => list.split(',').filter((x) => !x.includes('::') && last(x).some((kind) => controls.has(kind))).map((x) => `${file.split('/').pop()}: ${x.trim()}`)));
+  assert.deepEqual(held, []);
+});
+
 test("Settings' scrollbar has its room from the start: coming later it narrowed the banner styles, and Safari on a Mac kept their buttons too low for the words", () => {
   assert.equal(saidOf('../styles/components/overlays.css', '.settings-body').get('overflow-y'), 'scroll');
 });

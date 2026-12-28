@@ -1440,7 +1440,8 @@ function boot() {
   // does, for all its camera moves: the picture drifts five to eight pixels a second. A window that changes its size empties the canvas: a frame left out then
   // would be seen, an empty one.
   const rest = createRest(MAP_REST);
-  for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'resize']) window.addEventListener(type, () => rest.wake(performance.now()), { capture: true, passive: true });
+  let touchedAtMs = 0;
+  for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'resize']) window.addEventListener(type, () => { touchedAtMs = performance.now(); rest.wake(touchedAtMs); }, { capture: true, passive: true });
 
   // Layout flags on #ui for the CSS (Phase 8 perf): the panels used to be placed by `#ui:has(...)` rules, and ANY change inside #ui (the gold counter, a
   // badge) made the browser re-match them and restyle the toasts, the tray and the leader banner every frame. These attributes carry the same facts and are
@@ -1622,9 +1623,10 @@ function boot() {
       const pop = idleTicker.tick(devSpeedX8 ? incomeSec * 8 : incomeSec);
       if (pop) services.pendingIdlePop = { ...pop, epoch: container.epoch };
       if (sceneManager.name !== 'title') cur().state.stats.playSec += dt;
-      // A timed hint (step 0 lasts 5 s, step 4 lasts 10 s) counts down only while it is ON SCREEN: it used to
+      // A hint's time (W0 has 5 s, B3 has 10 s) runs only while it is ON SCREEN: it used to
       // start on the title screen, so a player who lingered there never saw the first hint at all.
-      if (!ui.coach.el.hidden) tutorial.update(dt);
+      // And only while somebody is there: the game is left open for hours, and the hints of three new systems came and went unread (PLAN-PHASE18 18L).
+      if (!ui.coach.el.hidden) tutorial.update(dt, (nowMs - touchedAtMs) / 1000);
       // Prosperity is wall-clock, like income: it keeps ticking through battles, but only the world scene
       // celebrates. (Not on the title screen: nothing is being played there.)
       if (sceneManager.name !== 'title' && !container.inSandbox && nowMs - lastProsperityMs > 5000) {

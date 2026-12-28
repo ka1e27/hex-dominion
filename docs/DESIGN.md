@@ -499,6 +499,9 @@ Principles:
 - **One hint at a time.** One with a clock (a war band, an offer, the Dragon's warning) goes before one that waits for the
   player, for twelve seconds at most; the other comes back after it. A hint about a region leads on inside that region's card
   ("Tap Build", "Pick Barracks"); a rival's card has the screen for itself.
+- **A hint nobody follows ends by itself.** A battle's control has 25 s on the screen; left alone, it is the only one of its battle, and the next battle brings the next. Scout has 25 s in all, Works and
+  Fortify 40. The time runs only while somebody is there, and not while the player is doing what the hint says. Only what the game cannot go on without waits for ever: the region, Attack, the first
+  drag, the War Council, the next dynasty.
 - "Replay tutorial" in Settings starts it again.
 - The `?` controls card lists everything, with mouse/keyboard and touch columns: every key of the key map, under the player's own names for them.
   The column of what the player uses (a finger or the mouse) comes first: on a phone the two stand one under the other.

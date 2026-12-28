@@ -77,8 +77,9 @@ export const PLAYER_FACTION = 0;
  * @property {GameStats} stats
  * @property {GameSettings} settings
  * @property {import('./chronicleState.js').Chronicle} chronicle  the realm's story: this dynasty's chapter plus lifetime highlights (meta/chronicle.js); lifetime state, kept by Found a Dynasty
- * @property {{ seen: Object<string, boolean>, done: boolean }} tutorial  the tutorial steps the player has seen or done (ids like 'W0', 'B1'; see
- *   scenes/timing.js TUTORIAL_STEPS); `done` switches every hint off. Saves from before this shape ({ step, done }) are migrated by save.js.
+ * @property {{ seen: Object<string, boolean>, done: boolean, sec?: Object<string, number> }} tutorial  the tutorial steps the player has seen or done (ids like 'W0', 'B1';
+ *   see scenes/timing.js TUTORIAL_STEPS); `done` switches every hint off; `sec` how long an unseen one has been on the screen (PLAN-PHASE18 18L). Saves from before this
+ *   shape ({ step, done }) are migrated by save.js.
  * @property {number} saveSeq             rises with every write of the save: two tabs of the same origin must not overwrite each other (app/autosave.js)
  * @property {number} lastSeen            up to when its income is paid, ms (stamped by every save: when the game last ran)
  * @property {object[]} battles         every running battle (BattleRun[], ARCHITECTURE 10.2), for resume; replaces `battle`
