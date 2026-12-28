@@ -126,6 +126,16 @@ async function runViewport(vp) {
       }
     }
   };
+  /** Somebody is there: the mouse moves a little, a finger nudges the map and puts it back. A hint nobody follows ends by itself, but on the map only while somebody is there (PLAN-PHASE18 18L). */
+  let hereAt = 0;
+  const here = async () => {
+    const x = Math.round(W * 0.5);
+    const y = Math.round(H * 0.6);
+    if (!touch) { for (const dx of [6, 0]) await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + dx, y, button: 'none', buttons: 0 }); return; }
+    await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    for (const dx of [8, 16, 24, 16, 8, 0, 0, 0]) { await page.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y, id: 1 }] }); await sleep(dx ? 16 : 60); }
+    await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
   const key = async (k, code, vk) => {
     await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk });
     await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
@@ -288,6 +298,7 @@ async function runViewport(vp) {
         await sleep(3500);
       } else if (!t && acted.has('end') && since > 14) done = true;
       else if (acted.has('end') && /found a dynasty/i.test(t) && since > 2) done = true;
+      else if (t && since > 4 && Date.now() - hereAt > 6000) { hereAt = Date.now(); await here(); }
     } else if (s.scene === 'battle') {
       if (s.phase === 'live' && battleStartWall === 0) { battleStartWall = Date.now(); battleNo += 1; }
       if (s.results) { await click('.results-action'); battleStartWall = 0; await sleep(1500); continue; }

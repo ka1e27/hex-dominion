@@ -52,7 +52,7 @@ export const HINT_PACE = Object.freeze({
   // PLAN-PHASE18 18L: a hint nobody follows ends by itself after so long on the screen, all in all; ignored, one kept every later one away for good
   lessonSec: 25,           // a control (it leaves the battle to the player then, and the next battle brings the next one), and Scout
   systemSec: 40,           // a system that takes several steps: Works, Fortify
-  hereSec: 20,             // ... and its time runs only while somebody is there: the last press, key or moved mouse is no longer ago than this
+  hereSec: 20,             // ... and on the map its time runs only while somebody is there: the last press, key or moved mouse is no longer ago than this
   // W2 flies to its region once the map has stood still this long, no finger on it; a flight the player's own hand cut short is made once more, after a longer rest
   frameRestSec: Object.freeze([0.5, 2.5]),
 });
@@ -106,7 +106,7 @@ export const DEFEAT = Object.freeze({
  * are eligible (the urgent ones first), `after` lists steps that must be seen first, and the rules that say WHEN a step is eligible live in game/app/tutorialRules.js.
  * @typedef {Object} TutorialStep
  * @property {string} id
- * @property {'world'|'battle'} scene
+ * @property {'world'|'battle'} [scene]  without one it shows in both (F1)
  * @property {boolean} [urgent]  a war band, an offer, a battle twist: never waits for HINT_PACE.newHintGapSec (Phase 10A), nor behind a step that is up; it gives the turn back by itself, so it has a timeoutSec (18K)
  * @property {boolean} [calm]  waits for HINT_PACE.calmSec of quiet on the map (Phase 10A)
  * @property {boolean} [onCard]  a calm step that leads on inside the card of a region of yours: once it is up it keeps its turn there (PLAN-PHASE18 18K)
@@ -169,13 +169,10 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'M2', scene: 'world', intro: 'scout', text: 'Scout a region to see its garrisons and weak point.', anchor: 'scout', after: ['M1'], seenOn: ['scouted'], timeoutSec: HINT_PACE.lessonSec },
   { id: 'M3', scene: 'world', calm: true, onCard: true, intro: 'works', text: 'Build Works in your regions: Barracks and Stables help the battles next to them.', anchor: 'worksRegion', after: ['M1'], seenOn: ['workBuilt'], needs: 'works', timeoutSec: HINT_PACE.systemSec },
   { id: 'M4', scene: 'world', text: 'Found a Dynasty: start again, stronger, on a new continent.', anchor: 'realm', seenOn: ['realmOpened'] },
-  // the Living Frontier (DESIGN 10.1, 10.3, 10.5): a war band is coming (on the map, or while you fight elsewhere); two battles at once; fortify the border
+  // the Living Frontier (DESIGN 10.1, 10.3, 10.5): a war band is coming (on the map, or while you fight elsewhere: whichever comes first; it had been two steps,
+  // F1 and F2, and the same words were told twice within a minute); two battles at once; fortify the border
   {
-    id: 'F1', scene: 'world', urgent: true, anchor: 'raidGo', seenOn: ['raidGo', 'defenseStarted'], needs: 'frontier', timeoutSec: 12,
-    text: 'A war band is coming! Press Go to defend it yourself, or let your Captain hold it.',
-  },
-  {
-    id: 'F2', scene: 'battle', urgent: true, anchor: 'raidGo', seenOn: ['raidGo', 'defenseStarted'], needs: 'frontier', timeoutSec: 12,
+    id: 'F1', urgent: true, anchor: 'raidGo', seenOn: ['raidGo', 'defenseStarted'], needs: 'frontier', timeoutSec: 12,
     text: 'A war band is coming! Press Go to defend it yourself, or let your Captain hold it.',
   },
   {

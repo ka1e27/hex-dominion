@@ -1089,3 +1089,4 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     too). The checks had skipped the hints' waits, and with them the fault; one check runs at the player's pace now.
   - A hint nobody follows ends by itself (18L, live too). "Choose how much to send", ignored, stood over every battle from the second one on, and neither Rally nor supply lines, pause or Firestorm was
     ever taught; "Build Works" did the same to all the systems after it. Now each battle brings the next control, as the design had it, and a hint waits while nobody is there to read it.
+  - The first war band is explained once (18M, live too): the same words came in the battle and again on the map.

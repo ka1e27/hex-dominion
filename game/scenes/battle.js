@@ -1481,7 +1481,7 @@ export function createBattleScene(services) {
       aiming: !!targeting && targeting.power === 'rally',
       noRouteSeen,
       hasBlocked: !!blockedSite(),
-      // the Living Frontier's steps (F2, F3)
+      // the Living Frontier's steps (F1, F3)
       incoming: (state.frontier && state.frontier.incoming || []).length,
       raidToast: !!raidGoButton(),
       runs: manager.list().length,
@@ -1496,7 +1496,7 @@ export function createBattleScene(services) {
     };
   }
 
-  /** The Go button of the newest incoming raid's toast (tutorial F2), or null. */
+  /** The Go button of the newest incoming raid's toast (tutorial F1), or null. */
   function raidGoButton() {
     if (!ui.toasts.el.firstElementChild) return null;
     const btns = [...document.querySelectorAll('.toasts > .toast:not(.is-out) .toast-action')].filter((b) => b.getClientRects().length && /^raid-/.test(b.closest('.toast').dataset.id || ''));

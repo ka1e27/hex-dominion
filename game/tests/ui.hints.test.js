@@ -114,12 +114,17 @@ test('the step table and the rules agree: every step has a rule, a scene and a w
   assert.equal(new Set(ids).size, ids.length);
   for (const s of TUTORIAL_STEPS) {
     assert.ok(RULES[s.id], `a rule for ${s.id}`);
-    assert.ok(s.scene === 'world' || s.scene === 'battle');
+    assert.ok(s.scene === 'world' || s.scene === 'battle' || (!s.scene && s.id === 'F1'), `${s.id} has a scene (a war band comes in both)`);
     // a step is seen by something the player does (`seenOn`) or by its own timeout (C2 leaves after 6 s, per PLAYFEEL §4)
     assert.ok(s.text.length > 10 && (s.seenOn.length > 0 || s.timeoutSec > 0), s.id);
     for (const a of s.after || []) assert.ok(ids.indexOf(a) >= 0 && ids.indexOf(a) < ids.indexOf(s.id), `${s.id} comes after ${a} in the table`);
   }
   assert.deepEqual(Object.keys(RULES).sort(), [...ids].sort());
+  // a hint about a region gives its turn away while that region is not on the screen: the controller asks with the fact that has the anchor's name (PLAN-PHASE18 18L)
+  const world = readFileSync(new URL('../scenes/world.js', import.meta.url), 'utf8');
+  const anchors = TUTORIAL_STEPS.filter((s) => s.scene === 'world' && /region$/i.test(s.anchor) && s.id !== 'W2').map((s) => s.anchor); // (W2 flies to its region)
+  assert.ok(anchors.length >= 8, anchors.join(' '));
+  for (const anchor of anchors) assert.match(world, new RegExp(`\\n {6}${anchor}: `), `the map reports ${anchor}`);
 });
 
 test('the first lesson of a battle is short on a phone: more than two lines of it lie over the enemy\'s keep on the narrowest ones (17U)', () => {

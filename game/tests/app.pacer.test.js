@@ -158,6 +158,26 @@ test('tutorial: an urgent step takes the turn of one that only waits for the pla
   assert.equal(b.tut.pick(battle)?.id, 'C1');
 });
 
+test('tutorial: the first war band is explained once, on the map or in a battle, whichever comes first', () => {
+  // it had been two steps, F1 and F2, with the same words: told in the battle, and again on the map 46 s later, about the same war band
+  const coming = { incoming: 1, raidToast: true };
+  for (const first of ['battle', 'map']) {
+    const { map, tut } = teach('F1');
+    const scenes = { map: { ...map, ...coming }, battle: fight(4, coming) };
+    const { text } = tut.pick(scenes[first]);
+    assert.match(text, /^A war band is coming!/, `told ${first === 'map' ? 'on the map' : 'in a battle'}`);
+    assert.equal(tut.pick(scenes[first === 'map' ? 'battle' : 'map'])?.text, text, 'and in the other place while it is not over');
+    tut.update(12);
+    for (const [where, facts] of Object.entries(scenes)) assert.equal(tut.pick(facts), null, `once told, it is not told again (${where})`);
+  }
+  const { map, tut } = teach('F1');
+  assert.deepEqual(['battle', 'world'].map(tut.anyPending), [true, true], 'both places look out for it');
+  assert.deepEqual(['battle', 'world'].map(teach('F3').tut.anyPending), [true, false], 'any other step belongs to one of them');
+  assert.equal(tut.pick(fight(4, { ...coming, live: false })), null, 'not before a battle begins or after its end');
+  assert.equal(tut.pick({ ...map, ...coming, raidToast: false }), null, 'not without the Go it points at');
+  assert.equal(tut.pick({ ...map, ...coming, incoming: 0 }), null, 'not once it has arrived');
+});
+
 // PLAN-PHASE18 18L. A player who only drags had "Choose how much to send" over every battle from the second one on, for all of it: no Rally, no supply lines, no pause, no Firestorm was ever
 // taught, and on the map "Build Works" stood for good and none of the systems after it was named.
 const fight = (battle, more) => ({
@@ -217,6 +237,24 @@ test('tutorial: a hint about something the game goes on without ends by itself, 
   assert.equal(tut.pick(facts)?.id, 'V1');
 });
 
+test('tutorial: a hint about a region that is not on the screen gives its turn to the next one', () => {
+  // its bubble is hidden then and its time stands still: a player who looked at another coast got no hint at all
+  const { map, tut } = teach('M3', 'H1');
+  const facts = { ...map, settingsBtn: true };
+  const elsewhere = { ...facts, outOfView: (id) => id === map.worksRegion };
+  assert.equal(tut.pick(facts)?.id, 'M3');
+  assert.equal(tut.pick(elsewhere)?.id, 'H1', 'a hint about a button is in view everywhere');
+  assert.equal(tut.pick({ ...elsewhere, settingsBtn: false }), null);
+  assert.equal(tut.pick({ ...facts, settingsBtn: false })?.id, 'M3', 'and it comes when its region is in view again');
+  // on the card of the region it leads on, wherever the region's name is under that card
+  for (const id of ['M3', 'F4', 'R1']) {
+    const on = teach(id);
+    assert.equal(on.tut.pick(on.map)?.id, id);
+    assert.equal(on.tut.pick({ ...on.map, cardOpen: true, calmSec: 0, ownCard: true, outOfView: () => true })?.id, id, `${id} on its card`);
+    assert.equal(teach(id).tut.pick({ ...on.map, outOfView: () => true }), null, `${id} does not begin out of view`);
+  }
+});
+
 test("tutorial: a hint's time is kept with the realm, and stands still while nobody is there or the player is doing what it says", () => {
   // most visits to an idle game are shorter than a hint's time
   const first = teach('M3', 'V1');
@@ -236,6 +274,12 @@ test("tutorial: a hint's time is kept with the realm, and stands still while nob
   assert.equal(away.tut.pick(facts)?.id, 'V1', 'it waits for somebody to come back');
   away.tut.update(0.2, 0);
   assert.equal(away.state.tutorial.seen.V1, true);
+  // whoever watches a battle is there: a player who finds nothing to do in it does not touch it either, and then it is "Stuck?" that has to come
+  const stuck = teach('C2');
+  const refused = fight(4, { hasBlocked: true, noRouteSeen: true });
+  assert.equal(stuck.tut.pick(refused)?.id, 'C2');
+  stuck.tut.update(6, 1000);
+  assert.equal(stuck.tut.pick(refused), null, 'a hint in a battle ends although nobody touches the screen');
   // the player is doing it: "Tap Build" stays on the card for as long as the card is open, "Now pick where everyone goes" while Rally waits for its target
   for (const id of ['M3', 'F4', 'R1']) {
     const { state, map, tut } = teach(id);

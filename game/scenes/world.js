@@ -1406,6 +1406,12 @@ export function createWorldScene(services) {
   /** The part of the screen the interface leaves free for the map (worldLayers.js freeRect), clear of a notch. */
   const mapRect = (opts) => freeRect(renderer.cssWidth, renderer.cssHeight, { ...uiEdges(), ...opts });
 
+  /** Does the region's label stand in that part (`rect`)? */
+  function labelInView(id, rect) {
+    const p = anchors[id] ? camera.worldToScreen(anchors[id].x, anchors[id].y) : null;
+    return !!p && p.x > rect.x0 && p.x < rect.x1 && p.y > rect.y0 && p.y < rect.y1;
+  }
+
   /** Frame every owned region plus its nearest frontier regions, centred in the free screen area. */
   function realmTarget() {
     const { state, world } = container.get();
@@ -1539,6 +1545,7 @@ export function createWorldScene(services) {
     if (slowFacts && nowMs - slowFactsAt < 250 && nowMs >= slowFactsAt) return slowFacts;
     slowFactsAt = nowMs;
     slowFacts = {
+      free: mapRect({ reserveCard: false }),
       frontierCount: derived.frontier.length,
       battlesWon: state.stats.battlesWon,
       conquests: Math.max(0, owned - 1),
@@ -1577,6 +1584,7 @@ export function createWorldScene(services) {
     if (busy) busyAtMs = nowMs;
     const action = cardOpen ? cardAction() : null;
     const scout = cardOpen ? cardScout() : null;
+    const slow = slowHintFacts(nowMs, state, world, owned);
     return {
       scene: 'world',
       // nothing modal in the way, and the scene has had a moment (the hint waits for the mists and the first framing)
@@ -1587,7 +1595,8 @@ export function createWorldScene(services) {
       calmSec: services.noPacing?.() && !busy ? Infinity : (nowMs - Math.max(busyAtMs, enteredAtMs)) / 1000, // (the checks skip the wait, not the rule)
       cardAttackable: isUp(action),
       cardUnscouted: isUp(scout) && !scout.disabled,
-      ...slowHintFacts(nowMs, state, world, owned),
+      ...slow,
+      outOfView: (id) => Number.isInteger(id) && id >= 0 && !labelInView(id, slow.free), // asked with the fact named like the hint's anchor: a region, or none (18L)
       raidToast: !!raidGoButton(),
       eventToast: !!eventToastEl(), // V5
       vendettaToast: !!vendettaGoButton(), // Q2
@@ -1854,9 +1863,7 @@ export function createWorldScene(services) {
     const area = Math.max(1, (b.x - a.x) * (b.y - a.y));
     const inW = Math.max(0, Math.min(b.x, rect.x1) - Math.max(a.x, rect.x0));
     const inH = Math.max(0, Math.min(b.y, rect.y1) - Math.max(a.y, rect.y0));
-    const label = anchors[id] ? camera.worldToScreen(anchors[id].x, anchors[id].y) : null;
-    const labelIn = !!label && label.x > rect.x0 && label.x < rect.x1 && label.y > rect.y0 && label.y < rect.y1;
-    if (labelIn && (inW * inH) / area >= 0.7) { w2Framed = true; return false; } // comfortably on screen: nothing to do
+    if (labelInView(id, rect) && (inW * inH) / area >= 0.7) { w2Framed = true; return false; } // comfortably on screen: nothing to do
     w2Flights += 1;
     const home = world.regions.filter((r) => state.owner[r.id] === PLAYER_FACTION).map((r) => r.bbox);
     const u = unionBounds([...home, bb]);

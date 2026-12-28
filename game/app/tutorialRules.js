@@ -37,9 +37,8 @@ export const RULES = Object.freeze({
   // after the third conquest, while no Work has ever been built, and only while some owned region has a free slot and a hostile border to point at
   M3: (c) => c.panelsClosed && c.conquests >= 3 && c.ownedFrontierCount > 0 && c.worksDue && c.worksRegion >= 0,
   M4: (c) => c.panelsClosed && c.realmComplete,
-  // a war band on its way and its toast's Go on screen (F1 on the map, F2 in a battle elsewhere)
-  F1: (c) => c.incoming > 0 && c.raidToast,
-  F2: (c) => c.live && c.incoming > 0 && c.raidToast,
+  // a war band on its way and its toast's Go on screen, on the map (which has no `live`) or in a battle elsewhere
+  F1: (c) => c.live !== false && c.incoming > 0 && c.raidToast,
   // the first time two battles run at once, while the one you are not watching is in the tray
   F3: (c) => c.live && c.runs >= 2,
   // after the first raid, on a region of yours that borders a rival and still has a free fortification slot

@@ -23,7 +23,8 @@
 //   hints   16. paced as the player has them (every other check skips their waits): "Build Works" waits for a quiet map and leads on inside the card of the region it points
 //               at, to Build and to Barracks; a rival's card has the screen for itself; and the first war band is explained although that lesson still waits (PLAN-PHASE18 18K)
 //   lessons 17. paced as the player has them: "Choose how much to send", left alone, leaves the battle to the player, and the next battle brings the next control; Rally's words
-//               stay while it waits for its target. And a hint nobody is there to read waits for somebody to come back (PLAN-PHASE18 18L)
+//               stay while it waits for its target. A hint nobody is there to read waits for somebody to come back (PLAN-PHASE18 18L); a war band explained in a battle is not
+//               explained again on the map (18M)
 import { makeOpen } from './robustChecks.mjs';
 
 async function begin(open, url, opts, sleep) {
@@ -740,7 +741,7 @@ async function hints(open, BASE, ok, sleep, allErrors) {
   const tap = async (at) => { for (const [type, touchPoints] of [['touchStart', [at]], ['touchEnd', []]]) { await p.send('Input.dispatchTouchEvent', { type, touchPoints }); await sleep(60); } };
   try {
     ok(await t.enter(), say('the game starts'));
-    // six regions, and three lessons left: Works, whose turn it is among the new systems, and a war band's two
+    // six regions, and two lessons left: Works, whose turn it is among the new systems, and the war band's (an older game has two of these)
     await p.eval(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.conquerRegions(6); hd.grantGold(9000); });
     await sleep(3000);
     const id = await p.eval(async () => {
@@ -783,11 +784,25 @@ async function hints(open, BASE, ok, sleep, allErrors) {
       return { there, over };
     }, BASE);
     ok(feast.there && !feast.over.length, say(`the Festival's words on its card leave the region's name and whose it is in sight (${JSON.stringify(feast)})`));
-    // the lesson has its turn again, and nobody follows it: a war band comes
-    await p.eval(() => window.__hd.selectRegion(null));
-    const back = await t.waitFor(() => window.__hd.services.tutorial.current?.id === 'M3', 9000);
+    // the lesson has its turn again once its region is in view, and nobody follows it: a war band comes
+    await p.eval(async () => { const hd = window.__hd; hd.selectRegion(null); await new Promise((r) => setTimeout(r, 900)); const at = hd.regionScreenPos(hd.hintFacts().worksRegion); hd.camera.panBy(innerWidth / 2 - at.x, innerHeight / 2 - at.y); });
+    const back = await says('Build Works', 9000);
     await p.eval(() => window.__hd.raid(null, { sec: 90 }));
     ok(back && await says('A war band is coming!', 6000), say(`a war band's hint does not wait behind it (it says "${await p.eval(words)}")`));
+    // and the player looks at another part of the map: the lesson's region is not on the screen, and what is due there has its turn (18L)
+    const gone = await p.eval(async () => {
+      const hd = window.__hd; const { camera } = hd; const works = hd.hintFacts().worksRegion; const until = async (is) => { for (let i = 0; i < 50 && !is(); i += 1) await new Promise((r) => setTimeout(r, 100)); return is(); };
+      hd.state.tutorial.seen.F1 = true; hd.state.tutorial.seen.F2 = true;
+      const lesson = await until(() => hd.services.tutorial.current?.id === 'M3');
+      delete hd.state.tutorial.seen.J1; hd.state.stats.playSec += 152;
+      await new Promise((r) => setTimeout(r, 600));
+      const waits = hd.services.tutorial.current?.id === 'M3';
+      const at = hd.regionScreenPos(works); camera.panBy(at.x < innerWidth / 2 ? -innerWidth : innerWidth, 0);
+      await new Promise((r) => setTimeout(r, 300));
+      const now = hd.regionScreenPos(works);
+      return { lesson, waits, away: now.x < 0 || now.x > innerWidth };
+    });
+    ok(gone.lesson && gone.waits && gone.away && await says('New: Challenges', 4000), say(`its region out of view, it gives its turn to the next lesson (it says "${await p.eval(words)}"; ${JSON.stringify(gone)})`));
     ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
   } finally {
     allErrors.push(...t.unexpected());
@@ -820,7 +835,7 @@ async function lessons(open, BASE, ok, sleep, allErrors) {
     const say = (s) => `panels lessons: ${s}`;
     const attack = async () => { await p.eval(() => { const hd = window.__hd; hd.startBattle(hd.challengeNext()); }); return t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 15000); };
     try {
-      ok(await begun(t, 3), say('the game starts'));
+      ok(await begun(t, 6), say('the game starts')); // (six: a war band needs a rival on the border)
       await stage(t, ['B2', 'C3'], { B2: 23 });
       await p.eval(() => { window.__hd.state.settings.hints = true; });
       ok(await attack() && await says(t, 'Choose how much to send', 5000), say('a battle that is not the first: how much to send'));
@@ -847,6 +862,17 @@ async function lessons(open, BASE, ok, sleep, allErrors) {
       const still = await p.eval(words);
       await t.clickSel('.power-btn'); // (put away again)
       ok(rally && aims && /^Now pick/.test(still) && await quiet(t, 4000), say(`Rally's words stay while it waits for its target, and end like any other's when it does not ("${still}")`));
+      // a war band is explained once: read in the battle, it is not told again on the map while that war band is still coming (18M)
+      await p.eval(() => window.__hd.services.battles.setSpeed(1));
+      await stage(t, ['F1', 'F2'], { F1: 9, F2: 9 });
+      await p.eval(() => window.__hd.raid(null, { sec: 90 }));
+      const told = await says(t, 'A war band is coming!', 5000);
+      ok(told && await quiet(t, 6000) && await p.eval(() => window.__hd.battlePhase === 'live'), say(`a war band comes during a battle: its hint says so there, and ends (it says "${await p.eval(words)}")`));
+      await t.clickSel('.battle-map');
+      const map = await t.waitFor(() => window.__hd.scene === 'world' && !!document.querySelector('.toast .toast-action'), 8000);
+      let again = '';
+      for (let i = 0; map && !again && i < 15; i += 1) { await sleep(300); again = await p.eval(words); }
+      ok(map && !again && await p.eval(() => window.__hd.state.frontier.incoming.length === 1), say(`back on the map the war band is still coming, and the hint is not told a second time ("${again}")`));
       ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
     } finally {
       allErrors.push(...t.unexpected());

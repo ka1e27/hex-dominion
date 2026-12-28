@@ -139,8 +139,8 @@ Found by the random player on a tablet. The ✕ of a notice has an invisible squ
 - **An urgent hint gives the turn back by itself**, after twelve seconds on the screen at most. A war band's had no end: whoever leaves the defense to the Captain read "Press Go" at every raid.
 - On a phone the Festival's words on the card are two, not a sentence over the region's name.
 - **The switch of the checks takes away only the wait now, not the rule**, and one check runs at the player's own pace.
-- Measured, and nothing built for it: a hint whose region is out of view waits, and the others wait behind it. After 42 won battles on six continents not one of 152 such regions was out of view, on a phone
-  and on a desktop.
+- Measured: a hint whose region is out of view waits, and the others waited behind it. After 42 won battles on six continents not one of 152 such regions was out of view, on a phone and on a desktop. (But
+  they are once a player has looked at another region: 18L.)
 - Tests: app.pacer; `panels` (`PANELS_ONLY=hints`). 20 mutations, each caught.
 
 ## 18L. A hint nobody follows ends by itself
@@ -153,9 +153,20 @@ DESIGN §6 has always said "one control per battle".
   next one in the same battle, as before. What is no control (why an order was refused) comes in any battle.
 - **Scout has 25 s, Works and Fortify have 40.** The time adds up over the visits to the map and is kept in the save (`state.tutorial.sec`): most visits to an idle game are shorter than that. Only what
   the game cannot go on without waits for ever: the region, Attack, the first drag, the War Council, the next dynasty.
-- **The time stands still while nobody is there** (no press, no key, no moved mouse for 20 s). The game is left open for hours, and the hints of two new systems had come, gone and counted as read. **And
-  while the player is doing it:** its region's card is open, or Rally waits for its target.
-- Tests: app.pacer, ui.hints (the save); `panels` (`PANELS_ONLY=lessons`): two battles on a phone, and a map that nobody touches. 39 mutations, each caught.
+- **On the map the time stands still while nobody is there** (no press, no key, no moved mouse for 20 s). The game is left open for hours, and the hints of two new systems had come, gone and counted as
+  read. **And while the player is doing it:** its region's card is open, or Rally waits for its target.
+- Whoever watches a battle is there. My first rule counted by the touch in a battle too, and seven more battles showed what that does: a player who finds nothing to capture does not touch the screen, and
+  "You can only attack where your land touches theirs" stood for 115 seconds instead of 6, just when "Stuck?" was due.
+- **A hint about a region that is not on the screen gives its turn to the next one.** Its bubble is hidden then and its time stands still. Opening a rival's card is enough for that, the map stays where the
+  card had moved it, and as long as "Build Works" was out of view nothing else was said (60 s, four others due). On the card of its region it leads on, wherever the name is.
+- Tests: app.pacer, ui.hints (the save); `panels` (`PANELS_ONLY=lessons`): two battles on a phone, and a map that nobody touches; (`hints`): the map moved away. 49 mutations, each caught.
+
+## 18M. A war band is explained once
+Seen in 45 minutes played on a phone: "A war band is coming! Press Go to defend it yourself, or let your Captain hold it." stood in a battle, and 46 seconds later the same words stood on the map, about the
+same war band. They had been two steps, one for each place, and only pressing Go ended both.
+
+- **One step for both places** (F1; F2 is gone). Read in one, it does not come in the other. Its twelve seconds go on where they stopped.
+- Tests: app.pacer; `panels` (`PANELS_ONLY=lessons`: a war band during a battle, then the map). 10 mutations, each caught.
 
 ## QA
 - `npm test`
@@ -163,6 +174,6 @@ DESIGN §6 has always said "one control per battle".
 - `node tools/modulepreload.mjs --check`
 - `node tools/battleFuzz.mjs --n=3000` (18B, about a minute)
 - `node tools/defeatAudit.mjs --seeds=72-99 --jobs=4` (18D, about nine minutes; after a change of the battle rules or of the odds)
-- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K, 18L); `--only=phase7` (18I); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J)
+- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K, 18L, 18M); `--only=phase7` (18I); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J)
 - `node tools/randomPlayer.mjs` (18G, by hand, about twenty minutes; look at its pictures)
 - the full `node tools/check.mjs`

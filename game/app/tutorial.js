@@ -44,7 +44,7 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
 
   function eligible(def, facts) {
     if (!allowed(def)) return false;
-    if (def.scene !== facts.scene) return false;
+    if (def.scene && def.scene !== facts.scene) return false;
     if (isSeen(def.id)) return false;
     if (def.needs && !facts.features[def.needs]) return false;
     if (def.after && !def.after.every(isSeen)) return false;
@@ -55,6 +55,8 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
     // the card of a region of yours keeps its turn there: "Build Works in your regions" went the moment that card opened, and "Tap Build" never came (18K)
     const leads = def.onCard && def === current && facts.ownCard;
     if (def.calm && !leads && facts.calmSec != null && facts.calmSec < HINT_PACE.calmSec) return false;
+    // a hint about a region that is not on the screen is hidden, and its time stands still: the next one has the turn meanwhile (18L)
+    if (!leads && facts.outOfView?.(facts[def.anchor])) return false;
     return !(def.intro && pacer && !pacer.ready(def.intro)); // one new system at a time (the current step keeps its turn: ready() holds once introduced)
   }
 
@@ -89,7 +91,7 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
   function anyPending(scene) {
     if (!hintsOn()) return false;
     for (const def of TUTORIAL_STEPS) {
-      if (def.scene !== scene || isSeen(def.id) || !allowed(def)) continue;
+      if ((def.scene && def.scene !== scene) || isSeen(def.id) || !allowed(def)) continue;
       if (def.after && !def.after.every(isSeen)) continue;
       return true;
     }
@@ -98,13 +100,14 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
   }
 
   /**
-   * The time of the hint on the screen (the shell only calls it then). Nobody there to read it, or the player doing it: it stands still.
+   * The time of the hint on the screen (the shell only calls it then). The player doing it, or nobody there to read it: it stands still. (Whoever watches a
+   * battle is there. A player who finds nothing to do in it does not touch it either, and "Stuck?" waits for this hint to end.)
    * It is kept with the realm: most sessions of an idle game are shorter than a hint's time, and "Build Works" began anew in each.
    * @param {number} dtSec
    * @param {number} [quietSec]  how long nobody has touched the game
    */
   function update(dtSec, quietSec = 0) {
-    if (!current || current.timeoutSec == null || doing || quietSec > HINT_PACE.hereSec || !allowed(current)) return;
+    if (!current || current.timeoutSec == null || doing || (battle == null && quietSec > HINT_PACE.hereSec) || !allowed(current)) return;
     const { tutorial } = getState();
     const sec = tutorial.sec ??= {};
     sec[current.id] = (sec[current.id] || 0) + dtSec;

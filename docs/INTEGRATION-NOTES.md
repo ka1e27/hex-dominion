@@ -779,9 +779,10 @@ Captain holds it [Go]". The countdown posts the toast again every second, so it 
 `fortsPanelData`; callbacks `onBuildFort / onUpgradeFort / onDemolishFort` -> `meta/forts.js` + `fortsToast`. **Away report:** `resolveAway` after
 `offlineEarnings` (boot and tab return), `awayReportText` on the welcome card (`.welcome-away`, a red rim when a region was lost; the card also shows for a
 report alone). **Toasts** take one `action` button (`{ label, ariaLabel, onClick }`) and queue while a dialog is open (RC2).
-**Tutorial** (F1 to F3 step aside after 12 s on the screen, as every `urgent` step does): F1 (map) / F2 (in a battle): "A war band is coming! Press Go to defend it yourself, or let your Captain hold it." on the raid toast's Go; F3: "Two
+**Tutorial** (F1 and F3 step aside after 12 s on the screen, as every `urgent` step does): F1 (on the map or in a battle, whichever comes first: a step without a `scene` shows in both;
+PLAN-PHASE18 18M, there is no F2 any more): "A war band is coming! Press Go to defend it yourself, or let your Captain hold it." on the raid toast's Go; F3: "Two
 battles at once: press Tab or pick one in the tray" on the chip of the battle you are not watching; F4: "Fortify your border..." on the raided region, then
-its Fortifications Build, then the Arrow Tower row. `FEATURES.frontier` gates F1, F2, F4 and the whole loop. `hintMonitor` resolves all four on its own and
+its Fortifications Build, then the Arrow Tower row. `FEATURES.frontier` gates F1, F4 and the whole loop. `hintMonitor` resolves all of them on its own and
 also fails a bubble over an enemy keep and a toast over an open dialog.
 **Checks:** `check.mjs --only=frontier` (`tools/frontierChecks.mjs`, `tools/defenseChecks.mjs`), desktop and phone, real input: Map leaves a battle running and its
 clock moves, a second attack, switching by chip and by Tab (never trapped), the unwatched battle steps, save and resume with two battles, the phone tray; a raid
@@ -1341,15 +1342,18 @@ Under `?dev=1` with `window.__HD_TEST_NO_PACING` (set by `tools/check.mjs`, `too
 `calmSec` is Infinity on a quiet map (with a card, a panel or a dialog open it is 0, as for a player: PLAN-PHASE18 18K), the hint gap is 0 and leader lines use the normal gap (`services.noPacing()`).
 The flag is read live: a check can set it to false in the page and see what a player sees (`panels`, parts `hints` and `lessons`).
 
-**Hints** (`HINT_PACE` in `scenes/timing.js`): a NEW step becomes current at most once per `newHintGapSec` (10) of play, except `urgent` steps (F1-F3, V2-V5, Q2);
+**Hints** (`HINT_PACE` in `scenes/timing.js`): a NEW step becomes current at most once per `newHintGapSec` (10) of play, except `urgent` steps (F1, F3, V2-V5, U2, Q2);
 `calm` steps (M1 and the map's system hints) wait for `calmSec` (6) of quiet on the map (no card, panel or dialog; world facts `calmSec`); W3 "Attack!" waits until the
 card has been open `attackHintDelaySec` (2.5: a player who presses Attack on their own never sees it); B2 (send size), B4 (multi-select) and B5 (Rally) moved to the
 second battle (the tutorial battle teaches the drag and the keep). An `urgent` step that is due goes first and takes the turn of one that is not, which comes back after it
 (18K); so it has to end by itself (`timeoutSec`, 12 at most; app.pacer.test.js). A `calm` step whose later words stand on a card says `onCard: true` (M3, F4, R1).
 **Every step has a `timeoutSec` except what the game cannot go on without** (W2, W3, B1, M1, M4; the test lists them): one step is up at a time, so one without an end keeps all later ones away for as long
 as it is ignored (18L). The time is counted in `state.tutorial.sec` (absent until something is on the screen; dropped with the step; `migrateTutorial` keeps it), so it goes on after a reload. `update(dt,
-quietSec)` does not count while nobody has touched the game for `HINT_PACE.hereSec`, nor while the player is doing it (world fact `ownCard` for an `onCard` step; battle fact `aiming`: Rally is armed). A
-`lesson: true` whose time is up is the last of its battle: the controller remembers the battle fact `battle` (the run's id). A check that needs a hint to last uses it within its time or sets `sec`.
+quietSec)` does not count on the map while nobody has touched the game for `HINT_PACE.hereSec` (whoever watches a battle is there), nor while the player is doing it (world fact `ownCard` for an `onCard`
+step; battle fact `aiming`: Rally is armed). The world fact `outOfView(id)` is asked with the fact that has the name of the step's `anchor` (`worksRegion`, `fortRegion`, ...): a region whose label is not in the
+free part of the map gives the turn away, because its bubble is hidden; so a new hint about a region names its anchor like its fact. A
+`lesson: true` whose time is up is the last of its battle: the controller remembers the battle fact `battle` (the run's id). A check that needs a hint to last uses it within its time or sets `sec`;
+one that waits for a hint on the map to end has to touch the game now and then (`here` in tools/hints.mjs).
 
 **Toasts**: a toast posted with `digest: true` (Renown, a General's level / wound, Deeds, contracts, Plunderers / Fortune Favours) waits `TOASTS_DIGEST.windowMs` (900)
 and merges with the others into one toast (" · " between the lines; `aliases` keep `toasts.has(id)` / `dismissId(id)` working for every merged id). Sealed ones never
