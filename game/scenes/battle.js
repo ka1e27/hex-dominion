@@ -1213,6 +1213,7 @@ export function createBattleScene(services) {
     for (const k of Object.keys(hd)) delete hd[k];
     hd.onTap = onTap;
     hd.onHover = onHover;
+    hd.onHoverEnd = () => { hoverSite = null; };
     hd.canStartDrag = canStartDrag;
     hd.onDragStart = onDragStart;
     hd.onDragMove = onDragMove;
@@ -1753,7 +1754,7 @@ export function createBattleScene(services) {
       if ((site.defMult ?? 1) > 1) drawWallRing(sp.x, sp.y, s, owner);
       renderer.sites.drawSite(ctx, sp.x, sp.y, s, feat.spriteType(site), owner, Math.floor(site.troops), t, {
         selected: selection.has(site.id),
-        highlight: hoverSite === site.id && phase === 'live' && (!!targeting || !!drag),
+        highlight: hoverSite === site.id && phase === 'live',
         pulse: !!site.assault,
         phase: site.id * 1.31,
         bannerDrop,

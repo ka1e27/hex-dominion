@@ -13,6 +13,7 @@ const HANDHELD_CAP_PX = 6e6; // 24 MB of settlements and flags on a phone or tab
 // Must mirror sprites.js's own (unexported) building-footprint geometry so the
 // live highlight glow / selection ring line up with the cached sprite exactly.
 const SETTLEMENT_SCALE = 1.2;
+const HOVER_LIGHT = 0.16; // how much of its own light a settlement gets on top while the mouse lies over it (or a power is aimed at it)
 function footprintOf(type, s) {
   const bs = s * SETTLEMENT_SCALE;
   const baseY = bs * 0.16;
@@ -173,6 +174,13 @@ export function createSiteSpriteCache() {
         screenX - sprite.cx * scale, screenY - sprite.cy * scale,
         sprite.size * scale, sprite.size * scale,
       );
+      if (opts.highlight) { // the building itself in a stronger light: its own picture, added to itself
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = a0 * HOVER_LIGHT;
+        ctx.drawImage(sprite.canvas, screenX - sprite.cx * scale, screenY - sprite.cy * scale, sprite.size * scale, sprite.size * scale);
+        ctx.restore();
+      }
     }
     if (opts.dim) ctx.globalAlpha = a0;
 

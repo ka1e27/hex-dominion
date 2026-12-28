@@ -1312,6 +1312,8 @@ through `commanderFor` of meta/edicts.js (Lone Banner). A raid already marching 
 **Perk signs** (PLAN-PHASE19 19H): `PERK_GLYPHS` and `drawPerkGlyph` (render/featureGlyphs.js) are the canvas shapes on a label (`datum.perk`, set by the scene for frontier regions only; part of the label's bake key); the interface uses the icons of
 the same shapes in ui/icons.js. A row of the Regions list has `perk: { icon, name }` or null. `perkRows()` (app/perkInfo.js) builds the Codex page from the config; a number row of a Codex page may be `[name, text, icon]`.
 
+**Hover** (PLAN-PHASE19 19I): input/pointer.js calls `handlers.onHover` while a mouse moves over the canvas with no button down and `handlers.onHoverEnd` when it leaves it; a scene that lights something in the first puts it out in the second.
+
 **Unrest** (Phase 11b, PLAN-PHASE19 19E; DESIGN 5.3): `state.unrest = { idleSec, target, thin, toasted }`, no more. The target is thinning while `idleSec` has run out (`thins()` in meta/unrest.js), and only holds what it lost while it
 has not: `tickUnrest` sets the clock to 0 while the target itself is the only region that reads Easy or Fair. It returns `eased` once, in the tick in which the thinning got it there.
 - `createUnrestLoop` says it (`UNREST.copy.eased`, the notice's id is `easier`, like a purchase's) and calls `onEased`: `worldScene.markEased(id)`, whose 20 s begin on the map (`improvedUntilMs = Infinity` while a battle is in view).

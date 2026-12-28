@@ -1116,3 +1116,4 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - Every General's skill does something, and Generals hold while nobody is there (19G, live too): four picks of the trees changed nothing at all (the Champion's and the Oracle's fourth level among them); what they offer now was chosen
     by measurement. In an absence the free General nearest the region holds it (the Militia Captain held them all): of 8 hours away, 0.4-0.7 regions lost instead of 0.7-0.9. Notices and cards name who holds.
   - What a region gives can be seen before it is taken (19H): the perk's sign on its label and in the Regions list, a Codex page of all of them; the Scout report names the leader. DESIGN.md held against the code: some twenty numbers corrected.
+  - What the mouse lies over answers (19I): a battle's settlements brighten under it, and the light on a region goes out when the mouse leaves the map (it stayed). A new section, `hover`.

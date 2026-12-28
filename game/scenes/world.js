@@ -1427,6 +1427,7 @@ export function createWorldScene(services) {
     for (const k of Object.keys(h)) delete h[k];
     h.onTap = onTap;
     h.onHover = onHover;
+    h.onHoverEnd = () => { hoveredRegionId = null; };
     h.onCancel = () => { closeTopPanel(); };
     h.onKey = onKey;
   }

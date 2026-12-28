@@ -112,10 +112,19 @@ DESIGN 3.5 says that perks "are shown with an icon on the map" and that they mak
 - **The design text was held against the code, number by number.** Some twenty statements in DESIGN.md were out of date (region sizes, par times, the bounty, Walls and Militia Hall, which lesson comes in which battle ...). The code is right in all of them, each measured or tuned later; the text is corrected.
 - Tests: `render.labels`, `ui.regions`, `ui.bonuscopy`, `meta.intel`, `ui.intel`; `variety` with `VARIETY_ONLY=signs`. 18 mutations, each caught (two after the tests had been made stronger).
 
+## 19I. What the mouse lies over answers
+DESIGN 7.4: "Hover: settlements and regions lift/brighten". Regions did; a settlement of a battle only while a power was being aimed. Under a mouse it stood in no other light than its neighbours, and only the pointer became a hand.
+
+- A settlement brightens under the mouse, the ground round it and its walls.
+- **Found on the way:** the light stayed on when the mouse went from the map to a panel or a button, on regions too (since the first version): the last region it had crossed went on glowing. It goes out now.
+- A finger leaves no such light, as before.
+- Tests: a new section, `hover` (`HOVER_ONLY=mouse|touch`), reads the picture itself. 5 mutations, each caught.
+
 ## QA
 - `npm test`, `node tools/checkpure.js`, `node tools/modulepreload.mjs --check`
 - `node tools/check.mjs --only=numbers` (19A; `NUMBERS_ONLY=390x844|740x310|768x1024|1280x720` runs one of its four screens)
 - `node tools/check.mjs --only=toplane` (19D; `TOPLANE_ONLY=still`), `variety`, `controls`
 - `node tools/check.mjs --only=marks` (19E and 19F; `MARKS_STEPS=7,8`)
+- `node tools/check.mjs --only=hover` (19I)
 - `node tools/check.mjs --only=frontier` (19G), `variety` (19H; `VARIETY_ONLY=signs`)
 - the full `node tools/check.mjs`

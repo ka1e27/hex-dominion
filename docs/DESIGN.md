@@ -600,7 +600,7 @@ Everything is drawn procedurally on canvas: no image assets.
 - Victory: the whole region floods with your colour tile-by-tile from the keep outward,
   coins arc from the keep to the gold counter, a banner-style **VICTORY** card.
 - Idle: periodic "+gold" coin pops rise from your regions, each with what that region pays in three seconds; the gold counter rolls smoothly.
-- Hover: settlements and regions lift/brighten; buttons have press states.
+- Hover: settlements and regions brighten under the mouse, and only while it lies on them (PLAN-PHASE19 19I); buttons have press states.
 - Honour the Reduce Motion setting: no shake, fewer particles, instant camera cuts.
 
 ### 7.5 UI

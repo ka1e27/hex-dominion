@@ -18,6 +18,7 @@
 //   onDragStart/Move/End('pan', ...) calls too, purely as notifications.
 //   Released before crossing the threshold (and no long-press fired) -> onTap(sx, sy, wx, wy, { button, shift, pointerType, at }): `at` is when the finger
 //   did it, on performance.now()'s clock (a busy page hears of it late).
+//   onHover(sx, sy, wx, wy): the mouse moves over the canvas with no button down; onHoverEnd(): it has left it, for a panel or the window's edge.
 //   A finger held still for LONG_PRESS_MS -> onLongPress(sx, sy, wx, wy, { pointerType }) -> false when there is nothing to do there: the press is still a tap.
 
 export const LONG_PRESS_MS = 450;
@@ -247,6 +248,10 @@ export function createInput(canvas, camera, handlers = {}) {
     }
   }
 
+  function onPointerLeave(event) {
+    if (event.pointerType === 'mouse' && !active.size) handlers.onHoverEnd?.(); // (a drag holds the pointer: it leaves when the button is let go)
+  }
+
   function onPointerMove(event) {
     if (!enabled) return;
     const { sx, sy } = getPos(event);
@@ -369,6 +374,7 @@ export function createInput(canvas, camera, handlers = {}) {
     setEnabled(false);
     canvas.removeEventListener('pointerdown', onPointerDown);
     canvas.removeEventListener('pointermove', onPointerMove);
+    canvas.removeEventListener('pointerleave', onPointerLeave);
     canvas.removeEventListener('pointerup', onPointerUp);
     canvas.removeEventListener('pointercancel', onPointerUp);
     canvas.removeEventListener('wheel', onWheel);
@@ -381,6 +387,7 @@ export function createInput(canvas, camera, handlers = {}) {
 
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerleave', onPointerLeave);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
