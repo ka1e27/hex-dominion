@@ -9,6 +9,7 @@
 //   drawNightShade   the arena darkened, a vignette with a pale moonlit centre
 //   drawSnow         a falling snow layer (Reduce Motion: a still, sparse layer)
 import { elevOffset } from './tiles.js';
+import { unshaken } from './spriteCache.js';
 
 const TAU = Math.PI * 2;
 const SQ3_2 = Math.sqrt(3) / 2;
@@ -242,6 +243,7 @@ export function drawBreath(ctx, x1, y1, x2, y2, k, s) {
 /** Night: the arena darkened at its edges, a cool moonlit centre. */
 export function drawNightShade(ctx, w, h, alpha = 1) {
   ctx.save();
+  unshaken(ctx);
   const g = ctx.createRadialGradient(w / 2, h * 0.5, Math.min(w, h) * 0.18, w / 2, h * 0.5, Math.max(w, h) * 0.72);
   g.addColorStop(0, `rgba(20, 30, 70, ${0.18 * alpha})`);
   g.addColorStop(1, `rgba(4, 6, 20, ${0.62 * alpha})`);
@@ -254,6 +256,7 @@ export function drawNightShade(ctx, w, h, alpha = 1) {
 export function drawSnow(ctx, w, h, t, still) {
   const n = still ? 90 : 200;
   ctx.save();
+  unshaken(ctx);
   ctx.fillStyle = 'rgba(235, 245, 255, 0.85)';
   for (let i = 0; i < n; i++) {
     const hx = ((i * 7919) % 1000) / 1000;

@@ -22,6 +22,7 @@ const HEX = Array.from({ length: 6 }, (_, k) => {
 const MASK_RES = 14; // px per world unit of the dim mask
 const MASK_PAD = 14; // world units of dark kept around the arena inside the mask canvas
 const DIM_COLOR = 'rgb(4,6,10)';
+const BEYOND = 24; // CSS px the plain shade reaches past the view: a shake of the field (fx.js) moves it along, and must not bare a strip at the screen's edge
 
 /**
  * @param {import('../world/generate.js').World} world
@@ -300,25 +301,25 @@ export function createArenaLayer(world) {
     arena.mask ||= buildMask(arena.holeTiles);
     if (!arena.mask) return;
     const { canvas, bounds } = arena.mask;
-    const W = camera.viewW;
-    const H = camera.viewH;
+    // The mask's picture and the plain shade round it meet on the edge of a device pixel: a column that each of them covers in part is shaded twice, or not
+    // enough, and was a line down the whole screen (PLAN-PHASE18 18H).
+    const px = (v) => Math.round(v * dpr) / dpr;
     const tl = camera.worldToScreen(bounds.minX, bounds.minY);
     const br = camera.worldToScreen(bounds.maxX, bounds.maxY);
+    const left = px(tl.x); const top = px(tl.y); const right = px(br.x); const bottom = px(br.y);
+    const x0 = -BEYOND; const x1 = camera.viewW + BEYOND;
+    const y0 = -BEYOND; const y1 = camera.viewH + BEYOND;
     ctx.save();
     ctx.globalAlpha = dimAlpha;
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(canvas, tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+    ctx.drawImage(canvas, left, top, right - left, bottom - top);
     ctx.fillStyle = DIM_COLOR;
-    const x0 = Math.max(0, tl.x);
-    const x1 = Math.min(W, br.x);
-    const y0 = Math.max(0, tl.y);
-    const y1 = Math.min(H, br.y);
-    if (tl.y > 0) ctx.fillRect(0, 0, W, Math.min(H, tl.y));
-    if (br.y < H) ctx.fillRect(0, Math.max(0, br.y), W, H - Math.max(0, br.y));
-    if (tl.x > 0 && y1 > y0) ctx.fillRect(0, y0, Math.min(W, tl.x), y1 - y0);
-    if (br.x < W && y1 > y0) ctx.fillRect(Math.max(0, br.x), y0, W - Math.max(0, br.x), y1 - y0);
+    // above, below, left and right of the picture (where that reaches past the view itself, these lie out there too)
+    ctx.fillRect(x0, y0, x1 - x0, top - y0);
+    ctx.fillRect(x0, bottom, x1 - x0, y1 - bottom);
+    ctx.fillRect(x0, top, left - x0, bottom - top);
+    ctx.fillRect(right, top, x1 - right, bottom - top);
     ctx.restore();
-    void x0; void x1;
   }
 
   function setPixelRatio(v) {

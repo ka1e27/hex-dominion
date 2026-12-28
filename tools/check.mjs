@@ -822,7 +822,7 @@ async function variant(name, { width, height, mobile }) {
     ok(await page.eval(() => [...document.querySelectorAll('.upgrade-card-tag')].filter((t) => !t.hidden).length === 1), 'still exactly one "Best value" tag after the purchases (it is recomputed on purchase)');
     ok(lv1 >= lv0 + 3, `three real clicks on Buy bought three levels (${lv0} -> ${lv1})`);
     ok(await page.eval(() => { const s = document.querySelector('.council-status'); return !!s && /^Bought .+, level \d+$/.test(s.textContent) && s.getAttribute('aria-live') === 'polite'; }),
-      'a purchase says so INSIDE the council (a polite status line under the header: "Bought <name>, level N")');
+      'a purchase says so INSIDE the council (a polite status line: "Bought <name>, level N")');
     ok(await page.eval(() => [...document.querySelectorAll('.toasts > .toast')].filter((t) => !t.classList.contains('is-out')).length === 0),
       'no toast appears over the open council (its feedback is inline)');
     await clickReal('.council-tab', 'Realm', 'Realm tab');

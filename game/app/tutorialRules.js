@@ -3,7 +3,7 @@
 // checked by the controller, everything else is here. Nothing in this file touches the DOM or the game state.
 //
 // World facts:  { scene: 'world', panelsClosed, cardOpen, cardAttackable, cardUnscouted, frontierCount, battlesWon, conquests, realmComplete,
-//                 ownedFrontierCount, worksDue, worksRegion, seen(id), features }
+//                 ownedFrontierCount, worksDue, worksRegion, seen(id), features } (and for the controller's own rules: calmSec, ownCard)
 // Battle facts: { scene: 'battle', live, t, battlesBefore, ownSites, enemySites, captured, rallyReady, firestormReady, selectedCount,
 //                 noRouteSeen, hasBlocked, seen(id), features }
 

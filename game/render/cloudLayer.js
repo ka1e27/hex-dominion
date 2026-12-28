@@ -8,6 +8,7 @@
 import { drawCloudShadow, getPuffSprite } from './clouds.js';
 import { createRng, hash32 } from '../core/rng.js';
 import { makeCanvas, contextOf, freeCanvas } from './canvas.js';
+import { unshaken } from './spriteCache.js';
 
 const REVEAL_MS = 1400;
 const CULL_MARGIN_WORLD = 5;
@@ -198,6 +199,7 @@ export function createCloudLayer(world) {
     const reuse = revealTransitions.size === 0 && fog.sig === sig && nowMs >= fog.at && nowMs - fog.at < 120;
     if (!reuse) { fog.sig = sig; fog.at = nowMs; composeFog(camera, hiddenRegionIds, t, nowMs, fade, vb, fw, fh); }
     mainCtx.save();
+    unshaken(mainCtx);
     mainCtx.imageSmoothingEnabled = true;
     mainCtx.imageSmoothingQuality = 'medium';
     mainCtx.drawImage(fog.canvas, 0, 0, fw, fh, 0, 0, camera.viewW, camera.viewH);

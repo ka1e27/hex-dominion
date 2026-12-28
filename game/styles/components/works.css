@@ -201,7 +201,6 @@
   color: var(--text);
   text-align: left;
   transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
-  -webkit-tap-highlight-color: transparent;
 }
 .works-choice:not(:disabled):hover { background: rgba(255, 255, 255, 0.11); }
 .works-choice:not(:disabled):active { transform: scale(0.985); }

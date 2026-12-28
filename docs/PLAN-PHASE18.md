@@ -82,11 +82,69 @@ said "about 3 in 4" once more, and a player who believed it lost three times in 
 The Codex had 44 pages and none on the first thing a player reads of every region: what Easy, Fair, Hard and Deadly promise, what Scout and Sabotage do, when a region surrenders. "Choosing a fight" says
 it now, second in the list and open from the start, with the odds of a region that beat you (18D). Its numbers come from config, and app.codexTruth asks the game the same questions. 4 mutations, each caught.
 
+## 18E. What a frame of a battle costs
+`tools/perf.mjs` had shown 112 to 136 ms of script a frame in two battles and 15 to 25 in two others. It was the tool's mistake: without a graphics card this browser only notes what is to be painted,
+and paints when the script is over, or in the middle of it once too much is noted. All battles are equally fast. The tool says so now where it finds no card.
+
+- **Measured** by reading the canvas back after every call (1440x900, this machine's processor): 23 to 28 ms of painting a frame in a battle, 24 on the map. About three quarters of it is ground that
+  hardly changes while the view stands still: terrain 5, mists 5 to 7, the shade around a battle 4, its territory 2 to 5, the sea 1.3. Settlements and squads together 3.
+- **Nothing changed in the game.** The mists and the shade are small pictures made larger on every frame (4.7 ms for a full screen; a copy in the screen's own pixels takes 0.4), which a graphics card
+  does in no time, and every phone has one. Keeping them in the screen's size would cost a phone memory and gain it nothing. For a computer without a card the way is in docs/BACKLOG.md.
+
+## 18G. A random player, and a message nobody could read
+The checks walk the ways somebody wrote down. **`tools/randomPlayer.mjs`** goes the others: real touches, or a mouse and keys, all over the running game in an order nobody thought of; realms from the
+first minute to the Crown, battles, challenges, raids and offers in between, the game closed and opened again every other minute. After every step: no error, no NaN, no realm that changed over a reload,
+no way that does not lead back to the map, and the text audit of whatever is open. By hand, no part of the deploy (twelve games of five minutes: about twenty minutes).
+
+- **What it found first (live too):** an upright phone showed "Boug..." of "Bought Steel, level 2", and a desktop half of a long one. The line had what was left of the War Council's header. Every check
+  had read those words, none had looked at them. The line floats over the lower edge of the list now, beside the prices, and a press goes through it; it takes no row, so no Buy button moves.
+- **What it found last:** "Go" (18J). In its last run (12 games, 5541 actions, 381 different controls in 59 places, 1421 panels read) nothing else was wrong.
+- **The text audit measures the letters themselves** and no longer the box of their line: five of the six faults of that run were letters that were whole in a row a little lower than their line.
+- Tests: `textaudit` buys with real presses and reads the message at every screen and text size.
+
+## 18H. No line across a battle, no strip at its edge
+Seen in the random player's pictures. **Reproduced in the live version, in both engines:** the shade round a battle is a picture with the lit arena cut out, and plain colour round that. Where the two met
+inside a pixel, that column of the screen was shaded twice or not enough: a thin line from the top of the screen to the bottom. 17 of 21 battles begin with one in view on a phone held sideways, 20 of 21
+at 1280x720, 1 to 3 on an upright phone. And at every capture the field shakes: the shade, the mists and the weather shook along and bared a bright strip of up to 6 px at the screen's edge.
+
+- The two meet on whole pixels of the screen now, and the field shakes by whole pixels. What belongs to the screen and not to the land (the mists, Night, the snow) stands still while the land shakes.
+- Tests: render.shade, a stand-in canvas that writes down every rectangle laid on it, at six screens and four shakes. 19 mutations, each caught.
+- Left as it is: where a piece of the ground happens to end exactly at the screen's edge, up to 6 px of it can miss for a tenth of a second while the field shakes. It is rare, and more ground would be drawn for it on every frame.
+
+## 18I. No box of the browser's own under a finger
+A phone's browser lays a box over whatever a finger touches, unless the page says otherwise: Chrome a blue one with sharp corners, an iPhone a grey one, as large as the nearest element that listens for
+clicks ([MDN](https://developer.mozilla.org/docs/Web/CSS/-webkit-tap-highlight-color), [React issue 12989](https://github.com/facebook/react/issues/12989)). The game had switched it off for its big
+buttons only: every tab, switch, row and label showed it (live too; seen in Chrome, not checked on a real iPhone).
+
+- It is off everywhere. **A press shows in the game's own way:** the big buttons give way as before, every other control dims while it is pressed.
+- Tests: ui.safari (no rule brings the box back; whatever is left out of the dimming has a pressed look of its own), and `panels` on a phone. 8 mutations, each caught.
+
+## 18J. What is to be seen of a button is that button's
+Found by the random player on a tablet. The ✕ of a notice has an invisible square of 44 px round it, for the finger. On every touch screen it lay over the last 5 px of a war band's or a Vendetta's gold
+"Go": a finger there put the notice away (live too). "Go" lies above that square now.
+- The text audit has a rule for it (`taken`: seen from its edges inwards, a control belongs to another one) and reads the notices of a war band and of a Vendetta too. 1 mutation, caught.
+
+## 18K. Hints that lead on, and hints that do not block each other
+**Reproduced in the live version with the real pacing.** The checks skip the hints' waits, and with the waits they skipped the fault.
+
+- **Three hints stopped after their first step.** "Build Works in your regions", "Fortify your border" and the Festival's point at a region and go on inside its card: "Tap Build", "Pick Barracks". Such a
+  hint waits for a quiet map, and the card it sent the player to ended the quiet: it went the moment the player did what it said. Once up, it keeps its turn on the card of a region of the player's own; a
+  rival's card still has the screen for itself.
+- **An ignored hint kept the urgent ones away.** One hint is up at a time, and "Build Works" stays until a Work is built. Meanwhile the first war band, the first world event and the first Vendetta came
+  without a word, and in battles "Bulwark the target!" waited behind a lesson nobody had followed. What has a clock goes first now, and the other one comes back after it.
+- **An urgent hint gives the turn back by itself**, after twelve seconds on the screen at most. A war band's had no end: whoever leaves the defense to the Captain read "Press Go" at every raid.
+- On a phone the Festival's words on the card are two, not a sentence over the region's name.
+- **The switch of the checks takes away only the wait now, not the rule**, and one check runs at the player's own pace.
+- Measured, and nothing built for it: a hint whose region is out of view waits, and the others wait behind it. After 42 won battles on six continents not one of 152 such regions was out of view, on a phone
+  and on a desktop.
+- Tests: app.pacer; `panels` (`PANELS_ONLY=hints`). 20 mutations, each caught.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
 - `node tools/modulepreload.mjs --check`
 - `node tools/battleFuzz.mjs --n=3000` (18B, about a minute)
 - `node tools/defeatAudit.mjs --seeds=72-99 --jobs=4` (18D, about nine minutes; after a change of the battle rules or of the odds)
-- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D); `--only=variety` (18B); `--only=codex` (18F)
+- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J)
+- `node tools/randomPlayer.mjs` (18G, by hand, about twenty minutes; look at its pictures)
 - the full `node tools/check.mjs`

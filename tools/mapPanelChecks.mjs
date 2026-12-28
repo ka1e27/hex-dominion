@@ -1,5 +1,5 @@
-// Real-browser checks for the map's panels and presses (PLAN-PHASE17 17L; run by tools/check.mjs, `--only=panels`): three pages side by side, then one more, seed 7
-// (PANELS_ONLY=desktop,phone: those of the four alone).
+// Real-browser checks for the map's panels and presses (PLAN-PHASE17 17L; run by tools/check.mjs, `--only=panels`): three pages side by side, then two more, seed 7
+// (PANELS_ONLY=desktop,phone: those of the five alone).
 // Real clicks, taps and keys; dev hooks only set the stage and read state.
 //   desktop  1. settings changed on the title are there after a reload, and nothing else of the save moved
 //            2. M twice: the toast's icon goes with its words        3. Settings > Copy copies the realm of NOW
@@ -20,6 +20,8 @@
 //           14. the map speaks of that week in time, to somebody who is there, and its button leads to the code; no browser that keeps what it stores says it (PLAN-PHASE18 18A)
 //   defeat  15. an attack lost twice, on a phone: the defeat card and the region's card give the same odds of the same attack again, a third and then a fifth of the card's
 //               chance; still there after a reload, and gone once the army is clearly stronger (PLAN-PHASE18 18D)
+//   hints   16. paced as the player has them (every other check skips their waits): "Build Works" waits for a quiet map and leads on inside the card of the region it points
+//               at, to Build and to Barracks; a rival's card has the screen for itself; and the first war band is explained although that lesson still waits (PLAN-PHASE18 18K)
 import { makeOpen } from './robustChecks.mjs';
 
 async function begin(open, url, opts, sleep) {
@@ -471,6 +473,20 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     await touch(elsewhere.x, elsewhere.y);
     await sleep(200);
     ok(!(await note()) || (await note()).text !== tag.title, say('the next tap puts it away'));
+    // --- 14. a finger on a control: the browser's own box over it (blue, with sharp corners, or grey) is no part of the game (PLAN-PHASE18 18I)
+    const boxes = await p.eval(() => (CSS.supports('-webkit-tap-highlight-color', 'transparent') ? [...document.querySelectorAll('*')].filter((e) => getComputedStyle(e).getPropertyValue('-webkit-tap-highlight-color') !== 'rgba(0, 0, 0, 0)').length : 0));
+    ok(boxes === 0, say(`no box of the browser's own lies over what a finger touches (${boxes} elements would get one)`));
+    // the control shows the press itself. (Held by the mouse: a real finger sets `:active` as well, the one Chrome imitates does not.)
+    const tab = await p.eval(() => { const r = document.querySelectorAll('.council-tab')[1].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const chosen = () => p.eval(() => document.querySelector('.council-tab[aria-selected="true"]').textContent);
+    const tabWas = await chosen();
+    await p.mouse('mouseMoved', tab.x, tab.y, 'none', 0);
+    await p.mouse('mousePressed', tab.x, tab.y, 'left', 1);
+    const felt = await t.waitFor(() => Number(getComputedStyle(document.querySelectorAll('.council-tab')[1]).opacity) < 0.9, 3000);
+    await p.mouse('mouseMoved', tab.x, tab.y + 260, 'left', 1); // (it slides off, so nothing is chosen)
+    await p.mouse('mouseReleased', tab.x, tab.y + 260, 'left', 0);
+    const free = await t.waitFor(() => Number(getComputedStyle(document.querySelectorAll('.council-tab')[1]).opacity) === 1, 3000);
+    ok(felt && free && await chosen() === tabWas, say(`a pressed control dims, and is as before when the press slides off (${felt ? 'dims' : 'no sign'}, ${free ? 'as before' : 'stays dim'})`));
     await touch(tag.x, tag.y);
     await sleep(150);
     await t.clickSel('.council-close');
@@ -713,11 +729,75 @@ async function defeat(open, BASE, ok, sleep, allErrors) {
   }
 }
 
+async function hints(open, BASE, ok, sleep, allErrors) {
+  const t = await begin(open, `${BASE}/index.html?dev=1&seed=7`, { width: 390, height: 844, mobile: true }, sleep);
+  const p = t.page;
+  const say = (s) => `panels hints: ${s}`;
+  const words = () => { const c = document.querySelector('.coach'); return c.hidden ? '' : c.querySelector('.coach-text').textContent; };
+  const says = (start, ms) => t.waitFor((w) => { const c = document.querySelector('.coach'); return !c.hidden && c.querySelector('.coach-text').textContent.startsWith(w); }, ms, start);
+  const tap = async (at) => { for (const [type, touchPoints] of [['touchStart', [at]], ['touchEnd', []]]) { await p.send('Input.dispatchTouchEvent', { type, touchPoints }); await sleep(60); } };
+  try {
+    ok(await t.enter(), say('the game starts'));
+    // six regions, and three lessons left: Works, whose turn it is among the new systems, and a war band's two
+    await p.eval(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.conquerRegions(6); hd.grantGold(9000); });
+    await sleep(3000);
+    const id = await p.eval(async () => {
+      const hd = window.__hd; const { TUTORIAL_STEPS } = await import(new URL('game/scenes/timing.js', document.baseURI).href);
+      for (const b of document.querySelectorAll('.toasts .toast-close')) b.click();
+      hd.services.pacer.introduce('works');
+      hd.state.tutorial = { seen: Object.fromEntries(TUTORIAL_STEPS.filter((s) => !['M3', 'F1', 'F2'].includes(s.id)).map((s) => [s.id, true])), done: false };
+      window.__HD_TEST_NO_PACING = false;
+      const works = hd.hintFacts().worksRegion;
+      hd.state.settings.hints = true;
+      hd.selectRegion(works); // (somebody is busy with the map until now)
+      await new Promise((r) => setTimeout(r, 400));
+      hd.selectRegion(null);
+      return works;
+    });
+    const early = await says('Build Works', 4500);
+    ok(!early && await says('Build Works', 6000), say(`"Build Works in your regions" waits for a quiet map${early ? '; it did not' : ''}`));
+    await tap(await p.eval((i) => window.__hd.regionScreenPos(i), id));
+    const build = await says('Tap Build', 4000);
+    ok(build, say(`the region it points at, opened by a tap: it says "Tap Build" (it says "${await p.eval(words)}")`));
+    await sleep(500);
+    const at = await p.eval(() => { const r = document.querySelector('.works-panel:not(.is-forts) .works-slot[data-state="empty"] .works-build').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await tap(at);
+    ok(await says('Pick Barracks', 4000), say(`Build, tapped: it says "Pick Barracks" (it says "${await p.eval(words)}")`));
+    await p.eval(() => { const hd = window.__hd; hd.selectRegion(hd.world.regions.find((r) => hd.state.owner[r.id] !== 0 && r.neighbors.some((n) => hd.state.owner[n] === 0)).id); });
+    await sleep(1500);
+    const bare = [await p.eval(words)];
+    bare.push(await p.eval(async () => { window.__HD_TEST_NO_PACING = true; await new Promise((r) => setTimeout(r, 600)); const now = window.__hd.services.tutorial.current; window.__HD_TEST_NO_PACING = false; return now ? now.id : ''; }));
+    ok(!bare.some(Boolean), say(`a rival's card has the screen for itself, under the switch that skips the waits as well (${JSON.stringify(bare)})`));
+    // the Festival's words on its card are few: the region's name and whose it is stay in sight
+    const feast = await p.eval(async (base) => {
+      const hd = window.__hd; const wait = async (is) => { for (let i = 0; i < 40 && !is(); i += 1) await new Promise((r) => setTimeout(r, 100)); return is(); };
+      const { earnRenown } = await import(`${base}/game/meta/renownState.js`);
+      const { seen } = hd.state.tutorial; const says = (w) => () => { const c = document.querySelector('.coach'); return !c.hidden && c.querySelector('.coach-text').textContent.startsWith(w); };
+      earnRenown(hd.state, 20, 'deed'); hd.state.tutorial.seen = { ...Object.fromEntries(Object.keys(seen).map((k) => [k, true])), M3: true, F1: true, F2: true, R1: false }; window.__HD_TEST_NO_PACING = true;
+      hd.selectRegion(null); await wait(() => hd.services.tutorial.current?.id === 'R1' && hd.hintFacts().festivalRegion >= 0);
+      hd.selectRegion(hd.hintFacts().festivalRegion); const there = await wait(says('Tap Festival')); await new Promise((r) => setTimeout(r, 300));
+      const b = document.querySelector('.coach-bubble').getBoundingClientRect(); const over = ['.region-card-name', '.region-card .owner-chip'].filter((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return !r || (Math.min(r.right, b.right) > Math.max(r.left, b.left) && Math.min(r.bottom, b.bottom) > Math.max(r.top, b.top)); });
+      hd.state.tutorial.seen = seen; window.__HD_TEST_NO_PACING = false;
+      return { there, over };
+    }, BASE);
+    ok(feast.there && !feast.over.length, say(`the Festival's words on its card leave the region's name and whose it is in sight (${JSON.stringify(feast)})`));
+    // the lesson has its turn again, and nobody follows it: a war band comes
+    await p.eval(() => window.__hd.selectRegion(null));
+    const back = await t.waitFor(() => window.__hd.services.tutorial.current?.id === 'M3', 9000);
+    await p.eval(() => window.__hd.raid(null, { sec: 90 }));
+    ok(back && await says('A war band is coming!', 6000), say(`a war band's hint does not wait behind it (it says "${await p.eval(words)}")`));
+    ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+  } finally {
+    allErrors.push(...t.unexpected());
+    await p.close();
+  }
+}
+
 export async function mapPanelChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== panels: the map\'s panels and presses, desktop and phone ==');
   const open = makeOpen(launch, sleep);
   const only = process.env.PANELS_ONLY ? process.env.PANELS_ONLY.split(',') : null;
   const wanted = (parts) => parts.filter((part) => !only || only.includes(part.name)).map((part) => part(open, BASE, ok, sleep, allErrors));
   await Promise.all(wanted([desktop, realm, phone]));
-  await Promise.all(wanted([defeat]));
+  await Promise.all(wanted([defeat, hints]));
 }

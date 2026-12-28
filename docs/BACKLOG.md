@@ -124,6 +124,8 @@ Each run plays differently, not just bigger. Every edict must pass `campaign.mjs
 - Frontier regions whose label changed since your last visit show an up/down arrow ("now Fair"). Half done: a green ▲ marks
   a region made easier by your own choice (a council purchase, a Work, a General, a Boon: PLAN-PHASE16 16C, PLAN-PHASE17 17C).
   A label that changed while you were away is not marked.
+- A computer without a graphics card paints a frame in about 24 ms at 1440x900 (measured in PLAN-PHASE18 18E). While the view stands still, the mists and a battle's shade could be kept as one picture
+  in the screen's own pixels (copied 1:1 in 0.4 ms, made larger on every frame in 4.7 each), and the terrain as a second one: about 10 ms a frame. Nothing to gain with a graphics card, and 5 MB each on a phone.
 
 ## Rejected, and why
 - ~~Rivals raiding your land while away~~: reversed by the user on 2026-10-02 (DESIGN §10: live counterattacks plus a gentle trickle while away).

@@ -30,6 +30,8 @@ export const CHALLENGE_END = { met: true, title: 'Daily #87: done!', sub: "Toppl
 //   covered:     such a control on screen whose centre is covered by something else (elementFromPoint misses it).
 //   small:       on a touch screen, such a control that a finger can hit over less than 44 px one way (what it reaches beyond its own box counts). Of that
 //                reach a neighbour, or the end of a column of notices that scrolls, may take up to 8 px.
+//   taken:       an edge of a control that answers to another one: the invisible 44 px square a small one gets for a finger lies over its visible neighbour (the ✕ of a
+//                war band's notice had the last 5 px of its "Go", PLAN-PHASE18 18J).
 //   spill:       a word that hangs out of its own button or tab (the chosen tab of the Challenges on every phone).
 //   flush:       a word that touches the side of its own box (less than 2 px from the edge of the nearest ground or border it lies on).
 //   tiny:        words smaller than 12 px on a phone, either way up (docs/DESIGN.md 7.5a; the stylesheets' `--fs-floor`).
@@ -51,7 +53,7 @@ export function auditPanel(rootSel) {
     return `${e.tagName.toLowerCase()}${cls ? `.${cls}` : ''}`;
   };
   const roots = [...document.querySelectorAll(rootSel)].filter(vis);
-  const out = { root: rootSel, found: roots.length, clipped: [], over: [], broken: [], off: [], unreachable: [], cut: [], covered: [], small: [], spill: [], flush: [], tiny: [], unnamed: [], corner: [], pushed: [], unpainted: [], sideways: [], texts: 0, controls: 0 };
+  const out = { root: rootSel, found: roots.length, clipped: [], over: [], broken: [], off: [], unreachable: [], cut: [], covered: [], small: [], taken: [], spill: [], flush: [], tiny: [], unnamed: [], corner: [], pushed: [], unpainted: [], sideways: [], texts: 0, controls: 0 };
   if (!roots.length) return out;
   const plain = document.body.appendChild(document.createElement('button'));
   const browsersOwn = getComputedStyle(plain).backgroundColor;
@@ -63,6 +65,13 @@ export function auditPanel(rootSel) {
     const R = Math.min(/%$/.test(v) ? (r - l) * parseFloat(v) / 100 : parseFloat(v) - parseFloat(s[`border${side}Width`]), (r - l) / 2, (b - t) / 2);
     const dx = R - (side === 'Left' ? x - l : r - x); const dy = R - (end === 'Top' ? y - t : b - y);
     return R > 0 && dx > 0 && dy > 0 && Math.hypot(dx, dy) > R + TOL;
+  };
+  const pen = document.createElement('canvas').getContext('2d');
+  /** From where to where the letters themselves reach, of a text whose lines fill `box`: a line has room for accents and tails that these words may not have, and a browser rounds it. */
+  const inkOf = (e, txt, box) => {
+    const s = getComputedStyle(e); pen.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    const m = pen.measureText(s.textTransform === 'uppercase' ? txt.toUpperCase() : txt);
+    return { t: box.t + Math.round(m.fontBoundingBoxAscent) - m.actualBoundingBoxAscent, b: box.b - Math.round(m.fontBoundingBoxDescent) + m.actualBoundingBoxDescent };
   };
   const runs = [];
   /** The lines of a text, without the empty top and bottom of their boxes, inside what clips them; and what they scroll with (null: nothing). */
@@ -101,6 +110,7 @@ export function auditPanel(rootSel) {
       out.texts += 1;
       const box = rects.reduce((b, r) => ({ l: Math.min(b.l, r.left), t: Math.min(b.t, r.top), r: Math.max(b.r, r.right), b: Math.max(b.b, r.bottom) }), { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity });
       const say = `"${txt.slice(0, 32)}" (${label(e)})`;
+      const ink = inkOf(e, txt, box);
       let scrollerX = false;
       let scrollerY = false;
       let clip = null;
@@ -109,8 +119,8 @@ export function auditPanel(rootSel) {
         if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
         const ar = a.getBoundingClientRect();
         const cl = ar.left + a.clientLeft; const ct = ar.top + a.clientTop;
-        const cr = cl + a.clientWidth; const cb = ct + a.clientHeight;
         const sx = /(auto|scroll)/.test(s.overflowX); const sy = /(auto|scroll)/.test(s.overflowY);
+        const cr = cl + a.clientWidth; const cb = sx || sy ? ct + a.clientHeight : ar.bottom - parseFloat(s.borderBottomWidth); // (`clientHeight` is rounded)
         // past a scroller, an axis is reachable by scrolling: what clips beyond it (the screen-sized #ui) clips the scroller, which is checked on its own
         const checkX = !scrollerX && !sx; const checkY = !scrollerY && !sy;
         if (sx) scrollerX = true;
@@ -119,7 +129,7 @@ export function auditPanel(rootSel) {
         // (a button that lays out an icon and a label never shows dots: its label takes the padding)
         const dots = s.textOverflow === 'ellipsis' && !/flex|grid/.test(s.display) && box.r > ar.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight) + 0.05;
         if (checkX && (box.l < cl - TOL || box.r > cr + TOL || dots)) clip = clip || `${say} ${(box.r - box.l).toFixed(1)} px wide in ${label(a)} ${(ar.width).toFixed(1)} px${s.textOverflow === 'ellipsis' ? ' (ellipsis)' : ''}`;
-        if (checkY && (box.t < ct - TOL || box.b > cb + TOL)) clip = clip || `${say} ${Math.round(box.b - box.t)} px tall in ${label(a)} ${Math.round(cb - ct)} px${/-webkit-box/.test(s.display) ? ' (line clamp)' : ''}`;
+        if (checkY && (ink.t < ct - 0.5 || ink.b > cb + 0.5)) clip = clip || `${say} letters ${(ink.b - ink.t).toFixed(1)} px tall in ${label(a)} ${(cb - ct).toFixed(1)} px, ${(ink.t - ct).toFixed(1)} from its top${/-webkit-box/.test(s.display) ? ' (line clamp)' : ''}`;
         // the ends of each line, a quarter of its height above and below its middle: where the letters are, not the empty corners of their box
         if (checkX && checkY && rects.some((q) => [q.left + 1, q.right - 1].some((x) => [-0.25, 0.25].some((d) => inCorner(x, (q.top + q.bottom) / 2 + d * q.height, cl, ct, cr, cb, s))))) clip = clip || `${say} cut by the round corner of ${label(a)}`;
       }
@@ -244,6 +254,19 @@ export function auditPanel(rootSel) {
         const made = Math.min(Math.max(r.width, laid('width')), Math.max(r.height, laid('height'))) > 43.5; // it is there: a neighbour may take some of it
         if (Math.min(w, h) < (made ? 35.5 : 43.5)) out.small.push(`${name} ${w}x${h} (left, right, up, down: ${edge.join(', ')})`);
       }
+      const box = c.getBoundingClientRect(); // from each edge inwards: whose is it?
+      for (const [side, dx, dy] of [['left', -1, 0], ['right', 1, 0], ['top', 0, -1], ['bottom', 0, 1]]) {
+        let n = 0; let by = null;
+        for (; n < 20; n += 1) {
+          const [px, py] = [box.left + box.width / 2 + dx * (box.width / 2 - 0.5 - n), box.top + box.height / 2 + dy * (box.height / 2 - 0.5 - n)];
+          const e = document.elementFromPoint(px, py); const o = e && e.closest(CTL);
+          if (!o || o === c || o.contains(c) || c.contains(o)) break;
+          const q = o.getBoundingClientRect();
+          if (px > q.left && px < q.right && py > q.top && py < q.bottom) break; // (it is to be seen there: a button that stays while the list slides under it)
+          by = o;
+        }
+        if (n > 1) out.taken.push(`${name}: ${n} px at the ${side} answer to ${label(by)} "${(by.getAttribute('aria-label') || by.textContent || '').trim().slice(0, 20)}"`);
+      }
     }
   }
   for (const { a, top, left } of saved) { a.scrollTop = top; a.scrollLeft = left; }
@@ -331,7 +354,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
     if (!ok(a.found > 0, tag(`${what} is open`))) return a;
     const cut = [['clipped', a.clipped], ['over one another', a.over], ['broken', a.broken], ['off screen', a.off], ['wider than its place', a.sideways], ['out of its button', a.spill], ['at the edge of its box', a.flush], ['too small', a.tiny]].filter(([, list]) => list.length).map(([why, list]) => `; ${why}: ${list.slice(0, 4).join(' | ')}`);
     ok(!cut.length, tag(`${what}: all ${a.texts} texts whole and on screen${cut.join('')}`));
-    const bad = ['unreachable', 'cut', 'covered', 'small', 'unnamed', 'corner', 'pushed', 'unpainted'].filter((k) => a[k].length).map((k) => `; ${k}: ${a[k].slice(0, 4).join(' | ')}`);
+    const bad = ['unreachable', 'cut', 'covered', 'small', 'taken', 'unnamed', 'corner', 'pushed', 'unpainted'].filter((k) => a[k].length).map((k) => `; ${k}: ${a[k].slice(0, 4).join(' | ')}`);
     ok(!bad.length, tag(`${what}: all ${a.controls} controls reachable and whole${bad.join('')}`));
     if (shotName) await shot(shotName);
     if (width === 360 && size === sizes[0]) { // colours are the same on every screen: once is enough. Over snow, the lightest ground that a panel, which lets a little of the map through, can stand on
@@ -442,6 +465,23 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
           await q((k) => document.querySelectorAll('.council-tab')[k].click(), i);
           await audit(`the War Council (${tab})`, '.council', `04-council-${tab}`);
         }
+        // what a purchase says, whole and beside the prices: an upright phone showed "Boug..." of it, at every purchase (PLAN-PHASE18 18G)
+        const own = await q(() => { const s = window.__hd.state; const was = [s.upgrades.march, s.gold]; Object.assign(s.upgrades, { march: 1 }); s.gold = 1e5; return was; });
+        for (const [what, max] of [['one level', false], ['as many levels as there is gold for', true]]) {
+          if (max !== await q(() => document.querySelector('.council-buymax').getAttribute('aria-pressed') === 'true')) await t.clickSel('.council-buymax');
+          await sleep(300); // (the prices follow)
+          ok(await t.clickSel('.upgrade-card:not([hidden]) .upgrade-card-buy[aria-label*="Forced March"]'), tag(`Forced March, ${what}`));
+          await sleep(300);
+          const said = await q(() => {
+            const e = document.querySelector('.council-status'); const b = e.getBoundingClientRect(); const on = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            const under = [...document.querySelectorAll('.council-list .upgrade-card-buy')].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect()).filter((r) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top).length;
+            return { words: e.textContent, seen: +getComputedStyle(e).opacity > 0.9, under, through: !!on && on !== e && !e.contains(on) };
+          });
+          ok((max ? /^Bought Forced March \+\d\d levels, now level \d\d$/ : /^Bought Forced March, level 2$/).test(said.words) && said.seen && !said.under && said.through, tag(`it says so beside the prices, and a press goes through it ${JSON.stringify(said)}`));
+          await audit(`the War Council says "${said.words}"`, '.council', max ? '04-council-said' : undefined);
+        }
+        await t.clickSel('.council-buymax');
+        await q(([march, gold]) => { Object.assign(window.__hd.state.upgrades, { march }); window.__hd.state.gold = gold; }, own);
       });
       await panel('Regions', '.hud-regions', '.regions', '.regions-close', '05-regions', async () => {
         const rows = await q(() => [...document.querySelectorAll('.region-row')].filter((e) => e.getClientRects().length && e.querySelector('.region-row-chance')).map((e) => { // (17AK)
@@ -531,8 +571,15 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
     await t.page.close();
   }
 
-  /** World events: each offer's toast, the Merchant's deals, a Duel accepted (a real press), fought and won: its results card. */
+  /** World events: each offer's toast, the Merchant's deals, a Duel accepted (a real press), fought and won: its results card. Before them the notices of a war band and of a
+   *  Vendetta, each with a "Go" beside its ✕. */
   async function events() {
+    for (const [what, name] of [['raid', 'a war band'], ['vendetta', 'a Vendetta']]) {
+      const was = await q((k) => { const hd = window.__hd; const grudges = JSON.stringify(hd.state.grudges || {}); if (k === 'raid') hd.raid(null, { sec: 90 }); else hd.vendetta(undefined, { sec: 90 }); return grudges; }, what);
+      if (await waitShown('.toast[data-id^="raid-"]:not(.is-out) .toast-action')) { await sleep(500); await audit(`the notice of ${name}`, '.toasts', `09-notice-${what}`); } else ok(false, tag(`the notice of ${name} shows`));
+      await q((g) => { const { state, services } = window.__hd; for (const r of state.frontier.incoming.splice(0)) services.ui.toasts.dismissId(`raid-${r.id}`); state.frontier.cooldown = {}; if (state.grudges) Object.assign(state.grudges, JSON.parse(g)); }, was);
+      await sleep(500);
+    }
     for (const kind of ['merchant', 'deserters', 'harvest', 'plague', 'duel']) {
       const ev = await q((k) => window.__hd.offerEvent(k), kind);
       if (!ok(!!ev, tag(`a ${kind} event is offered`))) continue;

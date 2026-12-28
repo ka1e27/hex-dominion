@@ -1077,3 +1077,12 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - A region that beat you says so (18D). Its card said "about 3 in 4" again after a defeat, and the same army loses there again: the next attack is won a third as often as the card says, after two
     defeats a fifth. The defeat card and the region's card say the odds of the same attack again, until the army has clearly grown. Measured in 117 worlds, 28 of them never seen by the rule.
   - The guide has a page on choosing a fight (18F): what Easy, Fair, Hard and Deadly promise, Scout, Sabotage and surrender. None of its 44 pages said it.
+  - What a frame of a battle costs (18E): nothing had to change. Big battles are no slower than others, the measuring tool had counted painting as script; it says so now. A computer without a graphics
+    card could be painted about twice as fast (BACKLOG).
+  - A random player (18G): tools/randomPlayer.mjs taps all over the running game in an order nobody thought of, against rules that must always hold. It found that the War Council's answer to a purchase
+    could not be read on a phone ("Boug...", live too).
+  - No line across the shade round a battle, no bright strip at the screen's edge when the field shakes (18H, live too): most battles on a phone held sideways began with one.
+  - No box of the browser's own under a finger, blue in Chrome, grey on an iPhone; every control dims while it is pressed (18I, live too).
+  - The last 5 px of a war band's or a Vendetta's "Go" put the notice away on every touch screen (18J, live too).
+  - "Build Works", "Fortify your border" and the Festival's hint lead on inside the card now, and an ignored one no longer keeps the first war band's, world event's and Vendetta's hints away (18K, live
+    too). The checks had skipped the hints' waits, and with them the fault; one check runs at the player's pace now.

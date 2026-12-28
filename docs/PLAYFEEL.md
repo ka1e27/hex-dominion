@@ -137,7 +137,7 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 | P2 | battle with ≥ 2 selected | "Right-click or Esc clears your selection." | selection | cleared |
 | M1 | world, after the first victory | "Spend gold in the War Council to grow stronger." | Council button | council opened |
 | M2 | first unscouted frontier card | "Scout a region to see its garrisons and weak point." | Scout button | scouted |
-| M3 | after the 3rd conquest | "Build Works in your regions: Barracks and Stables help the battles next to them." | an owned frontier region | a Work built |
+| M3 | after the 3rd conquest | "Build Works in your regions: Barracks and Stables help the battles next to them."; its card open: "Tap Build"; the list open: "Pick Barracks" | an owned frontier region, its Build button, Barracks | a Work built |
 | M4 | continent conquered | "Found a Dynasty: start again, stronger, on a new continent." | Realm button | Realm opened |
 
 The `?` button in the battle HUD shows a one-screen controls card (mouse/keyboard and touch

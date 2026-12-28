@@ -41,6 +41,24 @@ test('a finger held on the game marks no words and opens no bubble; in a box to 
   for (const selector of ['textarea', 'input']) assert.deepEqual(['user-select', '-webkit-touch-callout'].map((k) => saidOf('../styles/base.css', selector).get(k)), ['text', 'default'], selector);
 });
 
+test('no phone lays a box of its own over what a finger touches: a blue one with sharp corners lay on every tab in Chrome, and an iPhone greys all that listens for clicks (18I)', () => {
+  assert.equal(saidOf('../styles/base.css', 'html').get('-webkit-tap-highlight-color'), 'transparent'); // (every element inherits it)
+  const others = SHEETS.flatMap((file) => blocksOf(file).filter(([selector]) => selector !== 'html').flatMap(([selector, declarations]) => declarations.filter(([name]) => name === '-webkit-tap-highlight-color').map(() => `${file.split('/').pop()} ${selector}`)));
+  assert.deepEqual(others, [], 'and nothing says otherwise');
+});
+
+test('every control shows that it is pressed: by a look of its own, or it dims (18I)', () => {
+  const pressed = blocksOf('../styles/base.css').filter(([selector]) => /^:where\(button:not\(.*\)\):active$/.test(selector));
+  assert.equal(pressed.length, 1, 'one rule for all of them, weaker than any look of their own');
+  const [[selector, declarations]] = pressed;
+  const dims = Number(new Map(declarations).get('opacity'));
+  assert.ok(dims >= 0.5 && dims <= 0.8, `it dims to be seen, and not until it is gone (${dims})`);
+  const own = selector.match(/:not\((.*)\)\):active$/)[1].split(',').map((x) => x.trim()).filter((x) => x.startsWith('.'));
+  const all = SHEETS.flatMap((file) => blocksOf(file)); const says = (kind, name) => all.some(([list, d]) => list.split(',').some((x) => new RegExp(`^\\${kind}(:not\\(:disabled\\))?:active$`).test(x.trim())) && new Map(d).has(name));
+  assert.ok(own.length >= 1);
+  for (const kind of own) assert.ok(says(kind, 'transform'), `${kind} is left out, so it has a pressed look of its own`);
+});
+
 test("Settings' scrollbar has its room from the start: coming later it narrowed the banner styles, and Safari on a Mac kept their buttons too low for the words", () => {
   assert.equal(saidOf('../styles/components/overlays.css', '.settings-body').get('overflow-y'), 'scroll');
 });

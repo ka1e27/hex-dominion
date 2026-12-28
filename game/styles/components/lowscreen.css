@@ -45,9 +45,7 @@
   .council-notice { grid-column: 1 / -1; }
   .upgrade-card { gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
   .upgrade-card-desc { display: none; }
-  /* "Bought Steel II" has no room in that row: it floats over the list's lower edge for its four seconds, and a press goes through it */
-  .council-status { position: absolute; z-index: 1; left: 50%; bottom: var(--sp-2); transform: translateX(-50%); max-width: calc(100% - 24px); padding: 4px 14px;
-    border-radius: 999px; border: 1px solid var(--panel-border-light); background: var(--panel-bg-solid); box-shadow: var(--panel-shadow); pointer-events: none; }
+  .council-status { max-width: max(calc(50% - var(--sp-3) - 6.5rem), 15rem); } /* beside the prices of the left column */
 
   /* ---------------------------------------------------------------- panels and dialogs: nearly the whole height, a wider column, flatter headers */
   .settings, .realm, .regions, .generals { top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 16px)); max-height: calc(100% - 16px); }

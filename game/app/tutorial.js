@@ -1,8 +1,9 @@
 // The tutorial controller (DESIGN §6, PLAYFEEL §4). State is a SET of seen steps (`state.tutorial.seen`, id -> true), not a counter: a step shows
 // when it is unseen, its `after` steps are seen, its feature is on and its rule (game/app/tutorialRules.js) holds for the facts the scene passes
 // to `pick`; it is marked seen when the player does the thing (`notify`), dismisses it, or its timeout runs out while it is on screen.
-// One step is current at a time and it stays current until it is seen or its rule stops holding. This file touches only `state.tutorial` and
-// `state.settings.hints`, never the DOM: scenes turn the step's `anchor` into a target and feed the coach (game/ui/coach.js).
+// One step is current at a time and it stays current until it is seen, its rule stops holding, or an `urgent` step is due (that one goes first; the
+// other comes back after it). This file touches only `state.tutorial` and `state.settings.hints`, never the DOM: scenes turn the step's `anchor` into
+// a target and feed the coach (game/ui/coach.js).
 import { TUTORIAL_STEPS, HINT_PACE } from '../scenes/timing.js';
 import { RULES } from './tutorialRules.js';
 
@@ -47,8 +48,10 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
     if (def.after && !def.after.every(isSeen)) return false;
     const rule = RULES[def.id];
     if (!rule || !rule(facts)) return false;
-    // Phase 10A: a `calm` step waits for a quiet moment on the map (facts.calmSec; a scene that does not report it is always calm)
-    if (def.calm && facts.calmSec != null && facts.calmSec < HINT_PACE.calmSec) return false;
+    // Phase 10A: a `calm` step waits for a quiet moment on the map (facts.calmSec; a scene that does not report it is always calm). One that leads on inside
+    // the card of a region of yours keeps its turn there: "Build Works in your regions" went the moment that card opened, and "Tap Build" never came (18K)
+    const leads = def.onCard && def === current && facts.ownCard;
+    if (def.calm && !leads && facts.calmSec != null && facts.calmSec < HINT_PACE.calmSec) return false;
     return !(def.intro && pacer && !pacer.ready(def.intro)); // one new system at a time (the current step keeps its turn: ready() holds once introduced)
   }
 
@@ -59,8 +62,10 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
   function pick(facts) {
     if (!hintsOn()) { current = null; return null; }
     const f = { features: {}, ...facts, seen: isSeen };
-    if (current && eligible(current, f)) return current;
-    let next = TUTORIAL_STEPS.find((def) => eligible(def, f)) || null;
+    // an urgent step goes first, and takes the turn of one that only waits for the player: "Build Works", ignored, kept the first war band's hint away (18K)
+    const urgent = TUTORIAL_STEPS.find((def) => def.urgent && eligible(def, f)) || null;
+    if (current && (current.urgent || !urgent) && eligible(current, f)) return current;
+    let next = urgent || TUTORIAL_STEPS.find((def) => eligible(def, f)) || null;
     if (next && !started.has(next.id) && !next.urgent && playSec() - lastNewAt < hintGap()) next = null; // its turn comes a little later
     if (next && !started.has(next.id)) { started.add(next.id); lastNewAt = playSec(); }
     if (next !== current) sinceShownSec = 0;

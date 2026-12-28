@@ -66,6 +66,15 @@ export function ctxScale(ctx) {
   return Math.hypot(m.a, m.b || 0) || 1;
 }
 
+/**
+ * For what belongs to the screen and not to the land (the mists' picture, Night's shade, the snow): the shake of the field does not move it, it would bare a
+ * strip at the screen's edge. Between save() and restore().
+ */
+export function unshaken(ctx) {
+  const k = ctxScale(ctx);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+}
+
 const bakes = makeCache();
 /**
  * A cached bake: `draw(bctx, ox, oy, q)` paints the thing with its anchor at (ox, oy) in a canvas of `w x h` device px, at size `q` (device px).

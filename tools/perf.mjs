@@ -9,7 +9,9 @@
 //   world scene. Both are measured from navigation start in the page (performance.now). Median of --runs.
 // - frames: 4x CPU slowdown, 1440x900 (DPR 1), the GPU ON (cdp.js `gpu: true`; --disable-gpu frame times are software-raster numbers): the
 //   map (a slow pan), a big battle (about 14 squads), an Ashen fight with wisps (Dynasty II), a Dragon fight. rAF interval median and p95,
-//   plus the frame's CPU work.
+//   plus the frame's CPU work. On a machine WITHOUT a graphics card that work says nothing by itself: the browser notes what is to be painted and
+//   paints when the script is over, or in its middle once too much is noted, and then it counts as script. 18E: "cpu" 112 to 136 ms in two battles
+//   and 15 to 25 in two others, all four as fast as each other. Compare the medians there; the report says so when it finds no card.
 // - meta: the average per-frame meta tick (main.js perf.metaMs: autosave, idle, prosperity, frontier, events, goals, Boons) in a late
 //   Dynasty II with every system on, at 4x CPU slowdown, over 8 s on the map.
 // - save: the serialised save of a late Dynasty III.
@@ -114,9 +116,16 @@ async function sampleFrames(t, ms, pan = false) {
   return { median: median(s.dts), p95: pct(s.dts, 0.95), cpu: median(s.cpu), cpu95: pct(s.cpu, 0.95), meta: avg(s.meta), metaMax: Math.max(0, ...s.meta), frames: s.dts.length, squads: s.squads.length ? Math.round(median(s.squads)) : 0 };
 }
 const until = (t, fn, ms = 30000, ...a) => t.waitFor(fn, ms, ...a);
+/** What paints this browser's pictures: the graphics card's name, or that of the program standing in for one. */
+const painter = () => {
+  const gl = document.createElement('canvas').getContext('webgl');
+  const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+  return gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : 'no graphics card';
+};
 
 async function framesMap() {
   const t = await realm(7);
+  results.painter = await t.page.eval(painter);
   await t.page.eval(() => { window.__hd.conquerRegions(10); window.__hd.advanceTenure(9); });
   await sleep(2500);
   const r = await sampleFrames(t, 8000, true);
@@ -288,6 +297,9 @@ const widths = [0, 1, 2, 3, 4].map((i) => Math.max(...rows.map((r) => String(r[i
 const line = (r) => `| ${r.map((c, i) => String(c).padEnd(widths[i])).join(' | ')} |`;
 console.log(`\nperf ${results.label ? `(${results.label}) ` : ''}${results.proto}\n${line(['measure', 'value', 'budget', '', 'note'])}\n|${widths.map((w) => '-'.repeat(w + 2)).join('|')}|`);
 for (const r of rows) console.log(line(r));
+if (results.painter && /no graphics card|swiftshader|llvmpipe|software/i.test(results.painter)) {
+  console.log(`\nNo graphics card here (${results.painter}): the browser painted on the processor, some of it in the middle of the script. "cpu" is not the script's own work then; compare the medians.`);
+}
 if (flags.json) await writeFile(flags.json, JSON.stringify(results, null, 2));
 clearTimeout(watchdog);
 await server.close();

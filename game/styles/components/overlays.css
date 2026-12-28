@@ -386,8 +386,9 @@
 .welcome-prospered[hidden] { display: none; }
 .welcome-cap { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); text-align: center; text-wrap: balance; }
 .welcome-cap[hidden] { display: none; }
-/* a toast with one action ("Go", DESIGN 10.1): the button takes clicks even though the toast layer passes them through */
-.toast-action { pointer-events: auto; flex-shrink: 0; min-height: 36px; padding: 0 var(--sp-3); font-size: var(--fs-sm); }
+/* a toast with one action ("Go", DESIGN 10.1): the button takes clicks even though the toast layer passes them through. It lies above the invisible square of the ✕ beside it:
+   what is to be seen of a button is that button's (a finger on the last 5 px of a war band's "Go" put the notice away, PLAN-PHASE18 18J) */
+.toast-action { z-index: 1; pointer-events: auto; flex-shrink: 0; min-height: 36px; padding: 0 var(--sp-3); font-size: var(--fs-sm); }
 @media (pointer: coarse) { .toast-action { min-height: var(--touch-target); min-width: var(--touch-target); } }
 /* the away report on the welcome card (DESIGN 10.10) */
 .welcome-away { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: 10px; background: rgba(255, 255, 255, 0.05); font-size: var(--fs-sm); font-weight: 700; color: var(--text); line-height: 1.4; }

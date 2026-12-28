@@ -99,12 +99,13 @@ export const DEFEAT = Object.freeze({
 /**
  * The tutorial (DESIGN §6, PLAYFEEL §4): one hint at a time, each pointing exactly at what it talks about, each marked SEEN when the player does
  * the thing (or dismisses it, or its timeout runs out). Steps are a set of seen ids, not a counter: the order below is the priority when several
- * are eligible, `after` lists steps that must be seen first, and the rules that say WHEN a step is eligible live in game/app/tutorialRules.js.
+ * are eligible (the urgent ones first), `after` lists steps that must be seen first, and the rules that say WHEN a step is eligible live in game/app/tutorialRules.js.
  * @typedef {Object} TutorialStep
  * @property {string} id
  * @property {'world'|'battle'} scene
- * @property {boolean} [urgent]  a war band, an offer, a battle twist: never waits for HINT_PACE.newHintGapSec (Phase 10A)
+ * @property {boolean} [urgent]  a war band, an offer, a battle twist: never waits for HINT_PACE.newHintGapSec (Phase 10A), nor behind a step that is up; it gives the turn back by itself, so it has a timeoutSec (18K)
  * @property {boolean} [calm]  waits for HINT_PACE.calmSec of quiet on the map (Phase 10A)
+ * @property {boolean} [onCard]  a calm step that leads on inside the card of a region of yours: once it is up it keeps its turn there (PLAN-PHASE18 18K)
  * @property {string} [intro]  the system this step introduces: it waits its turn (game/app/pacer.js, PACING.introGapSec; Phase 10A)
  * @property {string} text          the hint on a desktop
  * @property {string} [textTouch]   the hint for touch (tap, pinch, long-press instead of click, scroll, shift-drag)
@@ -161,24 +162,24 @@ export const TUTORIAL_STEPS = Object.freeze([
   },
   { id: 'M1', scene: 'world', calm: true, text: 'Spend gold in the War Council to grow stronger.', anchor: 'council', seenOn: ['councilOpened'] },
   { id: 'M2', scene: 'world', intro: 'scout', text: 'Scout a region to see its garrisons and weak point.', anchor: 'scout', after: ['M1'], seenOn: ['scouted'] },
-  { id: 'M3', scene: 'world', calm: true, intro: 'works', text: 'Build Works in your regions: Barracks and Stables help the battles next to them.', anchor: 'worksRegion', after: ['M1'], seenOn: ['workBuilt'], needs: 'works' },
+  { id: 'M3', scene: 'world', calm: true, onCard: true, intro: 'works', text: 'Build Works in your regions: Barracks and Stables help the battles next to them.', anchor: 'worksRegion', after: ['M1'], seenOn: ['workBuilt'], needs: 'works' },
   { id: 'M4', scene: 'world', text: 'Found a Dynasty: start again, stronger, on a new continent.', anchor: 'realm', seenOn: ['realmOpened'] },
   // the Living Frontier (DESIGN 10.1, 10.3, 10.5): a war band is coming (on the map, or while you fight elsewhere); two battles at once; fortify the border
   {
-    id: 'F1', scene: 'world', urgent: true, anchor: 'raidGo', seenOn: ['raidGo', 'defenseStarted'], needs: 'frontier',
+    id: 'F1', scene: 'world', urgent: true, anchor: 'raidGo', seenOn: ['raidGo', 'defenseStarted'], needs: 'frontier', timeoutSec: 12,
     text: 'A war band is coming! Press Go to defend it yourself, or let your Captain hold it.',
   },
   {
-    id: 'F2', scene: 'battle', urgent: true, anchor: 'raidGo', seenOn: ['raidGo', 'defenseStarted'], needs: 'frontier',
+    id: 'F2', scene: 'battle', urgent: true, anchor: 'raidGo', seenOn: ['raidGo', 'defenseStarted'], needs: 'frontier', timeoutSec: 12,
     text: 'A war band is coming! Press Go to defend it yourself, or let your Captain hold it.',
   },
   {
-    id: 'F3', scene: 'battle', urgent: true, anchor: 'tray', seenOn: ['battleSwitched'],
+    id: 'F3', scene: 'battle', urgent: true, anchor: 'tray', seenOn: ['battleSwitched'], timeoutSec: 12,
     text: 'Two battles at once: press Tab or pick one in the tray to switch. The other keeps going.',
     textTouch: 'Two battles at once: tap one in the tray to switch. The other keeps going.',
   },
   {
-    id: 'F4', scene: 'world', calm: true, intro: 'fortify', anchor: 'fortRegion', seenOn: ['fortBuilt'], needs: 'frontier',
+    id: 'F4', scene: 'world', calm: true, onCard: true, intro: 'fortify', anchor: 'fortRegion', seenOn: ['fortBuilt'], needs: 'frontier',
     text: 'Fortify your border: Arrow Towers and Walls defend a region when it is attacked.',
   },
   // Generals and Renown (DESIGN 10.11, 10.12)
@@ -189,7 +190,7 @@ export const TUTORIAL_STEPS = Object.freeze([
     textTouch: 'Your Marshal commands here: tap the ability once per battle.',
   },
   { id: 'G2', scene: 'world', calm: true, intro: 'generals', anchor: 'generalsBtn', seenOn: ['generalsOpened', 'skillPicked'], needs: 'frontier', timeoutSec: 12, text: 'A General grew stronger: open Generals to choose a skill.' },
-  { id: 'R1', scene: 'world', calm: true, intro: 'festival', anchor: 'festivalRegion', after: ['M1'], seenOn: ['festival'], needs: 'frontier', timeoutSec: 12, text: 'You have the Renown for a Festival: it raises a region’s prosperity at once.' },
+  { id: 'R1', scene: 'world', calm: true, onCard: true, intro: 'festival', anchor: 'festivalRegion', after: ['M1'], seenOn: ['festival'], needs: 'frontier', timeoutSec: 12, text: 'You have the Renown for a Festival: it raises a region’s prosperity at once.' },
   // A varied map (DESIGN 10.13; phase3-hookup §5): the first typed or twisted region on the frontier, the first Siege, the first Raid, the Dragon's
   // first warning and the first world event. Each steps aside after a few seconds on screen.
   { id: 'V1', scene: 'world', calm: true, intro: 'variety', anchor: 'featureRegion', after: ['M1'], seenOn: ['featureCardOpened'], needs: 'frontier', timeoutSec: 10, text: 'Some regions hold a treasure or a twist: the icon by the name says which. Open one to see.' },
@@ -200,7 +201,7 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'V4', scene: 'battle', urgent: true, anchor: 'telegraph', seenOn: ['bulwark'], needs: 'frontier', timeoutSec: 6, text: 'Bulwark the target!' },
   { id: 'V5', scene: 'world', urgent: true, anchor: 'eventToast', seenOn: ['eventAnswered'], needs: 'frontier', timeoutSec: 12, text: 'A world event: answer it before its time runs out.' },
   // Goals and Rivals (PLAN-PHASE4): the Bounty Board the moment it opens (after M1, so it never crowds the first lessons), and the first Vendetta's warning.
-  // Last in the list: an earlier step that is due always goes first.
+  // Last in the list: an earlier step that is due goes first (an urgent one, like the Vendetta's, before any other).
   { id: 'Q1', scene: 'world', calm: true, intro: 'board', anchor: 'regionsBtn', after: ['M1'], seenOn: ['boardOpened'], needs: 'frontier', timeoutSec: 12, text: 'New: the Bounty Board. Open Regions for three contracts that pay extra.' },
   { id: 'Q2', scene: 'world', urgent: true, anchor: 'vendettaGo', seenOn: ['vendettaGo', 'defenseStarted'], needs: 'frontier', timeoutSec: 12, text: 'A Vendetta! Their leader comes in person with a Champion. Beat it for a Trophy: press Go.' },
   // Dynasties that change the rules (PLAN-PHASE5): D1 is drawn INSIDE the founding ceremony (ui/ceremony.js setEdictHint; its rule is always false, so the coach never

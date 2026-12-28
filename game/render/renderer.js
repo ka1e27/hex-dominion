@@ -169,7 +169,7 @@ export function createRenderer(canvas) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, cssW, cssH);
     if (shake && (shake.x || shake.y)) {
-      ctx.translate(shake.x, shake.y);
+      ctx.translate(Math.round(shake.x * dpr) / dpr, Math.round(shake.y * dpr) / dpr); // by whole device pixels: what is laid edge to edge (arenaLayer.js) stays so
       // Cover the strip the translate exposes.
       ctx.fillRect(-24, -24, cssW + 48, cssH + 48);
     }

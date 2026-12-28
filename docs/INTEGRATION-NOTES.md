@@ -38,7 +38,10 @@ describes the code as built; fix the code or this file, never leave them disagre
   the fit, then sets its own limits. `flyTo` also clamps its target zoom to the limits.
 - **Shake: use `fx.shake()` / `fx.shakeOffset()` (canonical, has per-event duration).
   Ignore `camera.shake`.** `renderer.beginFrame(camera, fx.shakeOffset())` translates all following
-  drawing; never feed the offset into hit testing.
+  drawing; never feed the offset into hit testing. It moves by whole device pixels, and two pictures that are laid
+  edge to edge meet on one (`arenaLayer.js` drawDim): a column that each of them covers in part is a line over the
+  whole screen (PLAN-PHASE18 18H). What belongs to the screen and not to the land (mists, Night, snow) calls
+  `unshaken(ctx)` (`spriteCache.js`) between save and restore; what lies round the arena reaches 24 px past the view.
 - Derive zoom limits from the framing at scene entry (world: `0.85 × fitZoom(world.bounds)`; battle:
   0.75× / 1.3× the arena framing, capped 70 desktop / 50 phone).
 
@@ -529,6 +532,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - **M3** (`FEATURES.works = true`): after the third conquest, while no Work is standing (`worksTutorialDue`), pointing at the label of `worksTutorialRegion` (an owned region with a free slot bordering
   hostile land); once an OWNED card is open it follows `ui.regionCard.works.buildButton()` ("Tap Build to raise a Work here."), and with the chooser open `chooserRow('barracks')` ("Barracks add troops
   to your camp in the fights next door."); a card with no free slot has no target, so the hint hides. Completed by `workBuilt`; the monitor (`tools/hintMonitor.js`) resolves all three stages on its own.
+  Like F4 and R1 it is `calm` and has `onCard: true`: once up it keeps its turn while the card of a region of the player's is open (fact `ownCard`; PLAN-PHASE18 18K).
 
 ## Music (`game/audio/music*.js`, docs/MUSIC.md; wired in main.js and battle.js)
 - `createMusic(sfx, { seed, reverb })` in main.js (`?dev=1&music=noreverb` drops the convolver); it shares the
@@ -624,7 +628,7 @@ confirmation; phones get a two-column stats grid below 480 px. `tools/keepsakeCh
 - `tools/playtestChecks.mjs` (run by `check.mjs`, plain mode) asserts all of it with real input on desktop, phone and landscape phone.
 - **No toast over an open dialog** (`ui/toasts.js setHeld`, wired in main.js to `onDialogChange`): while any modal dialog is open, new toasts wait in a queue (same
   id or same words merge, at most 4, oldest dropped) and toasts already on screen step back into it (those with more than 1.2 s left); they come out one by one
-  250 ms after the last dialog closes. Feedback for actions taken INSIDE a dialog is shown inside it: the council's polite status line under its header
+  250 ms after the last dialog closes. Feedback for actions taken INSIDE a dialog is shown inside it: the council's polite status line, which floats over the lower edge of its list beside the prices
   (`council.setStatus`: "Bought Steel, level 3", warnings in amber) plus the bought card's flash, Settings' Copied / Import lines, and "Map saved" beside the
   Save the map button that was pressed (`realm.setSaveStatus`, in the Realm panel or the Found a Dynasty confirmation). `tools/hintMonitor.js` fails any frame in
   which a toast overlaps an open `[aria-modal]` dialog (so `check.mjs` and `hints.mjs` both catch it); `check.mjs` also asserts the council status line.
@@ -714,6 +718,8 @@ confirmation; phones get a two-column stats grid below 480 px. `tools/keepsakeCh
   times measured through it (shots.mjs, pageshot) are software-raster numbers and far worse than
   a real GPU (~2× at 1440×900); never use them as a pass/fail criterion. For real-GPU timings
   launch headless Chrome without `--disable-gpu` (e.g. `--use-angle=d3d11 --enable-gpu-rasterization`).
+  Without a card the time inside the script says little: canvas calls are only noted, and painted after the script or in
+  its middle (PLAN-PHASE18 18E). To know what a layer costs, read one pixel back after each of its calls.
 - The Browser-pane preview does not run rAF while the pane is hidden. Pane screenshots come back
   cropped at DPR 1.75; prefer pageshot for full-resolution captures.
 - In Git Bash never start a path with "/" (MSYS rewrites it); Node's own `fs` calls resolve `/tmp` to
@@ -773,7 +779,7 @@ Captain holds it [Go]". The countdown posts the toast again every second, so it 
 `fortsPanelData`; callbacks `onBuildFort / onUpgradeFort / onDemolishFort` -> `meta/forts.js` + `fortsToast`. **Away report:** `resolveAway` after
 `offlineEarnings` (boot and tab return), `awayReportText` on the welcome card (`.welcome-away`, a red rim when a region was lost; the card also shows for a
 report alone). **Toasts** take one `action` button (`{ label, ariaLabel, onClick }`) and queue while a dialog is open (RC2).
-**Tutorial:** F1 (map) / F2 (in a battle): "A war band is coming! Press Go to defend it yourself, or let your Captain hold it." on the raid toast's Go; F3: "Two
+**Tutorial** (F1 to F3 step aside after 12 s on the screen, as every `urgent` step does): F1 (map) / F2 (in a battle): "A war band is coming! Press Go to defend it yourself, or let your Captain hold it." on the raid toast's Go; F3: "Two
 battles at once: press Tab or pick one in the tray" on the chip of the battle you are not watching; F4: "Fortify your border..." on the raided region, then
 its Fortifications Build, then the Arrow Tower row. `FEATURES.frontier` gates F1, F2, F4 and the whole loop. `hintMonitor` resolves all four on its own and
 also fails a bubble over an enemy keep and a toast over an open dialog.
@@ -1284,6 +1290,9 @@ what to install, what it cannot show, and what fails there for its own reasons; 
 - An iPhone zooms into a box whose letters are under 16 px when it is chosen. main.js adds `maximum-scale=1` to the viewport line where `CSS.supports('-webkit-touch-callout', 'none')`, which is only
   iPhones and iPads: they let a visitor pinch all the same, every other browser would forbid it.
 - `overscroll-behavior: none` on `html`: a panel pulled down at its top does not reload the page.
+- `-webkit-tap-highlight-color: transparent` on `html`, and nowhere else (it is inherited): no box of the browser's over what a finger touches (PLAN-PHASE18 18I). A press shows in the game's own way: one
+  rule in base.css dims every pressed `button` (with `:where()`, so any rule of its own is stronger); a control with a pressed look of its own is named in its `:not()`. An iPhone knows `:active` only on a
+  page that listens for touches (main.js does, for the sound). In Chrome's imitated phone a finger never sets it: check it with a held mouse button.
 - `storeOf(navigator, appWindow)` (app/keepCopy.js) → `{ forgets, ownStore }`. `forgets`: 'Home Screen' on an iPhone, 'Dock' on a Mac, null in any other browser and in a copy that was added there
   (`navigator.standalone`, `display-mode: standalone`); `ownStore`: this is such a copy. `createSettings({ forgets })`, `services.forgets`, `services.ownStore` (the title's `bringRealm`).
 - The week without a visit on the map (PLAN-PHASE18 18A): `tellToKeepCopy` in scenes/world.js, asked every frame. `stats.copiedSec` is `playSec` when the save code was last made (`noteCopy`, in main.js
@@ -1329,12 +1338,14 @@ tutorial steps already seen; from the second dynasty on everything every contine
 - the first Boon's "A Boon awaits" toast is never shown over a battle: released there, it waits for the map;
 - never waiting, but introducing: the Renown laurel (`scenes/world.js` HUD), a Relic claim, a raid's or Vendetta's announcement, an event offer.
 Under `?dev=1` with `window.__HD_TEST_NO_PACING` (set by `tools/check.mjs`, `tools/hints.mjs` and the gallery tools, whose flows stage systems in seconds) the gap is 0,
-`calmSec` is Infinity, the hint gap is 0 and leader lines use the normal gap (`services.noPacing()`).
+`calmSec` is Infinity on a quiet map (with a card, a panel or a dialog open it is 0, as for a player: PLAN-PHASE18 18K), the hint gap is 0 and leader lines use the normal gap (`services.noPacing()`).
+The flag is read live: a check can set it to false in the page and see what a player sees (`panels`, part `hints`).
 
 **Hints** (`HINT_PACE` in `scenes/timing.js`): a NEW step becomes current at most once per `newHintGapSec` (10) of play, except `urgent` steps (F1-F3, V2-V5, Q2);
 `calm` steps (M1 and the map's system hints) wait for `calmSec` (6) of quiet on the map (no card, panel or dialog; world facts `calmSec`); W3 "Attack!" waits until the
 card has been open `attackHintDelaySec` (2.5: a player who presses Attack on their own never sees it); B2 (send size), B4 (multi-select) and B5 (Rally) moved to the
-second battle (the tutorial battle teaches the drag and the keep).
+second battle (the tutorial battle teaches the drag and the keep). An `urgent` step that is due goes first and takes the turn of one that is not, which comes back after it
+(18K); so it has to end by itself (`timeoutSec`, 12 at most; app.pacer.test.js). A `calm` step whose later words stand on a card says `onCard: true` (M3, F4, R1).
 
 **Toasts**: a toast posted with `digest: true` (Renown, a General's level / wound, Deeds, contracts, Plunderers / Fortune Favours) waits `TOASTS_DIGEST.windowMs` (900)
 and merges with the others into one toast (" · " between the lines; `aliases` keep `toasts.has(id)` / `dismissId(id)` working for every merged id). Sealed ones never
@@ -1562,6 +1573,10 @@ robust 4 for the autosave; the phone raid toast may wait out a leader's banner (
 staged by a small script of its own (`SCENES`), every press from the same state of the game. It compares the page and the state before, 0.28 s and 1.7 s after the press, leaves out what changes by
 itself, and lists what does nothing (`NOTHING`) or is back a moment later (`UNDONE`: the ✕ of a raid's notice, 17Y). A new panel or notice wants a line in `SCENES`.
 
+**A random player** (`tools/randomPlayer.mjs`, by hand, no part of the deploy; twelve games of five minutes in about twenty; PLAN-PHASE18 18G): real touches or a mouse and keys all over the running game, in
+an order nobody thought of, against rules that must hold at every moment (its head lists them). It presses what it has pressed least; `EVENTS` brings what takes hours of play, `STARTS` the realms the games
+begin with. It writes a picture and what was done before to `--out` for each fault, and `--pics=50` pictures a game for the eye: the line across a battle (18H) was seen in those, no rule knew it.
+
 **Large / Larger text audit** (`tools/textAuditChecks.mjs`, `--only=textaudit`): 360x740 and 390x844 touch phones, each at Large and Larger, the first at the usual size too (17AK): Settings,
 Realm, Generals, War Council, Regions, the Codex list and a page, every Challenges hub tab, the five world-event offers, the Merchant's deals, a Duel's HUD
 and results card, the Boon draft (opened from the HUD chip), a Relic claim with the longest Relic text, every ceremony page (Dynasty VII after a Crown:
@@ -1573,7 +1588,8 @@ a list count too; two texts over one another, or a text under a button of its ow
 that is not whole between the sides (`cut`), that a finger can hit over less than 44 px (`small`, which also says what is beyond it each way), or that has no name for a screen reader
 (`unnamed`); a panel's X outside its corner (`corner`); a clipping box that focus can push (`pushed`: something hangs out of the list inside it); and a panel or list that is wider than
 its place and so slides sideways (`sideways`: a box with `overflow-y: auto` scrolls the other way too; one that only a finger's reach (`::after`) hangs out of says `overflow: hidden auto`,
-like the lane's columns in main.js).
+like the lane's columns in main.js). New in PLAN-PHASE18: seen from its edges inwards a control belongs to another one (`taken`, 18J: the finger's square of a ✕ lay over a notice's "Go"), and whether
+words are cut above or below is measured on the letters (`inkOf`), not on the box of their line: a line is often a little higher than its row, and all of it is there.
 Since 17T also a late realm (`lateRealm`: every Boon, Relic and Deed, nine Generals, the longest numbers) on six screens (`TEXTAUDIT_ONLY=late`, or one of them: `late-320x568`), words under 12 px
 (`tiny`), and after each panel at 360 px its words against what is behind them (`wordContrast` in tools/contrast.mjs: two pictures, with the words and without, taken once nothing it reads is on its way in or out; what is too weak is read again until two readings agree). `overSnow` paints the map white for it: a
 panel lets a tenth of the map through. Letters with an outline are judged by the middle of the pixels at them, all others by their worst tenth. What leaves by itself (a Relic's claim, a Duo's reveal)

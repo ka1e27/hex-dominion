@@ -82,6 +82,7 @@ const M3_TEXT = {
   build: 'Tap Build to raise a Work here.', buildTouch: 'Tap Build',
   pick: 'Pick Barracks: it adds troops to your camp next door.', pickTouch: 'Pick Barracks',
 };
+const R1_TEXT = { card: 'Click Festival: this region prospers at once.', cardTouch: 'Tap Festival' }; // (short on a phone for the same reason; the map's words have said what it does)
 const CONTACT_RETRY_MS = 1000; // a first contact blocked by a hint or the 15 s gap is offered again
 const CONTACT_AFTER_CONQUEST_MS = 1200; // lands when the mists part
 
@@ -1059,7 +1060,7 @@ export function createWorldScene(services) {
     if (level) noteEasier(before);
     if (level) {
       sfx.play('upgrade');
-      // feedback for a purchase made in the council stays IN the council (the bought card flashes; a polite status line under the header), never a toast over the dialog
+      // feedback for a purchase made in the council stays IN the council (the bought card flashes; a polite status line beside the prices), never a toast over the dialog
       ui.council.setStatus(`Bought ${UPGRADES[id].name}, level ${level}`);
     } else {
       sfx.play('error');
@@ -1572,7 +1573,8 @@ export function createWorldScene(services) {
     const cardOpen = !ui.regionCard.dock.hidden && selectedRegionId != null;
     if (!cardOpen) cardOpenAtMs = -1; else if (cardOpenAtMs < 0) cardOpenAtMs = nowMs;
     const panelsClosed = ui.ceremony.el.hidden && ui.welcome.el.hidden && ui.settings.el.hidden && ui.council.el.hidden && ui.realm.el.hidden && ui.regions.el.hidden && nowMs - enteredAtMs > 900;
-    if (cardOpen || !panelsClosed || document.documentElement.hasAttribute('data-dialog') || !ui.generals.el.hidden) busyAtMs = nowMs;
+    const busy = cardOpen || !panelsClosed || document.documentElement.hasAttribute('data-dialog') || !ui.generals.el.hidden;
+    if (busy) busyAtMs = nowMs;
     const action = cardOpen ? cardAction() : null;
     const scout = cardOpen ? cardScout() : null;
     return {
@@ -1581,7 +1583,8 @@ export function createWorldScene(services) {
       panelsClosed,
       cardOpen,
       cardOpenSec: cardOpen ? (nowMs - cardOpenAtMs) / 1000 : 0,
-      calmSec: services.noPacing?.() ? Infinity : (nowMs - Math.max(busyAtMs, enteredAtMs)) / 1000, // (checks stage hints in seconds: always calm there)
+      ownCard: cardOpen && state.owner[selectedRegionId] === PLAYER_FACTION, // a calm hint that leads on inside that card keeps its turn (18K)
+      calmSec: services.noPacing?.() && !busy ? Infinity : (nowMs - Math.max(busyAtMs, enteredAtMs)) / 1000, // (the checks skip the wait, not the rule)
       cardAttackable: isUp(action),
       cardUnscouted: isUp(scout) && !scout.disabled,
       ...slowHintFacts(nowMs, state, world, owned),
@@ -1792,7 +1795,7 @@ export function createWorldScene(services) {
       case 'festivalRegion': {
         // the region's label; with its owned card open, the Festival button
         const btn = ui.regionCard.festivalButton && ui.regionCard.festivalButton();
-        if (btn && !btn.disabled && !ui.regionCard.dock.hidden) return { target: { find: () => ui.regionCard.festivalButton() }, prefer: phone ? 'above' : 'left', key: 'festivalBtn', text: services.isTouch() ? 'Tap Festival: this region prospers at once.' : 'Click Festival: this region prospers at once.' };
+        if (btn && !btn.disabled && !ui.regionCard.dock.hidden) return { target: { find: () => ui.regionCard.festivalButton() }, prefer: phone ? 'above' : 'left', key: 'festivalBtn', text: services.isTouch() ? R1_TEXT.cardTouch : R1_TEXT.card };
         const id = festivalTutorialRegion();
         if (id < 0 || !anchors[id]) return null;
         return { target: regionTarget(id), key: `fest${id}`, outline: id, noRing: true };

@@ -496,6 +496,9 @@ Principles:
   per battle.
 - Every hint points exactly at what it talks about (PLAYFEEL §4 placement rules), can be
   dismissed, and "Hints" in Settings turns them off.
+- **One hint at a time.** One with a clock (a war band, an offer, the Dragon's warning) goes before one that waits for the
+  player, for twelve seconds at most; the other comes back after it. A hint about a region leads on inside that region's card
+  ("Tap Build", "Pick Barracks"); a rival's card has the screen for itself.
 - "Replay tutorial" in Settings starts it again.
 - The `?` controls card lists everything, with mouse/keyboard and touch columns: every key of the key map, under the player's own names for them.
   The column of what the player uses (a finger or the mouse) comes first: on a phone the two stand one under the other.
@@ -689,6 +692,9 @@ Everything is drawn procedurally on canvas: no image assets.
   battle that has ended, a war band's line on the region card) waits until the finger is up. A notice or a region card that the mouse
   is on stays where it is, too, when what hangs above it goes. A price or a clock on a button changes in place: Safari forgets a
   click when the text under it was replaced meanwhile.
+- **What is to be seen of a button is that button's.** The room for a finger round a small ✕ never reaches over the button beside it.
+- **A press can be seen, in the game's own way:** the big buttons give way, every other control dims while it is held. No browser lays
+  its own blue or grey box over what a finger touches.
 - **A press acts only on what was there when it began.** The second click of a double click, a held Enter, or a tap that was
   already on its way never chooses what came up, or slid there, meanwhile: no Boon behind "Continue", no Sabotage behind "Scout",
   no Respec where "Heal" was, no attack behind a tap on the map.

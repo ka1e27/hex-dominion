@@ -6,7 +6,7 @@ import { createTutorialController } from '../app/tutorial.js';
 import { createStateContainer } from '../app/stateContainer.js';
 import { foundDynasty } from '../meta/progression.js';
 import { PACING } from '../config/pacing.js';
-import { TUTORIAL_STEPS } from '../scenes/timing.js';
+import { TUTORIAL_STEPS, HINT_PACE } from '../scenes/timing.js';
 
 const memoryStorage = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 
@@ -94,4 +94,65 @@ test('tutorial: a new step waits newHintGapSec after the previous new one; an ur
   tut.markSeen('W1');
   for (const id of ['W2', 'W3', 'M1']) state.tutorial.seen[id] = true;
   assert.equal(tut.pick({ ...world, eventToast: true, features: { frontier: true } }).id, 'V5', 'an urgent step (an offer with a clock) never waits');
+});
+
+// A realm of a few regions with one step left to teach (and the ones named with it), and the map's facts for it, quiet for as long as a calm step wants.
+const teach = (...left) => {
+  const { state } = createStateContainer({ storage: memoryStorage(), now: () => 1 }).newRealm(7);
+  for (const def of TUTORIAL_STEPS) if (!left.includes(def.id)) state.tutorial.seen[def.id] = true;
+  const map = {
+    scene: 'world', panelsClosed: true, cardOpen: false, ownCard: false, calmSec: HINT_PACE.calmSec, features: { works: true, frontier: true }, battlesWon: 5, conquests: 5, frontierCount: 4,
+    ownedFrontierCount: 3, worksDue: true, worksRegion: 4, fortRegion: 4, festivalRegion: 4, raids: 1, incoming: 0, pendingPicks: 1,
+  };
+  return { state, map, tut: createTutorialController({ getState: () => state }) };
+};
+
+// PLAN-PHASE18 18K: "Build Works in your regions" went the moment the player opened the region it pointed at, and "Tap Build" never came (only the checks, which skip the wait, saw it).
+test('tutorial: a calm step waits for a quiet map; one that leads on inside a card keeps its turn on the card of a region of yours', () => {
+  const card = { cardOpen: true, calmSec: 0 };
+  const onCard = TUTORIAL_STEPS.filter((d) => d.onCard).map((d) => d.id);
+  assert.deepEqual(onCard, ['M3', 'F4', 'R1'], 'the hints whose later words stand on a card');
+  for (const id of onCard) {
+    const { map, tut } = teach(id);
+    assert.equal(tut.pick({ ...map, calmSec: HINT_PACE.calmSec - 0.1 }), null, `${id} waits until the map has been quiet for long enough`);
+    assert.equal(tut.pick({ ...map, ...card, ownCard: true }), null, `${id} does not come up over a card the player opened on their own`);
+    assert.equal(tut.pick(map)?.id, id, `${id} comes on a quiet map`);
+    assert.equal(tut.pick({ ...map, ...card, ownCard: true })?.id, id, `${id} leads on inside the card it sent the player to`);
+    assert.equal(tut.pick({ ...map, ...card }), null, `${id} makes room for a rival's card`);
+    assert.equal(tut.pick({ ...map, ...card, ownCard: true }), null, `${id} waits for a quiet map again after that`);
+    assert.equal(tut.pick(map)?.id, id, `${id} comes back then`);
+  }
+  for (const id of ['M1', 'G2']) { // their words stand on the map alone
+    const { map, tut } = teach(id);
+    assert.equal(tut.pick(map)?.id, id);
+    assert.equal(tut.pick({ ...map, ...card, ownCard: true }), null, `${id} goes when a card opens`);
+  }
+});
+
+// PLAN-PHASE18 18K: an ignored "Build Works" kept its turn, and neither the first war band nor the first world event nor the first Vendetta was ever explained.
+test('tutorial: an urgent step takes the turn of one that only waits for the player, which comes back after it', () => {
+  const what = { F1: { incoming: 1, raidToast: true }, V5: { eventToast: true }, Q2: { incoming: 1, vendettaToast: true } };
+  for (const [id, facts] of Object.entries(what)) {
+    const { map, tut, state } = teach('M3', id);
+    assert.equal(tut.pick(map)?.id, 'M3');
+    assert.equal(tut.pick({ ...map, ...facts })?.id, id, `${id} comes although "Build Works" is up`);
+    assert.equal(tut.pick({ ...map, ...facts })?.id, id, `${id} keeps its turn`);
+    assert.equal(tut.pick(map)?.id, 'M3', 'the other one is back once it is over');
+    tut.pick({ ...map, ...facts });
+    tut.dismiss();
+    assert.deepEqual([!!state.tutorial.seen[id], !!state.tutorial.seen.M3], [true, false], 'the x puts away what is on the screen');
+    assert.equal(tut.pick({ ...map, ...facts })?.id, 'M3');
+  }
+  // it gives the turn back by itself: a player who leaves every war band to the Captain read "Press Go to defend it yourself" at each of them
+  assert.deepEqual(TUTORIAL_STEPS.filter((d) => d.urgent && !(d.timeoutSec > 0 && d.timeoutSec <= 12)).map((d) => d.id), [], 'every urgent step steps aside after a few seconds on the screen');
+  // both due in the same moment: the urgent one at once (no flash of the other); and one urgent step does not push another aside
+  const { map, tut } = teach('M3', 'F1', 'V5');
+  assert.equal(tut.pick({ ...map, ...what.V5 })?.id, 'V5');
+  assert.equal(tut.pick({ ...map, ...what.V5, ...what.F1 })?.id, 'V5', 'F1 stands before V5 in the list, but V5 is up');
+  // in a battle too: a lesson nobody has followed yet, and the Dragon's warning
+  const battle = { scene: 'battle', live: true, t: 30, battlesBefore: 9, ownSites: 3, enemySites: 3, captured: 1, features: { supply: true, frontier: true } };
+  const b = teach('C1', 'V4');
+  assert.equal(b.tut.pick(battle)?.id, 'C1');
+  assert.equal(b.tut.pick({ ...battle, telegraph: true, bulwarkUnlocked: true })?.id, 'V4', '"Bulwark the target!" does not wait behind the supply lines');
+  assert.equal(b.tut.pick(battle)?.id, 'C1');
 });

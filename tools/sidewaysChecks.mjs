@@ -311,6 +311,7 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
 
     // --- a hint at one of the card's own buttons stands beside the card, not over what it says
     await onlyHint('M3');
+    await t.waitFor(() => window.__hd.services.tutorial.current?.id === 'M3', 4000); // (it comes on the quiet map, and leads on inside the card)
     const works = await q(() => window.__hd.hintFacts().worksRegion);
     await q((id) => window.__hd.selectRegion(id), works);
     await hinted('the hint at Build', 'Tap Build', MAP);
