@@ -127,13 +127,12 @@ export function closeDialog(el) {
 }
 
 /**
- * `el` was pressed, and a dialog that this opened has the focus by now. Safari gives a pressed button no focus, so there the dialog has not found out who opened it: a screen reader on
- * an iPhone was left at the top of the page, and so was Tab on a Mac. By the mouse: Space is the pause key, and with the focus back on "?" or "Retreat" it opened that card again.
+ * `el` was pressed, and a dialog that this opened has the focus by now. By the mouse: Space is the pause key, and with the focus back on "?" or "Retreat" it opened that card again.
+ * By a finger: Safari gives a pressed button no focus, so the dialog has not found out who opened it, and a screen reader on an iPhone was left at the top of the page.
  */
 export function openedBy(el, mouse) {
   const top = stack[stack.length - 1];
-  if (top && !top.opener && !top.el.contains(el)) top.opener = el;
-  if (mouse) for (const d of stack) if (d.opener === el) d.byMouse = true;
+  if (mouse) { for (const d of stack) if (d.opener === el) d.byMouse = true; } else if (top && !top.opener && !top.el.contains(el)) top.opener = el;
 }
 
 function focusInitialIfLost(entry) {

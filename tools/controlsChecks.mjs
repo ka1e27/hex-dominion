@@ -259,30 +259,27 @@ async function card(open, BASE, ok, sleep, allErrors, { name, width, height, mob
     ok(await t.waitFor(() => !document.querySelector('.controls-modal'), 3000), tag('"Got it" closes it'));
     await sleep(400);
     if (!opener) return;
-    // Safari gives a pressed button no focus (PLAN-PHASE18 18Q): the same once more as there
-    const noFocus = () => q(() => { document.activeElement.blur(); addEventListener('mousedown', window.__noFocus = (e) => { if (e.target.closest?.('button')) e.preventDefault(); }, true); });
-    const focusAgain = () => q(() => { removeEventListener('mousedown', window.__noFocus, true); document.activeElement?.blur(); });
-    const close = async () => { await t.waitFor(() => !!document.querySelector('.controls-modal'), 4000); await sleep(400); await t.clickText('.controls-modal .modal-actions button', 'Got it'); await t.waitFor(() => !document.querySelector('.controls-modal'), 3000); await sleep(400); };
     if (mobile) {
       const back = () => q((sel) => !!document.activeElement?.matches(sel), opener);
       ok(await back(), tag('closed with a finger, it gives the focus back to its button (a screen reader goes on from there)'));
-      await noFocus(); await open(); await close();
+      // Safari gives a pressed button no focus (PLAN-PHASE18 18Q): the same once more as there
+      await q(() => { document.activeElement.blur(); addEventListener('mousedown', window.__noFocus = (e) => { if (e.target.closest?.('button')) e.preventDefault(); }, true); });
+      await open(); await t.waitFor(() => !!document.querySelector('.controls-modal'), 4000); await sleep(400);
+      await t.clickText('.controls-modal .modal-actions button', 'Got it'); await t.waitFor(() => !document.querySelector('.controls-modal'), 3000); await sleep(400);
       ok(await back(), tag('and where a press gives a button no focus, as on an iPhone, too'));
-      await focusAgain();
+      await q(() => { removeEventListener('mousedown', window.__noFocus, true); document.activeElement?.blur(); });
       return;
     }
     // a mouse's press leaves the keyboard's focus on nothing (main.js), a card it opened as well; Tab goes on from that button all the same
-    const goesOn = async (where) => {
-      const on = await q(() => document.activeElement?.tagName); await h.key('Tab', 'Tab', 9); await sleep(150);
-      const [now, next] = await q((sel) => {
-        const all = [...document.querySelectorAll('button, select, input, [tabindex="0"]')].filter((e) => e.getClientRects().length && !e.disabled && !e.closest('[inert]')); const name = (e) => e && (e.getAttribute('aria-label') || e.id || e.tagName);
-        return [name(document.activeElement), name(all[all.findIndex((e) => e.matches(sel)) + 1])];
-      }, opener);
-      await q(() => document.activeElement.blur());
-      ok(on === 'BODY' && now === next, tag(`closed with the mouse${where}, it leaves the focus on ${on === 'BODY' ? 'nothing' : on}, and Tab goes on from there ("${now}"${now === next ? '' : `, not "${next}"`})`));
-    };
-    await goesOn('');
-    await noFocus(); await open(); await close(); await goesOn(' where a press gives a button no focus, as on a Mac'); await focusAgain(); // (18R)
+    // (in Chrome: Safari's engine starts at the top once nothing has the focus, whatever a page does, PLAN-PHASE18 18R)
+    const knows = !process.argv.includes('--engine=webkit');
+    const on = await q(() => document.activeElement?.tagName); if (knows) { await h.key('Tab', 'Tab', 9); await sleep(150); }
+    const [now, next] = await q((sel) => {
+      const all = [...document.querySelectorAll('button, select, input, [tabindex="0"]')].filter((e) => e.getClientRects().length && !e.disabled && !e.closest('[inert]')); const name = (e) => e && (e.getAttribute('aria-label') || e.id || e.tagName);
+      return [name(document.activeElement), name(all[all.findIndex((e) => e.matches(sel)) + 1])];
+    }, opener);
+    await q(() => document.activeElement.blur());
+    ok(on === 'BODY' && (now === next || !knows), tag(`closed with the mouse, it leaves the focus on ${on === 'BODY' ? 'nothing' : on}${knows ? `, and Tab goes on from there ("${now}"${now === next ? '' : `, not "${next}"`})` : ''}`));
   };
   const g = {
     ...h, sleep, width, height,

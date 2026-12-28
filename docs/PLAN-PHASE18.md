@@ -237,12 +237,11 @@ game, with a mouse, a keyboard and a finger: the 37 lines of the Controls card, 
 - Tests: controls (in Chrome a press that gives no focus is staged, so the deploy sees it as well). 3 mutations, each caught.
 
 ## 18R. Every section in Safari's engine
-All 36 parts; seven failed. Three faults were the game's (the first two live too, on a desktop), the rest the checks' own.
+All 36 parts; seven failed. Two faults were the game's (the first is live too, on a desktop, in every browser), the rest the checks' own.
 
 - **"Attack" slid away from under the mouse.** 2.5 s after a new player has opened the first card, the hint "Attack!" comes. On a phone it stands in room that the card opens above the button: the sheet grows upward, and
   the button stays. On a desktop the card hangs from the top, and the same room pushed Attack 99 px down, just as the player may be about to press it. There the hint stands under the card now, on the map, or beside the
   card where a window has no room below, and the card does not move. It was seen because a slow engine measured the button before the hint and pressed after it.
-- **Tab started over at the top of the page** after a card that the mouse had opened and closed, in Safari (which tells a card nothing of the button that was pressed: 18Q). It goes on from that button now, as elsewhere.
 - **A line that began with a dot** (18P) was left: on a folded phone at Large, "Unlocks at Prosperity II / · in 7h 59m" on a region's locked slot. And Shift-Tab, which Safari's engine on Linux calls "Unidentified",
   is known by its place on the keyboard.
 - The checks' own faults:
@@ -250,8 +249,9 @@ All 36 parts; seven failed. Three faults were the game's (the first two live too
   - The audit asked whose a point between two pixels was; a press has whole ones.
   - A question that goes after 6 s had gone.
   - "Stuck?" came, a minute into a battle, where the check wanted no hint at all.
+  - In Chrome, Tab goes on from the button whose card the mouse has closed. Safari's engine starts at the top of the page once nothing has the focus, whatever a page does (tried in seven ways): asked in Chrome only.
   - A garrison of 100 grew by 2 while the slow engine dragged: the part that was sent is what counts now.
-- Tests: playtest (Attack stands still, in every frame from the card's first one; two more windows), controls (the mouse where a press gives no focus), ui.works, ui.dialogs (new). 6 mutations, each caught.
+- Tests: playtest (Attack stands still, in every frame from the card's first one; two more windows), ui.works, ui.dialogs (new). 4 mutations, each caught.
 
 ## QA
 - `npm test`

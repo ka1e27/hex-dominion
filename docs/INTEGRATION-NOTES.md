@@ -569,7 +569,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - `data-dialog` is also what `input/pointer.js` and the global M-mute handler check: **no map shortcut fires inside a dialog or on a focused button/input** (Space and Enter on a
   button activate it, they never also pause). Letter shortcuts use `event.code`.
 - A mouse or touch press blurs the button it pressed (`click.detail > 0`, `main.js`), so Space (pause) never re-presses "Speed"; keyboard activation keeps focus. A dialog that the mouse opened (`openedBy(button, true)`, from the same click)
-  gives the focus back and takes it off again: Space pauses, Tab goes on from that button. (A finger's keeps it, for a screen reader; PLAN-PHASE18 18O. Safari gives a pressed button no focus, so `openedBy` tells the dialog who opened it, whatever pressed; 18Q, 18R.)
+  gives the focus back and takes it off again: Space pauses, Tab goes on from that button. (A finger's keeps it, for a screen reader; PLAN-PHASE18 18O. Safari gives a pressed button no focus, so `openedBy(button, false)` tells the dialog who opened it; 18Q.)
 - Live regions: each toast message is its own polite status; `announce(text)` writes to one global polite region (the map cursor, the battle cursor, hints, results, import and copy
   messages); the gold counter is deliberately NOT live. Reduce Motion follows the OS until the player chooses (`reduceMotionSet`), cuts the camera (`camera.instant`) and stills every loop.
 - `tools/a11ycheck.mjs [--only=desktop|phone|motion|keyboard]`: the browser's own accessibility tree (CDP `Accessibility.getFullAXTree`): no unnamed controls, dialogs trap and restore focus,

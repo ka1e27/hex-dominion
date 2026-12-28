@@ -231,12 +231,14 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
       await inner();
       await room();
       if (p.type === 'mousePressed' && p.modifiers) await act([{ type: 'key', id: 'keys', actions: modifiers(p, 'keyDown') }]);
-      if (p.type === 'mouseWheel') {
+      if (p.type === 'mouseWheel' && p.modifiers) { // (an event: the driver's own wheel says nothing of the keys that are held)
+        await evaluate((x, y, deltaX, deltaY, keys) => {
+          (document.elementFromPoint(x, y) || document.body).dispatchEvent(new WheelEvent('wheel', { clientX: x, clientY: y, deltaX, deltaY, ctrlKey: !!(keys & 2), shiftKey: !!(keys & 8), altKey: !!(keys & 1), bubbles: true, cancelable: true }));
+        }, [p.x, p.y, p.deltaX || 0, p.deltaY || 0, p.modifiers]);
+      } else if (p.type === 'mouseWheel') {
         // The driver tells the page how far a wheel stands from where the last call left it, not how far this one turns it: a turn there and back came as one there and two back.
         turned.x += p.deltaX || 0; turned.y += p.deltaY || 0;
-        if (p.modifiers) await act([{ type: 'key', id: 'keys', actions: modifiers(p, 'keyDown') }]);
         await act([{ type: 'wheel', id: 'wheel', actions: [{ type: 'scroll', duration: 0, x: Math.round(p.x), y: Math.round(p.y), deltaX: Math.round(turned.x), deltaY: Math.round(turned.y), origin: 'viewport' }] }]);
-        if (p.modifiers) await act([{ type: 'key', id: 'keys', actions: modifiers(p, 'keyUp') }]);
       } else if (p.button === 'right' && p.type !== 'mouseMoved') await rightButton(p.type === 'mousePressed' ? ['pointerdown', 'mousedown', 'contextmenu'] : ['pointerup', 'mouseup'], p);
       else if (p.type === 'mouseMoved') await pointer(to(p.x, p.y));
       else if (p.type === 'mousePressed') {

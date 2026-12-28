@@ -1100,4 +1100,4 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     region card's gold button looked out under Settings.
   - The checks that play with real fingers now run in Safari's engine too (18Q). There a card closed with a finger gave the focus back to nobody (live too): VoiceOver was left at the top of the page.
   - Every section in Safari's engine (18R). On a desktop the first "Attack" slid 99 px down from under the mouse as the hint about it came (live too, in every browser): the hint stands under the card now, and the
-    card does not move. In Safari, Tab goes on from the button whose card the mouse has closed. Five of the checks had judged wrongly there.
+    card does not move. The other failures there were the checks' own.
