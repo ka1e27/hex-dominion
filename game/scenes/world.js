@@ -40,7 +40,7 @@ import { regionsListData } from '../app/regionsList.js';
 import { announce } from '../ui/live.js';
 import { createModal } from '../ui/modal.js';
 import { pressing, isDoublePress } from '../ui/press.js';
-import { isLowScreen, uiEdges } from '../ui/screen.js';
+import { uiEdges } from '../ui/screen.js';
 import { saveTapestry } from './worldImage.js';
 import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
 import { shortNumber } from '../ui/format.js';
@@ -577,7 +577,7 @@ export function createWorldScene(services) {
   let fortMarksAtMs = -1e9;
   let inWorld = false; // this scene is the one on screen (a battle nobody watches may end meanwhile)
   let hintOutlineRegion = -1; // the region the open hint points at: it gets a bright pulsing outline
-  let hintSlotPx = 84; // the room the card opens above Attack for the "Attack!" bubble (grows to the bubble's real height)
+  let hintSlotPx = 84; // the room a phone's card opens above Attack for the "Attack!" bubble (grows to the bubble's real height)
   // Opening or closing that room moves every button of a phone's bottom sheet (it grows upward). Never while a press is on the card (ui/press.js, THE CLICK
   // RULE): the press would land on whatever slid under it and be swallowed.
   // The change waits (hintRoom) and is applied on the first frame after the press (flushHintRoom, every frame from updateCoach).
@@ -1728,7 +1728,8 @@ export function createWorldScene(services) {
 
   /** The live target for a step, with the side the bubble should prefer, or null when there is nothing to point at right now. */
   function hintTarget(def) {
-    const phone = services.isPhone() && !isLowScreen(renderer.cssWidth, renderer.cssHeight); // a bottom sheet; a phone held sideways has the card at its side
+    const low = renderer.cssHeight < 520; // no room to spare
+    const sheet = !low && ui.regionCard.dock.offsetWidth > renderer.cssWidth * 0.7; // on an upright phone the card lies at the bottom and grows upward; elsewhere it hangs from the top, at the side
     switch (def.anchor) {
       case 'gold': return { target: { find: () => ui.hud.el.querySelector('.hud-gold-block') } };
       case 'mapCard': return { card: true };
@@ -1738,9 +1739,10 @@ export function createWorldScene(services) {
         return { target: regionTarget(id), key: `region${id}`, outline: id, noRing: true };
       }
       case 'attack': {
-        // above the button, in the room the card opens for it (setHintSpace); on a short screen (a phone on its side) there is no room to spare: beside the card, over the map
-        const short = renderer.cssHeight < 520;
-        return { target: { find: cardAction }, prefer: short ? 'left' : 'above', slot: !short };
+        // On a sheet above the button, in the room the card opens for it (setHintSpace): Attack stays where it is. Elsewhere that room pushed Attack 99 px down, from under the mouse, 2.5 s
+        // after the card had opened (PLAN-PHASE18 18R): there the bubble is under the card, or beside it over the map, and never on the card's rows.
+        const target = { find: cardAction };
+        return sheet ? { target, prefer: 'above', slot: true } : { target, prefer: low ? 'left' : 'below', avoid: [ui.regionCard.rows] };
       }
       case 'council': {
         // names a good first buy (the council's own Best value pick), so a new player is not left to guess among nine cards
@@ -1751,9 +1753,8 @@ export function createWorldScene(services) {
         return { target: { find: () => hudBtn('War Council') }, text, key: best || 'none' };
       }
       case 'scout': {
-        // on a phone the bubble sits in room the card opens above the Scout row (it would cover the strength bar otherwise); elsewhere it sits beside the card
-        const room = phone && renderer.cssHeight >= 520;
-        return { target: { find: cardScout }, prefer: room ? 'above' : 'left', slot: room ? 'scout' : false };
+        // on a sheet the bubble sits in room the card opens above the Scout row (it would cover the strength bar otherwise); elsewhere it sits beside the card
+        return { target: { find: cardScout }, prefer: sheet ? 'above' : 'left', slot: sheet && 'scout' };
       }
       case 'realm': return { target: { find: () => hudBtn('Realm stats') } };
       case 'settingsBtn': return { target: { find: () => ui.hud.el.querySelector('.btn-icon[aria-label="Settings"]') }, key: 'settingsBtn' };
@@ -1764,8 +1765,8 @@ export function createWorldScene(services) {
         const works = ui.regionCard.works;
         const ownedCard = !ui.regionCard.dock.hidden && selectedRegionId != null && state.owner[selectedRegionId] === PLAYER_FACTION;
         if (ownedCard) {
-          if (works.view === 'choose') return { target: { find: () => works.chooserRow('barracks') }, prefer: phone ? 'above' : 'left', key: 'pick', text: services.isTouch() ? M3_TEXT.pickTouch : M3_TEXT.pick };
-          return { target: { find: () => works.buildButton() }, prefer: phone ? 'above' : 'left', key: 'build', text: services.isTouch() ? M3_TEXT.buildTouch : M3_TEXT.build };
+          if (works.view === 'choose') return { target: { find: () => works.chooserRow('barracks') }, prefer: sheet ? 'above' : 'left', key: 'pick', text: services.isTouch() ? M3_TEXT.pickTouch : M3_TEXT.pick };
+          return { target: { find: () => works.buildButton() }, prefer: sheet ? 'above' : 'left', key: 'build', text: services.isTouch() ? M3_TEXT.buildTouch : M3_TEXT.build };
         }
         const id = worksTutorialRegion(state, world);
         if (id < 0 || !anchors[id]) return null;
@@ -1777,7 +1778,7 @@ export function createWorldScene(services) {
       }
       case 'generalsBtn': return { target: { find: () => ui.hud.el.querySelector('.hud-generals') } };
       case 'regionsBtn': return { target: { find: () => ui.hud.el.querySelector('.hud-regions') }, key: 'regionsBtn' };
-      case 'quickBtn': return quickBtnReady() ? { target: { find: () => quickBtnReady() }, prefer: phone ? 'above' : 'left', key: 'quickBtn' } : null;
+      case 'quickBtn': return quickBtnReady() ? { target: { find: () => quickBtnReady() }, prefer: sheet ? 'above' : 'left', key: 'quickBtn' } : null;
       case 'vendettaGo': return vendettaGoButton() ? { target: { find: () => vendettaGoButton() }, prefer: 'below', key: 'vendettaGo' } : null;
       case 'featureRegion': {
         const id = featureTutorialRegion();
@@ -1808,7 +1809,7 @@ export function createWorldScene(services) {
       case 'festivalRegion': {
         // the region's label; with its owned card open, the Festival button
         const btn = ui.regionCard.festivalButton && ui.regionCard.festivalButton();
-        if (btn && !btn.disabled && !ui.regionCard.dock.hidden) return { target: { find: () => ui.regionCard.festivalButton() }, prefer: phone ? 'above' : 'left', key: 'festivalBtn', text: services.isTouch() ? R1_TEXT.cardTouch : R1_TEXT.card };
+        if (btn && !btn.disabled && !ui.regionCard.dock.hidden) return { target: { find: () => ui.regionCard.festivalButton() }, prefer: sheet ? 'above' : 'left', key: 'festivalBtn', text: services.isTouch() ? R1_TEXT.cardTouch : R1_TEXT.card };
         const id = festivalTutorialRegion();
         if (id < 0 || !anchors[id]) return null;
         return { target: regionTarget(id), key: `fest${id}`, outline: id, noRing: true };
@@ -1819,8 +1820,8 @@ export function createWorldScene(services) {
         const forts = ui.regionCard.forts;
         const ownedCard = !ui.regionCard.dock.hidden && selectedRegionId != null && state.owner[selectedRegionId] === PLAYER_FACTION;
         if (ownedCard) {
-          if (forts.view === 'choose') return { target: { find: () => forts.chooserRow('tower') }, prefer: phone ? 'above' : 'left', key: 'fortPick', text: 'An Arrow Tower shoots every war band that comes near.' };
-          return { target: { find: () => forts.buildButton() }, prefer: phone ? 'above' : 'left', key: 'fortBuild', text: services.isTouch() ? 'Tap Build to fortify this region.' : 'Click Build to fortify this region.' };
+          if (forts.view === 'choose') return { target: { find: () => forts.chooserRow('tower') }, prefer: sheet ? 'above' : 'left', key: 'fortPick', text: 'An Arrow Tower shoots every war band that comes near.' };
+          return { target: { find: () => forts.buildButton() }, prefer: sheet ? 'above' : 'left', key: 'fortBuild', text: services.isTouch() ? 'Tap Build to fortify this region.' : 'Click Build to fortify this region.' };
         }
         const id = fortTutorialRegion();
         if (id < 0 || !anchors[id]) return null;
@@ -1914,7 +1915,7 @@ export function createWorldScene(services) {
     // Step W3 says "Attack!": if the card in front of the player offers a surrender instead, say that.
     const text = res.text || (def.id === 'W3' && cardOffersSurrender ? SURRENDER_HINT : (services.isTouch() && def.textTouch) || def.text);
     const sig = `${def.id}|${res.key || ''}|${text}`;
-    // "Attack!" opens room for its bubble ABOVE the button, inside the card, so it covers no number the player is deciding on. A new hint is measured before it shows: the card's buttons move once, not twice.
+    // On a phone "Attack!" opens room for its bubble ABOVE the button, inside the card, so it covers no number the player is deciding on. A new hint is measured before it shows: the card's buttons move once, not twice.
     if (res.slot) {
       hintSlotPx = Math.max(hintSlotPx, Math.min(130, Math.ceil(coachSig === sig ? ui.coach.bubble.offsetHeight : ui.coach.heightOf(text)) + 28));
       if (!hintRoom(hintSlotPx, res.slot === 'scout' ? 'scout' : 'footer')) { // held back by a press on the card: the bubble waits for its room
@@ -1924,7 +1925,7 @@ export function createWorldScene(services) {
     } else hintRoom(0);
     coachSig = sig;
     revealHintTarget(`${coachSig}|${selectedRegionId}`, res.target);
-    ui.coach.update({ visible: true, id: def.id, text, target: res.target, card: res.card, prefer: res.prefer, noRing: !!res.noRing });
+    ui.coach.update({ visible: true, id: def.id, text, target: res.target, card: res.card, prefer: res.prefer, avoid: res.avoid, noRing: !!res.noRing });
   }
 
   // --- frame ----------------------------------------------------------------------

@@ -24,7 +24,7 @@ import { h, setText } from './dom.js';
 import { icon } from './icons.js';
 import { worksIcon } from './worksIcons.js';
 import { createWorksChooser } from './worksChooser.js';
-import { shortNumber, formatDurationWords } from './format.js';
+import { shortNumber, formatDurationWords, dotted } from './format.js';
 import { pressSafeTimeout } from './press.js';
 
 /**
@@ -271,8 +271,9 @@ export function createWorksPanel({ onBuild, onUpgrade, onDemolish, onView, copy 
   }
 
   function patchLocked(slot, s) {
-    setText(slot.lockText, s.unlockLabel || '');
-    setText(slot.lockNext, s.unlockInMs != null ? ` · in ${formatDurationWords(s.unlockInMs / 1000)}` : '');
+    const soon = s.unlockInMs != null;
+    setText(slot.lockText, dotted(`${s.unlockLabel || ''}${soon ? ' ·' : ''}`)); // (the dot ends a line, it never begins one: PLAN-PHASE18 18P)
+    setText(slot.lockNext, soon ? ` in ${formatDurationWords(s.unlockInMs / 1000)}` : '');
   }
 
   /** @param {WorksPanelData} next */

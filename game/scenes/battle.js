@@ -55,7 +55,7 @@ import {
 } from './timing.js';
 import { stuckHintDue } from './stuckHint.js';
 import { showControls } from '../ui/controls.js';
-import { onDialogChange, dialogCount } from '../ui/dialogs.js';
+import { onDialogChange, dialogCount, isTab } from '../ui/dialogs.js';
 import { theFaction } from '../core/format.js';
 import { siteBox, unionBox, boxOfRect } from '../app/hintTargets.js';
 import { FEATURES } from '../app/features.js';
@@ -1137,7 +1137,7 @@ export function createBattleScene(services) {
     if (!active) return;
     const code = event ? event.code : '';
     if (key === 'Escape') { onCancel(); return; }
-    if (key === 'Tab' && event && !event.ctrlKey && !event.metaKey && !event.altKey && cycleBattle(event.shiftKey ? -1 : 1)) { event.preventDefault(); return; }
+    if (event && isTab(event) && !event.ctrlKey && !event.metaKey && !event.altKey && cycleBattle(event.shiftKey ? -1 : 1)) { event.preventDefault(); return; }
     if (event && event.repeat && !key.startsWith('Arrow')) return; // a held key acts once (Space flipped the pause on and off, Enter sent again and again); only the cursor's arrows go on
     if (event && (matches('pause', event) || (!code && (key === ' ' || key === 'Spacebar') && bindingOf('pause') === 'Space'))) { togglePause(); return; }
     const bound = event ? actionFor(event) : null;

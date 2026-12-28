@@ -503,7 +503,7 @@ Principles:
 - The first battle teaches the essentials. Later battles introduce the rest, one control
   per battle.
 - Every hint points exactly at what it talks about (PLAYFEEL §4 placement rules), can be
-  dismissed, and "Hints" in Settings turns them off.
+  dismissed, and "Hints" in Settings turns them off. As it comes, the button it is about does not move.
 - **One hint at a time.** One with a clock (a war band, an offer, the Dragon's warning) goes before one that waits for the
   player, for twelve seconds at most; the other comes back after it. A hint about a region leads on inside that region's card
   ("Tap Build", "Pick Barracks"); a rival's card has the screen for itself. While its region is not on the screen, the next hint has the turn.

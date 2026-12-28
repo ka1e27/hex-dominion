@@ -236,6 +236,23 @@ game, with a mouse, a keyboard and a finger: the 37 lines of the Controls card, 
 - `tools/webkit.js`: a second finger that came after the first was played beside it instead of with it, and the first was never lifted: three fingers, one of them for ever. Both pinches passed once that was put right.
 - Tests: controls (in Chrome a press that gives no focus is staged, so the deploy sees it as well). 3 mutations, each caught.
 
+## 18R. Every section in Safari's engine
+All 36 parts; seven failed. Three faults were the game's (the first two live too, on a desktop), the rest the checks' own.
+
+- **"Attack" slid away from under the mouse.** 2.5 s after a new player has opened the first card, the hint "Attack!" comes. On a phone it stands in room that the card opens above the button: the sheet grows upward, and
+  the button stays. On a desktop the card hangs from the top, and the same room pushed Attack 99 px down, just as the player may be about to press it. There the hint stands under the card now, on the map, or beside the
+  card where a window has no room below, and the card does not move. It was seen because a slow engine measured the button before the hint and pressed after it.
+- **Tab started over at the top of the page** after a card that the mouse had opened and closed, in Safari (which tells a card nothing of the button that was pressed: 18Q). It goes on from that button now, as elsewhere.
+- **A line that began with a dot** (18P) was left: on a folded phone at Large, "Unlocks at Prosperity II / · in 7h 59m" on a region's locked slot. And Shift-Tab, which Safari's engine on Linux calls "Unidentified",
+  is known by its place on the keyboard.
+- The checks' own faults:
+  - The driver told the page how far the wheel stood from its last place, not how far it was turned, and forgot Ctrl.
+  - The audit asked whose a point between two pixels was; a press has whole ones.
+  - A question that goes after 6 s had gone.
+  - "Stuck?" came, a minute into a battle, where the check wanted no hint at all.
+  - A garrison of 100 grew by 2 while the slow engine dragged: the part that was sent is what counts now.
+- Tests: playtest (Attack stands still, in every frame from the card's first one; two more windows), controls (the mouse where a press gives no focus), ui.works, ui.dialogs (new). 6 mutations, each caught.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
@@ -245,6 +262,6 @@ game, with a mouse, a keyboard and a finger: the 37 lines of the Controls card, 
 - `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K, 18L, 18M); `--only=phase7` (18I); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J, 18N, 18P: all of it, about 13 minutes);
   `--only=powers` (18N; `POWERS_ONLY=phone|desktop` runs one of its two pages); `--only=controls`, `--only=guide`, `--only=marks`, `--only=options` (18O; `CONTROLS_ONLY=mouse|touch`, and
   `CONTROLS_LINE=<pattern>` tries only the lines that match; `GUIDE_ONLY=phone|desktop`; `MARKS_ONLY=desktop|phone` and `MARKS_STEPS=6`; `OPTIONS_ONLY=desktop|phone`)
-- `node tools/check.mjs --engine=webkit --only=powers,controls,guide` (18Q)
+- `node tools/check.mjs --engine=webkit --only=powers,controls,guide` (18Q, 18R); `--only=playtest` (18R)
 - `node tools/randomPlayer.mjs` (18G, by hand, about twenty minutes; look at its pictures)
 - the full `node tools/check.mjs`

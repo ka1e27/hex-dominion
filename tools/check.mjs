@@ -439,7 +439,7 @@ async function variant(name, { width, height, mobile }) {
     } else {
       ok(await page.eval(() => { const r = document.querySelector('.region-card .crown-row'); return !!r && r.getClientRects().length > 0 && r.querySelectorAll('.crown-slot').length === 3; }),
         'the desktop card shows the three open crown medals');
-      // the Attack hint's bubble sits beside its button (left of the card on desktop): it may brush the card's outer padding but never covers a row of the card
+      // the Attack hint's bubble sits under the card (beside it where there is no room): it may brush the card's outer padding but never covers a row of the card
       ok(await page.eval(() => {
         const b = document.querySelector('.coach:not([hidden]) .coach-bubble');
         const card = document.querySelector('.region-card');
@@ -471,7 +471,7 @@ async function variant(name, { width, height, mobile }) {
     await page.eval(() => { window.__hd.grantGold(200000); window.__hd.refreshCard(); });
     ok(await waitFor(() => { const b = document.querySelector('.intel-scout-btn'); return !!b && !b.disabled; }, 4000), 'the Scout button enables once the gold is there');
     // The Attack hint speaks once the card has been open HINT_PACE.attackHintDelaySec, and the room it opens above Attack lifts a phone's whole bottom
-    // sheet (Scout with it). Landing between a press and its release, it moved the button out from under the finger and the tap hit whatever slid under
+    // sheet (Scout with it; a desktop's card hangs from the top and opens none: PLAN-PHASE18 18R). Landing between a press and its release, it moved the button out from under the finger and the tap hit whatever slid under
     // it instead (CI, 2-core runner: every run). Hold a real press on Scout ACROSS that moment: the card must keep the room shut while the press is on it
     // (world.js hintRoom), and the release must still scout. (A machine too slow to get here in time aims at a button that has stopped moving instead.)
     const hintLeft = () => page.eval((delay) => (window.__cardUpAt == null ? -1 : window.__cardUpAt + delay - performance.now()), HINT_PACE.attackHintDelaySec * 1000);
@@ -488,7 +488,8 @@ async function variant(name, { width, height, mobile }) {
       });
       ok(shut, 'the room for the hint stays shut while a press is on the card');
       ok(Math.abs(yDuring - yBefore) < 2, `Scout did not move under the finger (${yBefore.toFixed(1)} -> ${yDuring.toFixed(1)})`);
-      ok(await waitFor(() => [...document.querySelectorAll('.region-card-hintslot')].some((r) => r.dataset.px && r.dataset.px !== '0'), 4000), 'the Attack hint opens its room once the press is over');
+      if (mobile) ok(await waitFor(() => [...document.querySelectorAll('.region-card-hintslot')].some((r) => r.dataset.px && r.dataset.px !== '0'), 4000), 'the Attack hint opens its room once the press is over');
+      else ok(await waitFor(() => /^attack!/i.test((document.querySelector('.coach:not([hidden]) .coach-text')?.textContent || '').trim()), 4000) && !(await roomOpen()), 'the Attack hint comes, and the card opens no room for it');
     } else {
       console.log(`  note: the Attack hint was due in ${Math.round(await hintLeft())} ms; the press-across-the-hint path was not exercised`);
       await sleep(Math.max(0, (await hintLeft()) + 300));

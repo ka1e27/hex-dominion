@@ -207,6 +207,7 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
     for (const type of list) (document.elementFromPoint(x, y) || document.body).dispatchEvent(new (/^pointer/.test(type) ? PointerEvent : MouseEvent)(type, { clientX: x, clientY: y, bubbles: true, cancelable: true, button: 2, buttons: /(up|menu)$/.test(type) ? 0 : 2, ...(/^pointer/.test(type) && { pointerId: 1, pointerType: 'mouse', isPrimary: true }) }));
   }, [types, p.x, p.y]);
 
+  const turned = { x: 0, y: 0 }; // the wheel, since the page was opened
   const answers = {
     'Emulation.setDeviceMetricsOverride': (p) => size(p.width, p.height),
     'Emulation.setTouchEmulationEnabled': (p) => { touch = p.enabled; },
@@ -230,8 +231,13 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
       await inner();
       await room();
       if (p.type === 'mousePressed' && p.modifiers) await act([{ type: 'key', id: 'keys', actions: modifiers(p, 'keyDown') }]);
-      if (p.type === 'mouseWheel') await act([{ type: 'wheel', id: 'wheel', actions: [{ type: 'scroll', duration: 0, x: Math.round(p.x), y: Math.round(p.y), deltaX: Math.round(p.deltaX || 0), deltaY: Math.round(p.deltaY || 0), origin: 'viewport' }] }]);
-      else if (p.button === 'right' && p.type !== 'mouseMoved') await rightButton(p.type === 'mousePressed' ? ['pointerdown', 'mousedown', 'contextmenu'] : ['pointerup', 'mouseup'], p);
+      if (p.type === 'mouseWheel') {
+        // The driver tells the page how far a wheel stands from where the last call left it, not how far this one turns it: a turn there and back came as one there and two back.
+        turned.x += p.deltaX || 0; turned.y += p.deltaY || 0;
+        if (p.modifiers) await act([{ type: 'key', id: 'keys', actions: modifiers(p, 'keyDown') }]);
+        await act([{ type: 'wheel', id: 'wheel', actions: [{ type: 'scroll', duration: 0, x: Math.round(p.x), y: Math.round(p.y), deltaX: Math.round(turned.x), deltaY: Math.round(turned.y), origin: 'viewport' }] }]);
+        if (p.modifiers) await act([{ type: 'key', id: 'keys', actions: modifiers(p, 'keyUp') }]);
+      } else if (p.button === 'right' && p.type !== 'mouseMoved') await rightButton(p.type === 'mousePressed' ? ['pointerdown', 'mousedown', 'contextmenu'] : ['pointerup', 'mouseup'], p);
       else if (p.type === 'mouseMoved') await pointer(to(p.x, p.y));
       else if (p.type === 'mousePressed') {
         const b = BUTTON[p.button] ?? 0;

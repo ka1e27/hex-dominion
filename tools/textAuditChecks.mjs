@@ -269,7 +269,7 @@ export function auditPanel(rootSel) {
       for (const [side, dx, dy] of [['left', -1, 0], ['right', 1, 0], ['top', 0, -1], ['bottom', 0, 1]]) {
         let n = 0; let by = null;
         for (; n < 20; n += 1) {
-          const [px, py] = [box.left + box.width / 2 + dx * (box.width / 2 - 0.5 - n), box.top + box.height / 2 + dy * (box.height / 2 - 0.5 - n)];
+          const [px, py] = [box.left + box.width / 2 + dx * (box.width / 2 - 0.5 - n), box.top + box.height / 2 + dy * (box.height / 2 - 0.5 - n)].map(Math.floor); // (whole pixels, as a press has: between two of them Safari's engine gives the next button's)
           const e = document.elementFromPoint(px, py); const o = e && e.closest(CTL);
           if (!o || o === c || o.contains(c) || c.contains(o)) break;
           const q = o.getBoundingClientRect();

@@ -148,6 +148,13 @@ test('panel: three slot rows in a fresh region: one empty with Build..., two loc
   assert.match(textOf(rows[1]), /Unlocks at Prosperity II/);
   assert.match(textOf(rows[1]), /in 1h 0m/, 'thresholds minus tenure: 2 h - 1 h');
   assert.match(textOf(rows[2]), /Unlocks at Prosperity III/);
+  // the dot ends the first part, so it never begins a line (a folded phone at a larger size, in Safari's engine: PLAN-PHASE18 18R); with no time to say there is none
+  assert.equal(one(rows[1], 'works-lock-text').textContent, 'Unlocks at Prosperity II\u00a0·');
+  assert.equal(textOf(one(rows[1], 'works-lock-next')).trim(), 'in 1h 0m');
+  const view = data(env);
+  view.slots[1].unlockInMs = null;
+  panel.update(view);
+  assert.equal(textOf(one(rows[1], 'works-lock')), 'Unlocks at Prosperity II');
   const build = one(rows[0], 'works-build');
   assert.match(textOf(build), /Build/);
   assert.equal(panel.view, 'slots');

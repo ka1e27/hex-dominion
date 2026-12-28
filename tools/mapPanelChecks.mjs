@@ -873,7 +873,8 @@ async function lessons(open, BASE, ok, sleep, allErrors) {
       await sleep(2500);
       const still = await p.eval(words);
       await t.clickSel('.power-btn'); // (put away again)
-      ok(rally && aims && /^Now pick/.test(still) && await quiet(t, 4000), say(`Rally's words stay while it waits for its target, and end like any other's when it does not ("${still}")`));
+      const gone = await t.waitFor(() => { const c = document.querySelector('.coach'); return c.hidden || !/^(Now pick|Rally: )/.test(c.querySelector('.coach-text').textContent); }, 4000); // ("Stuck?" may come next: a slow engine needs a minute of the battle to get here)
+      ok(rally && aims && /^Now pick/.test(still) && gone, say(`Rally's words stay while it waits for its target, and end like any other's when it does not ("${still}")`));
       // a war band is explained once: read in the battle, it is not told again on the map while that war band is still coming (18M)
       await p.eval(() => window.__hd.services.battles.setSpeed(1));
       await stage(t, ['F1', 'F2'], { F1: 9, F2: 9 });

@@ -451,6 +451,8 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   realm, toasts with content, the leader banner while showing) are avoided; a panel that HOLDS the target is expanded into its other pressable controls, each as far as it can be SEEN
   (`seenPart`, 17V): on a small phone the card's list of commanders, scrolled out of view, pushed "Attack!" up over the income and the bounty.
 - **Room for a hint inside a card** (`hintRoom` in scenes/world.js) is opened once, at the bubble's own height: `coach.heightOf(text)` measures it before it shows. Any later change moves the card's buttons again.
+  Only a card that lies at the bottom of an upright phone opens it: that one grows upward, and Attack stays. A card at the side hangs from the top, so there the bubble goes under it or beside it, off its rows
+  (`avoid: [regionCard.rows]`), and nothing in it moves (PLAN-PHASE18 18R).
 - **Shared target boxes** live in `game/app/hintTargets.js` (`siteBox`, `regionLabelBox`, `unionBox`, `distPointBox`, `overlapArea`, `visibleFraction`); the game and the
   monitor import the same maths, but the monitor resolves WHAT a hint points at independently, from the hint's text (`tools/hintMonitor.js expectedFor`).
 - **One hint at a time, new hint waits >= 1.5 s** (`COACH_MIN_SHOW_MS`, unchanged main.js wrapper). `tutorial.pick` returns one step; the coach shows one bubble.
@@ -567,7 +569,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - `data-dialog` is also what `input/pointer.js` and the global M-mute handler check: **no map shortcut fires inside a dialog or on a focused button/input** (Space and Enter on a
   button activate it, they never also pause). Letter shortcuts use `event.code`.
 - A mouse or touch press blurs the button it pressed (`click.detail > 0`, `main.js`), so Space (pause) never re-presses "Speed"; keyboard activation keeps focus. A dialog that the mouse opened (`openedBy(button, true)`, from the same click)
-  gives the focus back and takes it off again: Space pauses, Tab goes on from that button. (A finger's keeps it, for a screen reader; PLAN-PHASE18 18O. Safari gives a pressed button no focus, so `openedBy(button, false)` tells the dialog who opened it; 18Q.)
+  gives the focus back and takes it off again: Space pauses, Tab goes on from that button. (A finger's keeps it, for a screen reader; PLAN-PHASE18 18O. Safari gives a pressed button no focus, so `openedBy` tells the dialog who opened it, whatever pressed; 18Q, 18R.)
 - Live regions: each toast message is its own polite status; `announce(text)` writes to one global polite region (the map cursor, the battle cursor, hints, results, import and copy
   messages); the gold counter is deliberately NOT live. Reduce Motion follows the OS until the player chooses (`reduceMotionSet`), cuts the camera (`camera.instant`) and stills every loop.
 - `tools/a11ycheck.mjs [--only=desktop|phone|motion|keyboard]`: the browser's own accessibility tree (CDP `Accessibility.getFullAXTree`): no unnamed controls, dialogs trap and restore focus,
@@ -621,8 +623,8 @@ confirmation; phones get a two-column stats grid below 480 px. `tools/keepsakeCh
 **Playtest fixes (2026-10-01)**
 - Hint placement (PLAYFEEL 4): a hint about a REGION keeps clear of the region's whole on-screen extent (`app/hintTargets.js regionHintBox`, capped at 55% of the viewport), the region is outlined
   on the map (`overlays.drawHintRegion`, a bright pulsing outline; still under Reduce Motion), the coach's ring is off for it (`noRing`), and the bubble never takes a click (only its x does).
-  `tools/hintMonitor.js` measures against the same box and also fails a bubble that covers card information (the "Attack!" bubble sits in a slot the card opens above its button:
-  `regionCard.setHintSpace`; on a short screen it goes beside the card instead).
+  `tools/hintMonitor.js` measures against the same box and also fails a bubble that covers card information (the "Attack!" bubble sits in a slot a phone's card opens above its button:
+  `regionCard.setHintSpace`; elsewhere it goes under the card, or beside it).
 - Region card: header, a body that scrolls inside, and a footer holding Attack/Accept Surrender (never over a row); compact below 420 px height; the bar is the CHANCE of winning with words
   ("about 1 in 5", `app/chanceWords.js`), power and strength as small print. Battle timer pill: "0:31 - Swift 0:43", dimmed and worded once missed (`crowns.swiftDeadlineSec`). Speed cycle
   1x/2x/3x, plus 0.5x with Settings > Slow battles (`settings.slowBattles`). Orders given while paused wait: ghost arrows and one toast. Phones zoom at most 28 px per unit.

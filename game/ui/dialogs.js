@@ -17,6 +17,9 @@
 
 import { cameUp, isStaleKey } from './press.js';
 
+/** Tab, with Shift or without: Safari's engine on Linux calls the key "Unidentified" when Shift is held. */
+export const isTab = (e) => e.key === 'Tab' || e.code === 'Tab';
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** @type {Array<{ el: HTMLElement, opts: DialogOptions, opener: HTMLElement|null, byMouse?: boolean }>} */
@@ -124,12 +127,13 @@ export function closeDialog(el) {
 }
 
 /**
- * `el` was pressed, and a dialog that this opened has the focus by now. By the mouse: Space is the pause key, and with the focus back on "?" or "Retreat" it opened that card again.
- * By a finger: Safari gives a pressed button no focus, so the dialog has not found out who opened it, and a screen reader on an iPhone was left at the top of the page.
+ * `el` was pressed, and a dialog that this opened has the focus by now. Safari gives a pressed button no focus, so there the dialog has not found out who opened it: a screen reader on
+ * an iPhone was left at the top of the page, and so was Tab on a Mac. By the mouse: Space is the pause key, and with the focus back on "?" or "Retreat" it opened that card again.
  */
 export function openedBy(el, mouse) {
   const top = stack[stack.length - 1];
-  if (mouse) { for (const d of stack) if (d.opener === el) d.byMouse = true; } else if (top && !top.opener && !top.el.contains(el)) top.opener = el;
+  if (top && !top.opener && !top.el.contains(el)) top.opener = el;
+  if (mouse) for (const d of stack) if (d.opener === el) d.byMouse = true;
 }
 
 function focusInitialIfLost(entry) {
@@ -168,7 +172,7 @@ if (typeof document !== 'undefined') document.addEventListener('keydown', (e) =>
     (top.opts.onEscape || (() => closeDialog(top.el)))();
     return;
   }
-  if (e.key !== 'Tab') return;
+  if (!isTab(e)) return;
   const list = focusables(top.el);
   if (!list.length) { e.preventDefault(); top.el.focus(); return; }
   const first = list[0];

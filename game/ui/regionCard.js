@@ -519,6 +519,8 @@ export function createRegionCard({
       slot.style.height = `${v}px`;
       slot.hidden = v === 0; // closed, it takes no room (not even the card's row gap)
     },
+    /** What the card says, over its buttons (the coach keeps "Attack!" off it). */
+    rows: bodyEl,
     /** The footer's buttons (for the placement monitor and the coach). */
     footer: footerEl,
     /** A card starts at its top, not where the last region's was left. */

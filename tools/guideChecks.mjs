@@ -73,8 +73,11 @@ async function told(open, BASE, ok, sleep, allErrors, { name, width, height, mob
       ok(had === 1 && await t.clickSel(`${panel} .works-more`) && await t.waitFor((p) => [...document.querySelectorAll(`${p} .works-demolish`)].some((n) => n.getClientRects().length), 3000, panel), tag(`"…" on ${what} (${had}) asks before it is torn down`));
       await held(`${panel} .works-demolish`, null, QUICK); await sleep(400);
       ok(await q(count) === 1 && await q((p) => [...document.querySelectorAll(`${p} .works-demolish`)].some((n) => n.getClientRects().length), panel), tag('a tap on Demolish does not, and the question stays'));
-      await held(`${panel} .works-demolish`, null, ms * 0.5); await sleep(400);
-      ok(await q(count) === 1, tag('nor does half a hold'));
+      // (the question goes by itself after 6 s, and a slow engine has used them up by now: it is asked again for each hold)
+      const again = async () => { await t.clickSel(`${panel} .works-keep`); await sleep(300); await t.clickSel(`${panel} .works-more`); return t.waitFor((p) => [...document.querySelectorAll(`${p} .works-demolish`)].some((n) => n.getClientRects().length), 3000, panel); };
+      const asked = await again(); await held(`${panel} .works-demolish`, null, ms * 0.5); await sleep(400);
+      ok(asked && await q(count) === 1, tag('nor does half a hold'));
+      await again();
       const gold = await q(() => window.__hd.state.gold);
       await held(`${panel} .works-demolish`, null, ms + 350); await sleep(400);
       const [said, more] = [await news(), await q(() => window.__hd.state.gold) - gold]; // (the realm earns some meanwhile)

@@ -84,10 +84,10 @@ const MOUSE = [
     const got = [];
     for (const [i, part] of [25, 50, 75, 100].entries()) {
       await g.calm(); await g.key(String(i + 1), `Digit${i + 1}`, 49 + i, String(i + 1)); await g.sleep(120);
-      const lit = await g.sizeShown(); got.push([part, lit, await g.sendsOnce()]);
+      const lit = await g.sizeShown(); got.push([part, lit, (await g.drags()).part]);
     }
     const bar = await g.sizeBar();
-    return [[...got, ...bar].every(([part, lit, sent]) => lit === part && near(sent, part, 1)), `keys: ${got.map((x) => x.join('/')).join(' ')}; bar: ${bar.map((x) => x.join('/')).join(' ')} (asked/shown/sent of 100)`];
+    return [[...got, ...bar].every(([part, lit, sent]) => lit === part && near(sent, part, 1)), `keys: ${got.map((x) => x.join('/')).join(' ')}; bar: ${bar.map((x) => x.join('/')).join(' ')} (asked/shown/sent, in % of the garrison)`];
   } },
   { at: 'general', line: 'Click: your settlements to select several, then click a target', try: (g) => g.choosesSeveral() },
   { at: 'general', line: 'Shift-drag: to lasso your settlements', try: async (g) => {
@@ -195,7 +195,7 @@ const TOUCH = [
   { at: 'general', line: 'Drag: from one of your settlements to any settlement to send troops', try: (g) => g.sends() },
   { at: 'general', line: 'Size bar: tap 25 / 50 / 75 / 100% to choose how much to send', try: async (g) => {
     const bar = await g.sizeBar();
-    return [bar.every(([part, lit, sent]) => lit === part && near(sent, part, 1)), `${bar.map((x) => x.join('/')).join(' ')} (asked/shown/sent of 100)`];
+    return [bar.every(([part, lit, sent]) => lit === part && near(sent, part, 1)), `${bar.map((x) => x.join('/')).join(' ')} (asked/shown/sent, in % of the garrison)`];
   } },
   { at: 'general', line: 'Tap: your settlements to select several, then tap a target', try: (g) => g.choosesSeveral() },
   { at: 'general', line: 'Long-press, then drag: a supply line: a settlement keeps sending troops on its own', try: async (g) => {
@@ -259,25 +259,30 @@ async function card(open, BASE, ok, sleep, allErrors, { name, width, height, mob
     ok(await t.waitFor(() => !document.querySelector('.controls-modal'), 3000), tag('"Got it" closes it'));
     await sleep(400);
     if (!opener) return;
+    // Safari gives a pressed button no focus (PLAN-PHASE18 18Q): the same once more as there
+    const noFocus = () => q(() => { document.activeElement.blur(); addEventListener('mousedown', window.__noFocus = (e) => { if (e.target.closest?.('button')) e.preventDefault(); }, true); });
+    const focusAgain = () => q(() => { removeEventListener('mousedown', window.__noFocus, true); document.activeElement?.blur(); });
+    const close = async () => { await t.waitFor(() => !!document.querySelector('.controls-modal'), 4000); await sleep(400); await t.clickText('.controls-modal .modal-actions button', 'Got it'); await t.waitFor(() => !document.querySelector('.controls-modal'), 3000); await sleep(400); };
     if (mobile) {
       const back = () => q((sel) => !!document.activeElement?.matches(sel), opener);
       ok(await back(), tag('closed with a finger, it gives the focus back to its button (a screen reader goes on from there)'));
-      // Safari gives a pressed button no focus (PLAN-PHASE18 18Q): the same once more as there
-      await q(() => { document.activeElement.blur(); addEventListener('mousedown', window.__noFocus = (e) => { if (e.target.closest?.('button')) e.preventDefault(); }, true); });
-      await open(); await t.waitFor(() => !!document.querySelector('.controls-modal'), 4000); await sleep(400);
-      await t.clickText('.controls-modal .modal-actions button', 'Got it'); await t.waitFor(() => !document.querySelector('.controls-modal'), 3000); await sleep(400);
+      await noFocus(); await open(); await close();
       ok(await back(), tag('and where a press gives a button no focus, as on an iPhone, too'));
-      await q(() => { removeEventListener('mousedown', window.__noFocus, true); document.activeElement?.blur(); });
+      await focusAgain();
       return;
     }
     // a mouse's press leaves the keyboard's focus on nothing (main.js), a card it opened as well; Tab goes on from that button all the same
-    const on = await q(() => document.activeElement?.tagName); await h.key('Tab', 'Tab', 9); await sleep(150);
-    const [now, next] = await q((sel) => {
-      const all = [...document.querySelectorAll('button, select, input, [tabindex="0"]')].filter((e) => e.getClientRects().length && !e.disabled && !e.closest('[inert]')); const name = (e) => e && (e.getAttribute('aria-label') || e.id || e.tagName);
-      return [name(document.activeElement), name(all[all.findIndex((e) => e.matches(sel)) + 1])];
-    }, opener);
-    await q(() => document.activeElement.blur());
-    ok(on === 'BODY' && now === next, tag(`closed with the mouse, it leaves the focus on ${on === 'BODY' ? 'nothing' : on}, and Tab goes on from there ("${now}"${now === next ? '' : `, not "${next}"`})`));
+    const goesOn = async (where) => {
+      const on = await q(() => document.activeElement?.tagName); await h.key('Tab', 'Tab', 9); await sleep(150);
+      const [now, next] = await q((sel) => {
+        const all = [...document.querySelectorAll('button, select, input, [tabindex="0"]')].filter((e) => e.getClientRects().length && !e.disabled && !e.closest('[inert]')); const name = (e) => e && (e.getAttribute('aria-label') || e.id || e.tagName);
+        return [name(document.activeElement), name(all[all.findIndex((e) => e.matches(sel)) + 1])];
+      }, opener);
+      await q(() => document.activeElement.blur());
+      ok(on === 'BODY' && now === next, tag(`closed with the mouse${where}, it leaves the focus on ${on === 'BODY' ? 'nothing' : on}, and Tab goes on from there ("${now}"${now === next ? '' : `, not "${next}"`})`));
+    };
+    await goesOn('');
+    await noFocus(); await open(); await close(); await goesOn(' where a press gives a button no focus, as on a Mac'); await focusAgain(); // (18R)
   };
   const g = {
     ...h, sleep, width, height,
@@ -299,13 +304,16 @@ async function card(open, BASE, ok, sleep, allErrors, { name, width, height, mob
     sizeShown: () => q(() => Number(/\d+/.exec(document.querySelector('.send-fraction-btn[aria-pressed="true"]')?.getAttribute('aria-label') || '0')?.[0])),
     async noLines() { await q(() => { window.__hd.battle.supply = []; }); },
     /** Troops one drag sends, of a garrison of 100. */
-    async sendsOnce() {
+    /** How many a drag sends, and what part of the garrison that was (in %: it grows while a slow machine drags). */
+    async drags() {
       const before = await q(() => window.__hd.battle.stats.sent); await h.drag(g.me, g.foe); await sleep(250);
-      return Math.round(await q((b) => window.__hd.battle.stats.sent - b, before));
+      const [sent, left] = await q((b, id) => [window.__hd.battle.stats.sent - b, window.__hd.battle.sites.find((x) => x.id === id).troops], before, g.me.id);
+      return { sent: Math.round(sent), part: Math.round((100 * sent) / (sent + left)) };
     },
+    async sendsOnce() { return (await g.drags()).sent; },
     async sizeBar() {
       const out = [];
-      for (const part of [25, 50, 75, 100]) { await h.calm(); await g.click(`.send-fraction-btn[aria-label="Send ${part}%"]`); await sleep(120); out.push([part, await g.sizeShown(), await g.sendsOnce()]); }
+      for (const part of [25, 50, 75, 100]) { await h.calm(); await g.click(`.send-fraction-btn[aria-label="Send ${part}%"]`); await sleep(120); out.push([part, await g.sizeShown(), (await g.drags()).part]); }
       return out;
     },
     /** Runs `fn` with the battle at three times its speed (nothing here depends on how fast it goes). */

@@ -1,6 +1,6 @@
 // Real-browser checks for the fresh-eyes playtest fixes, run by tools/check.mjs (plain mode). Real pointer and key events throughout.
 //   1  the W2 hint ("Click a glowing region") keeps clear of the WHOLE region, outlines it brightly on the map, and the click meant for the region reaches it
-//   2  the W3 "Attack!" hint covers no card information (it sits in room the card opens above the button), on a phone too
+//   2  the W3 "Attack!" hint covers no card information (under the card, or in room a phone's sheet opens above the button), and the button does not move as it comes
 //   3  a phone on its side: the region card fits the screen, scrolls inside, and Attack sits in a footer that never covers a row
 //   4  Space after clicking Speed pauses (it used to cycle the speed again)
 //   6  pressing 1-4 in the middle of a drag redraws the preview at once
@@ -73,10 +73,18 @@ export async function playtestChecks({ launch, BASE, ok, sleep, allErrors, shots
             await t.page.mouse('mouseReleased', x, y, 'left', 0);
           }
         };
+        // where Attack stands, in every frame from the card's first on: from the top in a column, from the bottom on a phone's sheet (which slides in)
+        await q(() => { window.__stood = []; const look = () => {
+          const [d, b] = [document.querySelector('.hd-dock'), document.querySelector('.region-card-action:not([hidden])')];
+          if (d && !d.hidden && b && b.getClientRects().length) { const [r, a] = [d.getBoundingClientRect(), b.getBoundingClientRect()]; const at = Math.round(r.width > innerWidth * 0.7 ? r.bottom - a.bottom : a.top); if (at !== window.__stood.at(-1)) window.__stood.push(at); }
+          window.__standing = requestAnimationFrame(look);
+        }; look(); });
         await press(w2.pos.x, w2.pos.y);
         ok(await t.waitFor((n) => { const d = document.querySelector('.hd-dock'); return !!d && !d.hidden && (document.querySelector('.region-card-name') || {}).textContent === n; }, 5000, w2.name), `${tag}: a real click on the glowing region opens its card (the bubble took no click)`);
         ok(await t.waitFor(() => /^attack!/i.test(((document.querySelector('.coach:not([hidden]) .coach-text') || {}).textContent || '').trim()), 12000), `${tag}: the W3 "Attack!" hint shows`);
         await sleep(1500);
+        const stood = await q(() => { cancelAnimationFrame(window.__standing); return window.__stood; });
+        ok(stood.length === 1, `${tag}: Attack stands still while the hint about it comes (${stood.join(' > ')} px)`); // (it slid 99 px down, from under the mouse: PLAN-PHASE18 18R)
         const card = await q(() => {
           const r = (e) => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, b: b.bottom, r: b.right }; };
           const dock = r(document.querySelector('.hd-dock'));
@@ -86,6 +94,17 @@ export async function playtestChecks({ launch, BASE, ok, sleep, allErrors, shots
         });
         ok(card.dock.y >= 0 && card.dock.b <= card.vh + 1, `${tag}: the card fits the screen (${Math.round(card.dock.y)} to ${Math.round(card.dock.b)} of ${card.vh})`);
         ok(!!card.attack && card.attack.y >= 0 && card.attack.b <= card.vh + 1 && card.attack.y >= card.body.b - 1, `${tag}: Attack is fully on screen, in a footer below the card body (it covers no row)`);
+        // a window with no room under the card has the words beside it, one narrower than a tablet under it as well, and neither card opens a room for them
+        if (name === 'desktop' && seed === 7) {
+          for (const [w, h2, side] of [[1280, 540, 'left'], [700, 900, 'below']]) {
+            await t.page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h2, deviceScaleFactor: 1, mobile: false });
+            await sleep(1200);
+            const at = await q(() => ({ up: /^attack!/i.test((document.querySelector('.coach:not([hidden]) .coach-text') || {}).textContent || ''), side: document.querySelector('.coach').dataset.side, room: [...document.querySelectorAll('.region-card-hintslot')].some((r) => r.dataset.px && r.dataset.px !== '0') }));
+            ok(at.up && at.side === side && !at.room, `${tag}: in a window of ${w}x${h2} px the hint stands ${side === 'left' ? 'beside the card' : 'under the card'} (${JSON.stringify(at)})`);
+          }
+          await t.page.send('Emulation.setDeviceMetricsOverride', { width: dims.width, height: dims.height, deviceScaleFactor: 1, mobile: false });
+          await sleep(600);
+        }
         // the hint monitor ran after every frame of all of this
         const rep = await q(() => window.__hm.report());
         const problems = rep.hints.flatMap((h) => Object.entries(h.problems).map(([k, v]) => `"${h.text.slice(0, 32)}": ${k} (${v.n} frames) ${v.detail}`));
