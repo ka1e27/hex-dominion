@@ -49,8 +49,9 @@ describes the code as built; fix the code or this file, never leave them disagre
 - `createInput(canvas, camera, handlers) → { setEnabled, destroy }`. The `handlers` object is
   captured by reference: scenes rebuild its keys on enter (`main.js` exposes it as `input.handlers`).
 - Handlers: `onHover(sx,sy,wx,wy)` · `onTap(sx,sy,wx,wy,{button,shift,pointerType})` ·
-  `onLongPress(...)` · `canStartDrag(wx,wy,{pointerType,button,shift,ctrl,alt}) →
-  'send'|'lasso'|'pan'` (falsy = pan) · `onDragStart(kind, sx,sy,wx,wy)` (ORIGINAL down point) ·
+  `onLongPress(...)` (never for a mouse; `false` = nothing to do there, and the press stays a tap: with any other answer, or none, no tap follows) ·
+  `canStartDrag(wx,wy,{pointerType,button,shift,ctrl,alt}) → 'send'|'lasso'|'pan'` (falsy = pan; asked at EVERY pointerdown, also of a tap: it answers and changes
+  nothing, PLAN-PHASE18 18N) · `onDragStart(kind, sx,sy,wx,wy)` (the finger has moved: ORIGINAL down point) ·
   `onDragMove(kind, sx,sy,wx,wy)` · `onDragEnd(kind, sx,sy,wx,wy,{cancelled})` · `onCancel()` ·
   `onKey(key, event)`. 'pan' drags are handled by the input layer itself (with fling, by the last 120 ms before the release: held still first, no glide).
 - Two fingers always become pan/pinch and cancel a send/lasso (`cancelled: true`).
@@ -633,7 +634,8 @@ confirmation; phones get a two-column stats grid below 480 px. `tools/keepsakeCh
   Save the map button that was pressed (`realm.setSaveStatus`, in the Realm panel or the Found a Dynasty confirmation). `tools/hintMonitor.js` fails any frame in
   which a toast overlaps an open `[aria-modal]` dialog (so `check.mjs` and `hints.mjs` both catch it); `check.mjs` also asserts the council status line.
 - **An armed power never turns a send drag into a pan** (`battle.js canStartDrag`): a drag that starts on one of your settlements while Rally/Firestorm/Bulwark waits
-  for its target stands the power down (a short toast) and sends. Before, every drag while a power was armed was a map pan; on a phone a hint's x button sat on the
+  for its target stands the power down (a short toast) and sends. It does so in `onDragStart`, not at the press: a tap on one of your settlements is the power's target
+  (PLAN-PHASE18 18N: standing down at the press made Bulwark impossible to cast by tap or click for three months; `check.mjs --only=powers` casts every power). Before, every drag while a power was armed was a map pan; on a phone a hint's x button sat on the
   enemy keep, ate the Rally target tap, and the battle could no longer be played (the RC2 playtest stall). Edge positions were measured with real touch at x = 40,
   20, 8, 2 and a camp half off screen: the hit test and the 10 px touch slop behave the same at the edge (no pan). `check.mjs` arms Rally and drags from the camp.
 - **Battle hints keep off the enemy keep(s)** (soft obstacles added to every battle hint's `avoid`), and `hintMonitor` fails a bubble over an enemy keep.

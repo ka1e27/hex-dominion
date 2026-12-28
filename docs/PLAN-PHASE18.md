@@ -168,12 +168,31 @@ same war band. They had been two steps, one for each place, and only pressing Go
 - **One step for both places** (F1; F2 is gone). Read in one, it does not come in the other. Its twelve seconds go on where they stopped.
 - Tests: app.pacer; `panels` (`PANELS_ONLY=lessons`: a war band during a battle, then the map). 10 mutations, each caught.
 
+## 18N. A power can be cast on a settlement of your own
+**Reproduced in the live version, on a phone and on a desktop.** Bulwark protects one of the player's own settlements, and it has no other target. A tap or a click on one called the power off: "Power
+cancelled: sending troops instead", and nothing was sent either. A Rally to a settlement of one's own and a Firestorm over one that is being stormed went the same way. Only the keyboard could cast them.
+So it had been since the beginning of October: with a power waiting, a drag from a settlement had moved the map, and the correction put the power away as the finger came *down*, before anybody can know
+whether that will be a tap or a drag. No check had ever cast Bulwark on the screen, and the players of the checks who can (`tools/battleFuzz.mjs`, the bots) talk to the rules, not to the screen.
+
+- **The power is put away when the drag begins.** A tap is its target. A drag over open ground, or two fingers, move the map and leave it waiting.
+- **A slow tap is a tap** (live too). In a battle a finger that stays down for 0.45 s means a supply line, on a settlement of the player's own; everywhere else it meant nothing, and the tap was lost: on a
+  rival's settlement to send there, on the target of a power.
+- **A Rally with nobody to call is not spent.** With one settlement left it is refused with a word, and still waits for another target.
+- **The keyboard and a Raid** (live too). The Outrider's Raid waits for its target like a power, and the first arrow key threw an error; nothing was read out. And "Done." is only said of what was done, not
+  after "Bulwark protects your own settlements."
+- On the card of a region that a war band marches on, "Go" was 42 px wide (found by the random player on a phone held sideways). It is 44, like every control a finger is meant for.
+- The random player compares a realm before and after it was closed: a hint that is over left an empty list behind, which the next loading dropped. It goes at once now. And it no longer takes the very region
+  that is being fought over by a hook of the developers', and then reports the error that "Retry" ends in.
+- Tests: input; app.pacer; **a new section, `powers`:** every power, cast with taps, clicks and keys, quick and slow, on one's own settlements, on others and with nobody to call. On the live version it
+  fails in 30 places. `textaudit` reads the card with a war band. 25 mutations, each caught.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
 - `node tools/modulepreload.mjs --check`
 - `node tools/battleFuzz.mjs --n=3000` (18B, about a minute)
 - `node tools/defeatAudit.mjs --seeds=72-99 --jobs=4` (18D, about nine minutes; after a change of the battle rules or of the odds)
-- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K, 18L, 18M); `--only=phase7` (18I); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J)
+- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D, 18I, 18K, 18L, 18M); `--only=phase7` (18I); `--only=variety` (18B); `--only=codex` (18F); `--only=textaudit` (18G, 18J, 18N);
+  `--only=powers` (18N; `POWERS_ONLY=phone|desktop` runs one of its two pages)
 - `node tools/randomPlayer.mjs` (18G, by hand, about twenty minutes; look at its pictures)
 - the full `node tools/check.mjs`

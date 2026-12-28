@@ -861,6 +861,19 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
       await q((k) => window.__audit[k](false), show);
       await sleep(250);
     }
+    // one of the player's own that a war band marches on: its "Go" was 42 px wide (PLAN-PHASE18 18N)
+    const marched = await q(() => {
+      const hd = window.__hd;
+      for (const b of [...hd.battles.list()]) hd.battles.remove(b.id);
+      hd.conquerRegions(4);
+      const raid = hd.raid(null, { sec: 900 });
+      if (raid) hd.selectRegion(raid.toRegionId);
+      return !!raid;
+    });
+    await sleep(900);
+    await q(() => { for (const b of document.querySelectorAll('.toasts .toast-close')) b.click(); });
+    ok(marched && await t.waitFor(() => { const g = document.querySelector('.region-card-threat-btn'); return !!g && g.getClientRects().length > 0; }, 4000), tag('a war band marches on one of your regions'));
+    await sizes('that region', '.region-card');
     const errs = t.unexpected();
     ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs.slice(0, 2).join(' | ')}` : ''}`));
     allErrors.push(...errs.map((e) => `[region card ${width}x${height}] ${e}`));

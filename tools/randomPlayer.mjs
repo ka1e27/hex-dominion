@@ -59,11 +59,11 @@ const EVENTS = [
   [2, 'an event of the world', () => { window.__hd.offerEvent(['duel', 'harvest', 'merchant', 'deserters', 'plague'][Math.floor(Math.random() * 5)]); }],
   [2, 'a Vendetta', () => { window.__hd.vendetta(undefined, { sec: 10 + Math.random() * 40 }); }],
   [3, 'a draft of Boons', () => { window.__hd.offerBoons('champion'); }],
-  [2, 'a region more', () => { window.__hd.conquerRegions(1); }],
+  [2, 'a region more', () => { if (!window.__hd.battles.list().length) window.__hd.conquerRegions(1); }], // (it may be the very one that is fought over, which the game never gives away)
   [1, 'three hours of holding', () => { window.__hd.advanceTenure(3); }],
   [1, 'hours away', () => { window.__hd.away(0.5 + Math.random() * 8); }],
   [1, 'the Challenges', () => { if (!window.__hd.services.inChallenge()) window.__hd.challenge.openHub(); }],
-  [1, 'the whole realm', () => { if (!window.__hd.services.inChallenge() && window.__hd.scene === 'world') window.__hd.completeRealm(); }],
+  [1, 'the whole realm', () => { if (!window.__hd.services.inChallenge() && !window.__hd.battles.list().length) window.__hd.completeRealm(); }],
   [6, 'the battle won', () => { if (window.__hd.battlePhase === 'live') window.__hd.winBattle(); }],
   [2, 'the battle lost', () => { if (window.__hd.battlePhase === 'live') window.__hd.loseBattle(); }],
 ];

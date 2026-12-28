@@ -1090,3 +1090,6 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - A hint nobody follows ends by itself (18L, live too). "Choose how much to send", ignored, stood over every battle from the second one on, and neither Rally nor supply lines, pause or Firestorm was
     ever taught; "Build Works" did the same to all the systems after it. Now each battle brings the next control, as the design had it, and a hint waits while nobody is there to read it.
   - The first war band is explained once (18M, live too): the same words came in the battle and again on the map.
+  - **Bulwark can be cast by tap and click** (18N, live too since the beginning of October): a press on a settlement of one's own called the power off, and Bulwark has no other target. The same with a Rally
+    to one's own settlement and a Firestorm over one that is stormed. A slow tap in a battle counts now, a Rally with nobody to call is not spent, and the arrow keys no longer throw an error while the
+    Outrider's Raid waits for its target. A new section, `powers`, casts every power with taps, clicks and keys.

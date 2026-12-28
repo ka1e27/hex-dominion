@@ -340,6 +340,8 @@ test('a finger held still: a long press where the scene listens for one, a plain
     assert.deepEqual(press(LONG_PRESS_MS + 250), ['tap'], 'the map: held longer, still a tap');
     handlers.onLongPress = () => calls.push('long'); // the battle
     assert.deepEqual(press(LONG_PRESS_MS + 250), ['long'], 'a battle: the long press, and no tap after it');
+    handlers.onLongPress = () => { calls.push('nothing here'); return false; }; // ... which has something to do on a settlement of the player's only (PLAN-PHASE18 18N)
+    assert.deepEqual(press(LONG_PRESS_MS + 250), ['nothing here', 'tap'], 'a slow tap on anything else in a battle is a tap');
     assert.deepEqual(press(80), ['tap']);
   } finally {
     mock.timers.reset();

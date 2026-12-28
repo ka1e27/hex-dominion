@@ -38,7 +38,8 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
 
   function markSeen(id) {
     seenMap()[id] = true;
-    delete getState().tutorial.sec?.[id];
+    const { tutorial } = getState();
+    if (tutorial.sec) { delete tutorial.sec[id]; if (!Object.keys(tutorial.sec).length) delete tutorial.sec; } // (nothing left of it: a reload drops an empty one too)
     if (current && current.id === id) current = null;
   }
 

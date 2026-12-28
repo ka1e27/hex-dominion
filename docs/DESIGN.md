@@ -256,6 +256,11 @@ readable, satisfying moment.
 
 Rally is owned from the start (the tutorial teaches it). The rest are unlocked with gold.
 
+A power with a target waits for it after its button was pressed: a press on the target casts it (with a finger, the first tap shows where a Firestorm would fall, the second
+lets it fall). It is put away by its button, Esc, a press on open ground (but for Firestorm, which falls there), or a drag from one of your settlements, which sends troops
+instead and says so. Moving or zooming the map leaves it waiting. A target that makes no sense (Bulwark on a rival's settlement, Rally with no other settlement to call) is
+refused with a word and costs nothing.
+
 ### 4.6 The enemy
 - Rival AIs think every 1.2–2.5 s depending on tier, pick the most valuable target they can
   afford (troops needed vs. distance), converge multi-settlement attacks when one

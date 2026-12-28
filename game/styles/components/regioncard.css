@@ -210,7 +210,7 @@
 .region-card-threat[hidden] { display: none; }
 .region-card-threat svg { color: var(--bad); flex-shrink: 0; }
 .region-card-threat-text { flex: 1; line-height: 1.3; }
-.region-card-threat-btn { flex-shrink: 0; min-height: var(--touch-target); padding: 0 var(--sp-3); }
+.region-card-threat-btn { flex-shrink: 0; min-width: var(--touch-target); min-height: var(--touch-target); padding: 0 var(--sp-3); }
 
 /* A varied map (DESIGN 10.13): the region's type and battle twist, each the map's glyph and one line; a Dragon's Lair's boss line. Same type scale as the perk row. */
 .region-card-features { display: flex; flex-direction: column; gap: 6px; }

@@ -233,7 +233,7 @@ test('tutorial: a hint about something the game goes on without ends by itself, 
     if (i < 7) assert.equal(tut.pick({ ...facts, cardOpen: true, calmSec: 0 }), null);
   }
   assert.equal(state.tutorial.seen.M3, true, 'the pieces add up');
-  assert.deepEqual(state.tutorial.sec, {}, 'and nothing is kept of a hint that is over');
+  assert.equal('sec' in state.tutorial, false, 'and nothing is kept of a hint that is over');
   assert.equal(tut.pick(facts)?.id, 'V1');
 });
 

@@ -797,6 +797,7 @@ export function createBattleScene(services) {
     if (siteId == null) { targeting = null; return; }
     const site = battle.sites[siteId];
     if (power === 'bulwark' && site.owner !== PLAYER_OWNER) { refusedPower('Bulwark protects your own settlements.'); return; }
+    if (power === 'rally' && battle.sites.every((s) => s.owner !== PLAYER_OWNER || s.id === siteId)) { refusedPower('Nobody else to call: this is your only settlement.'); return; } // (it would be spent on nothing)
     issue(battle, { type: 'power', owner: PLAYER_OWNER, power, target: siteId });
     targeting = null;
   }
@@ -867,12 +868,13 @@ export function createBattleScene(services) {
    * a line, letting go WITHOUT dragging removes it (`removes`); dragging on redirects it, or, onto the same target, toggles it off.
    */
   function onLongPress(sx, sy) {
-    if (!active || phase !== 'live' || targeting || !battle) return;
+    if (!active || phase !== 'live' || targeting || !battle) return false; // (a power's target, taken slowly)
     const id = ownSiteAt(sx, sy);
-    if (id == null) return;
+    if (id == null) return false;
     armedSupply = { siteId: id, atMs: performance.now(), removes: !!supplyLineOf(id) };
     sfx.play('click', { volume: 0.5 });
     try { navigator.vibrate?.(12); } catch { /* no haptics here */ }
+    return true;
   }
 
   /** Desktop: right-click on one of our settlements removes its supply line (the pointer layer also cancels the selection, as it always did). */
@@ -922,24 +924,26 @@ export function createBattleScene(services) {
     renderer.canvas.style.cursor = targeting ? 'crosshair' : (id != null ? 'pointer' : '');
   }
 
+  /** Asked when the finger goes down, before anybody knows whether it will be a tap or a drag: it only answers, and changes nothing that is armed. */
   function canStartDrag(wx, wy, info) {
     downInfo = info;
     armedSupply = null; // a fresh press: the last long-press is over (the drag that follows a long-press is the SAME press and never comes through here)
     if (phase !== 'live') return 'pan';
     const screen = camera.worldToScreen(wx, wy);
-    if (targeting) {
-      // A power is armed (waiting for its target tap), but the player drags from one of their own settlements: they changed their mind and want to SEND.
-      // This used to return 'pan' whatever was under the finger, so every send drag moved the map instead, until the power was fired or cancelled
-      // (RC2 playtest: a hint's x sat on the keep, ate the Rally target tap, and the battle could not be played from then on).
-      if (ownSiteAt(screen.x, screen.y) == null) return 'pan';
-      targeting = null; // the armed power stands down; the HUD drops its armed ring on its next update
-      ui.toasts.update({ id: 'aim', message: 'Power cancelled: sending troops instead', duration: 1600, now: true });
-    }
-    if (info.shift) return 'lasso';
-    return ownSiteAt(screen.x, screen.y) != null ? 'send' : 'pan';
+    const own = ownSiteAt(screen.x, screen.y) != null;
+    if (info.shift && (own || !targeting)) return 'lasso';
+    return own ? 'send' : 'pan';
   }
 
   function onDragStart(kind, sx, sy, wx, wy) {
+    if (targeting && kind !== 'pan') {
+      // A power is armed (waiting for its target tap), but the player drags from one of their own settlements: they changed their mind and want to SEND.
+      // The drag used to move the map until the power was fired or cancelled (RC2 playtest: a hint's x sat on the keep, ate the Rally target tap, and the
+      // battle could not be played from then on). It stands down here, not when the finger goes down: that called every TAP on a settlement of the
+      // player's off as well, and Bulwark, which has no other target, could not be cast at all (PLAN-PHASE18 18N).
+      targeting = null; // the HUD drops its armed ring on its next update
+      ui.toasts.update({ id: 'aim', message: 'Power cancelled: sending troops instead', duration: 1600, now: true });
+    }
     if (kind === 'send') {
       const screen = camera.worldToScreen(wx, wy);
       const downId = ownSiteAt(screen.x, screen.y);
@@ -1043,7 +1047,7 @@ export function createBattleScene(services) {
 
   /** What Enter would do on this settlement, in words: the live region reads it as the cursor lands. */
   function describeAction(site) {
-    if (targeting) return `Enter uses ${UPGRADES[targeting.power].name} here.`;
+    if (targeting) return `Enter uses ${targeting.power === 'ability' ? GENERALS.copy.abilityNames[battle.player.ability.id] : UPGRADES[targeting.power].name} here.`; // (a Raid waits for its target like a power, PLAN-PHASE18 18N)
     if (site.owner === PLAYER_OWNER) return selection.has(site.id) ? 'Selected. Enter deselects it.' : 'Enter selects it.';
     const from = selection.size > 0 ? [...selection] : (campSite() ? [campSite().id] : []);
     if (!from.length) return '';
@@ -1087,14 +1091,14 @@ export function createBattleScene(services) {
   function enterOnSite() {
     ensureSiteCursor();
     const site = battle.sites[siteCursor];
+    const queued = battle.commands.length;
     if (targeting) {
       const p = siteScreenPos(site);
       const w = siteWorldPos(site);
       handleTargetTap(p.x, p.y, w.x, w.y, { pointerType: 'mouse' });
-      announce('Done.');
+      if (battle.commands.length > queued) announce('Done.'); // (a target that is refused says why in its notice)
       return;
     }
-    const queued = battle.commands.length;
     activateSite(siteCursor, { fromCampIfNone: true });
     if (site.owner === PLAYER_OWNER) announce(selection.has(siteCursor) ? `Selected. ${selection.size} selected.` : `Deselected. ${selection.size} selected.`);
     else if (battle.commands.length > queued) announce(paused || dialogOpen ? 'Order given. It goes out when you resume.' : 'Sent.');

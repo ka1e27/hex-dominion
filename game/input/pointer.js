@@ -18,6 +18,7 @@
 //   onDragStart/Move/End('pan', ...) calls too, purely as notifications.
 //   Released before crossing the threshold (and no long-press fired) -> onTap(sx, sy, wx, wy, { button, shift, pointerType, at }): `at` is when the finger
 //   did it, on performance.now()'s clock (a busy page hears of it late).
+//   A finger held still for LONG_PRESS_MS -> onLongPress(sx, sy, wx, wy, { pointerType }) -> false when there is nothing to do there: the press is still a tap.
 
 export const LONG_PRESS_MS = 450;
 const WHEEL_ZOOM_SPEED = 0.0015;
@@ -231,9 +232,8 @@ export function createInput(canvas, camera, handlers = {}) {
     } else if (event.pointerType !== 'mouse') {
       state.longPressTimer = setTimeout(() => {
         if (state.moved || (drag && drag.ids.includes(event.pointerId))) return;
-        if (!handlers.onLongPress) return; // the world map has none: a slow tap there is still a tap (PLAN-PHASE17 17L)
-        state.longPressFired = true;
-        handlers.onLongPress?.(state.sx, state.sy, state.wx, state.wy, { pointerType: state.pointerType });
+        // a slow tap is still a tap where a long press does nothing: on the world map, which has none (PLAN-PHASE17 17L), and wherever a battle's says `false` (18N)
+        state.longPressFired = !!handlers.onLongPress && handlers.onLongPress(state.sx, state.sy, state.wx, state.wy, { pointerType: state.pointerType }) !== false;
       }, LONG_PRESS_MS);
     }
   }
