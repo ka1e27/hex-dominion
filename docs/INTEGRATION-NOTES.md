@@ -1345,6 +1345,7 @@ what to install, what it cannot show, and what fails there for its own reasons; 
 - A button, a link or a tick box takes no focus from the mouse or a finger there, unless it has a tabindex; tools/webkit.js copies that. (main.js lets go of a clicked button in every browser.)
 - Every button has a ground of the game's: `.btn` alone has none (`.btn-primary`, `.btn-secondary`, `.btn-danger`, or a style of its own). The text audit reports one without as `unpainted`.
 - `ctx.roundRect` may be called anywhere: renderer.js teaches it to a canvas that has none (Safari before 16: an iPhone 6s or 7 ends at 15). Any other call newer than that needs a way around it.
+- When every page of it dies at once ("session deleted because of page crash or hang") and `dmesg` says `llvmpipe ... trap invalid opcode`, it is the software graphics driver and not the game: tools/webkit.js holds it to plain AVX (`GALLIUM_OVERRIDE_CPU_CAPS`; `WEBKIT_DISABLE_COMPOSITING_MODE=1` helps as well).
 
 **Notices** (17T): `setHeld` is asked every frame (`syncHeldLine`): a Relic's claim and a Duo's reveal hold them back as a dialog does. The column gets the room under its place as a greatest height
 (`setLaneRoom` in main.js, the same for the battles' rows on a low screen) and scrolls when it is higher.

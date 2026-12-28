@@ -122,7 +122,8 @@ let ids = 0;
 export async function launch({ url = 'about:blank', width = 1280, height = 800 } = {}) {
   if (!front) throw new Error('webkit.js: through(base) comes first');
   const { xvfb, display } = await screen();
-  const env = { ...process.env, DISPLAY: display, WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: '1', LIBGL_ALWAYS_SOFTWARE: '1', GDK_BACKEND: 'x11', NO_AT_BRIDGE: '1' };
+  const env = { ...process.env, DISPLAY: display, WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: '1', LIBGL_ALWAYS_SOFTWARE: '1', GDK_BACKEND: 'x11', NO_AT_BRIDGE: '1',
+    GALLIUM_OVERRIDE_CPU_CAPS: process.env.GALLIUM_OVERRIDE_CPU_CAPS || 'avx' }; // (the software driver took a virtual machine's processor for more than it was: "page crash or hang" at once, "trap invalid opcode" in dmesg)
   for (const k of Object.keys(env)) if (/^(https?|all)_proxy$/i.test(k)) delete env[k];
   const port = 20000 + Math.floor(Math.random() * 20000);
   const proc = start('WebKitWebDriver', [`--port=${port}`], env);
