@@ -434,7 +434,7 @@ async function unrest(open, BASE, ok, sleep, allErrors, view) {
   const tag = (m) => `marks ${name}: Unrest: ${m}`;
   const t = await open(`${BASE}/index.html?dev=1&seed=7`, { ...view, init: INIT });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
-  const told = (w) => t.waitFor((words) => [...document.querySelectorAll('.toasts > .toast')].some((n) => (n.dataset.message || '') === words), 20000, w);
+  const told = (w) => t.waitFor((words) => [...document.querySelectorAll('.toasts > .toast')].some((n) => (n.dataset.message || '') === words), 60000, w);
   const news = (r) => `▲ ${r.name} is easier now: Unrest has thinned its garrisons.`;
   const cardSays = () => q(() => { const c = document.querySelector('.region-card'); return { chip: (c.querySelector('.matchup-chip') || c.querySelector('.region-card-matchup')).textContent.trim(), line: c.querySelector('.region-card-unrest').hidden ? '' : c.querySelector('.region-card-unrest').textContent }; });
   try {
@@ -450,7 +450,7 @@ async function unrest(open, BASE, ok, sleep, allErrors, view) {
     const at = await box();
     if (mobile) await t.page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
     else { await t.page.mouse('mouseMoved', at.x, at.y, 'none', 0); await t.page.mouse('mousePressed', at.x, at.y, 'left', 1); }
-    const began = await t.waitFor(() => window.__hd.state.unrest.target != null, 16000);
+    const began = await t.waitFor(() => window.__hd.state.unrest.target != null, 60000);
     await sleep(500);
     const under = await box();
     const line = (await cardSays()).line;

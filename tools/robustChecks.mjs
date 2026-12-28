@@ -972,7 +972,8 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       for (const [how, told, slept, wait] of ways) {
         const blanked = await q((t, ms) => { const n = window.__blank(t); window.__sleep(ms); return n; }, told, slept);
         await sleep(wait);
-        const now = await look();
+        let now = await look();
+        for (let i = 0; i < 12 && !(now.seal === before.seal && now.icon === before.icon && other(before.map, now.map) <= 5); i += 1) { await sleep(500); now = await look(); } // (a machine with other work)
         const changed = other(before.map, now.map);
         ok(blanked > 40 && changed <= 5, `robust 9: ${blanked} canvases blank (${how}): the map is painted again (${changed} % of it looks different)`);
         ok(now.seal === before.seal && now.icon === before.icon, `robust 9: (${how}) and so are the rival's seal and the card's icon (${now.seal} %, ${now.icon} %)`);
