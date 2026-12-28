@@ -48,6 +48,7 @@ import { theFaction } from '../core/format.js';
 import { mergeWelcome } from '../ui/welcome.js';
 import { perkDisplay, dynastyStarText } from '../app/perkInfo.js';
 import { bestValueUpgrade } from '../app/bestValue.js';
+import { copyDue, noteCopy } from '../app/keepCopy.js';
 import { effectiveRegionIncome } from '../app/income.js';
 import { drawRegionLabels } from '../render/labels.js';
 import { drawBattleMarkers } from '../render/battleMarkers.js';
@@ -64,6 +65,7 @@ import { voyageLine } from '../app/dynasty.js';
 import { throneLines, usurperOnFrontier } from '../meta/crown.js'; // PLAN-PHASE13
 import { CROWN } from '../config/crown.js';
 import { MAX_BATTLES } from '../app/battles.js';
+import { KEEP_COPY } from '../config/pacing.js';
 import { fortsPanelData, buildFort, upgradeFort, demolishFort, fortName, fortsToast, fortsMarksData } from '../meta/forts.js';
 import { drawFortMarks } from '../render/fortMarks.js';
 import { drawRelicMarks, relicMarkPos } from '../render/relicMarks.js';
@@ -1232,11 +1234,30 @@ export function createWorldScene(services) {
     const w = services.pendingWelcome;
     if (!w || !inWorld || container.inSandbox) return;
     if (w.epoch !== container.epoch) { services.pendingWelcome = null; return; } // made for a realm since replaced: never shown (as enter() does)
-    if (nowMs - enteredAtMs < WORLD_SCENE.heldWelcomeDelayMs || creditHold || flood || camera.isMoving()) return;
-    if (!ui.welcome.el.hidden || !ui.ceremony.el.hidden || !ui.settings.el.hidden || !ui.council.el.hidden || !ui.realm.el.hidden || !ui.regions.el.hidden
-      || !ui.generals.el.hidden || document.documentElement.hasAttribute('data-dialog') || ui.relicClaim.playing || ui.duoReveal.playing || ui.boonDraft.open) return;
+    if (nowMs - enteredAtMs < WORLD_SCENE.heldWelcomeDelayMs || creditHold || flood || camera.isMoving() || panelOpen()) return;
     services.pendingWelcome = null;
     showWelcome(w, { hold: false });
+  }
+  const panelOpen = () => !ui.welcome.el.hidden || !ui.ceremony.el.hidden || !ui.settings.el.hidden || !ui.council.el.hidden || !ui.realm.el.hidden || !ui.regions.el.hidden
+      || !ui.generals.el.hidden || document.documentElement.hasAttribute('data-dialog') || ui.relicClaim.playing || ui.duoReveal.playing || ui.boonDraft.open;
+
+  /**
+   * PLAN-PHASE18 18A: this browser deletes a realm that nobody visits for a week (main.js `forgets`). Told once there is a realm to lose, on a map that has been
+   * quiet for a while and only while somebody is there to read it, with the way to the save code; again after hours of play without a new copy (app/keepCopy.js).
+   */
+  let spokenAtMs = 0; // when something last lay over the map
+  function tellToKeepCopy(nowMs) {
+    if (!services.forgets || container.inSandbox) return;
+    if (panelOpen() || !ui.regionCard.dock.hidden || !ui.coach.el.hidden || ui.leaderBanner.isShowing() || ui.toasts.el.firstElementChild) { spokenAtMs = nowMs; return; }
+    const { state } = container.get();
+    const calmMs = services.noPacing() ? 0 : HINT_PACE.calmSec * 1000; // (as for the hints: the checks stage this in seconds)
+    if (!copyDue(state) || nowMs - Math.max(spokenAtMs, enteredAtMs) < calmMs || services.quietForMs(nowMs) > KEEP_COPY.hereSec * 1000 || !services.pacer.ready('keepCopy')) return;
+    services.pacer.introduce('keepCopy');
+    noteCopy(state);
+    ui.toasts.update({
+      id: 'keep-copy', className: 'is-asking', type: 'warning', icon: 'scroll', duration: 15000, message: 'This browser may delete your realm after a week without a visit.',
+      action: { label: 'Keep a copy', onClick: () => services.openSettings({ saveCode: true }) },
+    });
   }
 
   function onWelcomeCollect() {
@@ -1998,6 +2019,7 @@ export function createWorldScene(services) {
     ambient.drawAir(ctx, camera, vb);
     celebrateProspering(nowMs);
     showHeldWelcome(nowMs);
+    tellToKeepCopy(nowMs);
 
     if (services.pendingIdlePop) {
       const pop = services.pendingIdlePop;

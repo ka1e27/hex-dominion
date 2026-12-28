@@ -13,6 +13,8 @@ export function createTitle({ onContinue, onNewRealm, onSettings, onChallenges }
   const challengesBtn = h('button.btn.btn-secondary.btn-block.title-btn.title-challenges', { onClick: () => onChallenges?.() }, 'Challenges');
   challengesBtn.hidden = true;
   const versionEl = h('div.title-version', {}, '');
+  // PLAN-PHASE18 18A: a copy on an iPhone's Home Screen (or a Mac's Dock) starts with an empty store of its own
+  const bringEl = h('p.title-bring', { hidden: true }, 'To bring your realm here, import its save code in Settings.');
   // PLAN-PHASE13 §13B: the lasting Crown once the Throne of Ages has fallen ("Crowned in Year N"), with crown pips for Ascensions cleared
   const crownLine = h('span.title-crown-line', {}, '');
   const crownPips = h('span.title-crown-pips', { 'aria-hidden': 'true' });
@@ -30,14 +32,16 @@ export function createTitle({ onContinue, onNewRealm, onSettings, onChallenges }
       challengesBtn,
       h('button.btn.btn-secondary.btn-block.title-btn', { onClick: () => onNewRealm?.() }, 'New Realm'),
       h('button.btn.btn-secondary.btn-block.title-btn', { onClick: () => onSettings?.() }, 'Settings'),
+      bringEl,
     ),
     versionEl,
   );
 
-  /** @param {{ hasSave?: boolean, version?: string }} data */
+  /** @param {{ hasSave?: boolean, version?: string, bringRealm?: boolean }} data */
   function update(data) {
     if (!data) return;
     if (data.hasSave != null) continueBtn.hidden = !data.hasSave;
+    if (data.bringRealm != null) bringEl.hidden = !data.bringRealm;
     if (data.version != null) versionEl.textContent = `v${data.version}`;
     if (data.challenges != null) challengesBtn.hidden = !data.challenges;
     if (data.crown !== undefined) {

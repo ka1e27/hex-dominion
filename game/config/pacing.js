@@ -10,3 +10,7 @@ export const PACING = Object.freeze({
   introGapSec: 152, // lead decision after Phase 10: 150 s (+2 s: play seconds and the wall clock drift a little; 150 measured as 149.x)
   // Systems already present in a loaded save count as introduced (nothing waits behind them after a reload).
 });
+
+// Where the browser deletes a realm that nobody visits for a week (Safari, every browser of an iPhone), the player hears of it once this much has been played, and
+// again after this much more without a new copy of the save code (PLAN-PHASE18 18A; app/keepCopy.js). `hereSec`: only while somebody has touched the game this lately.
+export const KEEP_COPY = Object.freeze({ firstSec: 900, againSec: 18000, hereSec: 20 });

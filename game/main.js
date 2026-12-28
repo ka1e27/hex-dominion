@@ -7,6 +7,7 @@ import { createRenderer } from './render/renderer.js';
 import { setHandheld } from './render/canvas.js';
 import { createInput } from './input/pointer.js';
 import { createClock, createPaidClock, createRest } from './input/clock.js';
+import { noteCopy, storeOf } from './app/keepCopy.js';
 import { createSfx } from './audio/sfx.js';
 import { createMusic } from './audio/music.js';
 
@@ -165,10 +166,8 @@ function boot() {
   // pinch for the map. A largest scale in the page's viewport line stops that. A visitor's own zoom ignores it there but obeys it everywhere else, so only iPhones and iPads get it:
   // nothing else knows the property asked for (PLAN-PHASE17 17U).
   if (window.CSS?.supports?.('-webkit-touch-callout', 'none')) document.querySelector('meta[name="viewport"]').content += ',maximum-scale=1';
-  // Safari and every browser of an iPhone delete what a page has stored after a week of use without a visit to it. A game added to the Home Screen (on a Mac: to the Dock) has a
-  // store and a count of its own: Settings names the way there (17U).
-  const installed = navigator.standalone || window.matchMedia?.('(display-mode: standalone)').matches;
-  const forgets = !/^Apple/.test(navigator.vendor || '') || installed ? null : 'standalone' in navigator ? 'Home Screen' : 'Dock';
+  // Safari and every browser of an iPhone delete what a page has stored after a week of use without a visit to it: Settings says so (17U), and the map in time (18A)
+  const { forgets, ownStore } = storeOf(navigator, !!window.matchMedia?.('(display-mode: standalone)').matches);
   const afterFrame = []; // dev hooks called at the end of every frame
 
   const canvas = document.getElementById('world');
@@ -409,7 +408,8 @@ function boot() {
   function closeSettings() {
     ui.settings.el.hidden = true;
   }
-  function openSettings() {
+  /** @param {{ saveCode?: boolean }} [at] saveCode: at the save code, made and ready to copy */
+  function openSettings({ saveCode = false } = {}) {
     const s = cur().state.settings;
     ui.settings.update({
       opened: ui.settings.el.hidden,
@@ -422,6 +422,7 @@ function boot() {
       ...(services.challenge && services.challenge.bannerList() ? { banners: services.challenge.bannerList() } : {}),
     });
     ui.settings.el.hidden = false;
+    if (saveCode) ui.settings.showSaveCode();
     // the kit loads in the background and its banner styles show from the next opening: rebuilding the open panel when it arrived put the
     // banner section in above the Save and Reset rows and moved them ~300 px under a finger on a phone (PLAN-PHASE17 17G)
     if (services.challenge && !services.challenge.kit) services.challenge.loadKit().catch(() => {});
@@ -561,7 +562,7 @@ function boot() {
         if (!v) ui.leaderBanner.hide();
         autosave.saveSettings();
       },
-      onExport: () => exportCode(container.main().state, services.challenge.recordForCode()),
+      onExport: () => { noteCopy(container.main().state); return exportCode(container.main().state, services.challenge.recordForCode()); },
       onImport: (code) => {
         const parsed = importCode(code);
         if (!parsed) return false;
@@ -867,7 +868,7 @@ function boot() {
   const services = {
     camera, renderer, ui, input, container, sfx, music, tutorial, pacer, noPacing, goto, speak, voice,
     hideAllPanels, openSettings, closeSettings, isPhone: () => renderer.cssWidth < 768, isTouch, isKeyboardUser,
-    hasSaveOnDisk, applyWorld, autosave,
+    hasSaveOnDisk, applyWorld, autosave, forgets, ownStore, quietForMs: (nowMs) => rest.quietFor(nowMs),
     startSession: () => { sessionStarted = true; purgeStalePending(); applySettings(cur().state); }, // a new realm may have replaced the state: its settings (Reduce Motion, mute) apply now
     version: VERSION,
     pendingWelcome,

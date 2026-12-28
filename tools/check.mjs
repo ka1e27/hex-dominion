@@ -133,9 +133,11 @@ if (webkit) BASE = await webkit.through(BASE);
 const URL = `${BASE}/index.html?dev=1&seed=7${SUBPATH ? '&sw=1' : ''}`;
 
 let failures = 0;
+let made = 0; // checks made: a run in which none was made has not passed (a misspelt --only or ..._ONLY, PLAN-PHASE18 18A)
 const allErrors = [];
 
 function ok(cond, label) {
+  made++;
   console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${label}`);
   if (!cond) failures++;
   return cond;
@@ -1261,8 +1263,11 @@ const wants = (name) => !only || String(only).split(',').includes(name); // --on
   ok(fresh, 'index.html: the modulepreload block matches the boot module graph (node tools/modulepreload.mjs)');
 }
 /** Runs one section and then asserts the layout-shift guard over every page it opened. */
+const ran = new Set();
 async function section(name, fn) {
   currentSection = name;
+  ran.add(name);
+  const before = made;
   const from = shiftLog.length;
   const watchdog = setTimeout(() => {
     console.error(`\ncheck.mjs: the section "${name}" took longer than ${SECTION_LIMIT_MIN} minutes`);
@@ -1271,6 +1276,7 @@ async function section(name, fn) {
   }, SECTION_LIMIT_MIN * 60e3 * Math.max(1, Number(flags.cpu) || 1));
   await fn();
   clearTimeout(watchdog);
+  if (made === before) ok(false, `[${name}] nothing was checked: is its ..._ONLY the name of one of its parts?`);
   const mine = shiftLog.slice(from).filter((v) => v.section === name);
   const seen = new Set();
   const lines = mine.map((v) => `${v.kind}: ${v.el}${v.d != null ? ` by ${v.d} px (${v.dx}, ${v.dy})` : ''}${v.ms != null ? ` after ${v.ms} ms` : ''} at ${v.at}`).filter((l) => !seen.has(l) && seen.add(l));
@@ -1305,6 +1311,7 @@ if (!SUBPATH && wants('dialogs')) await section('dialogs', () => dialogChecks({ 
 if (SUBPATH && wants('deploy')) await section('deploy', () => deployChecks());
 if (SUBPATH ? wants('update') : only && wants('update')) await section('update', () => updateChecks({ launch, ok, sleep, allErrors })); // its own server; once per gate
 stopServer();
+for (const name of only ? String(only).split(',').filter((n) => !ran.has(n)) : []) ok(false, `[${name}] did not run: there is no such section${SUBPATH ? ' with --base' : ' without --base'}`);
 
 if (allErrors.length) console.log(`\nconsole errors:\n${allErrors.slice(0, 8).map((e) => `  ${String(e).slice(0, 400)}`).join('\n')}`);
 console.log(failures || allErrors.length ? `\nFAILED (${failures} failed checks, ${allErrors.length} console errors)` : '\nALL CHECKS PASSED');

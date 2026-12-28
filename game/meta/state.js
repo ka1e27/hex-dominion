@@ -34,6 +34,7 @@ export const PLAYER_FACTION = 0;
  * @property {number} playSec
  * @property {number} surrenders
  * @property {number} crownsEarned        lifetime battle crowns (DESIGN §4.8); survives dynasties
+ * @property {number} copiedSec           `playSec` when the save code was last copied, or its player last told to (app/keepCopy.js); 0 = never
  */
 
 /**
@@ -96,6 +97,7 @@ export function defaultStats() {
     playSec: 0,
     surrenders: 0,
     crownsEarned: 0,
+    copiedSec: 0,
   };
 }
 

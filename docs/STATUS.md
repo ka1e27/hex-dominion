@@ -1064,3 +1064,8 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   and "no build step" is a rule of the project, so that is the user's decision. (2) The odds after a defeat (BACKLOG): they hold over many regions, but one that has
   just beaten a player is won 19 % of the time at the next try if they fight the same way, and its card says the same "about 7 in 10" again.
   Still on claude/phase17-honest-casualties; main untouched: waits for "deploy Phase 17".
+
+## Round ten (Phase 18), begun 2026-12-28: what the game did not say (docs/PLAN-PHASE18.md), branch claude/phase18-kept-realms
+  - A realm that may be lost is spoken of in time (18A, live too). Safari and every browser of an iPhone delete a realm that nobody visits for a week, and only Settings
+    said so. The map says it now, after a quarter of an hour of play and again after five hours without a new copy, with a button to the save code; a copy of the
+    game on the Home Screen says how the realm comes along.

@@ -1,4 +1,5 @@
-// Real-browser checks for the map's panels and presses (PLAN-PHASE17 17L; run by tools/check.mjs, `--only=panels`): three pages side by side, seed 7.
+// Real-browser checks for the map's panels and presses (PLAN-PHASE17 17L; run by tools/check.mjs, `--only=panels`): three pages side by side, seed 7
+// (PANELS_ONLY=desktop,phone: those of the three alone).
 // Real clicks, taps and keys; dev hooks only set the stage and read state.
 //   desktop  1. settings changed on the title are there after a reload, and nothing else of the save moved
 //            2. M twice: the toast's icon goes with its words        3. Settings > Copy copies the realm of NOW
@@ -16,6 +17,7 @@
 //           13. on an iPhone the page does not zoom into a chosen box by itself, and Settings says that its browser may delete the realm; nowhere else is any of it (17U)
 //               and the way out Settings names works: Copy here, Import in an empty copy of the game,
 //               the results of the challenges with it (PLAN-PHASE17 17AD)
+//           14. the map speaks of that week in time, to somebody who is there, and its button leads to the code; no browser that keeps what it stores says it (PLAN-PHASE18 18A)
 import { makeOpen } from './robustChecks.mjs';
 
 async function begin(open, url, opts, sleep) {
@@ -60,6 +62,41 @@ async function begin(open, url, opts, sleep) {
   };
   return t;
 }
+
+/** Is the notice about a week without a visit on the screen (18A)? */
+const weekTold = () => [...document.querySelectorAll('.toast:not(.is-out)')].some((e) => /may delete your realm after a week/.test(e.textContent));
+/** The stage for it: an hour played without a copy of the save code, nothing open, a hand on the mouse just now. In place of one of these, `but`: what must keep the notice away. */
+const weekStage = async (but) => {
+  const { state, services } = window.__hd;
+  const { ui } = services;
+  window.__hd.selectRegion(null);
+  Object.assign(state.settings, { hints: false, leaderVoices: true });
+  ui.leaderBanner.hide();
+  for (const x of document.querySelectorAll('.toasts .toast-close')) x.click();
+  state.stats.copiedSec = 0; // while the stage is set nothing is due
+  state.stats.playSec = 0;
+  await new Promise((r) => setTimeout(r, 700)); // (what was open has gone, the map stands still)
+  window.__asEver?.();
+  if (but === 'a card') window.__hd.selectRegion(0);
+  if (but === 'a panel') document.querySelector('.hud-regions').click();
+  if (but === 'another notice') ui.toasts.update({ message: 'Something else', duration: 60000 });
+  if (but === 'a rival speaking') ui.leaderBanner.update({ line: 'Hold your ground.', name: 'A rival', color: '#c33', durationMs: 60000 });
+  if (but === 'a hint') { state.tutorial = { seen: {}, done: false }; state.settings.hints = true; }
+  if (but === 'a new system a moment ago') { window.__HD_TEST_NO_PACING = false; services.pacer.reset(); }
+  if (but === 'a challenge on') {
+    const was = Object.getOwnPropertyDescriptor(services.container, 'inSandbox');
+    Object.defineProperty(services.container, 'inSandbox', { ...was, get: () => true });
+    window.__asEver = () => { Object.defineProperty(services.container, 'inSandbox', was); window.__asEver = null; };
+  }
+  await new Promise((r) => setTimeout(r, but ? 700 : 0));
+  state.stats.copiedSec = but === 'a copy an hour ago' ? 100 : 0;
+  state.stats.playSec = 3700;
+  if (but === 'a new system a moment ago') services.pacer.introduce('something new');
+  const now = performance.now;
+  if (but === 'nobody there') performance.now = () => now.call(performance) - 30000;
+  window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse' }));
+  performance.now = now;
+};
 
 async function desktop(open, BASE, ok, sleep, allErrors) {
   const URL0 = `${BASE}/index.html?dev=1&seed=7`;
@@ -208,6 +245,9 @@ async function desktop(open, BASE, ok, sleep, allErrors) {
     ok(!!inCodex && marked.every(([, words]) => words === ''), say(`a double click marks no words of the bar, a card or a notice (${marked.map(([sel, words]) => `${sel}: ${words == null ? 'not there' : `"${words}"`}`).join(', ')}); in the Codex it does ("${inCodex}")`));
     await p.eval(() => { window.__hd.selectRegion(null); document.querySelector('.toast[data-id="words-probe"] .toast-close')?.click(); });
     await sleep(400);
+    // --- 14. the week without a visit
+    await p.eval(weekStage);
+    ok(await t.waitFor(weekTold, 3000) === forPhones.safari, say(`a browser that ${forPhones.safari ? 'forgets says so on the map' : 'keeps what it stores never says that it forgets'}`));
     ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
   } finally {
     allErrors.push(...t.unexpected());
@@ -402,6 +442,8 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     await p.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   try {
+    await t.atTitle();
+    const firstTitle = await t.seen('.title-bring');
     ok(await t.enter(), say('the game starts'));
     await p.eval(() => { window.__hd.state.settings.hints = false; window.__hd.conquerRegions(3); window.__hd.grantGold(500); });
     await sleep(1500);
@@ -455,6 +497,8 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     try {
       await home.atTitle();
       const before = await home.page.eval(() => ({ saves: Object.keys(localStorage).filter((k) => /"owner"/.test(localStorage.getItem(k))).length, note: !!document.querySelector('.settings-forgets') }));
+      const bring = await home.page.eval(() => { const e = document.querySelector('.title-bring'); return e && e.getClientRects().length ? e.textContent : ''; });
+      ok(/save code in Settings/.test(bring) && !firstTitle, say(`its title says how the realm comes along ("${bring}"), the browser's does not`));
       const imported = async () => {
         await sleep(400);
         await home.page.eval((c) => { const e = document.querySelector('textarea.settings-code:not([readonly])'); e.value = c; e.scrollIntoView({ block: 'center' }); }, code);
@@ -480,6 +524,9 @@ async function phone(open, BASE, ok, sleep, allErrors) {
       await home.waitFor(() => !document.querySelector('.settings').hidden, 4000);
       const again = await imported() && await won();
       ok(again.days === 3 && again.stars === 4 && again.streak === 3, say(`an import where others were won keeps both (${JSON.stringify(again)})`));
+      await home.page.goto(`${BASE}/index.html?dev=1&seed=11`);
+      await home.atTitle();
+      ok(!await home.seen('.title-bring'), say('and once the realm is there, its title says nothing more of it'));
     } finally {
       allErrors.push(...home.unexpected());
       await home.page.close();
@@ -518,6 +565,63 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     }
     ok(/Chance then: /.test(scouted[0].line) && /Need .+ more gold/.test(scouted[1].line) && scouted[0].tall === scouted[1].tall && scouted.every((c) => c.hidden <= 1),
       say(`a scouted region's card fits, with the gold for a Sabotage or without (${scouted.map((c) => `"${c.line}": ${c.tall} px, ${c.hidden} to scroll`).join('; ')})`));
+    // --- 14. the week without a visit is spoken of in time
+    const spoken = [];
+    for (const but of ['a copy an hour ago', 'nobody there', 'a card', 'a panel', 'another notice', 'a rival speaking', 'a hint', 'a challenge on']) {
+      await p.eval(weekStage, but);
+      if (await t.waitFor(weekTold, 1200) || await p.eval(() => window.__hd.state.stats.copiedSec > 100)) spoken.push(but); // (a notice that waits behind a panel counts as told, too)
+      if (but === 'a panel') await t.clickSel('.regions-close');
+    }
+    ok(!spoken.length, say(`nothing is said of the week with a copy an hour ago, nobody there, in a challenge, or while something else speaks or is open${spoken.length ? `; it was with ${spoken.join(', ')}` : ''}`));
+    // as the game is paced: behind what else is new, and on a map that has been quiet for six seconds
+    await p.eval(weekStage, 'a new system a moment ago');
+    const early = [await t.waitFor(weekTold, 7000)];
+    await p.eval(async () => { window.__hd.selectRegion(0); await new Promise((r) => setTimeout(r, 300)); window.__hd.selectRegion(null); window.__hd.state.stats.playSec += 200; window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse' })); });
+    early.push(await t.waitFor(weekTold, 3500));
+    const came = await t.waitFor(weekTold, 7000);
+    const behind = await p.eval(() => { const free = window.__hd.services.pacer.ready('the next new thing'); window.__HD_TEST_NO_PACING = true; return !free; });
+    ok(!early.includes(true) && came && behind, say(`it waits its turn among what is new, and for a quiet map; then the map says that the browser may delete the realm, and what is new next waits behind it${early.includes(true) ? ` (too early: ${early})` : ''}${behind ? '' : ' (it does not)'}`));
+    await sleep(400);
+    const week = await p.eval(() => { const { stats } = window.__hd.state; const since = stats.playSec - stats.copiedSec; const e = [...document.querySelectorAll('.toast:not(.is-out)')].pop(); const r = e.getBoundingClientRect(); const b = e.querySelector('.toast-action').getBoundingClientRect(); return { whole: r.left >= 0 && r.right <= innerWidth && e.scrollWidth <= e.clientWidth, x: b.left + b.width / 2, y: b.top + b.height / 2, big: b.height >= 44 && b.width >= 44, label: e.querySelector('.toast-action').textContent, told: since < 60 }; });
+    await touch(week.x, week.y);
+    const at = await t.waitFor(() => !document.querySelector('.settings').hidden, 4000) && await sleep(300).then(() => p.eval(() => {
+      const box = document.querySelector('.settings-body').getBoundingClientRect(); const b = document.querySelector('.settings-copy'); const r = b.getBoundingClientRect();
+      return { code: document.querySelector('textarea.settings-code[readonly]').value.length, inView: r.top >= box.top && r.bottom <= box.bottom, focus: document.activeElement === b, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }));
+    await p.eval(() => { window.__hd.state.stats.copiedSec = 5; }); // (what the button of the panel does is asked next)
+    ok(week.told && week.whole && week.big && at && at.code > 1000 && at.inView && at.focus, say(`"${week.label}" leads to the save code, made and ready to copy (${JSON.stringify({ week, at })})`));
+    await touch(at.x, at.y);
+    await sleep(300);
+    const copy = await p.eval(async (src) => { const { importCode } = await import(src); const s = importCode(window.__clip.at(-1)).stats; return { copied: Math.round(s.copiedSec), played: Math.round(s.playSec), again: Math.round(window.__hd.state.stats.copiedSec) }; }, `${BASE}/game/meta/save.js`);
+    ok(copy.played > 3600 && copy.copied === copy.played && copy.again === copy.played, say(`and the copy knows that it was made (${JSON.stringify(copy)})`));
+    await t.clickSel('.settings-close');
+    await t.clickSel('.hud .btn-icon[aria-label="Settings"]');
+    await sleep(300);
+    const plain = await p.eval(() => ({ code: document.querySelector('textarea.settings-code[readonly]').value, focus: document.activeElement.classList.contains('settings-copy') }));
+    ok(plain.code === '' && !plain.focus, say('Settings opened by its own button begins at the top, as ever'));
+    await t.clickSel('.settings-close');
+    // held sideways there is room for a few lines: what is said of the code stands over its button, not above the edge (the focus alone scrolls to the button)
+    await p.send('Emulation.setDeviceMetricsOverride', { width: 740, height: 340, deviceScaleFactor: 1, mobile: true });
+    await sleep(600);
+    await p.eval(weekStage);
+    await t.waitFor(weekTold, 3000);
+    await sleep(400);
+    const button = await p.eval(() => { const r = document.querySelector('.toast:not(.is-out) .toast-action')?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    if (button) await touch(button.x, button.y);
+    const low = button && await t.waitFor(() => !document.querySelector('.settings').hidden, 4000) && await sleep(300).then(() => p.eval(() => {
+      const box = document.querySelector('.settings-body').getBoundingClientRect(); const copy = document.querySelector('.settings-copy');
+      return [copy.closest('section').querySelector('h3'), document.querySelector('.settings-forgets'), copy].map((e) => { const r = e.getBoundingClientRect(); return r.top >= box.top && r.bottom <= box.bottom; });
+    }));
+    ok(low && low.every(Boolean), say(`on a phone held sideways the code's heading and what is said of it are in sight with the button (${JSON.stringify(low)})`));
+    await t.clickSel('.settings-close');
+    // the narrowest phones: the button under the words, not a word a line beside it
+    await p.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 1, mobile: true });
+    await sleep(600);
+    await p.eval(weekStage);
+    await t.waitFor(weekTold, 3000);
+    await sleep(400);
+    const slim = await p.eval(() => { const e = document.querySelector('.toast:not(.is-out)'); if (!e) return null; const [words, b, x] = ['.toast-message', '.toast-action', '.toast-close'].map((s) => e.querySelector(s).getBoundingClientRect()); return { under: b.top >= words.bottom, words: Math.round(words.width), of: Math.round(e.clientWidth), button: Math.round(b.width), closeAbove: x.bottom <= b.top }; });
+    ok(slim && slim.under && slim.closeAbove && slim.words > slim.of * 0.75, say(`on a phone 320 px wide its button stands under the words (${JSON.stringify(slim)})`));
     ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
   } finally {
     allErrors.push(...t.unexpected());
@@ -528,5 +632,6 @@ async function phone(open, BASE, ok, sleep, allErrors) {
 export async function mapPanelChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== panels: the map\'s panels and presses, desktop and phone ==');
   const open = makeOpen(launch, sleep);
-  await Promise.all([desktop, realm, phone].map((part) => part(open, BASE, ok, sleep, allErrors)));
+  const only = process.env.PANELS_ONLY ? process.env.PANELS_ONLY.split(',') : null;
+  await Promise.all([desktop, realm, phone].filter((part) => !only || only.includes(part.name)).map((part) => part(open, BASE, ok, sleep, allErrors)));
 }

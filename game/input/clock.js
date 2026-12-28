@@ -56,20 +56,23 @@ export function createPaidClock(now) {
  * Which frames of the map are left out while nobody touches it. It lives, so it is drawn anew in every frame, 60 to 240 times a second by the screen, and an
  * idle game is left open for hours: once nothing has woken it for `afterMs`, a frame every `everyMs` will do.
  * @param {{ afterMs: number, everyMs: number }} rule
- * @returns {{ wake(ms: number): void, seen(ms: number, camera: {x: number, y: number, zoom: number}): void, resting(ms: number): boolean,
- *   draws(ms: number): boolean }}  seen: from where the map was drawn at `ms` (a camera that moves wakes it); draws: is the frame at `ms` drawn?
+ * @returns {{ wake(ms: number): void, seen(ms: number, camera: {x: number, y: number, zoom: number}): void, quietFor(ms: number): number,
+ *   resting(ms: number): boolean, draws(ms: number): boolean }}  seen: from where the map was drawn at `ms` (a camera that moves wakes it); quietFor: how long
+ *   nothing has woken it, ms; draws: is the frame at `ms` drawn?
  */
 export function createRest({ afterMs, everyMs }) {
   let awakeAt = null;
   let drawnAt = -Infinity;
   let x; let y; let zoom;
-  const resting = (ms) => ms - (awakeAt ??= ms) > afterMs; // (it begins awake, however long the page took to load)
+  const quietFor = (ms) => ms - (awakeAt ??= ms); // (it begins awake, however long the page took to load)
+  const resting = (ms) => quietFor(ms) > afterMs;
   return {
     wake(ms) { awakeAt = ms; },
     seen(ms, camera) {
       if (camera.x !== x || camera.y !== y || camera.zoom !== zoom) awakeAt = ms;
       ({ x, y, zoom } = camera);
     },
+    quietFor,
     resting,
     draws(ms) {
       if (resting(ms) && ms - drawnAt < everyMs) return false;

@@ -1261,7 +1261,11 @@ what to install, what it cannot show, and what fails there for its own reasons; 
 - An iPhone zooms into a box whose letters are under 16 px when it is chosen. main.js adds `maximum-scale=1` to the viewport line where `CSS.supports('-webkit-touch-callout', 'none')`, which is only
   iPhones and iPads: they let a visitor pinch all the same, every other browser would forbid it.
 - `overscroll-behavior: none` on `html`: a panel pulled down at its top does not reload the page.
-- `createSettings({ forgets })`: 'Home Screen' on an iPhone, 'Dock' on a Mac, null in any other browser and in a copy that was added there (`navigator.standalone`, `display-mode: standalone`).
+- `storeOf(navigator, appWindow)` (app/keepCopy.js) → `{ forgets, ownStore }`. `forgets`: 'Home Screen' on an iPhone, 'Dock' on a Mac, null in any other browser and in a copy that was added there
+  (`navigator.standalone`, `display-mode: standalone`); `ownStore`: this is such a copy. `createSettings({ forgets })`, `services.forgets`, `services.ownStore` (the title's `bringRealm`).
+- The week without a visit on the map (PLAN-PHASE18 18A): `tellToKeepCopy` in scenes/world.js, asked every frame. `stats.copiedSec` is `playSec` when the save code was last made (`noteCopy`, in main.js
+  `onExport`) or the player last told to; `copyDue` compares them by `KEEP_COPY` (config/pacing.js). `services.quietForMs(nowMs)`: how long nothing has touched the game (`rest.quietFor`, input/clock.js).
+  `services.openSettings({ saveCode: true })` opens Settings at the code (`ui.settings.showSaveCode()`), which marks Copy as the control that gets the focus (`data-autofocus`).
 - There is no line break between a word and an inline-flex box after it: a `<wbr>` makes one (the Deeds' pips).
 - A panel whose scrollbar comes up later gets 8 px narrower, and Safari on a Mac keeps the old heights of its buttons: what always scrolls has its scrollbar from the start (`.settings-body`).
 - Line heights are whole pixels there: the gold bar is 67 px high, in Chrome 68.6. What hangs under it is measured (17Q), never written down.

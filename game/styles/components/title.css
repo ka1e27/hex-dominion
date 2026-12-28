@@ -50,6 +50,7 @@
   width: min(320px, 80vw);
 }
 .title-btn { font-size: var(--fs-md); min-height: 52px; }
+.title-bring { margin: 0; padding: 6px 14px; border-radius: 12px; background: rgba(12, 15, 24, 0.82); font-size: var(--fs-sm); text-align: center; text-wrap: balance; } /* straight on the map, like the version */
 
 .title-version {
   position: absolute;

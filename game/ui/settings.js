@@ -110,6 +110,7 @@ export function createSettings({
   // Copy: the code is long and a phone cannot select all of it by hand; "Copied" confirms it (said aloud as well, polite status)
   const copyMsg = h('span.settings-import-msg', { role: 'status', 'aria-live': 'polite' }, '');
   let keepNote = () => {}; // calls off the note's going away
+  const copyBtn = h('button.btn.btn-secondary.btn-block.settings-copy', { onClick: () => copyCode() }, icon('scroll', 16), 'Copy');
   async function copyCode() {
     const text = onExport?.() || ''; // the realm as it is NOW (PLAN-PHASE17 17L: it copied an earlier code again, and said "Copied")
     exportArea.value = text;
@@ -182,13 +183,13 @@ export function createSettings({
   );
   saveSection.append(
         h('h3.settings-subtitle', {}, 'Save code'),
-        ...(forgets ? [h('p.settings-note.settings-forgets', {}, `This browser may delete your realm after a week without a visit. Keep a copy of this code, or add the game to your ${forgets} and import the code there.`)] : []),
+        ...(forgets ? [h('p.settings-note.settings-forgets', {}, `This browser may delete your realm after a week without a visit. Keep a copy of this code in your notes, or add the game to your ${forgets} and import the code there.`)] : []),
         exportArea,
         h('div.settings-import-row', {},
           h('button.btn.btn-secondary.btn-block', {
             onClick: () => { exportArea.value = onExport?.() || ''; exportArea.select(); },
           }, 'Export'),
-          h('button.btn.btn-secondary.btn-block.settings-copy', { onClick: () => copyCode() }, icon('scroll', 16), 'Copy'),
+          copyBtn,
           copyMsg,
         ),
         importArea,
@@ -222,7 +223,7 @@ export function createSettings({
   /** @param {{ opened?: boolean, sound?: boolean, reduceMotion?: boolean, hints?: boolean, leaderVoices?: boolean, music?: boolean, musicVolume?: number }} data */
   function update(data) {
     if (!data) return;
-    if (data.opened) { exportArea.value = ''; importMsg.textContent = ''; } // a code made at an earlier opening is an old save by now
+    if (data.opened) { exportArea.value = ''; importMsg.textContent = ''; copyBtn.removeAttribute('data-autofocus'); } // a code made at an earlier opening is an old save by now
     if (data.sound != null) soundRow.setToggle(data.sound);
     if (data.reduceMotion != null) motionRow.setToggle(data.reduceMotion);
     if (data.hints != null) hintsRow.setToggle(data.hints);
@@ -241,9 +242,17 @@ export function createSettings({
     }
   }
 
+  /** The panel opens where a copy of the realm is made: the code is there, and the button that copies it is the one that gets the focus (ui/dialogs.js). */
+  function showSaveCode() {
+    exportArea.value = onExport?.() || '';
+    const list = saveSection.parentElement;
+    list.scrollTop += saveSection.getBoundingClientRect().top - list.getBoundingClientRect().top - 12;
+    copyBtn.toggleAttribute('data-autofocus', true);
+  }
+
   function destroy() {
     clear(el);
   }
 
-  return { el, update, destroy };
+  return { el, update, showSaveCode, destroy };
 }

@@ -601,8 +601,10 @@ Everything is drawn procedurally on canvas: no image assets.
   and pulling a panel down does not reload it. What somebody may want to copy (a save code, the line to share) or reads at length (the Codex, the
   Chronicle) can still be marked, and a visitor's own zoom and text size still work. Every button and drop-down list is painted by the game, so it
   looks the same in every browser.
-- **Where a browser deletes a realm** that nobody has visited for a week (Safari, every browser of an iPhone), Settings says so beside the save code and
-  names the way out: the game on the Home Screen, with the code brought over.
+- **Where a browser deletes a realm** that nobody has visited for a week (Safari, every browser of an iPhone), the map says so once a quarter of an hour has
+  been played, and again after five hours without a new copy of the save code; never over anything else, and only to somebody who is there. Its button leads
+  to the code. Settings says it beside the code and names the way out: the game on the Home Screen, with the code brought over; the title of an empty copy
+  there says how.
 - **The edges of the glass:** the map runs to them. Words and buttons keep clear of a notch, round corners and the home bar, and
   panels go by the height that is really visible (never `vh`).
 - **What hangs under the gold bar** (a challenge's line with its Leave button, the streak's flame, a Boon or an offer left for later) takes a
