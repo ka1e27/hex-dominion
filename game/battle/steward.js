@@ -62,13 +62,11 @@ function commanderParams(c) {
   const sv = GENERALS.skillValues;
   const p = {
     ...base,
-    thinkSec: (lo.thinkSec + (hi.thinkSec - lo.thinkSec) * k) * (skills.includes('thinkFast') ? GENERALS.steward.thinkFast : 1),
+    thinkSec: (lo.thinkSec + (hi.thinkSec - lo.thinkSec) * k) * GENERALS.steward.thinkFast ** skills.filter((s) => s === 'thinkFast').length,
     lookahead: lo.lookahead + (hi.lookahead - lo.lookahead) * k + (skills.includes('relocateFast') ? sv.relocateFast : 0),
     useAbility: true,
   };
-  if (skills.includes('counter13')) p.retake = Math.min(p.retake, sv.counter13);
   if (skills.includes('holdForts')) p.fortMargin = sv.holdForts;
-  if (skills.includes('usesFirestorm') && !p.powers.includes('firestorm')) p.powers = [...p.powers, 'firestorm'];
   paramCache.set(key, p);
   return p;
 }

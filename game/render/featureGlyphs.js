@@ -68,6 +68,61 @@ export function drawTypeIcon(ctx, type, x, y, s) {
   ctx.restore();
 }
 
+/**
+ * A region's perk (DESIGN 3.5), for the front of its difficulty chip: the shapes of the card's icons (ui/icons.js), fewer and bolder, for they are 13 px small there.
+ * A capital's Throne has none: the crown beside its name says it. Returns whether there was one to draw.
+ */
+export const PERK_GLYPHS = Object.freeze({
+  fertile(ctx) { // an ear of wheat
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(12, 9); ctx.lineTo(12, 22); ctx.stroke();
+    for (const [x, y, turn] of [[12, 4.4, 0], [8.2, 9, -0.6], [15.8, 9, 0.6], [8.2, 14.4, -0.6], [15.8, 14.4, 0.6]]) { ctx.beginPath(); ctx.ellipse(x, y, 2.3, 3.8, turn, 0, Math.PI * 2); ctx.fill(); }
+  },
+  timber(ctx) { // a tree
+    ctx.fillRect(10.4, 14, 3.2, 8);
+    for (const [x, y, r] of [[12, 8.4, 6.4], [7, 12, 4.4], [17, 12, 4.4]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  },
+  iron(ctx) { // a pickaxe
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(5, 21); ctx.lineTo(16, 7); ctx.stroke();
+    ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(7, 4); ctx.quadraticCurveTo(18, 3, 21, 14); ctx.stroke();
+  },
+  stone(ctx) { // three cut stones
+    ctx.fillRect(2, 13.2, 9.2, 8); ctx.fillRect(12.8, 13.2, 9.2, 8); ctx.fillRect(7.2, 3.6, 9.6, 8);
+  },
+  horses(ctx) { // a horse's head
+    ctx.beginPath();
+    for (const [i, [x, y]] of [[5, 22], [5.6, 14], [9, 6.4], [12.6, 3.4], [13.4, 1], [15.4, 4], [18, 7], [21.4, 12.4], [19.6, 15.4], [14, 13.4], [16.4, 22]].entries()) ctx[i ? 'lineTo' : 'moveTo'](x, y);
+    ctx.closePath(); ctx.fill();
+  },
+  harbour(ctx) { // an anchor
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(12, 4.6, 2.4, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12, 7); ctx.lineTo(12, 21); ctx.moveTo(7, 10.6); ctx.lineTo(17, 10.6); ctx.stroke();
+    ctx.beginPath(); ctx.arc(12, 12.6, 8.6, Math.PI * 0.08, Math.PI * 0.92); ctx.stroke();
+  },
+  shrine(ctx) { // a candle
+    ctx.fillRect(5.4, 19.4, 13.2, 2.8); ctx.fillRect(8.8, 10.4, 6.4, 9);
+    ctx.beginPath(); ctx.moveTo(12, 0.8); ctx.quadraticCurveTo(16.4, 5.4, 12, 9); ctx.quadraticCurveTo(7.6, 5.4, 12, 0.8); ctx.fill();
+  },
+});
+const PERK_COLOR = '#efe3c6';
+export function drawPerkGlyph(ctx, perk, x, y, s) {
+  const draw = PERK_GLYPHS[perk];
+  if (!draw) return false;
+  ctx.save();
+  ctx.translate(x - s / 2, y - s / 2);
+  ctx.scale(s / 24, s / 24);
+  ctx.fillStyle = PERK_COLOR;
+  ctx.strokeStyle = PERK_COLOR;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  draw(ctx);
+  ctx.restore();
+  return true;
+}
+
 /** A twist's glyph (no badge: it sits inside the frontier chip). */
 export function drawTwistGlyph(ctx, twist, x, y, s) {
   const c = TWIST_COLOR[twist];

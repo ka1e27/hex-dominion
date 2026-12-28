@@ -350,11 +350,10 @@ const ICONS = {
     circle(16.4, 12, 4.2, { 'fill-opacity': 0.85 }),
   ],
 
+  // The pickaxe and the horse's head are the map's signs (render/featureGlyphs.js PERK_GLYPHS): at 14-16 px the finer drawings read as a twig and a blob
   pick: () => [
-    group([
-      rect(-1.3, -8.5, 2.6, 15, { rx: 1.1 }),
-      path('M-8.4 -8.6 Q 0 -13.4 8.4 -8.6 Q 0 -10.4 -8.4 -8.6 Z'),
-    ], { transform: 'translate(12,12) rotate(38)' }),
+    path('M5 21L16 7', { fill: 'none', stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round' }),
+    path('M7 4Q18 3 21 14', { fill: 'none', stroke: 'currentColor', 'stroke-width': 3.2, 'stroke-linecap': 'round' }),
   ],
 
   // Stacked quarry blocks (not a boulder cluster): two staggered courses
@@ -367,8 +366,8 @@ const ICONS = {
   ],
 
   horse: () => [
-    path('M6 21v-5.4c0-1 .3-1.9 1-2.6l1-1V9.6c0-3.2 2.5-6.4 6-6.9 1.7-.3 2.6 1.7 1.4 2.8l-1.2 1.1 2.4 1c1.2.5 2 1.7 2 3v2.2l1.6 1a1 1 0 0 1-.5 1.8h-2.3l-.7 1.6 1 3.8h-3l-.8-3H11l-1.4 3H6Z'),
-    circle(15.4, 7.3, 0.9, { fill: '#000', 'fill-opacity': 0.5 }),
+    path('M5 22L5.6 14 9 6.4 12.6 3.4 13.4 1 15.4 4 18 7 21.4 12.4 19.6 15.4 14 13.4 16.4 22Z', { stroke: 'currentColor', 'stroke-width': 0.8, 'stroke-linejoin': 'round' }),
+    circle(14.6, 7, 0.9, { fill: '#000', 'fill-opacity': 0.5 }),
   ],
 
   anchor: () => [

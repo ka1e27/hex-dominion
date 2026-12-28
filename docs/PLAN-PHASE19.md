@@ -66,9 +66,56 @@ a circle. **It could be fought for 10 to 37 % of the time, and nobody was told w
 - The pace is the same (`tools/campaign.mjs --policy=human`, 32 worlds, the first hour: 28 battles, 1.6 to 1.8 minutes of longest idling before and after): the simulated player attacks in the second a region turns Fair. People do not.
 - Tests: `meta.unrest.test.js` (7; five of them fail on the version before), step 7 of the section `marks` (`MARKS_STEPS=7`; 14 of its checks fail there). 17 mutations, each caught (two after the tests had been made stronger).
 
+## 19F. A surrender is seen, and is a choice
+A region three times weaker than the army offers its surrender. **Measured** on simulated playthroughs it happens one to five times in each. Two things were wrong with it, both live and as old as the game:
+
+- **It was not to be seen.** The map said "Easy" of such a region, as of any easy one; only its card and the Regions list told. The map says **"Surrenders"** under its name now, and so do the card and the list: one word for it everywhere.
+- **It was no choice.** DESIGN 4.8 calls it one ("the instant win, or fight for the full bounty"), and a hint said "or attack for crowns!". But the card put "Accept Surrender" in the place of "Attack": the other two crowns of such a region could
+  never be won. The card has **"Fight"** beside it now, and says what each earns: "Surrender: 1 crown. Fight: up to 3, +25% bounty each". Not where there is nothing to choose: behind mountains, or on a region taken back whose crowns are paid.
+- **A purchase that brings a surrender is told,** also of a region that wears the ▲ already: "▲ Corworth would surrender to you now, 2 more are easier".
+- **Found on the way:** whoever bought several upgrades in one visit to the War Council was told only of what the last of them had made easier. The notice tells of the whole visit now.
+- And the list went on saying that a region would surrender while its battle was being fought, which its card has not done since 17L.
+- Tests: `render.labels`, `ui.regions`, `ui.crowncopy`; step 8 of the section `marks` (`MARKS_STEPS=8`), whose version before fails 16 of its checks. 22 mutations, each caught (one after its check had been made stronger).
+
+## 19G. Every General's skill does something, and Generals hold while nobody is there
+**Every path through every General's skill tree was tried by a script** (does the pick change anything at all that the General brings?). Not all did, live and since the Generals exist:
+
+- the Champion's "Steward retakes at 1.3x odds" (level 4): his style does that already;
+- the Oracle's "Steward calls Firestorm" (level 4): so does hers;
+- "Steward thinks faster" picked a second time (a Mercenary's level 8);
+- the Outrider's "Raid squads ignore tower fire" picked a second time (level 6).
+
+A pick is permanent, so each was a level lost. **What to put there was measured:** raids of simulated realms fought unattended, each once with the skill and once without.
+
+| skill | raids held, without -> with it | won only with / only without |
+|---|---|---|
+| thinks faster (Oracle, level 4; 292 raids) | 69.5 -> 79.1 % | 43 / 15 |
+| thinks faster (Champion, level 4; 292) | 63.7 -> 71.9 % | 49 / 25 |
+| sees 4 s further (Oracle, 684; Champion, 684) | 74.5 -> 75.1 %; 68.0 -> 70.5 % | 18 / 14; 26 / 9 |
+| retakes at other odds (Champion, 392) | 71.2 -> 69.9 to 71.7 % | nothing to tell from chance |
+
+- The Champion and the Oracle get "Steward thinks faster" at level 4. Picked again it counts again (as many raids held, 3 % more of the settlements kept).
+- The Outrider's sixth level offers what his second left out. Picks are kept by their place, so whoever had a dead one has a working one now; no save loses anything.
+- **Generals hold while the game is closed.** DESIGN 10.10 always said so; the code let the Militia Captain hold every raid of an absence. It is the free General nearest the region now, as in a live raid, or the Captain when all are wounded and under Lone Banner.
+  Measured on 8 hours away (seeds 11-18): 0.67-0.93 regions lost with the Captain, 0.40-0.67 with a Marshal of level 1, 0.27-0.60 at level 10.
+- **Found on the way:** a war band already on its way when the game closed was counted as an ordinary one, also the gentle first raid of a realm (0.6 of the strength) and one that Deserters had thinned (0.7): 50 % to hold instead of 84 %.
+- **Who holds is named.** The notice and the card of a region under attack said "your Captain holds it" also when a General did: "Marshal Hadric holds it" now. The odds on the card of a region that a band marches on are the odds of whoever will hold it; they were the Captain's.
+- Tests: `meta.generals` (every path of every tree), `meta.frontier`, `app.raidNotice`, `battle.abilities`; the section `frontier` reads the card. 19 mutations, each caught (two after a test had been added).
+
+## 19H. What a region gives can be seen before it is taken
+DESIGN 3.5 says that perks "are shown with an icon on the map" and that they make "the choice of which frontier region to attack next meaningful". They stood on the region's card only: to compare ten regions, ten cards had to be opened.
+
+- **The perk's sign stands on the label** of each region that can be attacked, before its difficulty, and beside its name in the Regions list (whose spoken sentence names it). On a phone's map the same 230 chips and 402 names are drawn as before.
+- **The Codex has a page "Region perks":** each sign, its name and what it gives, and the Throne; open from the start.
+- The pickaxe and the horse were hard to tell at 14 px: redrawn in the shapes of the map's signs.
+- **The Scout report names the leader** (DESIGN 5.7 promised it): "High Seer Selavane. Defensive: strikes when you overextend". And the Amber Horde's line no longer says "fast": its squads march like everyone's.
+- **The design text was held against the code, number by number.** Some twenty statements in DESIGN.md were out of date (region sizes, par times, the bounty, Walls and Militia Hall, which lesson comes in which battle ...). The code is right in all of them, each measured or tuned later; the text is corrected.
+- Tests: `render.labels`, `ui.regions`, `ui.bonuscopy`, `meta.intel`, `ui.intel`; `variety` with `VARIETY_ONLY=signs`. 18 mutations, each caught (two after the tests had been made stronger).
+
 ## QA
 - `npm test`, `node tools/checkpure.js`, `node tools/modulepreload.mjs --check`
 - `node tools/check.mjs --only=numbers` (19A; `NUMBERS_ONLY=390x844|740x310|768x1024|1280x720` runs one of its four screens)
 - `node tools/check.mjs --only=toplane` (19D; `TOPLANE_ONLY=still`), `variety`, `controls`
-- `node tools/check.mjs --only=marks` (19E; `MARKS_STEPS=7`)
+- `node tools/check.mjs --only=marks` (19E and 19F; `MARKS_STEPS=7,8`)
+- `node tools/check.mjs --only=frontier` (19G), `variety` (19H; `VARIETY_ONLY=signs`)
 - the full `node tools/check.mjs`

@@ -173,7 +173,7 @@ export const TUTORIAL_STEPS = Object.freeze([
   // F1 and F2, and the same words were told twice within a minute); two battles at once; fortify the border
   {
     id: 'F1', urgent: true, anchor: 'raidGo', seenOn: ['raidGo', 'defenseStarted'], needs: 'frontier', timeoutSec: 12,
-    text: 'A war band is coming! Press Go to defend it yourself, or let your Captain hold it.',
+    text: 'A war band is coming! Press Go to defend it yourself, or let your commander hold it.',
   },
   {
     id: 'F3', scene: 'battle', urgent: true, anchor: 'tray', seenOn: ['battleSwitched'], timeoutSec: 12,

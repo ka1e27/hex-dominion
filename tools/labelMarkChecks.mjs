@@ -1,5 +1,5 @@
 // Real-browser checks for the "▲ easier now" marks (PLAN-PHASE16 §16C, PLAN-PHASE17), run by tools/check.mjs (`--only=marks`; MARKS_ONLY=desktop|phone, MARKS_STEPS=1,6; 7 is on a page of its own), desktop
-// 1440x900 and a 390x844 phone, seed 7. Dev hooks only set the stage (conquests, Army levels, gold) and read state; every purchase is a real press.
+// 1440x900 and a 390x844 phone, seed 7 (8 too is on a page of its own). Dev hooks only set the stage (conquests, Army levels, gold) and read state; every purchase is a real press.
 // The stage is FOUND, not assumed: a search in the page clones the save and tries every Work (or War Council upgrade) at rising Army levels
 // until one flips a frontier label (or, for step 1, flips none), conquering one more region when this realm has none, so a retune of the
 // numbers moves the stage, never the check.
@@ -12,8 +12,12 @@
 //      mercenary hired while he is (phone): nothing over the open panel, the news and the mark once it closes, however long it stayed open
 //   7. a region that Unrest has thinned until it can be fought (PLAN-PHASE19 19E): told, marked, and it stays so; the open card follows, but not under a press; the news that
 //      comes in a battle has its mark on the map after it
+//   8. a region that comes to offer its surrender (PLAN-PHASE19 19F): several upgrades bought in one visit to the council, the last of which brings it: one notice tells of all of
+//      them, the surrender first although that region is marked already; the map writes "Surrenders" under it, its card too, and offers the choice: accept for one crown or fight for
+//      more. A press on Fight begins the battle; while it runs nothing speaks of a surrender; won, it pays the crowns a surrender would not have. The next visit tells of itself alone
 //   and no console errors
 import { makeOpen, settledCentre } from './robustChecks.mjs';
+import { WORDS_INIT, wordsOf } from './canvasWords.mjs';
 
 const INIT = 'window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true;';
 const ARMY = ['recruitment', 'steel', 'armour'];
@@ -36,9 +40,11 @@ const SEARCH = async (mode) => {
   const RANK = { Easy: 0, Fair: 1, Hard: 2, Deadly: 3 };
   const ranks = (st) => new Map(frontier(st, hd.world).map((id) => {
     const g = bestFreeGeneral(st, hd.world, id, 'attack', Date.now());
-    return [id, RANK[difficulty(st, hd.world, id, { commander: commanderFor(st, g ? g.id : null) }).label]];
+    const d = difficulty(st, hd.world, id, { commander: commanderFor(st, g ? g.id : null) });
+    return [id, d.surrender ? -1 : RANK[d.label]];
   }));
-  const easier = (a, b) => [...b].filter(([id, rk]) => a.has(id) && rk < a.get(id)).map(([id]) => id);
+  // (a change that brings a surrender is told in words of its own: step 8 has that, no other step's stage does)
+  const easier = (a, b) => { const ids = [...b].filter(([id, rk]) => a.has(id) && rk < a.get(id)).map(([id]) => id); return mode !== 'none' && ids.some((id) => b.get(id) < 0) ? [] : ids; };
   for (let lv = 0; lv <= 40; lv += 1) {
     const base = structuredClone(hd.state);
     for (const u of ['recruitment', 'steel', 'armour']) base.upgrades[u] = Math.max(base.upgrades[u] || 0, lv);
@@ -269,6 +275,137 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
   }
 }
 
+/** In the page: one upgrade to buy again and again until a region yields, with another one made easier on the way. */
+const YIELD = async () => {
+  const hd = window.__hd; const { world } = hd;
+  const imp = (p) => import(new URL(p, document.baseURI).href);
+  const { difficulty, frontier, attackable } = await imp('game/meta/progression.js');
+  const { buy, UPGRADES } = await imp('game/meta/upgrades.js');
+  const { bestFreeGeneral } = await imp('game/meta/generals.js');
+  const { commanderFor } = await imp('game/meta/edicts.js');
+  const RANK = { Easy: 0, Fair: 1, Hard: 2, Deadly: 3 };
+  const read = (st) => new Map(frontier(st, world).map((id) => { const g = bestFreeGeneral(st, world, id, 'attack', Date.now()); const d = difficulty(st, world, id, { commander: commanderFor(st, g ? g.id : null) }); return [id, d.surrender ? -1 : RANK[d.label]]; }));
+  for (let lv = 0; lv <= 30; lv++) for (const id of ['steel', 'armour', 'recruitment']) {
+    const st = structuredClone(hd.state); st.gold = 1e12;
+    for (const u of ['recruitment', 'steel', 'armour']) st.upgrades[u] = lv;
+    let was = read(st); if ([...was.values()].includes(-1)) return null; // (one yields already: another conquest first)
+    const gained = new Set();
+    for (let n = 1; n <= 12 && buy(st, id); n++) {
+      const now = read(st);
+      for (const [r, k] of now) if (k < was.get(r)) gained.add(r);
+      const yields = [...now].filter(([, k]) => k === -1).map(([r]) => r);
+      if (yields.length === 1 && attackable(st, world, yields[0]) && gained.size > 1) return { lv, id, upgrade: UPGRADES[id].name, n, region: yields[0], name: world.regions[yields[0]].name, more: gained.size - 1 };
+      if (yields.length) break;
+      was = now;
+    }
+  }
+  return null;
+};
+
+async function surrender(open, BASE, ok, sleep, allErrors, view) {
+  const { name, mobile } = view;
+  const tag = (m) => `marks ${name}: a surrender: ${m}`;
+  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { ...view, init: `${INIT} ${WORDS_INIT}` });
+  const q = (fn, ...a) => t.page.eval(fn, ...a);
+  /** The word on the map under the region `id`. */
+  const word = async (id) => {
+    const at = await q((i) => { const r = window.__hd.world.regions[i]; return { name: r.name }; }, id);
+    const words = await wordsOf(t.page);
+    const over = words.find((w) => w.text === at.name);
+    const chips = words.filter((w) => /^(Surrenders|Easy|Fair|Hard|Deadly)$/.test(w.text) && over && w.y > over.y && w.y < over.y + 40 && Math.abs(w.x - over.x) < 60);
+    return chips.length ? chips.sort((a, b) => a.y - b.y)[0].text : null;
+  };
+  const card = () => q(() => { const c = document.querySelector('.region-card'); const seen = (e) => e && e.getClientRects().length > 0; return {
+    chip: c.querySelector('.matchup-chip').textContent, buttons: [...c.querySelectorAll('.region-card-actions-row button')].filter(seen).map((b) => b.textContent.trim()),
+    line: [...c.querySelectorAll('.region-card-crowns-label, .region-card-par')].filter(seen).map((e) => e.textContent).join(' | ') }; });
+  try {
+    ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('a new realm'));
+    await q(() => { const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.state.stats.battlesWon = 9; hd.conquerRegions(2); });
+    await sleep(1500);
+    let stage = null;
+    for (let k = 0; k < 8 && !stage; k++) { stage = await q(YIELD); if (!stage) { await q(() => window.__hd.conquerRegions(1)); await sleep(600); } }
+    ok(!!stage, tag(`${stage && `${stage.n} levels of ${stage.upgrade} from ${stage.lv} have ${stage.name} yield, and make ${stage.more} more easier on the way`}`));
+    if (!stage) return;
+    await q((s) => { const hd = window.__hd; for (const u of ['recruitment', 'steel', 'armour']) hd.state.upgrades[u] = s.lv; hd.grantGold(1e12); for (const b of document.querySelectorAll('.toasts .toast-close')) b.click(); }, stage);
+    await t.waitFor(() => window.__hd.improvedRegions().length === 0, 26000);
+    await q((id) => window.__hd.flyToRegion(id, 24, 300), stage.region);
+    await sleep(1500);
+    const was = await word(stage.region);
+    ok(/^(Easy|Fair|Hard|Deadly)$/.test(was || ''), tag(`the map says "${was}" of ${stage.name}`));
+    await q(() => window.__hd.openCouncil());
+    await t.waitFor(() => { const c = document.querySelector('.council'); return !!c && !c.hidden; }, 4000);
+    await q((id) => { const m = window.__hd.services.labelMarks; const b = m.before(); b.set(id, 9); m.after(b); }, stage.region); // (it wears the mark already: an earlier purchase of this visit made it Easy)
+    const at = await settledCentre(() => q((nm) => {
+      const b = [...document.querySelectorAll('.upgrade-card')].find((c) => c.querySelector('.upgrade-card-name')?.textContent.trim() === nm)?.querySelector('.upgrade-card-buy'); if (!b) return null;
+      b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }, stage.upgrade), sleep, t.page);
+    for (let k = 0; at && k < stage.n; k++) { await t.press(at.x, at.y); await sleep(350); }
+    const had = await q((id) => window.__hd.state.upgrades[id], stage.id);
+    ok(had === stage.lv + stage.n, tag(`${stage.n} presses on Buy (level ${stage.lv} -> ${had})`));
+    await t.clickSel('.council-close');
+    const news = `▲ ${stage.name} would surrender to you now, ${stage.more} more ${stage.more === 1 ? 'is' : 'are'} easier`;
+    const told = await t.waitFor((w) => [...document.querySelectorAll('.toasts > .toast')].some((n) => (n.dataset.message || n.textContent) === w), 4000, news);
+    ok(told, tag(`one notice tells of the whole visit: "${news}" (${JSON.stringify(await q(() => [...document.querySelectorAll('.toasts > .toast')].map((n) => n.dataset.message || n.textContent)))})`));
+    ok(await q((id) => window.__hd.improvedRegions().includes(id), stage.region), tag('it wears the mark'));
+    const says = await word(stage.region);
+    ok(says === 'Surrenders', tag(`and the map says "${says}" under its name`));
+
+    // the choice on its card
+    const pos = await q((id) => window.__hd.regionScreenPos(id), stage.region);
+    await t.press(pos.x, pos.y);
+    ok(await t.waitFor((n) => document.querySelector('.region-card-name')?.textContent.trim() === n && !document.querySelector('.region-card-dock, .hd-dock')?.hidden, 4000, stage.name), tag('a press on it opens its card'));
+    await sleep(900);
+    const c = await card();
+    ok(c.chip === 'Surrenders' && c.buttons.join() === 'Accept Surrender,Fight', tag(`which says the same and offers both (${c.chip}: ${c.buttons.join(', ')})`));
+    ok(/^Surrender: 1 crown\. Fight: up to 3, \+\d+% bounty each$/.test(c.line), tag(`and what each earns ("${c.line}")`));
+    ok(await t.clickSel('.region-card-fight') && await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000), tag('a press on Fight: the battle begins'));
+    await t.clickSel('.battle-hud button[aria-label*="map" i]');
+    await t.waitFor(() => window.__hd.scene === 'world', 8000);
+    const would = await q(async (id) => { // (its commander is in the battle, and who is free may not do: a stronger army does)
+      const hd = window.__hd; const P = await import(new URL('game/meta/progression.js', document.baseURI).href);
+      for (const u of ['recruitment', 'steel', 'armour']) hd.state.upgrades[u] += 12;
+      hd.flyToRegion(id, 24, 0); hd.selectRegion(id);
+      return P.difficulty(hd.state, hd.world, id).surrender;
+    }, stage.region);
+    await sleep(1500);
+    const [busy, now] = [await card(), await word(stage.region)];
+    ok(would && busy.buttons.join() === 'Watch the battle' && busy.chip !== 'Surrenders' && now !== 'Surrenders' && !/Surrender/.test(busy.line), tag(`while it runs nobody offers anything (card "${busy.chip}": ${busy.buttons.join(', ')}; map "${now}")`));
+    await t.clickSel('.region-card-action:not([hidden])');
+    await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 10000);
+    await q(() => window.__hd.winBattle());
+    ok(await t.waitFor(() => !!document.querySelector('.results-card:not([hidden]) .btn-primary'), 15000), tag('it is won'));
+    await sleep(1500);
+    await t.clickSel('.results-card .btn-primary');
+    await t.waitFor(() => window.__hd.scene === 'world', 8000);
+    const crowns = await q((id) => window.__hd.state.crowns[id], stage.region);
+    ok(!!crowns && crowns.victory && crowns.swift && crowns.unbroken, tag(`and pays every crown of a quick, clean win (${JSON.stringify(crowns)})`));
+
+    // the next visit to the council tells of itself alone, and not of a region that is yours by the time it closes
+    await t.waitFor(() => window.__hd.improvedRegions().length === 0, 26000);
+    await sleep(500);
+    await q(() => { const hd = window.__hd; for (const b of document.querySelectorAll('.toasts .toast-close')) b.click(); hd.openCouncil(); });
+    await sleep(700);
+    const next = await q(async () => {
+      const hd = window.__hd; const P = await import(new URL('game/meta/progression.js', document.baseURI).href);
+      const [a, b] = P.frontier(hd.state, hd.world).filter((i) => !P.difficulty(hd.state, hd.world, i).surrender);
+      const eased = (id) => { const m = hd.services.labelMarks; const was = m.before(); was.set(id, 9); m.after(was); };
+      eased(a); hd.conquerRegion(a); eased(b);
+      return hd.world.regions[b].name;
+    });
+    await sleep(400);
+    await t.clickSel('.council-close');
+    const said = await t.waitFor((w) => [...document.querySelectorAll('.toasts > .toast')].some((n) => (n.dataset.message || n.textContent) === w), 4000, `▲ ${next} is easier now`);
+    ok(said, tag(`the next visit tells of itself alone: "▲ ${next} is easier now" (${JSON.stringify(await q(() => [...document.querySelectorAll('.toasts > .toast')].map((n) => n.dataset.message || n.textContent)))})`));
+  } catch (e) {
+    ok(false, tag(`unexpected error: ${e && e.stack}`));
+  } finally {
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs.map((e) => `[marks ${name} surrender] ${e}`));
+    await t.page.close();
+  }
+}
+
 /** In the page: nothing on the frontier reads Easy or Fair, and one region is a step of thinning (`short`) away from it. Returns that region, or null. */
 const WALL = async (short) => {
   const hd = window.__hd; const { state, world } = hd;
@@ -360,7 +497,8 @@ export async function labelMarkChecks({ launch, BASE, ok, sleep, allErrors }) {
   const pages = [{ width: 1440, height: 900, mobile: false, name: 'desktop', panels: ['train', 'legacy'] }, { width: 390, height: 844, mobile: true, name: 'phone', panels: ['heal', 'hire'] }];
   const steps = process.env.MARKS_STEPS ? process.env.MARKS_STEPS.split(',') : null;
   await Promise.all(pages.filter((p) => !only || only === p.name).flatMap((p) => [ // (each mostly waits for marks to go)
-    ...(!steps || steps.some((s) => s !== '7') ? [scenario(open, BASE, ok, sleep, allErrors, p)] : []),
+    ...(!steps || steps.some((s) => s !== '7' && s !== '8') ? [scenario(open, BASE, ok, sleep, allErrors, p)] : []),
     ...(!steps || steps.includes('7') ? [unrest(open, BASE, ok, sleep, allErrors, p)] : []),
+    ...(!steps || steps.includes('8') ? [surrender(open, BASE, ok, sleep, allErrors, p)] : []),
   ]));
 }

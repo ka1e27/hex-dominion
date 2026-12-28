@@ -211,6 +211,9 @@ html.reduce-motion .edict-cards.is-nudge { animation: none; }
 .region-card-actions-row > .region-card-action { flex: 1 1 auto; }
 .region-card-quick { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; white-space: nowrap; }
 .region-card-quick[hidden] { display: none; }
+.region-card-fight { flex: 0 0 auto; min-height: 44px; white-space: nowrap; } /* beside Accept Surrender: the choice DESIGN 4.8 speaks of */
+.region-card-fight[hidden] { display: none; }
+@media (max-width: 380px), (max-height: 420px) { .region-card-fight { padding-inline: var(--sp-3); } .region-card-fight .icon { display: none; } } /* narrow cards: "Accept Surrender" keeps to one line */
 .region-card-quick .icon { color: var(--gold); }
 .quick-overlay { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; padding: var(--sp-4); background: rgba(6, 8, 14, 0.45); }
 .quick-overlay[hidden] { display: none; }

@@ -35,7 +35,9 @@
   color: var(--chip-color, currentColor);
 }
 .region-row-main { flex: 1 1000000 auto; display: flex; flex-direction: column; gap: 2px; } /* the row's room goes to its name first: what stands beside it takes two lines before a letter of the name is lost ("Bramblebor..." beside "almost no chance" on a 360 px phone) */
-.region-row-name { font-weight: 800; font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.region-row-name { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: var(--fs-md); white-space: nowrap; }
+.region-row-name span { overflow: hidden; text-overflow: ellipsis; }
+.region-row-name .icon { opacity: 0.8; }
 .region-row-sub { font-size: var(--fs-xs); color: var(--text-muted); }
 .region-row-status { flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: var(--fs-xs); font-weight: 700; text-align: right; }
 .region-row-status.is-owned { color: var(--gold-bright); }

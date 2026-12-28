@@ -26,6 +26,7 @@ import { worksScoutedFree } from './worksEffects.js'; // the leaf (no cycle): a 
 import { boonMods } from './boonsState.js'; // the leaf (PLAN-PHASE7): the Seer's Lens
 import { monasteryScoutsFree } from './featuresState.js'; // a Monastery held within 2 scouts for free too (DESIGN §10.13)
 import { addGrudge } from './grudges.js'; // the leaf (PLAN-PHASE4 §4D): sabotage feeds the owner's Grudge
+import { leaderFor } from './leaders.js'; // DESIGN 3.6
 import { capturedForts } from './frontierState.js'; // the leaf (DESIGN §10.2): your own fortifications fight for a region's occupier
 
 export * from './intelState.js';
@@ -272,6 +273,7 @@ export function sabotageBattleNote(state, regionId) {
  * @property {number} total                 sum of all garrisons
  * @property {{ id: number, name: string, color: string, colorDark: string, colorLight: string, emblem: string }} faction
  * @property {'passive'|'aggressive'|'defensive'|'swarm'} personality
+ * @property {string|null} leader           "Warlord Korius", "Reeve Alfton" (DESIGN 3.6)
  * @property {string} personalityLine
  * @property {number} weakPoint             ScoutSite.id of the suggested first strike
  * @property {string} weakPointType
@@ -563,6 +565,7 @@ export function scoutReport(state, world, regionId, playerStats, enemyStats) {
       colorDark: faction.colorDark, colorLight: faction.colorLight, emblem: faction.emblem,
     },
     personality,
+    leader: leaderFor(state.seed ?? 0, state.dynasty ? state.dynasty.level : 1, faction.id)?.fullName ?? null,
     personalityLine: INTEL.personalityLines[personality] || '',
     weakPoint: weak.site.id,
     weakPointType: weak.site.type,

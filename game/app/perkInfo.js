@@ -8,6 +8,7 @@
 import { perkAccumulate } from '../meta/perks.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { DYNASTY } from '../config/meta.js';
+import { FACTIONS } from '../config/world.js';
 
 const PERK_INFO = Object.freeze({
   fertile: { icon: 'wheat', name: 'Fertile Plains' },
@@ -25,6 +26,7 @@ const STAT_WORDS = Object.freeze({
 });
 /** The Throne's stat, worded the way its line has always read ("+15% attack"). */
 const THRONE_STAT_WORDS = Object.freeze({ atk: 'attack', def: 'defence', growth: 'growth' });
+const throneStat = (stat) => THRONE_STAT_WORDS[stat] || STAT_WORDS[stat] || stat;
 
 /** A fraction as card copy: 0.12 -> "+12%", -0.06 -> "−6%", 0.125 -> "+12.5%" (one decimal, never a silently rounded number). */
 export function pctText(fraction) {
@@ -56,9 +58,20 @@ function throneText(personality) {
   if (textCache.has(key)) return textCache.get(key);
   const { totals, throneDetail } = grant('throne', personality);
   const detail = throneDetail[0];
-  const text = `${pctText(totals.income)} income${detail ? `, ${pctText(detail.pct)} ${THRONE_STAT_WORDS[detail.stat] || detail.stat}` : ''}`;
+  const text = `${pctText(totals.income)} income${detail ? `, ${pctText(detail.pct)} ${throneStat(detail.stat)}` : ''}`;
   textCache.set(key, text);
   return text;
+}
+
+/** Every perk as the Codex's page of them lists it: [name, what one region gives, icon]; the Throne last, whose second gift depends on whose capital it is. */
+export function perkRows() {
+  const thrones = FACTIONS.map((f) => grant('throne', f.personality)).filter((g) => g.throneDetail.length);
+  const [{ totals: { income }, throneDetail: [{ pct }] }] = thrones;
+  const stats = [...new Set(thrones.map((g) => throneStat(g.throneDetail[0].stat)))];
+  return [
+    ...Object.entries(PERK_INFO).map(([id, p]) => [p.name, plainPerkText(id), p.icon]),
+    ['Throne', `${pctText(income)} income, ${pctText(pct)} ${stats.slice(0, -1).join(', ')} or ${stats[stats.length - 1]}`, 'throne'],
+  ];
 }
 
 /**

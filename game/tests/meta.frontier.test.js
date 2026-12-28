@@ -13,6 +13,7 @@ import {
   awayReportText, occupationOf, resetFrontier, busyFromState,
 } from '../meta/frontier.js';
 import { militiaFill } from '../meta/militia.js';
+import { generalById, recruitChampion } from '../meta/generalsState.js';
 import { FRONTIER, FORTS } from '../config/frontier.js';
 import { createBattle, step, issue } from '../battle/sim.js';
 import { think } from '../battle/ai.js';
@@ -529,4 +530,46 @@ test('Phase 10A: holdRaids keeps any new raid from setting out (the first raid w
   let got = 0;
   for (let i = 0; i < 3600 && !got; i++) got += tickFrontier(state, world, 0, 1).announced.length;
   assert.ok(got > 0, 'they come once released');
+});
+
+test('away: a band that was marching when the game closed is still what it was: the gentle first raid, or one thinned by Deserters (PLAN-PHASE19 19G)', () => {
+  const back = 100 * HOUR;
+  const away = 30 * 60 * 1000;
+  for (const kind of ['first', 'deserted']) {
+    const { world, state, raid } = firstRaid(5);
+    raid.first = false;
+    const general = 'marshal';
+    const odds = (r) => estimateDefense(state, world, raid.toRegionId, r, { general, nowMs: back - away }).winChance;
+    raid[kind] = true;
+    const want = odds(raid);
+    assert.ok(want > odds({ ...raid, [kind]: false }) + 0.05, `${kind}: the band is weaker`);
+    assert.equal(resolveAway(state, world, away, back).raids[0].winChance, want, kind);
+  }
+});
+
+test('away: whoever would hold it live holds it (DESIGN 10.10): the nearest General free at that hour, the Militia Captain when there is none and under Lone Banner (PLAN-PHASE19 19G)', () => {
+  const back = 100 * HOUR;
+  const away = 30 * 60 * 1000;
+  const fight = (prepare) => {
+    const { world, state, raid } = firstRaid(5);
+    prepare(state, world, raid);
+    const by = (general) => Math.max(FRONTIER.away.winChanceFloor, estimateDefense(state, world, raid.toRegionId, raid, { general, nowMs: back - away }).winChance);
+    const odds = { captain: by(null), marshal: by('marshal'), champion: by('champion:3') };
+    return { odds, got: resolveAway(state, world, away, back).raids[0].winChance };
+  };
+  const far = (world, id) => world.regions.reduce((a, b) => (Math.hypot(b.centroid.x - world.regions[id].centroid.x, b.centroid.y - world.regions[id].centroid.y) > Math.hypot(a.centroid.x - world.regions[id].centroid.x, a.centroid.y - world.regions[id].centroid.y) ? b : a)).id;
+  const alone = fight(() => {});
+  assert.ok(alone.odds.marshal > alone.odds.captain + 0.05, 'the Marshal holds better');
+  assert.equal(alone.got, alone.odds.marshal);
+  const near = fight((state, world, raid) => { // a champion who fought next door, the Marshal at the other end of the world
+    const g = recruitChampion(state, 3); g.level = 10; g.regionId = raid.toRegionId;
+    generalById(state, 'marshal').regionId = far(world, raid.toRegionId);
+  });
+  assert.notEqual(near.odds.champion, near.odds.marshal);
+  assert.equal(near.got, near.odds.champion);
+  const hurt = (until) => fight((state) => { generalById(state, 'marshal').woundedUntil = until; });
+  assert.equal(hurt(back - away + 1).got, alone.odds.captain, 'still wounded when the band came');
+  assert.equal(hurt(back - away).got, alone.odds.marshal, 'healed by then');
+  const { got, odds } = fight((state) => { state.edict = { v: 1, id: null, challenges: ['loneBanner'], scoutsUsed: 0 }; });
+  assert.equal(got, odds.captain);
 });

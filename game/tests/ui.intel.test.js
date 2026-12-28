@@ -184,7 +184,10 @@ test('scouted: the report shows chips, personality, weak point, notes and the sa
   }
   assert.equal(find(panel.el, 'intel-chip').filter((c) => c.dataset.weak === '1').length <= 1, true);
 
-  assert.equal(text(one(panel.el, 'intel-personality')), r.personalityLine);
+  assert.equal(text(one(panel.el, 'intel-personality')), r.leader ? `${r.leader}. ${r.personalityLine}` : r.personalityLine);
+  panel.update({ ...data, report: { ...r, leader: 'Khan Gashrok', personalityLine: 'Swarm: many' } }); // (another region's report)
+  assert.equal(text(one(panel.el, 'intel-personality')), 'Khan Gashrok. Swarm: many', 'a rival is named by its leader');
+  panel.update(data);
   const weak = text(one(panel.el, 'intel-weak'));
   assert.match(weak, /^Weak point:/);
   assert.match(weak, new RegExp(`^Weak point:${r.weakPointName}`));

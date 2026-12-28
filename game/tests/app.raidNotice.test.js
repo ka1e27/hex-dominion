@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { createFrontierLoop } from '../app/frontierLoop.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { ensureFrontier, borderingRivals } from '../meta/frontier.js';
+import { ensureFrontier, borderingRivals, estimateDefense } from '../meta/frontier.js';
+import { ensureGenerals, recruitChampion } from '../meta/generals.js';
 import { FRONTIER } from '../config/frontier.js';
 
 const world = generateWorld(5);
@@ -80,4 +81,33 @@ test('another realm starts with nothing closed', () => {
   state.frontier.incoming = [{ ...raid }];
   wait(1);
   assert.ok(text(`raid-${raid.id}`), 'a raid that has the same number there is told');
+});
+
+test('who holds against a raid is named, and the odds on the card are theirs: a General, or the Militia Captain when none is free (PLAN-PHASE19 19G)', () => {
+  for (const hurt of [false, true]) {
+    const { state, loop, text, wait } = setup();
+    const marshal = ensureGenerals(state).roster[0];
+    if (hurt) marshal.woundedUntil = Date.now() + 1e7;
+    const raid = loop.devRaid(null, { sec: 10, mult: 0.4 });
+    const own = estimateDefense(state, world, raid.toRegionId, raid, { general: marshal, nowMs: Date.now() }).winChance;
+    const captain = estimateDefense(state, world, raid.toRegionId, raid, { nowMs: Date.now() }).winChance;
+    assert.ok(own > captain + 0.05, 'the Marshal holds better');
+    const said = loop.incomingOn(raid.toRegionId).estimate.winChance;
+    assert.ok(Math.abs(said - (hurt ? captain : own)) < 0.02, `${said}, of ${own} and ${captain}`); // (the clock runs on between the two readings)
+    wait(10);
+    assert.ok(text(`raid-${raid.id}`).includes(`is under attack: ${hurt ? 'your Militia Captain' : marshal.name} holds it.`), text(`raid-${raid.id}`));
+  }
+});
+
+test('the General sent when a raid was announced holds it, though another has come nearer since; under Lone Banner the Militia Captain does', () => {
+  for (const alone of [false, true]) {
+    const { state, loop, text, wait } = setup();
+    if (alone) state.edict = { v: 1, id: null, challenges: ['loneBanner'], scoutsUsed: 0 };
+    const marshal = ensureGenerals(state).roster[0];
+    const raid = loop.devRaid(null, { sec: 10, mult: 0.4 });
+    assert.equal(loop.commanderOf(raid.id), 'marshal');
+    recruitChampion(state, 3).regionId = raid.toRegionId;
+    wait(10);
+    assert.ok(text(`raid-${raid.id}`).includes(`is under attack: ${alone ? 'your Militia Captain' : marshal.name} holds it.`), text(`raid-${raid.id}`));
+  }
 });

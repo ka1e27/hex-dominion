@@ -41,7 +41,8 @@ import { recordDeed, deedBonuses } from './deeds.js';
 import { leaderFor } from './leaders.js';
 import { boonMods } from './boonsState.js'; // the leaf (PLAN-PHASE7): Oathkeeper, the Black Pennant
 import { offerChampionEye } from './boons.js';
-import { edictMods } from './edicts.js'; // the leaf (PLAN-PHASE5): Iron Frontier, Peace of the Crowns, Overrun
+import { edictMods, commanderFor } from './edicts.js'; // the leaf (PLAN-PHASE5): Iron Frontier, Peace of the Crowns, Overrun, Lone Banner
+import { nearestFreeGeneral } from './generals.js';
 import { EVENTS } from '../config/events.js';
 import { touchesOpenSea } from '../world/archipelago.js';
 
@@ -670,8 +671,9 @@ export function estimateDefense(state, world, regionId, raid, opts = {}) {
 /**
  * Resolves the raids of an absence in the abstract, gently (DESIGN §10.10). Call it on return, AFTER offlineEarnings, with the
  * length of the absence. Raids happen at FRONTIER.away.rateMult of the live rate, from the rivals bordering the realm, at times
- * drawn across the absence (raids still marching when the game closed arrive first). Each is held or lost by a seeded roll
- * against estimateDefense (the Militia Captain's odds), but a region can only FALL when:
+ * drawn across the absence (raids still marching when the game closed arrive first). Whoever would command live does: the nearest General free at
+ * that moment, else the Militia Captain (PLAN-PHASE19 19G); in the abstract nobody earns XP and nobody is wounded. Each is held or lost by a seeded roll
+ * against estimateDefense, but a region can only FALL when:
  *   - the absence is longer than FRONTIER.away.lossAfterMs (3 h),
  *   - no other region fell less than lossWindowMs (4 h) earlier in the absence, and at most ceil(away / 4 h) fell so far,
  *   - fewer than maxLossesPerAbsence (2) fell in this absence,
@@ -734,9 +736,10 @@ export function resolveAway(state, world, awayMs, nowMs, opts = {}) {
       const to = pickTarget(state, tos, departMs + ev.atMs);
       pair = ok.filter((p) => p.to === to).sort((a, b) => a.from - b.from)[0];
     }
-    const raid = { id: 0, faction: ev.faction, fromRegionId: pair.from, toRegionId: pair.to, depth: raidDepth(state, world, pair.to), first: false };
+    const raid = { id: 0, faction: ev.faction, fromRegionId: pair.from, toRegionId: pair.to, depth: raidDepth(state, world, pair.to), first: !!ev.fixed?.first, deserted: !!ev.fixed?.deserted };
     const at = departMs + ev.atMs;
-    const odds = typeof opts.odds === 'function' ? opts.odds(raid) : estimateDefense(state, world, pair.to, raid, { commander: 'captain', nowMs: at }).winChance;
+    const odds = typeof opts.odds === 'function' ? opts.odds(raid)
+      : estimateDefense(state, world, pair.to, raid, { general: commanderFor(state, nearestFreeGeneral(state, world, pair.to, at)?.id), nowMs: at }).winChance;
     const chance = Math.max(cfg.winChanceFloor, odds);
     const roll = rand(state);
     cooldownMs[pair.to] = ev.atMs + FRONTIER.regionCooldownSec * 1000;

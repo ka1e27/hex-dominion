@@ -168,14 +168,14 @@ export function createRegionsPanel({ onSelect, onClose, onReroll } = {}) {
     },
     emblemEl(r),
     h('span.region-row-main', {},
-      h('span.region-row-name', {}, r.name),
+      h('span.region-row-name', {}, h('span', {}, r.name), r.perk ? icon(r.perk.icon, 16) : null), // (the perk's sign, as on its label on the map)
       h('span.region-row-sub', {}, r.kind === 'owned' ? `Yours · ${r.tier === 0 ? 'Home' : `Tier ${r.tier}`}` : `${r.owner.name} · Tier ${r.tier}`),
     ),
     r.kind === 'owned'
       ? h('span.region-row-status.is-owned', {}, r.crowns != null ? `${r.crowns}/3 crowns` : 'Home')
       : h('span.region-row-status', {},
         r.surrender
-          ? h('span.matchup-chip.pill.diff-easy', {}, 'Surrender')
+          ? h('span.matchup-chip.pill.diff-easy', {}, r.word)
           : r.blocked
             ? h('span.pill.region-row-blocked', {}, 'Walled off')
             : h(`span.matchup-chip.pill.diff-${String(r.label).toLowerCase()}`, {}, r.label),

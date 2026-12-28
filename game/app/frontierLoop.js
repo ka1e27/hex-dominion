@@ -10,7 +10,7 @@ import { touchesOpenSea } from '../world/archipelago.js';
 import { theFaction } from '../core/format.js';
 import { FEATURES } from './features.js';
 import { FRONTIER } from '../config/frontier.js';
-import { nearestFreeGeneral, freeGenerals } from '../meta/generals.js';
+import { nearestFreeGeneral, freeGenerals, commanderName } from '../meta/generals.js';
 import { commanderFor as edictCommander } from '../meta/edicts.js';
 import { playerBattleStats } from '../meta/progression.js';
 import { tickFrontier, defenseRunFor, estimateDefense, borderingRivals, raidDepth, raidEnemyStats, ensureFrontier } from '../meta/frontier.js';
@@ -103,18 +103,21 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     services.onRaidAnnounced?.(raid, to);
   }
 
+  /** Who would hold against this raid if it arrived now: the General assigned at the announcement, if still free; else the nearest free one; else (null) the Militia Captain. */
+  function defenderNow(raid) {
+    const state = getState();
+    const want = commanderFor.get(raid.id);
+    const g = freeGenerals(state, Date.now()).some((x) => x.id === want) ? want : nearestFreeGeneral(state, getWorld(), raid.toRegionId, Date.now())?.id;
+    return edictCommander(state, g); // Lone Banner: the Militia Captain holds every defense
+  }
+
   function onArrive(raid) {
     const state = getState();
     const world = getWorld();
     let run = null;
     try {
-      // the General assigned at the announcement, if still free; else the nearest free one now; else the Militia Captain
-      const want = commanderFor.get(raid.id);
+      const commander = defenderNow(raid);
       commanderFor.delete(raid.id);
-      const free = freeGenerals(state, Date.now());
-      let commander = want && free.some((g) => g.id === want) ? want : null;
-      if (!commander) { const g = nearestFreeGeneral(state, world, raid.toRegionId, Date.now()); commander = g ? (g.id || g) : null; }
-      commander = edictCommander(state, commander); // Lone Banner: the Militia Captain holds every defense
       const player = playerBattleStats(state, world, raid.toRegionId, { commander });
       run = defenseRunFor(state, world, raid, player, { nowMs: Date.now(), busy: manager.busy() });
       run.commander = commander;
@@ -132,7 +135,7 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     } else {
       ui.toasts.update({
         id: `raid-${raid.id}`, type: 'warning', icon: 'shield',
-        message: `${name} is under attack: your Captain holds it. Go to command it yourself.`, duration: 9000,
+        message: `${name} is under attack: ${commanderName(state, started.commander)} holds it. Go to command it yourself.`, duration: 9000,
         action: { label: 'Go', ariaLabel: `Go to the defense of ${name}`, onClick: () => services.switchToBattle?.(started.id) },
       });
     }
@@ -169,7 +172,7 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     const raid = ((state.frontier && state.frontier.incoming) || []).find((r) => r.toRegionId === regionId);
     if (!raid) return null;
     let estimate = null;
-    try { estimate = estimateDefense(state, getWorld(), regionId, raid, { commander: 'captain', nowMs: Date.now() }); } catch { estimate = null; }
+    try { estimate = estimateDefense(state, getWorld(), regionId, raid, { general: defenderNow(raid), nowMs: Date.now() }); } catch { estimate = null; }
     return { raid, secondsLeft: secondsLeft(raid), byName: theFaction(getWorld().factions[raid.faction]), estimate };
   }
 

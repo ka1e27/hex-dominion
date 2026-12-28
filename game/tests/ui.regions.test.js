@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { conquer, frontier, attackable } from '../meta/progression.js';
+import { conquer, frontier, attackable, difficulty, labelWord } from '../meta/progression.js';
+import { UPGRADES } from '../meta/upgrades.js';
 import { regionsListData, regionSummary } from '../app/regionsList.js';
+import { perkDisplay } from '../app/perkInfo.js';
 
 const world = generateWorld(7);
 const fresh = () => createGame(7, world, 1000);
@@ -52,4 +54,31 @@ test('regionSummary covers the surrender and the walled-off cases in words', () 
   assert.match(regionSummary({ ...base, surrender: true }), /surrender/i);
   assert.match(regionSummary({ ...base, blocked: 'no-passable-border' }), /Cannot be attacked/);
   assert.match(regionSummary({ ...base, kind: 'owned', crowns: 2 }), /yours.*2 of 3 crowns/);
+});
+
+test('a region that would yield says so in one word wherever it is written, and not while its battle is being fought (PLAN-PHASE19 19F)', () => {
+  const state = fresh();
+  state.stats.battlesWon = 1;
+  for (const id of Object.keys(UPGRADES)) state.upgrades[id] = UPGRADES[id].max ?? 30;
+  const row = regionsListData(state, world).find((r) => r.surrender);
+  assert.ok(row, 'an army grown to the top finds one');
+  assert.equal(row.word, 'Surrenders');
+  assert.equal(labelWord(difficulty(state, world, row.id)), row.word, 'the map and the card say the same word');
+  const fought = regionsListData(state, world, { fighting: (id) => id === row.id }).find((r) => r.id === row.id);
+  assert.deepEqual([fought.surrender, fought.word], [false, difficulty(state, world, row.id).label]);
+  assert.match(fought.summary, /your chance to win/);
+  const other = regionsListData(fresh(), world).find((r) => r.kind === 'frontier');
+  assert.equal(other.word, other.label);
+});
+
+test("a region that can be yours names its perk, as its label on the map shows it; a capital its Throne (PLAN-PHASE19 19H)", () => {
+  const state = fresh();
+  const rows = regionsListData(state, world, { revealAll: true });
+  for (const r of rows.filter((x) => x.kind === 'frontier')) {
+    const { icon, name } = perkDisplay(world.regions[r.id].perk, world, world.regions[r.id]);
+    assert.deepEqual(r.perk, { icon, name });
+    assert.ok(r.summary.includes(`, tier ${r.tier}, ${name}.`), r.summary);
+  }
+  assert.ok(rows.some((r) => r.perk?.name === 'Throne'));
+  assert.equal(new Set(rows.filter((r) => r.perk).map((r) => r.perk.icon)).size, 8, 'every perk and the Throne');
 });

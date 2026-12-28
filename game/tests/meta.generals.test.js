@@ -13,6 +13,7 @@ import {
 import { GENERALS, CHAMPION_OF_FACTION } from '../config/generals.js';
 import { renownPoints } from '../meta/renownState.js';
 import { RENOWN } from '../config/renown.js';
+import { stewardStyle } from '../battle/steward.js';
 
 const world = generateWorld(5);
 const fresh = (seed = 5) => {
@@ -256,4 +257,36 @@ test('sanitizeGenerals: junk-proof, the Marshal always present, at most 2 mercen
   assert.equal(c.woundedUntil, null);
   assert.equal(clean.roster[2].passive.value, 0.1, 'a mercenary\'s passive value comes from the config');
   assert.equal(clean.seq, 9);
+});
+
+test('every skill does something: whatever was picked before it, each option of each pick changes what the General brings (PLAN-PHASE19 19G)', () => {
+  const brings = (g) => JSON.stringify([commanderEffects(g), stewardStyle(commanderStyle(g))]);
+  const idle = [];
+  for (const [kind, k] of Object.entries(GENERALS.kinds)) {
+    const own = kind !== 'mercenary';
+    for (const style of own ? [k.style] : GENERALS.mercenaryStyles) for (const passive of own ? [k.passive] : GENERALS.mercenaryPassives) {
+      for (let i = 0; i < k.skills.length; i++) for (let m = 0; m < 2 ** i; m++) {
+        const before = Array.from({ length: i }, (_, j) => (m >> j) & 1);
+        const g = (skills) => ({ id: 'x', kind, name: 'X', style, passive, level: GENERALS.skillLevels[i], xp: 0, skills, woundedUntil: null, regionId: null });
+        const [a, b] = nextPickOptions(g(before));
+        assert.notEqual(a, b, 'two options to choose from');
+        for (const c of [0, 1]) if (brings(g([...before, c])) === brings(g(before))) idle.push(`${kind} (${style}) level ${GENERALS.skillLevels[i]}: ${[a, b][c]} after [${before}]`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(idle)], []);
+});
+
+test("the Outrider's sixth level offers what his second left out, in the panel as in the battle; a save from before loses nothing (PLAN-PHASE19 19G)", () => {
+  const outrider = (skills) => ({ id: 'champion:4', kind: 'amber', name: 'Arik', style: 'swift', level: 6, xp: 0, skills, woundedUntil: null, regionId: null });
+  assert.deepEqual(nextPickOptions(outrider([0, 0])), ['raidBigger', 'raidNoArrows']);
+  assert.deepEqual(nextPickOptions(outrider([1, 0])), ['raidBigger', 'raidTwo']);
+  for (const skills of [[0, 0, 1], [1, 0, 1]]) { // (the second one had the same skill twice, and one squad)
+    const { squads, noArrows } = commanderEffects(outrider(skills)).ability;
+    assert.deepEqual([squads, noArrows], [GENERALS.skillValues.raidTwo, true]);
+  }
+  const state = fresh();
+  state.generals.roster.push(outrider([1, 0, 1]));
+  const row = generalsPanelData(state, world, 0).generals.find((g) => g.kind === 'amber');
+  assert.deepEqual(row.skills[2].options.map((o) => o.id), ['raidBigger', 'raidTwo']);
 });

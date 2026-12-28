@@ -91,7 +91,7 @@ export function createCodex({ onClose, onRevisitHints } = {}) {
     } else {
       pageTitle.textContent = t.title;
       pageText.replaceChildren(...t.lines.map((l) => h('p', {}, l)));
-      pageNums.replaceChildren(...t.numbers.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, dotted(v))]));
+      pageNums.replaceChildren(...t.numbers.flatMap(([k, v, ic]) => [h('dt', {}, ic ? icon(ic, 16) : null, k), h('dd', {}, dotted(v))]));
     }
     pageNums.hidden = t.locked || !t.numbers.length;
     el.classList.add('is-page');

@@ -74,6 +74,7 @@ export const ECONOMY = Object.freeze({
   offlineCapHours: 2,        // base; Treasury +1 h per level (DESIGN §5.2). A check-in twice a day then takes about a day per dynasty
   welcomeBackMinSec: 60,
   surrenderRatio: 3.0,
+  surrenderWord: 'Surrenders', // what the map, the card and the list say of such a region instead of its label
   difficultyLabels: [        // ratio = power / strength
     { min: 1.55, label: 'Easy' },
     { min: 1.1, label: 'Fair' },

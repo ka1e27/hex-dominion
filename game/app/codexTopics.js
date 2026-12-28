@@ -32,6 +32,7 @@ import { CROWN, THRONE } from '../config/crown.js';
 import { ASCENSION } from '../config/ascension.js';
 import { isCrowned } from '../meta/ascension.js';
 import { lateRivals, edictMods } from '../meta/edicts.js';
+import { perkRows } from './perkInfo.js';
 
 // --- number words (from config values only) ---
 export const pct = (x) => `${Math.round(x * 100)}%`;
@@ -101,7 +102,7 @@ const mar = POWERS.march;
 const levy = POWERS.levy;
 const edge = DIFFICULTY.winAtLabelEdge;
 
-/** @type {Array<{ id, group, title, icon, lines: string[], numbers: Array<[string, string]>, seen: (state) => boolean }>} */
+/** @type {Array<{ id, group, title, icon, lines: string[], numbers: Array<[string, string, string?]>, seen: (state) => boolean }>} */
 // who adds Bounty Board slots: a Legacy node or an Edict that sets more than the base (the row said 3 while the board held 4 or 5, PLAN-PHASE17 17J)
 const slotSources = [
   ...LEGACY_BRANCHES.flatMap((b) => b.nodes).filter((n) => n.mods && n.mods.bountySlotsAdd > 0).map((n) => `the ${n.name}`),
@@ -116,7 +117,7 @@ export const CODEX_TOPICS = [
       'Ctrl-drag (a long press on touch) sets up a supply line that keeps sending on its own.'],
     numbers: [['Send sizes', BATTLE.sendFractions.map(pct).join(' · ')], ['Supply line', `${pct(SUPPLY.fraction)} every ${secs(SUPPLY.intervalSec)}`]] },
   { id: 'odds', group: 'battles', title: 'Choosing a fight', icon: 'eye', seen: () => true, // PLAN-PHASE18 18F
-    lines: ['A region’s card weighs your Power against its Strength: Easy, Fair, Hard or Deadly, and your chance to win in words. A region far weaker than your army offers its surrender: it is yours without a battle.',
+    lines: ['A region’s card weighs your Power against its Strength: Easy, Fair, Hard or Deadly, and your chance to win in words. A region far weaker than your army surrenders: accept, and it is yours without a battle, or fight for more crowns.',
       'Scout a region to see its settlements, how its defenders fight and what to strike first. Sabotage then thins its garrisons.',
       'A region that beat you also says how often the same attack would win. That is far less than its chance, until your army is clearly stronger.'],
     numbers: [['Easy', `${pct(edge.Easy)} or more to win`], ['Fair', `${pct(edge.Fair)} to ${pct(edge.Easy)}`], ['Hard', `${pct(edge.Hard)} to ${pct(edge.Fair)}`], ['Deadly', `under ${pct(edge.Hard)}`],
@@ -186,6 +187,10 @@ export const CODEX_TOPICS = [
     lines: ['Every region you take from a rival fills their Grudge. A full Grudge becomes a Vendetta: a big war band led by a Champion.', 'Beat it for a Trophy that strengthens you against that rival.'],
     numbers: [['Region taken', `+${GRUDGES.gains.region}`], ['Capital taken', `+${GRUDGES.gains.capital}`], ['Vendetta at', String(GRUDGES.max)], ['Trophy', `+${pct(GRUDGES.vendetta.trophyAtk)} attack`]] },
   // --- The map ---
+  { id: 'perks', group: 'map', title: 'Region perks', icon: 'wheat', seen: () => true, // PLAN-PHASE19 19H
+    lines: ['Every region has a perk: yours for as long as you hold the region, and perks of the same kind add up.',
+      'Its sign stands on the region’s label before you attack, and beside its name in the Regions list. A rival’s capital holds a Throne instead.'],
+    numbers: perkRows() },
   { id: 'regionTypes', group: 'map', title: 'Region types', icon: 'map', seen: (s) => later(s) || seenHint(s, 'V1') || owned(s) > 3,
     lines: ['Some regions are special: a Gold Mine pays more, a Monastery grants Renown and scouts its neighbours, a Bandit Hold fights harder and pays well, Ruins hide an ancient tower.',
       'One region may be a Dragon’s Lair: optional, dangerous and rich.'],

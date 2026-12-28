@@ -6,7 +6,7 @@ import { hexDistance } from '../core/hex.js';
 import { drawHexTint, elevOffset } from '../render/tiles.js';
 import { ACCENTS, factionColor, factionColorLight } from '../render/palette.js';
 import {
-  frontier, revealed, difficulty, conquer, canFoundDynasty, attackable, attackBlocker, conquestBounty, crownsPayable
+  frontier, revealed, difficulty, labelWord, conquer, canFoundDynasty, attackable, attackBlocker, conquestBounty, crownsPayable
 } from '../meta/progression.js';
 import { incomePerSec, bounty, paysGold } from '../meta/economy.js';
 import {
@@ -26,7 +26,7 @@ import {
 import { drawWorksMarks } from '../render/worksMarks.js';
 import { drawScoutedGarrisons, drawWeakPointMarker } from '../render/intelMarks.js';
 import { prosperityInfo, updateProsperity } from '../meta/prosperity.js';
-import { generalsPanelData, passiveText, bestFreeGeneral, freeGenerals, generalById, pickSkill, pendingPicks, ensureGenerals } from '../meta/generals.js';
+import { generalsPanelData, passiveText, bestFreeGeneral, freeGenerals, generalById, pickSkill, pendingPicks, ensureGenerals, commanderName } from '../meta/generals.js';
 import { renownSpends, festival, train, heal, respec, hireMercenary, muster, renownPoints } from '../meta/renown.js';
 import { militiaFill } from '../meta/militia.js';
 import { commanderFor as edictCommander, edictMods, lateRivals } from '../meta/edicts.js';
@@ -42,7 +42,7 @@ import { createModal } from '../ui/modal.js';
 import { pressing, isDoublePress } from '../ui/press.js';
 import { textScale, uiEdges } from '../ui/screen.js';
 import { saveTapestry } from './worldImage.js';
-import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
+import { CROWN_BONUS_PCT, crownChoice } from '../app/crownCopy.js';
 import { shortNumber } from '../ui/format.js';
 import { theFaction } from '../core/format.js';
 import { mergeWelcome } from '../ui/welcome.js';
@@ -77,7 +77,7 @@ import { createCardRoom } from './cardRoom.js';
 
 const FOG_FADE_SEC = 1.6;
 const DERIVED_REFRESH_MS = 300;
-const SURRENDER_HINT = 'Accept their surrender, or attack for crowns!';
+const SURRENDER_HINT = 'Accept their surrender, or fight for more crowns!';
 // M3's later stages. On a phone the chooser fills the bottom of the screen and the bubble has to sit over the card, so it is ONE short line there (it must not cover the region name).
 const M3_TEXT = {
   build: 'Tap Build to raise a Work here.', buildTouch: 'Tap Build',
@@ -147,41 +147,63 @@ export function createWorldScene(services) {
   // loop "fight, then upgrade" shows what the upgrade bought. The marks last while the council is open and 20 s after it closes.
   // PLAN-PHASE17: the same for a Work built or upgraded (it helps the battles next door) and a mercenary hired. PLAN-PHASE18 18O: and for a General trained or
   // healed and a Legacy bought here; not for a skill, for the card credits its commander by level alone (GENERALS.cardCredit).
+  // PLAN-PHASE19 19F: a region that has come to offer its surrender counts too, and is told even when it wears the mark already.
   const LABEL_RANK = { Easy: 0, Fair: 1, Hard: 2, Deadly: 3 };
+  const YIELDS = -1;
   const improvedIds = new Set();
   let improvedUntilMs = 0;
+  /** A frontier region's difficulty as the map, the card and the marks read it: with the card's commander credited (DESIGN 10.11), so it matches the fight Attack starts. */
+  function readDifficulty(id) {
+    const { state, world } = container.get();
+    const d = difficulty(state, world, id, { commander: commanderFor(id) });
+    // a region whose battle is being fought offers no surrender (PLAN-PHASE17 17L): accepted, it was conquered and paid twice, or the battle was lost
+    const now = d.surrender && underAttack(id) ? { ...d, surrender: false } : d;
+    return { ...now, word: labelWord(now) };
+  }
   function frontierRanks() {
     const { state, world } = container.get();
     const out = new Map();
-    for (const id of frontier(state, world)) out.set(id, LABEL_RANK[difficulty(state, world, id, { commander: commanderFor(id) }).label] ?? 0);
+    for (const id of frontier(state, world)) { const d = readDifficulty(id); out.set(id, d.surrender ? YIELDS : LABEL_RANK[d.label] ?? 0); }
     return out;
   }
   /** Marks "▲" every frontier region whose label is easier than in `before` (a frontierRanks() taken before the change); returns their ids. */
   function markEasier(before) {
     const after = frontierRanks();
     const gained = [];
-    for (const [id, rank] of after) if (before.has(id) && rank < before.get(id) && !improvedIds.has(id)) { improvedIds.add(id); gained.push(id); }
+    for (const [id, rank] of after) {
+      if (!before.has(id) || rank >= before.get(id) || (improvedIds.has(id) && rank !== YIELDS)) continue;
+      improvedIds.add(id);
+      gained.push(id);
+    }
     if (!gained.length) return gained;
     improvedUntilMs = performance.now() + 20000;
     markDirty();
     return gained;
   }
-  /** "▲ Corworth is easier now", "▲ Corworth and 2 more regions are easier now". */
+  /** "▲ Corworth is easier now", "▲ Corworth and 2 more regions are easier now", "▲ Corworth would surrender to you now, 2 more are easier". */
   function easierWords(gained) {
-    const first = container.get().world.regions[gained[0]].name;
+    const yields = gained.filter((id) => readDifficulty(id).surrender);
+    const n = yields.length;
+    const more = gained.length - n;
+    const first = container.get().world.regions[(n ? yields : gained)[0]].name;
+    if (n) return `▲ ${first}${n > 1 ? ` and ${n - 1} more` : ''} would surrender to you now${more ? `, ${more} more ${more === 1 ? 'is' : 'are'} easier` : ''}`;
     return gained.length === 1 ? `▲ ${first} is easier now` : `▲ ${first} and ${gained.length - 1} more ${gained.length === 2 ? 'region is' : 'regions are'} easier now`;
   }
   /** A toast that already tells of the change carries the news too, so one toast, not two: "Barracks built in Greenreach · ▲ Corworth is easier now". */
   const withEasier = (message, gained) => (gained.length ? `${message} · ${easierWords(gained)}` : message);
+  let easierNews = []; // the regions the next notice tells of: with a panel open, those of every purchase since it opened (refreshDerived empties it once none is)
   function noteEasier(before) {
     const gained = markEasier(before);
     if (!gained.length) return;
+    const { state } = container.get();
+    easierNews = [...easierNews.filter((id) => !gained.includes(id) && state.owner[id] !== PLAYER_FACTION), ...gained];
     // posted now, shown when the council (or the Generals panel) closes: no toast covers a dialog
-    ui.toasts.update({ id: 'easier', icon: 'sword', type: 'success', message: easierWords(gained), duration: 4200 });
+    ui.toasts.update({ id: 'easier', icon: 'sword', type: 'success', message: easierWords(easierNews), duration: 4200 });
   }
 
   function refreshDerived(nowMs) {
     const { state, world } = container.get();
+    if (easierNews.length && !panelOpen()) easierNews = [];
     const key = state.owner.join(',');
     if (!derived.dirty && key === derived.key && nowMs - derived.atMs < DERIVED_REFRESH_MS) return;
     derived.dirty = false;
@@ -207,7 +229,7 @@ export function createWorldScene(services) {
       // Placement priority (labels.js): selected 0 > frontier 1 > rival capital 2 > owned 3 > the rest 4.
       // PLAN-PHASE11: the map reads what the card reads (its default commander credited): a plain label said Hard where the card said Fair
       if (frontierSet.has(region.id)) {
-        datum.difficulty = difficulty(state, world, region.id, { commander: commanderFor(region.id) }); datum.kind = 1;
+        datum.difficulty = readDifficulty(region.id); datum.kind = 1; datum.perk = region.perk;
         if (improvedIds.has(region.id) && (panelOpen() || nowMs < improvedUntilMs)) datum.improved = true; // "▲": an upgrade just made it easier
       }
       else if (rivalCapital) datum.kind = 2;
@@ -294,9 +316,11 @@ export function createWorldScene(services) {
       };
     }
     const battleRunning = underAttack(regionId);
-    // the label and the chance with the card's commander credited (DESIGN 10.11; phase3-hookup §6), so they match the fight Attack starts
     const commander = commanderFor(regionId);
-    const d = difficulty(state, world, regionId, { commander });
+    const d = readDifficulty(regionId);
+    const blocker = attackBlocker(state, world, regionId);
+    const attackBlock = blocker === 'no-passable-border' || blocker === 'unbuildable' ? blocker : null;
+    const payable = crownsPayable(state, regionId);
     return {
       id: regionId,
       name: region.name,
@@ -308,12 +332,12 @@ export function createWorldScene(services) {
       inChallenge: !!services.inChallenge?.(),
       income: effectiveRegionIncome(state, world, region),
       bounty: conquestBounty(state, world, regionId), // what winning pays: the conquest bounty, or a retake's share (the payout's own function)
-      crownsPayable: crownsPayable(state, regionId),
-      // a region whose battle is being fought offers no surrender (PLAN-PHASE17 17L): accepted, it was conquered and paid twice, or the battle was lost
-      difficulty: battleRunning ? { ...d, surrender: false } : d,
+      crownsPayable: payable,
+      difficulty: d,
       chanceText: chanceWords(d.winChance), // "about 1 in 5" (DESIGN 5.3)
       beatYou: beatYouLine(d.winChance, chanceAgain(state, regionId, d)), // "It beat you. The same way again: about 1 in 6" (PLAN-PHASE18 18D)
-      attackBlock: (() => { const r = attackBlocker(state, world, regionId); return r === 'no-passable-border' || r === 'unbuildable' ? r : null; })(), // no arena can be built: the card says why
+      attackBlock, // no arena can be built: the card says why
+      fightFor: crownChoice(d.surrender, attackBlock, payable), // it yields, but a battle would earn more crowns (DESIGN 4.8, PLAN-PHASE19 19F)
       intel: pays || isScoutedOrFree(state, world, regionId) ? { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d.winChance, chanceAfterSabotage(state, world, regionId, { commander })), offers: pays } : null,
       parSec: parFor(world, regionId, state),
       crownBonusPct: CROWN_BONUS_PCT,
@@ -555,7 +579,7 @@ export function createWorldScene(services) {
   /** An owned region under threat (DESIGN 10.1): a defense being fought there, or a war band on its way (the countdown and the odds), or null. */
   function threatInfo(regionId) {
     const run = services.battles.list().find((r) => r.regionId === regionId && r.kind === 'defense');
-    if (run) return { text: 'Under attack: your Captain holds it.', button: 'Watch', buttonLabel: 'Watch the defense' };
+    if (run) return { text: `Under attack: ${commanderName(container.get().state, run.commander)} holds it.`, button: 'Watch', buttonLabel: 'Watch the defense' };
     const inc = services.frontier ? services.frontier.incomingOn(regionId) : null;
     if (!inc) return null;
     const odds = inc.estimate && inc.estimate.label ? ` (${inc.estimate.label} to hold)` : '';
@@ -1174,7 +1198,7 @@ export function createWorldScene(services) {
   // --- the Regions list: every region you can see, as buttons (a way round the map for a keyboard, a screen reader and a thumb) ----------------------------------
   function updateRegions() {
     const { state, world } = container.get();
-    ui.regions.update({ rows: regionsListData(state, world, { revealAll: services.devRevealAll, commanderFor }), ...(services.goals ? services.goals.regionsData() : {}) });
+    ui.regions.update({ rows: regionsListData(state, world, { revealAll: services.devRevealAll, commanderFor, fighting: underAttack }), ...(services.goals ? services.goals.regionsData() : {}) });
   }
 
   function onRegionsOpen() {
@@ -1312,7 +1336,7 @@ export function createWorldScene(services) {
 
   // --- the map's keyboard cursor (DESIGN 7.5a): a canvas that takes focus, a ring on one region, arrow keys to the neighbour that way, Enter to open its card ------------------
   const seenRegion = (id) => !!(derived.revealed[id] || services.devRevealAll);
-  const allRows = () => { const { state, world } = container.get(); return regionsListData(state, world, { revealAll: services.devRevealAll, commanderFor }); };
+  const allRows = () => { const { state, world } = container.get(); return regionsListData(state, world, { revealAll: services.devRevealAll, commanderFor, fighting: underAttack }); };
   const summaryOf = (id) => { const row = allRows().find((r) => r.id === id); return row ? row.summary : container.get().world.regions[id].name; };
 
   /** The cursor starts on the region whose card was opened, else the one the tutorial points at, else home; it never rests on a region that is still under the mists. */

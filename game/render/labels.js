@@ -6,7 +6,7 @@ import { ACCENTS } from './palette.js';
 import { drawCrownPips } from './crownPips.js';
 import { drawSabotageMark } from './intelMarks.js';
 import { DIFFICULTY_COLORS, WORLD_SCENE } from '../scenes/timing.js';
-import { drawTypeIcon, drawTwistGlyph, drawPlagueMark, drawUnrestMark } from './featureGlyphs.js';
+import { drawTypeIcon, drawTwistGlyph, drawPerkGlyph, PERK_GLYPHS, drawPlagueMark, drawUnrestMark } from './featureGlyphs.js';
 import { bake, blit, ctxScale, textWidth } from './spriteCache.js';
 
 // Phase 8 perf: a region's name (outlined, an owned one with a soft shadow) and its difficulty chip are baked once per look and size and blitted while
@@ -65,13 +65,14 @@ function drawCrown(ctx, x, y, size, color) {
  * @property {number} x @property {number} y world-unit anchor
  * @property {string} name
  * @property {boolean} [isCapital] rival capital: crown glyph
- * @property {{label: 'Easy'|'Fair'|'Hard'|'Deadly'}} [difficulty] omit for owned/non-frontier regions
+ * @property {{label: 'Easy'|'Fair'|'Hard'|'Deadly', word?: string, surrender?: boolean}} [difficulty] omit for owned/non-frontier regions; `word`: what the chip says (progression.js labelWord)
  * @property {number} [priority] lower places first (0 selected, 1 frontier, 2 rival capital, 3 owned, 4 rest)
  * @property {number} [crowns] owned regions: crowns earned (0-3), drawn as gold pips under the name
  * @property {number} [sabotage] rival/free regions: sabotage steps (0-2), a torch right of the name
  * @property {string} [occupied] a region of yours the enemy occupies (DESIGN 10.2): the occupier's colour; a hatched badge left of the name
  * @property {string} [type] a region type (DESIGN 10.13): its icon in a round badge left of the name (left of the crown on a capital)
- * @property {string} [twist] a battle twist (DESIGN 10.13): its glyph at the front of the difficulty chip
+ * @property {string} [perk] the region's perk (DESIGN 3.5): its sign at the front of the difficulty chip (a capital's Throne has none)
+ * @property {string} [twist] a battle twist (DESIGN 10.13): its glyph at the front of the difficulty chip, after the perk's
  * @property {boolean} [plague] a plagued rival's region (DESIGN 10.13): the plague mark right of the name
  * @property {number} [unrest] a frontier region in Unrest (PLAN-PHASE11b): 2 thinning, 1 recovering; the Unrest mark right of the name
  */
@@ -141,7 +142,7 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
     if (p.x < -120 || p.x > W + 120 || p.y < -60 || p.y > H + 60) continue;
     const nameW = textWidth(ctx, nameFont, d.name);
     const hasChip = !!(d.difficulty && showChips);
-    const chipW = hasChip ? textWidth(ctx, chipFontStr, d.difficulty.label) + chipFont * 1.1 + (d.twist ? chipFont * 1.25 : 0) + (d.improved ? chipFont * 0.95 : 0) : 0;
+    const chipW = hasChip ? textWidth(ctx, chipFontStr, chipWord(d)) + chipFont * 1.1 + signW(d, chipFont) + (d.improved ? chipFont * 0.95 : 0) : 0;
     const hasPips = !!(d.crowns > 0 && showChips); // same zoom threshold as the difficulty chips
     const pipsW = hasPips ? d.crowns * pipPx + (d.crowns - 1) * Math.max(1, pipPx * 0.22) : 0;
     const torchW = (d.sabotage > 0 ? fontPx * 1.3 : 0) + (d.occupied ? fontPx * 1.3 : 0) + (d.plague ? fontPx * 1.3 : 0) + (d.unrest ? fontPx * 1.3 : 0); // right of the name / the occupied badge (the capital crown takes the left)
@@ -210,7 +211,7 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
     if (c.hasPips) drawCrownPips(ctx, c.x, y + fontPx * 0.35 + pipPx * 0.4, d.crowns, pipPx);
     drawMarks(ctx, c, d, y, fontPx, opts);
     if (c.hasChip) {
-      const chipBake = useBakes ? bake(`chip|${d.difficulty.label}|${d.twist || ''}|${d.improved ? 'up' : ''}|${chipFontStr}|${c.chipW}`, dpr, () => ({ w: (c.chipW + 6) * dpr, h: (chipH + 6) * dpr, ox: (c.chipW / 2 + 3) * dpr, oy: 3 * dpr }), (bctx, ox, oy) => {
+      const chipBake = useBakes ? bake(`chip|${chipWord(d)}|${d.perk || ''}|${d.twist || ''}|${d.improved ? 'up' : ''}|${chipFontStr}|${c.chipW}`, dpr, () => ({ w: (c.chipW + 6) * dpr, h: (chipH + 6) * dpr, ox: (c.chipW / 2 + 3) * dpr, oy: 3 * dpr }), (bctx, ox, oy) => {
         bctx.scale(dpr, dpr);
         drawChip(bctx, c, d, ox / dpr, oy / dpr, chipFont, chipFontStr, chipH);
       }) : null;
@@ -248,10 +249,14 @@ function drawMarks(ctx, c, d, y, fontPx, opts) {
   if (d.type) drawTypeIcon(ctx, d.type, c.x - c.nameW / 2 - fontPx * (d.isCapital ? 2.05 : 0.8), y - fontPx * 0.34, fontPx * 1.1);
 }
 
-/** The difficulty chip (with the twist's glyph at its front), its top edge centred on (x, chipY). */
+const chipWord = (d) => d.difficulty.word || d.difficulty.label;
+
+/** The room the signs at the chip's front take: the perk's, then the twist's. */
+const signW = (d, chipFont) => (PERK_GLYPHS[d.perk] ? chipFont * 1.35 : 0) + (d.twist ? chipFont * 1.25 : 0);
+
+/** The difficulty chip (with the perk's sign and the twist's glyph at its front), its top edge centred on (x, chipY). */
 function drawChip(ctx, c, d, x, chipY, chipFont, chipFontStr, chipH) {
-  const label = d.difficulty.label;
-  const color = DIFFICULTY_COLORS[label] || ACCENTS.muted;
+  const color = (d.difficulty.surrender ? DIFFICULTY_COLORS.Easy : DIFFICULTY_COLORS[d.difficulty.label]) || ACCENTS.muted; // it yields: nothing is easier
   ctx.font = chipFontStr;
   const chipW = c.chipW;
   roundRect(ctx, x - chipW / 2, chipY, chipW, chipH, chipH / 2);
@@ -263,8 +268,10 @@ function drawChip(ctx, c, d, x, chipY, chipFont, chipFontStr, chipH) {
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const glyphW = d.twist ? chipFont * 1.25 : 0;
-  if (d.twist) drawTwistGlyph(ctx, d.twist, x - chipW / 2 + chipFont * 0.55 + glyphW / 2 - chipFont * 0.1, chipY + chipH / 2, chipFont * 1.15);
+  const glyphW = signW(d, chipFont);
+  const front = x - chipW / 2 + chipFont * 0.45;
+  drawPerkGlyph(ctx, d.perk, front + chipFont * 0.6, chipY + chipH / 2, chipFont * 1.2);
+  if (d.twist) drawTwistGlyph(ctx, d.twist, front + glyphW - chipFont * 0.625, chipY + chipH / 2, chipFont * 1.15);
   // an upgrade just made it easier (world.js noteEasier): a green "▲" after the label
   const upW = d.improved ? chipFont * 0.95 : 0;
   if (upW) {
@@ -280,6 +287,6 @@ function drawChip(ctx, c, d, x, chipY, chipFont, chipFontStr, chipH) {
     ctx.fill();
   }
   ctx.fillStyle = color;
-  ctx.fillText(label, x + glyphW / 2 - upW / 2, chipY + chipH / 2 + 0.5);
+  ctx.fillText(chipWord(d), x + glyphW / 2 - upW / 2, chipY + chipH / 2 + 0.5);
   ctx.textBaseline = 'alphabetic';
 }

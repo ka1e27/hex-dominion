@@ -145,7 +145,7 @@ export function pendingPicks(general) {
 /** The two options of the next pick, or null when none is owed. */
 export function nextPickOptions(general) {
   if (pendingPicks(general) <= 0) return null;
-  return GENERALS.kinds[general.kind].skills[general.skills.length];
+  return skillTiers(general)[general.skills.length];
 }
 
 /** Picks option 0 or 1 at the next tier. Permanent (a respec clears all). MUTATES. False when no pick is owed. */
@@ -160,9 +160,19 @@ export function clearSkills(general) {
   general.skills = [];
 }
 
+/** The two options of every pick, for this General. One the config lists as several is the first of them that an earlier pick has not taken. */
+export function skillTiers(general) {
+  const taken = [];
+  return (GENERALS.kinds[general.kind]?.skills || []).map((tier, i) => {
+    const options = tier.map((o) => (Array.isArray(o) ? o.find((id) => !taken.includes(id)) ?? o[0] : o));
+    taken.push(options[general.skills[i]]);
+    return options;
+  });
+}
+
 /** The skill ids the General has picked, in tier order. */
 export function skillIds(general) {
-  const tiers = GENERALS.kinds[general.kind]?.skills || [];
+  const tiers = skillTiers(general);
   return general.skills.map((c, i) => tiers[i] && tiers[i][c]).filter(Boolean);
 }
 

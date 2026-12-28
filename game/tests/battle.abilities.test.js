@@ -196,10 +196,11 @@ test('the steward a General makes: faster and further-sighted with level, skills
   assert.ok(l1.thinkSec < STEWARD.captain.thinkSec && l1.lookahead >= STEWARD.captain.lookahead);
   assert.ok(l10.thinkSec < l1.thinkSec && l10.lookahead > l1.lookahead);
   assert.equal(l1.useAbility, true);
-  const skilled = stewardStyle({ style: 'bold', level: 4, skills: ['counter13', 'thinkFast', 'usesFirestorm'] });
-  assert.equal(skilled.retake, GENERALS.skillValues.counter13);
+  const skilled = stewardStyle({ style: 'bold', level: 4, skills: ['thinkFast', 'relocateFast', 'holdForts'] });
+  assert.equal(skilled.fortMargin, GENERALS.skillValues.holdForts);
+  assert.equal(skilled.lookahead, stewardStyle({ style: 'bold', level: 4, skills: [] }).lookahead + GENERALS.skillValues.relocateFast);
   assert.ok(skilled.thinkSec < stewardStyle({ style: 'bold', level: 4, skills: [] }).thinkSec);
   assert.ok(stewardStyle({ style: 'stalwart', level: 1, skills: [] }).consolidate === false, 'tactics come with level');
-  assert.ok(stewardStyle({ style: 'cunning', level: 1, skills: ['usesFirestorm'] }).powers.filter((p) => p === 'firestorm').length === 1, 'never twice');
+  assert.equal(stewardStyle({ style: 'bold', level: 8, skills: ['thinkFast', 'thinkFast'] }).thinkSec, stewardStyle({ style: 'bold', level: 8, skills: [] }).thinkSec * GENERALS.steward.thinkFast ** 2, 'a second pick counts again');
   assert.equal(stewardStyle('captain'), STEWARD.captain, 'style names still work');
 });

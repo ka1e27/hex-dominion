@@ -22,3 +22,69 @@ test('the names on the map are measured once, and again when the letters arrive 
   on.loadingdone();
   assert.equal(width(), 12 * 8, 'a crown beside the name would stand on its first letters');
 });
+
+test('the chip under a region says "Surrenders" when it would yield, in the colour of an easy one, and the label otherwise (PLAN-PHASE19 19F)', () => {
+  const drawn = [];
+  const ctx = new Proxy({}, {
+    get: (own, key) => (key === 'measureText' ? (text) => ({ width: text.length * 6 }) : key === 'fillText' ? (text) => drawn.push([text, own.fillStyle]) : key in own ? own[key] : () => {}),
+    set: (own, key, value) => { own[key] = value; return true; },
+  });
+  let zoom = 15; // (a new size each time: a picture of the chip is made only once it holds still)
+  const chip = (difficulty) => {
+    drawn.length = 0; zoom += 1;
+    const [box] = drawRegionLabels(ctx, { zoom, viewW: 1000, viewH: 600, worldToScreen: (x, y) => ({ x, y }) }, [{ x: 500, y: 300, name: 'Ash', difficulty }]);
+    return [...drawn.at(-1), box.x1 - box.x0];
+  };
+  const [easy, green] = chip({ label: 'Easy', word: 'Easy' });
+  assert.equal(easy, 'Easy');
+  const [word, colour, wide] = chip({ label: 'Fair', word: 'Surrenders', surrender: true }); // (the Free Folk may yield while they still read Fair)
+  assert.deepEqual([word, colour], ['Surrenders', green]);
+  assert.ok(wide > 10 * 6, 'and the chip is as wide as the word');
+  const [fair, yellow] = chip({ label: 'Fair', word: 'Fair' });
+  assert.equal(fair, 'Fair');
+  assert.notEqual(yellow, green);
+});
+
+test("a region's perk stands as a sign at the front of its chip, each perk a shape of its own, the chip wider by it, the twist after it; a Throne has none (PLAN-PHASE19 19H)", async () => {
+  const { PERK_GLYPHS } = await import('../render/featureGlyphs.js');
+  const { generateWorld } = await import('../world/generate.js');
+  // where a shape stands is where the context was moved to when it was drawn
+  let at = null; let log = [];
+  const ctx = new Proxy({}, {
+    get: (own, key) => {
+      if (key === 'measureText') return (text) => ({ width: text.length * 6 });
+      if (key === 'translate') return (x, y) => { at = [x, y]; };
+      if (key === 'scale') return (s) => log.push({ shape: [], x: at[0], size: s * 24 });
+      if (key === 'fillText') return (text, x) => log.push({ text, x });
+      if (key in own) return own[key];
+      return (...a) => { if (log.length && log.at(-1).shape) log.at(-1).shape.push([key, ...a]); };
+    },
+    set: (own, key, value) => { own[key] = value; return true; },
+  });
+  let zoom = 15;
+  const chip = (extra) => {
+    log = []; zoom += 0.01; // (the letters keep their size; only the picture is a new one)
+    const [box] = drawRegionLabels(ctx, { zoom, viewW: 1000, viewH: 600, worldToScreen: (x, y) => ({ x, y }) }, [{ x: 500, y: 300, name: 'Ash', difficulty: { label: 'Deadly', word: 'Deadly' }, ...extra }]);
+    return { x0: box.x0, x1: box.x1, wide: box.x1 - box.x0, signs: log.filter((l) => l.shape), word: log.findLast((l) => l.text === 'Deadly').x };
+  };
+  const bare = chip({});
+  const throne = chip({ perk: 'throne' });
+  assert.deepEqual([bare.signs.length, throne.signs.length, throne.wide], [0, 0, bare.wide]);
+  const shapes = new Set();
+  const perks = new Set(generateWorld(7).regions.map((r) => r.perk).filter((p) => p !== 'throne'));
+  assert.equal(perks.size, 7);
+  for (const perk of perks) {
+    const it = chip({ perk });
+    assert.ok(PERK_GLYPHS[perk], perk);
+    assert.equal(it.signs.length, 1, perk);
+    const [sign] = it.signs;
+    shapes.add(JSON.stringify(sign.shape));
+    assert.ok(sign.x > it.x0 && sign.x + sign.size < it.word - 3 * 6 && it.word + 3 * 6 < it.x1, `${perk}: in the chip, before the word ${JSON.stringify([it.x0, sign.x, sign.size, it.word, it.x1])}`);
+    assert.ok(it.wide - bare.wide >= sign.size, 'the chip has made room for it');
+  }
+  assert.equal(shapes.size, 7, 'no two perks look alike');
+  const both = chip({ perk: 'iron', twist: 'night' });
+  assert.equal(both.signs.length, 2);
+  const [perk, twist] = both.signs; // (a twist's glyph is drawn round its middle)
+  assert.ok(perk.x + perk.size <= twist.x - twist.size / 2 + 0.5 && twist.x + twist.size / 2 < both.word - 3 * 6, JSON.stringify([perk.x, perk.size, twist.x, twist.size, both.word]));
+});

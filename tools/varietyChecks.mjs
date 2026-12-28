@@ -10,7 +10,10 @@
 //   7. world events: the Merchant's deals (a real press buys the Renown), a Duel declined, the Plague acknowledged; a Duel lost (no occupation)
 //      and a Duel won (Renown)
 //   8. the tutorial hints V1-V5, measured by tools/hintMonitor.js (placed, never covering their target)
+//   9. the perks' signs (PLAN-PHASE19 19H), on a page of their own (VARIETY_ONLY=signs): each frontier region's label on the map has room for its sign, its row in the
+//      Regions list shows the same one and says the perk's name, and the Codex's page tells all eight apart
 import { makeOpen, settledCentre, look } from './robustChecks.mjs';
+import { WORDS_INIT, wordsOf } from './canvasWords.mjs';
 
 const P = 0; // PLAYER_FACTION / PLAYER_OWNER
 
@@ -386,10 +389,68 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
   await t.page.close();
 }
 
+/** 9. In the game the signs are drawn inside the picture of a label; what can be read is the word they push to the right of the name's middle. */
+async function signs(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
+  const t = await open(`${BASE}/index.html?dev=1&seed=9`, { width, height, mobile, init: `window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true; ${WORDS_INIT}` });
+  const q = (fn, ...a) => t.page.eval(fn, ...a);
+  const tag = (s) => `variety signs, ${name}: ${s}`;
+  try {
+    ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
+    const front = await q(async () => {
+      const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; hd.conquerRegions(9);
+      const { frontier } = await import(new URL('game/meta/progression.js', document.baseURI).href);
+      return frontier(hd.state, hd.world).map((id) => { const r = hd.world.regions[id]; return { id, name: r.name, perk: r.perk, twist: r.twist || null }; });
+    });
+    await sleep(1500);
+    const met = new Set(); const odd = [];
+    for (const r of front) {
+      const kind = `${r.perk}${r.twist ? ' + a twist' : ''}`;
+      if (met.has(kind)) continue;
+      await q((id) => window.__hd.flyToRegion(id, 24, 1), r.id);
+      await sleep(600);
+      const w = await wordsOf(t.page);
+      const n = w.find((x) => x.text === r.name);
+      const word = n && w.find((x) => /^(Surrenders|Easy|Fair|Hard|Deadly)$/.test(x.text) && Math.abs(x.y - n.y) < 40 && Math.abs(x.x - n.x) < 40);
+      if (!word) continue; // (another label had its place)
+      met.add(kind);
+      const room = (2 * (word.x - n.x)) / word.px; // in letters' heights: a sign takes more than one
+      const want = (r.perk === 'throne' ? 0 : 1) + (r.twist ? 1 : 0);
+      if (Math.floor(room + 0.05) !== want) odd.push(`${r.name}, ${kind}: room for ${room.toFixed(2)}`);
+    }
+    ok(met.size >= 5 && [...met].some((k) => /twist/.test(k)) && [...met].some((k) => !/twist/.test(k)) && !odd.length, tag(`a region's label has room for its perk's sign, and for its twist's (${[...met].join(', ')})${odd.length ? `; not: ${odd.join('; ')}` : ''}`));
+
+    ok(await t.clickSel('.hud-regions') && await t.waitFor(() => document.querySelectorAll('.region-row').length > 0, 4000), tag('the Regions list opens'));
+    const rows = await q(async () => {
+      const { perkDisplay } = await import(new URL('game/app/perkInfo.js', document.baseURI).href);
+      const { world } = window.__hd;
+      return [...document.querySelectorAll('.region-row')].map((e) => {
+        const r = world.regions[e.dataset.region]; const p = perkDisplay(r.perk, world, r); const sign = e.querySelector('.region-row-name svg');
+        const right = !!sign && sign.classList.contains(`icon-${p.icon}`) && sign.getBoundingClientRect().width >= 14 && e.getAttribute('aria-label').includes(`, ${p.name}.`);
+        return { name: r.name, mine: e.dataset.kind === 'owned', right, sign: !!sign };
+      });
+    });
+    const wrong = rows.filter((r) => (r.mine ? r.sign : !r.right));
+    ok(rows.some((r) => r.mine) && rows.some((r) => !r.mine) && !wrong.length, tag(`every region you could take shows its perk's sign beside its name, and its row says the name of it (${rows.filter((r) => !r.mine).length})${wrong.length ? `; not: ${wrong.map((r) => r.name).join(', ')}` : ''}`));
+    await t.clickSel('.regions-close');
+
+    ok(await t.clickSel('.hud-settings, [aria-label="Settings"]') && await t.clickSel('.settings-codex') && await t.waitFor(() => { const c = document.querySelector('.codex'); return !!c && !c.hidden; }, 8000) && await t.clickSel('.codex-topic[data-topic="perks"]'), tag('Settings > Codex > Region perks'));
+    await sleep(400);
+    const page = await q(() => [...document.querySelectorAll('.codex-numbers dt')].map((e) => { const s = e.querySelector('svg'); const b = s && s.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(e.lastChild); const w = r.getBoundingClientRect(); return { name: e.textContent, icon: s && s.getAttribute('class'), beside: !!b && b.right <= w.left && b.top < w.bottom && b.bottom > w.top, gives: /\d%/.test(e.nextElementSibling.textContent) }; }));
+    ok(page.length === 8 && new Set(page.map((r) => r.icon)).size === 8 && page.every((r) => r.beside && r.gives), tag(`its page shows eight signs, each beside its name and what it gives (${page.map((r) => r.name).join(', ')})`));
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs);
+  } catch (e) {
+    ok(false, tag(`scenario threw: ${e && e.message}`));
+  }
+  await t.page.close();
+}
+
 export async function varietyChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== variety: types and twists on the map and card, Siege, Raid, Holy Ground, Night, the Dragon, world events, the Duel, hints V1-V5 ==');
   const open = makeOpen(launch, sleep);
   const only = process.env.VARIETY_ONLY || '';
   if (!only || only === 'desktop') await scenario(open, BASE, ok, sleep, allErrors, { width: 1440, height: 900, mobile: false, name: 'desktop' });
   if (!only || only === 'phone') await scenario(open, BASE, ok, sleep, allErrors, { width: 390, height: 844, mobile: true, name: 'phone' });
+  if (!only || only === 'signs') await Promise.all([{ width: 1280, height: 800, mobile: false, name: 'desktop' }, { width: 390, height: 844, mobile: true, name: 'phone' }].map((v) => signs(open, BASE, ok, sleep, allErrors, v)));
 }

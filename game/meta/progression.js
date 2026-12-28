@@ -711,6 +711,9 @@ function labelFor(ratio) {
   return ECONOMY.difficultyLabels[ECONOMY.difficultyLabels.length - 1].label;
 }
 
+/** The one word for a region's difficulty wherever it is written (map, card, list): a region that would yield says so. PLAN-PHASE19 19F. */
+export const labelWord = (d) => (d.surrender ? ECONOMY.surrenderWord : d.label);
+
 /**
  * @param {import('./state.js').GameState} state
  * @param {import('../world/generate.js').World} world

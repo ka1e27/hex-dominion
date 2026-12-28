@@ -28,6 +28,7 @@ import { shortNumber } from './format.js';
  * @property {{ type: string, label: string, count: number, garrison: number, neutral: boolean, plain: boolean, weak: boolean }[]} groups
  *   composition chips, most important first ("Tower 14 x2")
  * @property {{ name: string, color: string, emblem: string }} faction
+ * @property {string|null} [leader]    "Warlord Korius"
  * @property {string} personalityLine   "Aggressive: attacks early and commits big"
  * @property {string} weakPointName     what it is called: 'Village', 'Harbour', 'Bandit Camp' ...
  * @property {string} weakPointReason   one short sentence, shown as a tooltip
@@ -149,7 +150,7 @@ export function createIntelPanel({ onScout, onSabotage } = {}) {
     clear(personalityEl);
     personalityEl.style.setProperty('--intel-faction', report.faction.color || '#9a927f');
     personalityEl.appendChild(h('span.intel-emblem', {}, icon(report.faction.emblem || 'flag', 15)));
-    personalityEl.appendChild(h('span', { title: report.faction.name }, report.personalityLine));
+    personalityEl.appendChild(h('span', { title: report.faction.name }, report.leader ? h('strong', {}, `${report.leader}. `) : null, report.personalityLine));
     if (scoutedBy === 'watchtower') personalityEl.appendChild(h('span.intel-source.pill', { title: 'Scouted for free by a Watchtower next door' }, 'Watchtower'));
 
     clear(weakEl);

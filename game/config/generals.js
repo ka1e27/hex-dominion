@@ -61,7 +61,7 @@ export const GENERALS = Object.freeze({
       title: 'Champion', style: 'bold', passive: Object.freeze({ stat: 'assaultMult', value: 0.04 }), ability: 'charge',
       skills: Object.freeze([
         Object.freeze(['chargeMore', 'chargeHarder']),
-        Object.freeze(['passivePlus', 'counter13']),
+        Object.freeze(['passivePlus', 'thinkFast']),
         Object.freeze(['chargeMore', 'chargeFaster']),
         Object.freeze(['passivePlus', 'thinkFast']),
         Object.freeze(['chargeHarder', 'passivePlus2']),
@@ -71,7 +71,7 @@ export const GENERALS = Object.freeze({
       title: 'Oracle', style: 'cunning', passive: Object.freeze({ stat: 'cooldown', value: 0.2 }), ability: 'foresight',
       skills: Object.freeze([
         Object.freeze(['foresightLong', 'foresightSlow']),
-        Object.freeze(['passivePlus', 'usesFirestorm']),
+        Object.freeze(['passivePlus', 'thinkFast']),
         Object.freeze(['foresightLong', 'foresightSlow']),
         Object.freeze(['passivePlus', 'thinkFast']),
         Object.freeze(['foresightSlow', 'passivePlus2']),
@@ -82,7 +82,7 @@ export const GENERALS = Object.freeze({
       skills: Object.freeze([
         Object.freeze(['raidTwo', 'raidNoArrows']),
         Object.freeze(['passivePlus', 'relocateFast']),
-        Object.freeze(['raidBigger', 'raidNoArrows']),
+        Object.freeze(['raidBigger', Object.freeze(['raidNoArrows', 'raidTwo'])]), // ignoring tower fire twice is nothing: whoever has it is offered the other one
         Object.freeze(['passivePlus', 'thinkFast']),
         Object.freeze(['raidBigger', 'passivePlus2']),
       ]),
@@ -147,9 +147,8 @@ export const GENERALS = Object.freeze({
     raidTwo: 2,             // Raid sends two squads (each the full size)
     raidBigger: 0.05,       // Raid squads +5 points of the camp's troops
     bonusMore: 0.1,         // Pay the Bonus +10 points
-    counter13: 1.3,         // Bold steward: retakes at 1.3x instead of 1.5x (DESIGN example)
     holdForts: 0.15,        // Stalwart steward: reinforces its keep and forts to a margin this much higher ("never abandons a fort")
-    relocateFast: 4,        // Swift steward: sees threats this many seconds further ahead
+    relocateFast: 4,        // the steward sees threats this many seconds further ahead
     raiseLong: 10,          // Gravewarden: Raise the Fallen reaches this many seconds further back
     raiseBigger: 0.05,      // Gravewarden: Raise the Fallen's cap +5 points of the camp's starting troops
     broadsideLong: 3,       // Admiral: Broadside lasts 3 s longer
@@ -163,8 +162,8 @@ export const GENERALS = Object.freeze({
     wallLevy: 'Shield Wall adds {n} troops everywhere', chargeMore: 'Charge covers {n} more squads', chargeHarder: 'Charge hits {pct} harder',
     chargeFaster: 'Charge marches {pct} faster', foresightLong: 'Foresight lasts {n} s longer', foresightSlow: 'Foresight slows {pct} more',
     raidTwo: 'Raid sends {n} squads', raidNoArrows: 'Raid squads ignore tower fire', raidBigger: 'Raid squads {pct} bigger',
-    bonusMore: 'The Bonus pays {pct} more', counter13: 'Steward retakes at {n}x odds', holdForts: 'Steward never abandons a fort',
-    usesFirestorm: 'Steward calls Firestorm', raiseLong: 'Raise the Fallen reaches {n} s further back', raiseBigger: 'Raise the Fallen cap +{pct}',
+    bonusMore: 'The Bonus pays {pct} more', holdForts: 'Steward never abandons a fort',
+    raiseLong: 'Raise the Fallen reaches {n} s further back', raiseBigger: 'Raise the Fallen cap +{pct}',
     broadsideLong: 'Broadside lasts {n} s longer', broadsideHarder: 'Broadside takes {pct} more a second', laneFast: 'Lane squads sail {pct} faster',
     relocateFast: 'Steward sees {n} s further ahead', thinkFast: 'Steward thinks faster',
   }),
@@ -190,7 +189,7 @@ export const GENERALS = Object.freeze({
     atLevel1: Object.freeze({ thinkSec: 9, lookahead: 2 }),
     atLevel10: Object.freeze({ thinkSec: 8, lookahead: 2.6 }),
     tacticsFromLevel: 11,
-    thinkFast: 0.75,        // the 'thinkFast' skill: think interval x this
+    thinkFast: 0.75,        // the 'thinkFast' skill: think interval x this, once for each pick
   }),
 
   // --- Names (seeded per kind; DESIGN §10.11 examples) ---------------------------------------------------------------------------

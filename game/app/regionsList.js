@@ -1,11 +1,12 @@
 // The Regions list (DESIGN 7.5a): every region the player can see, as plain rows a keyboard, a screen reader or a thumb can use without the map. Frontier first
 // (the ones you can attack, easiest first, then the walled-off ones), then your own. Pure: state and world in, plain rows out; the UI (ui/regionsPanel.js) draws them and
 // the world scene feeds it. The same words describe a region to the map's keyboard cursor (`regionSummary`).
-import { revealed, frontier, difficulty, attackBlocker } from '../meta/progression.js';
+import { revealed, frontier, difficulty, labelWord, attackBlocker } from '../meta/progression.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { getCrowns, crownCount } from '../meta/crowns.js';
 import { chanceWords } from './chanceWords.js';
 import { effectiveRegionIncome } from './income.js';
+import { perkDisplay } from './perkInfo.js';
 
 /**
  * @typedef {Object} RegionRow
@@ -18,6 +19,8 @@ import { effectiveRegionIncome } from './income.js';
  * @property {number|null} winChance       0..1
  * @property {string|null} chanceText      "about 1 in 5"
  * @property {boolean} surrender           a surrender is on offer
+ * @property {string} [word]               what its chip says: the label, or that it surrenders (progression.js labelWord)
+ * @property {{ icon: string, name: string }} [perk]  a frontier region's perk: what holding it adds
  * @property {'no-passable-border'|'unbuildable'|null} blocked  why it cannot be attacked, when it cannot
  * @property {number|null} crowns          crowns earned on an owned region (0..3)
  * @property {string} summary              the whole row in one sentence, for a screen reader and the map cursor
@@ -30,7 +33,7 @@ export function regionSummary(row) {
     const crowns = row.crowns != null ? `, ${row.crowns} of 3 crowns` : '';
     return `${row.name}: yours, ${tier}${crowns}.`;
   }
-  const who = `${row.name}: ${row.owner.name}, ${tier}.`;
+  const who = `${row.name}: ${row.owner.name}, ${tier}${row.perk ? `, ${row.perk.name}` : ''}.`;
   if (row.surrender) return `${who} Would surrender to you.`;
   if (row.blocked) return `${who} Cannot be attacked yet: conquer a neighbour first.`;
   return `${who} ${row.label}: your chance to win is ${row.chanceText}. Can be attacked.`;
@@ -41,6 +44,7 @@ export function regionSummary(row) {
  * @param {import('../world/generate.js').World} world
  * @param {{ revealAll?: boolean, commanderFor?: (regionId: number) => (string|null) }} [opts] revealAll (dev): every region counts as revealed;
  *   commanderFor: the card's default commander per region, credited in the label as the region card does
+ *   fighting(id): is a battle being fought for the region
  * @returns {RegionRow[]} frontier first (attackable, easiest first; then the walled-off), then owned (highest tier first, then by name)
  */
 export function regionsListData(state, world, opts = {}) {
@@ -60,12 +64,14 @@ export function regionsListData(state, world, opts = {}) {
       };
       rows.push({ ...row, summary: regionSummary(row) });
     } else if (front.has(region.id) || opts.revealAll) {
+      const { icon, name } = perkDisplay(region.perk, world, region);
       const d = difficulty(state, world, region.id, opts.commanderFor ? { commander: opts.commanderFor(region.id) } : {}); // the card's reading (PLAN-PHASE11)
       const blockedReason = attackBlocker(state, world, region.id);
       const blocked = blockedReason === 'no-passable-border' || blockedReason === 'unbuildable' ? blockedReason : null;
+      const surrender = d.surrender && !opts.fighting?.(region.id); // none while its battle is being fought, as on the card
       const row = {
         id: region.id, name: region.name, kind: 'frontier', owner, tier: region.tier, label: d.label, winChance: d.winChance, chanceText: chanceWords(d.winChance),
-        surrender: !!d.surrender, blocked, crowns: null, ratio: d.ratio,
+        surrender, word: labelWord({ surrender, label: d.label }), perk: { icon, name }, blocked, crowns: null, ratio: d.ratio,
       };
       rows.push({ ...row, summary: regionSummary(row) });
     }

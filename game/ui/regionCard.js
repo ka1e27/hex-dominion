@@ -44,7 +44,8 @@ const fortIcon = (type, size = 20) => uiIcon(FORT_ICONS[type] || 'shield', size)
  * @property {number} income      current income if owned, income-if-taken if frontier; 0 (a challenge that pays no gold): not said, like a bounty of 0
  * @property {number} [bounty]    frontier only
  * @property {boolean} [inChallenge]  a challenge's realm: what a region pays there ends with it, so not "forever"
- * @property {{ power: number, strength: number, ratio: number, label: string, surrender: boolean }} [difficulty]
+ * @property {{ power: number, strength: number, ratio: number, label: string, word?: string, surrender: boolean }} [difficulty]  `word`: what its chip says
+ * @property {{ surrender: number, battle: number } | null} [fightFor]  a region that yields but may be fought for more: the crowns either way pays
  * @property {string} [chanceText]  frontier: the chance of winning in words ("about 3 in 4"), said under the bar
  * @property {string} [beatYou]     frontier: a region that beat you: the line with the odds of the same attack again (app/chanceWords.js beatYouLine); '' for none
  * @property {number} [parSec]        par time behind the Swift crown (frontier and owned regions)
@@ -284,11 +285,14 @@ export function createRegionCard({
     onClick: () => onSurrender?.(currentId),
   }, icon('flag', 16), 'Accept Surrender');
   surrenderBtn.hidden = true;
+  // ... or fight for the crowns a surrender does not give (DESIGN 4.8: a real choice)
+  const fightBtn = h('button.btn.btn-secondary.region-card-fight', { type: 'button', onClick: () => onAttack?.(currentId) }, icon('sword', 16), 'Fight');
+  fightBtn.hidden = true;
   // Quick Conquest (PLAN-PHASE5 §5D): beside Attack on an Easy region once the Legacy node is owned; greyed (still focusable, it says why) while it cannot go
   const quickBtn = h('button.btn.btn-secondary.region-card-quick', { type: 'button', onClick: () => { if (quickBtn.getAttribute('aria-disabled') !== 'true') onQuick?.(currentId); } },
     icon('boot', 16), h('span.region-card-quick-word', {}, 'Quick Conquest'));
   quickBtn.hidden = true;
-  const actionsRow = h('div.region-card-actions-row', {}, attackBtn, quickBtn);
+  const actionsRow = h('div.region-card-actions-row', {}, attackBtn, surrenderBtn, fightBtn, quickBtn);
   const blockedText = h('span', {}, 'No passable border: conquer a neighbour first');
   const blockedEl = h('p.region-card-blocked', { role: 'note' }, icon('shield', 16), blockedText);
   blockedEl.hidden = true;
@@ -319,7 +323,7 @@ export function createRegionCard({
     if (next === 'locked') bodyEl.replaceChildren(lockedEl);
     else if (next === 'owned') bodyEl.replaceChildren(threatEl, perkEl, featuresEl, ownedProsperity, ownedRewards, ownedCrowns, musterRow, worksPanel.el, fortsPanel.el); // Works and Fortifications: the interactive part, last
     else bodyEl.replaceChildren(occupiedEl, unrestEl, perkEl, featuresEl, grudgeEl, matchupEl, scoutSlot, intelPanel.el, frontierCrowns, frontierRewards, commanderEl, blockedEl);
-    footerEl.replaceChildren(hintSlot, ...(next === 'frontier' ? [actionsRow, surrenderBtn] : []));
+    footerEl.replaceChildren(hintSlot, ...(next === 'frontier' ? [actionsRow] : []));
     footerEl.hidden = next !== 'frontier';
   }
 
@@ -412,9 +416,9 @@ export function createRegionCard({
     patchPerk(data.perk);
     patchFeatures(data.features);
 
-    const chipClass = `matchup-chip pill diff-${String(d.label).toLowerCase()}`;
+    const chipClass = `matchup-chip pill diff-${d.surrender ? 'easy' : String(d.label).toLowerCase()}`;
     if (diffChip.className !== chipClass) diffChip.className = chipClass;
-    setText(diffChip, d.label);
+    setText(diffChip, d.word || d.label);
     youFill.style.width = `${youPct}%`;
     enemyFill.style.width = `${100 - youPct}%`;
     enemyFill.style.background = ownerColor;
@@ -429,14 +433,16 @@ export function createRegionCard({
     intelPanel.el.hidden = !data.intel;
     if (data.intel) intelPanel.update(data.intel);
 
+    const fight = data.fightFor; // it yields, but a battle would earn more
     const pct = data.bounty > 0 ? data.crownBonusPct : null; // a share of no bounty is not promised (PLAN-PHASE17 17AF: a scenario without gold)
     // a retake of a region that already holds its crowns earns none again (crowns.js): the medals row would promise gold it never pays, so it goes
     frontierCrowns.hidden = data.parSec == null || data.crownsPayable === false;
     if (data.parSec != null && data.crownsPayable !== false) {
       if (crownRow.el.parentNode !== frontierCrowns) frontierCrowns.insertBefore(crownRow.el, parLine);
       crownRow.update({ earned: null, parSec: data.parSec });
-      setText(crownsLabel, pct ? `Crowns: +${pct}% bounty each` : 'Crowns');
-      setText(parLine, `Par ${formatClock(data.parSec)}${pct ? ` · crowns +${pct}% bounty each` : ''}`);
+      const choice = fight ? `Surrender: ${fight.surrender} crown${fight.surrender === 1 ? '' : 's'}. Fight: up to ${fight.battle}${pct ? `, +${pct}% bounty each` : ''}` : '';
+      setText(crownsLabel, choice || (pct ? `Crowns: +${pct}% bounty each` : 'Crowns'));
+      setText(parLine, choice || `Par ${formatClock(data.parSec)}${pct ? ` · crowns +${pct}% bounty each` : ''}`);
     }
 
     setText(frontierIncome.text, `Income +${formatRate(data.income)}/s${data.inChallenge ? '' : ' forever'}`);
@@ -461,6 +467,7 @@ export function createRegionCard({
       occupiedEl.style.setProperty('--occupier', o.color || '#eb5757');
     }
     surrenderBtn.hidden = !d.surrender;
+    fightBtn.hidden = !fight;
     const q = !d.surrender && !blocked && !data.battleRunning ? data.quick : null;
     quickBtn.hidden = !q;
     if (q) {

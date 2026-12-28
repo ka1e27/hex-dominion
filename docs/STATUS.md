@@ -1111,3 +1111,8 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - A notice with a button does not move by itself (19D, live too): a rival's words, an offer or news that ran out moved "Accept", "Decline" and "Go" by 46 to 134 px just before the press.
   - A wall that opens stays open, and says so (19E, live too): the region that Unrest thins for a player with nothing to fight read Fair for 10 to 50 s at a time, a tenth to a third of the time, and nobody was told. It stays so until it is
     attacked, with a notice and a ▲ on the map. The pace of a campaign is the same.
+  - A surrender is seen, and is a choice (19F, live too, as old as the game): the map says "Surrenders" of a region that would yield (it said "Easy"), and its card offers "Fight" beside "Accept Surrender", as DESIGN 4.8 always
+    said it would; so far two of such a region's three crowns could never be won. One notice tells what a whole visit to the War Council made easier, not only its last purchase.
+  - Every General's skill does something, and Generals hold while nobody is there (19G, live too): four picks of the trees changed nothing at all (the Champion's and the Oracle's fourth level among them); what they offer now was chosen
+    by measurement. In an absence the free General nearest the region holds it (the Militia Captain held them all): of 8 hours away, 0.4-0.7 regions lost instead of 0.7-0.9. Notices and cards name who holds.
+  - What a region gives can be seen before it is taken (19H): the perk's sign on its label and in the Regions list, a Codex page of all of them; the Scout report names the leader. DESIGN.md held against the code: some twenty numbers corrected.

@@ -5,7 +5,7 @@ import { edictMods } from './edicts.js'; // the leaf (PLAN-PHASE5): Drillmasters
 import { GENERALS } from '../config/generals.js';
 import { RENOWN } from '../config/renown.js';
 import {
-  ensureGenerals, generalById, isWounded, addXp, wound, passiveOf, abilityOf, pendingPicks, nextPickOptions, xpToNext, recordGeneralLevels,
+  ensureGenerals, generalById, isWounded, addXp, wound, passiveOf, abilityOf, pendingPicks, nextPickOptions, skillTiers, xpToNext, recordGeneralLevels,
 } from './generalsState.js';
 import { deedBonuses } from './deeds.js';
 import { hasSeafront } from '../world/archipelago.js';
@@ -16,6 +16,11 @@ export * from './generalsState.js';
 export function calledName(name) {
   const words = String(name).split(' ');
   return words.find((w) => !GENERALS.honorifics.includes(w)) ?? words[0];
+}
+
+/** Who commands, by name, in a sentence: "Marshal Osric", or "your Militia Captain" where no General does. */
+export function commanderName(state, id) {
+  return generalById(state, id)?.name ?? `your ${GENERALS.copy.captainName}`;
 }
 
 /** Ids of the Generals commanding a running battle (from `state.battles`, ARCHITECTURE §10.2). */
@@ -188,7 +193,7 @@ export function generalsPanelData(state, world, nowMs) {
     const wounded = isWounded(g, nowMs);
     const run = commanding.get(g.id);
     const trainCost = RENOWN.cost.trainPerLevel * g.level;
-    const tiers = GENERALS.kinds[g.kind].skills;
+    const tiers = skillTiers(g);
     return {
       id: g.id, kind: g.kind, name: g.name, title: GENERALS.kinds[g.kind].title,
       style: g.style, styleName: GENERALS.copy.styleNames[g.style] || '', level: g.level, maxLevel: GENERALS.maxLevel,

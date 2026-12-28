@@ -20,6 +20,7 @@ import { ensureBoons2 } from '../meta/boonsState.js';
 import { attackArenaOpts } from '../meta/frontier.js';
 import { occupy } from '../meta/frontierState.js';
 import { towerRangeMult } from '../battle/features.js';
+import { leaderFor } from '../meta/leaders.js';
 import * as I from '../meta/intel.js';
 
 const worlds = new Map();
@@ -317,6 +318,15 @@ test('scoutReport: rival regions keep neutral Free Folk hamlets at base strength
   assert.equal(report.faction.id, world.regions[rival].faction);
   assert.equal(report.personality, world.factions[world.regions[rival].faction].personality);
   assert.equal(report.personalityLine, INTEL.personalityLines[report.personality]);
+  // the leader who speaks for that rival (PLAN-PHASE19 19H), the one of this dynasty; the Free Folk have a Reeve
+  assert.equal(report.leader, leaderFor(state.seed, state.dynasty.level, report.faction.id).fullName);
+  const third = structuredClone(state);
+  third.dynasty.level = 3;
+  const { leader } = I.scoutReport(third, structuredClone(world), rival, player, enemy); // (a dynasty has a world of its own)
+  assert.equal(leader, leaderFor(state.seed, 3, report.faction.id).fullName);
+  assert.notEqual(leader, report.leader);
+  const folk = frontier(state, world).find((id) => state.owner[id] === 1);
+  assert.equal(I.scoutReport(state, world, folk, player, enemyBattleStats(world, state, folk)).leader, leaderFor(state.seed, state.dynasty.level, 1).fullName);
 });
 
 test('contract: applying sabotageTroopMult to enemyStats.troopMult before buildArena cuts garrisons by 15% and 30%', () => {

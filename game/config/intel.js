@@ -90,7 +90,7 @@ export const INTEL = Object.freeze({
   personalityLines: Object.freeze({
     aggressive: 'Aggressive: attacks early and commits big',
     defensive: 'Defensive: strikes when you overextend',
-    swarm: 'Swarm: many small, fast raids',
+    swarm: 'Swarm: many small raids, one after another',
     passive: 'Passive: never attacks, only supports its own sites',
     undying: 'Undying: holds thickly, strikes once you have spent troops',
     raider: 'Raider: holds lightly, slips away by sea, strikes any coast',

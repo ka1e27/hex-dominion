@@ -2,12 +2,15 @@
 // never typed in game/app/perkInfo.js. These tests compare the card text with what the economy actually applies.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { perkDisplay, dynastyStarText, starEffectsText, pctText } from '../app/perkInfo.js';
+import { perkDisplay, perkRows, dynastyStarText, starEffectsText, pctText } from '../app/perkInfo.js';
 import { offlineCapHours } from '../app/income.js';
 import { offlineEarnings } from '../meta/economy.js';
 import { UPGRADES } from '../meta/upgrades.js';
 import { perkMultipliers } from '../meta/perks.js';
 import { DYNASTY, ECONOMY } from '../config/meta.js';
+import { FACTIONS } from '../config/world.js';
+import { generateWorld } from '../world/generate.js';
+import { codexData } from '../app/codexTopics.js';
 
 const PLAYER = 0;
 /** A one-region world whose only region is owned by the player and carries `perk` (a throne gets `personality`). */
@@ -50,6 +53,26 @@ test('the Throne line quotes its income and the stat the economy gives that fact
   // a capital with no stat mapping (no personality) shows only the income part
   const { world, state } = oneRegion('throne', undefined);
   assert.equal(perkDisplay('throne', world, world.regions[0]).text, `+${pct(perkMultipliers(state, world).income)}% income`);
+});
+
+test("the Codex's page of perks lists every perk of a world as its card words it, and the Throne with every gift a capital can bring (PLAN-PHASE19 19H)", () => {
+  const { numbers } = codexData({}).groups.flatMap((g) => g.topics).find((t) => t.id === 'perks'); // (open from the first minute: the signs are on the map then)
+  assert.deepEqual(numbers, perkRows());
+  const world = generateWorld(7);
+  const rows = new Map(numbers.map(([name, text, icon]) => [name, { text, icon }]));
+  assert.equal(rows.size, 8);
+  for (const region of world.regions) {
+    const { name, text, icon } = perkDisplay(region.perk, world, region);
+    assert.equal(rows.get(name).icon, icon, name);
+    if (region.perk !== 'throne') { assert.equal(rows.get(name).text, text); continue; }
+    const [income, second] = text.split(', ');
+    const [amount, ...stat] = second.split(' ');
+    assert.ok(rows.get(name).text.startsWith(`${income}, ${amount} `) && rows.get(name).text.includes(stat.join(' ')), `${text} / ${rows.get(name).text}`);
+  }
+  for (const f of FACTIONS) { // the rivals of the later dynasties too
+    const gift = perkMultipliers({ owner: [PLAYER] }, oneRegion('throne', f.personality).world);
+    if (gift.speed > 1) assert.match(rows.get('Throne').text, /march speed/);
+  }
 });
 
 test('an unknown perk id has no effect text', () => {

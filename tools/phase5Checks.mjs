@@ -274,13 +274,18 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     await q((id) => window.__hd.startBattle(id), foe);
     ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag('a battle under Iron Will is live'));
     await sleep(600);
-    ok(await pressSel('.power-btn.is-locked') && await t.waitFor(() => [...document.querySelectorAll('.toast:not(.is-out) .toast-message')].some((e) => /Iron Will, your founding Challenge/.test(e.textContent)), 1500), tag('a press on a locked power names Iron Will'));
-    ok(await q(() => ![...document.querySelectorAll('.toast:not(.is-out)')].some((e) => /Unlock this power/.test(e.textContent))), tag('and sends nobody to the War Council'));
-    const still = () => q(() => [...document.querySelectorAll('.toast:not(.is-out)')].some((e) => /ability still works/.test(e.textContent)));
-    const has = await still();
+    // the notice stands for 1.8 s: its words are taken once and read here (on a busy machine it had gone before the third question about it was asked)
+    const refusal = async (without = '') => {
+      if (!(await pressSel('.power-btn.is-locked'))) return '';
+      const seen = await t.waitFor((no) => { window.__refusal = [...document.querySelectorAll('.toast:not(.is-out)')].map((e) => e.textContent).find((w) => /Iron Will, your founding Challenge/.test(w) && !(no && w.includes(no))); return !!window.__refusal; }, 1500, without);
+      return seen ? q(() => window.__refusal) : '';
+    };
+    const said = await refusal();
+    ok(!!said, tag('a press on a locked power names Iron Will'));
+    ok(!!said && !/Unlock this power/.test(said) && await q(() => ![...document.querySelectorAll('.toast:not(.is-out)')].some((e) => /Unlock this power/.test(e.textContent))), tag('and sends nobody to the War Council'));
+    const still = 'ability still works';
     await q(() => { window.__hd.battle.player.ability = null; }); // as under the Militia Captain
-    await pressSel('.power-btn.is-locked');
-    ok(has && !(await still()), tag("it promises the General's ability, and not to the Militia Captain, who has none"));
+    ok(!!said && said.includes(still) && !!(await refusal(still)), tag("it promises the General's ability, and not to the Militia Captain, who has none"));
 
     const errs = t.unexpected();
     ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));

@@ -7,13 +7,24 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BOUNTY_FRACTION_PER_CROWN, CROWN_TEXT } from '../config/crowns.js';
-import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
+import { CROWN_BONUS_PCT, CROWN_CHOICE, crownChoice } from '../app/crownCopy.js';
+import { crownsForSurrender, crownCount } from '../meta/crowns.js';
 
 const GAME = fileURLToPath(new URL('..', import.meta.url));
 
 test('CROWN_BONUS_PCT is BOUNTY_FRACTION_PER_CROWN as a percentage', () => {
   assert.equal(CROWN_BONUS_PCT, Number((BOUNTY_FRACTION_PER_CROWN * 100).toFixed(1)));
   assert.ok(CROWN_BONUS_PCT > 0 && CROWN_BONUS_PCT <= 100);
+});
+
+test('what the card says a surrender earns is what accepting one pays, and a battle can earn every crown (PLAN-PHASE19 19F)', () => {
+  assert.equal(CROWN_CHOICE.surrender, crownCount(crownsForSurrender()));
+  assert.equal(CROWN_CHOICE.battle, crownCount({ victory: true, swift: true, unbroken: true }));
+  assert.ok(CROWN_CHOICE.battle > CROWN_CHOICE.surrender, 'or there would be nothing to choose');
+  assert.equal(crownChoice(true, null, true), CROWN_CHOICE);
+  assert.equal(crownChoice(false, null, true), null, 'it does not yield: Attack');
+  assert.equal(crownChoice(true, 'no-passable-border', true), null, 'nobody can march there: it can only be accepted');
+  assert.equal(crownChoice(true, null, false), null, 'a region taken back holds its crowns already');
 });
 
 /** Every non-test source file under game/ui, game/scenes and game/app, with comment lines dropped. */

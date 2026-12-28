@@ -3,7 +3,7 @@
 // forced loss / win where the outcome itself is not what is being checked) and to read state.
 //   a. a raid is announced: a toast with Go and a countdown, the war band on the map, the region's card says "Under attack"; a real press on Go
 //   b. it arrives: the defense opens (Go was pressed), site 0 is the enemy's war-band camp, the HUD counts the siege down ("Hold")
-//   c. Map: the defense runs on unwatched and the Captain (the steward) commands it
+//   c. Map: the defense runs on unwatched and its commander (the steward) holds it; the region's card says who
 //   d. a defense won: back on it from the tray, the siege runs out with the keep held: "Defended", Continue pays the reward; under Iron Frontier
 //      ("Defenses won pay ×2 gold and Renown") the card's reward is the toast's paid amount (it showed half, PLAN-PHASE17 17J)
 //   e. a defense lost: "Region lost", the region is OCCUPIED (its fortification and Work move to the occupier, its prosperity is frozen)
@@ -85,13 +85,23 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     ok(await t.waitFor(() => /Hold \d+:\d\d/.test(document.querySelector('.battle-swift')?.textContent || ''), 3000), `defense ${name}: the HUD counts the siege down`);
     if (!d) return;
 
-    // c. Map: the Captain holds it while nobody watches
+    // c. Map: its commander holds it while nobody watches
     await sleep(400);
     ok(await pressSel('.battle-map'), `defense ${name}: a real press on Map`);
     ok(await t.waitFor(() => window.__hd.scene === 'world', 8000), `defense ${name}: back on the map, the defense still running`);
+    const holder = await q(async (to, id) => {
+      const hd = window.__hd;
+      const by = hd.battles.get(id)?.commander;
+      hd.selectRegion(to);
+      await new Promise((r) => setTimeout(r, 500));
+      const text = document.querySelector('.region-card-threat-text')?.textContent ?? '';
+      hd.selectRegion(null);
+      return { text, who: hd.state.generals.roster.find((g) => g.id === by)?.name ?? 'your Militia Captain' };
+    }, T, d.id);
+    ok(holder.text === `Under attack: ${holder.who} holds it.`, `defense ${name}: the region's card says who holds it ("${holder.text}")`);
     await sleep(4000);
     const stew = await q((id) => { const r = window.__hd.battles.get(id); return r ? { memo: !!r.battle.steward, t: r.battle.t, result: r.battle.result || null } : null; }, d.id);
-    ok(!!stew && stew.memo, `defense ${name}: the Captain (the steward) commands it while unwatched (its memo is in the battle)`);
+    ok(!!stew && stew.memo, `defense ${name}: the steward commands it while unwatched (its memo is in the battle)`);
     ok(!!stew && stew.result == null, `defense ${name}: and it holds meanwhile (t ${stew && stew.t.toFixed(1)} s)`);
     ok(await q(() => { const c = document.querySelector('.battle-tray'); return !!c && !c.hidden && /^Defense of /.test(c.querySelector('.tray-chip')?.getAttribute('aria-label') || ''); }), `defense ${name}: the tray shows it as a defense`);
 

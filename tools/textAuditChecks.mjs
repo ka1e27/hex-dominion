@@ -500,7 +500,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
       await panel('Regions', '.hud-regions', '.regions', '.regions-close', '05-regions', async () => {
         const rows = await q(() => [...document.querySelectorAll('.region-row')].filter((e) => e.getClientRects().length && e.querySelector('.region-row-chance')).map((e) => { // (17AK)
           const words = (s) => { const r = document.createRange(); r.selectNodeContents(e.querySelector(s)); return [...r.getClientRects()].filter((b) => b.width > 0.5); };
-          const [name] = words('.region-row-name'); const says = words('.region-row-chance'); const [box, by] = ['.region-row-main', '.region-row-status'].map((s) => e.querySelector(s).getBoundingClientRect());
+          const line = words('.region-row-name'); const name = { width: Math.max(...line.map((b) => b.right)) - Math.min(...line.map((b) => b.left)) }; const says = words('.region-row-chance'); const [box, by] = ['.region-row-main', '.region-row-status'].map((s) => e.querySelector(s).getBoundingClientRect());
           return { what: `${e.querySelector('.region-row-name').textContent}, ${e.querySelector('.region-row-chance').textContent}`, lines: says.length, spare: Math.round(box.width - name.width), ragged: says.some((b) => Math.abs(b.right - by.right) > 1), over: Math.round(10 * (by.right - e.getBoundingClientRect().right + parseFloat(getComputedStyle(e).paddingRight) + parseFloat(getComputedStyle(e).borderRightWidth))) / 10 };
         }));
         const odd = rows.filter((r) => (r.lines > 1 && r.spare > 1) || r.ragged || r.over > 0.5);

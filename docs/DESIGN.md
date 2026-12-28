@@ -73,8 +73,9 @@ capital.
 
 ### 3.2 Regions
 - ~28 regions (dynasty 1), organic shapes from terrain-weighted flood fill.
-- **Region size grows with distance from the player's start**: near-start regions ~18–25 land
-  tiles and 3–4 settlements; far regions ~35–50 tiles and 6–8 settlements.
+- **Region size:** about 25 land tiles and 3 or 4 settlements next to the start, about 30 tiles and 4 or 5 settlements in the
+  middle of the continent, and smaller again at its far end (15–22 tiles). A single region has 10 to 70 tiles. How hard a region
+  is comes from its tier, not from its size.
 - Each region has: a generated name, one **keep** (its capital), 2–7 other settlements, a
   **tier** (graph distance from the start region), an owner, income, bounty, and a **perk**.
 
@@ -83,15 +84,15 @@ capital.
 |---|---|---|---|---|
 | 0 | **You** (player realm) | Azure `#3d7ef0` | star | — |
 | 1 | **Free Folk** | Stone `#a19c92` | wheat | passive: never attacks, grows slowly, reinforces |
-| 2 | **Crimson Legion** | Crimson `#c63932` | sword | aggressive: attacks early and often, commits big |
+| 2 | **Crimson Legion** | Crimson `#c63932` | sword | aggressive: attacks early, commits everything it has |
 | 3 | **Violet Covenant** | Violet `#6d1b99` | eye | defensive: extra forts & towers, counterattacks when you overextend |
-| 4 | **Amber Horde** | Amber `#f29e38` | sun | swarm: fast growth, many small attacks, fast marches |
+| 4 | **Amber Horde** | Amber `#f29e38` | sun | swarm: decides fastest and strikes first, many small raids one after another (its troops grow and march like everyone's) |
 
 - Faction colours are chosen so that every pair is ≥ 15 CIEDE2000 apart under deuteranopia,
   protanopia and tritanopia (≥ 20 normally); a unit test enforces this. Emblems carry identity too,
   so banners are large with a dark under-stroke.
-- The player starts in one coastal region near an edge. Tier 1–2 regions around it belong
-  to the Free Folk (a gentle start). The rest of the map is split into three contiguous
+- The player starts in one coastal region near an edge. The tier 1 regions around it and about
+  70 % of tier 2 belong to the Free Folk (a gentle start). The rest of the map is split into three contiguous
   sectors, one per rival faction, each with a **capital region** deepest in its sector.
 - **Decapitation:** conquering a faction's capital reduces the strength of all its
   remaining regions by 30%. Going for the throne early is a real strategic option.
@@ -103,7 +104,8 @@ reward you can see.
 
 ### 3.5 Region perks
 Each region carries one perk chosen by its dominant biome; capitals carry a stronger unique
-perk. Perks stack additively and are shown with an icon on the map and the region card.
+perk. Perks stack additively and are shown with an icon on the region's label on the map, beside its name in the Regions
+list and on its card, and the Codex has a page of all of them ("Region perks", open from the start; PLAN-PHASE19 19H).
 
 | perk | from biome | effect |
 |---|---|---|
@@ -161,7 +163,7 @@ of the world dims, and the fight plays out on the real terrain. Winning floods t
 with your colour in place.
 
 ### 4.1 The arena
-- The target region's tiles, plus your own tiles within 4 hexes of it.
+- The target region's tiles, plus your own tiles within 2 hexes of it.
 - Your forces: a **War Camp** (always placed on your side of the border, nearest the enemy
   keep) holding your expedition army, plus any of your own settlements inside the arena
   (with a partial garrison).
@@ -207,7 +209,7 @@ the enemy).
 ### 4.4 Movement and combat (deterministic — no dice anywhere)
 - Squads march along the cheapest hex path. Terrain costs: road 0.55, grassland 1.0,
   beach/savanna 1.1, hills 1.5, forest 1.6, snow 1.4, marsh 1.8; crossing a river +0.8;
-  mountains and water impassable. Base speed 1.1 hexes/s on cost 1.0.
+  mountains and water impassable. Base speed 0.9 hexes/s on cost 1.0.
 - **Strength** of one troop = attack × defence of its owner (the defender at a settlement
   also multiplies by the settlement's defence). Fights trade strength 1:1:
   `30 vs 20` at equal stats leaves `10`. This is the rule players can do in their heads.
@@ -230,8 +232,8 @@ the enemy).
     no-man's-land** (drawn untinted with a dashed edge) so that at least one ordinary
     settlement can be attacked first. It is neutral in the rules too, so no squad ever
     crosses enemy land.
-  - **Border marches stay short:** at most 3 tiles, the shortest strip to the nearest soft
-    site, and never along the keep. They exist only to open a first target. They never link
+  - **Border marches stay short:** at most 3 tiles (up to 6 only where no attack would be
+    possible otherwise), the shortest strip to the nearest soft site, and never along the keep. They exist only to open a first target. They never link
     your own settlements together; a settlement cut off from the War Camp fights from where
     it stands.
 - **Interception:** opposing squads that meet in the field stop and fight. You can catch a
@@ -289,11 +291,12 @@ Winning a region's battle awards up to three crowns:
 | **Unbroken** | win without the enemy capturing any settlement you held **when the battle began** (sites you capture mid-battle and lose again don't count) |
 
 - **Par time** comes from the tier band, calibrated by the balance harness to each band's
-  median winning battle, so a competent player earns Swift about half the time (the values are
-  in `game/config/crowns.js`, around 1:25–1:30).
+  median winning battle, so a competent player earns Swift about half the time: 0:43 in tier 1,
+  1:54 in tier 2, 2:16 in tiers 3–5, 2:44 from tier 6 on, 3:27 for a capital (`game/config/crowns.js`).
 - **Reward:** each crown adds +25% of the conquest bounty, which is realm-sized (§5.1).
 - **Surrender:** accepting a surrender (§5.3) awards Victory only. That makes it a real
-  choice: the instant win, or fight for the full bounty.
+  choice: the instant win, or fight for the full bounty. So the card offers both, "Accept
+  Surrender" and "Fight", and says what each earns.
 - **In battle,** the timer shows the Swift par as a countdown ("0:31 · Swift 0:43"), so Swift
   is a goal you can chase. It dims once missed.
 - Crowns are fixed once the region is conquered. Retries after a loss count only the
@@ -318,10 +321,10 @@ Winning a region's battle awards up to three crowns:
   up to an offline cap), plus a one-time **bounty** for each conquest.
 - Region income rises gently with depth; capitals pay extra. Exact numbers live in
   `game/config/meta.js`.
-- **Bounty = about 90 s of your realm's *total* income at the moment of conquest × bounty
+- **Bounty = 51 s of your realm's *total* income at the moment of conquest × bounty
   multipliers** (Plunder, Harbour, dynasty stars). Tying it to the whole realm keeps the bounty,
-  Plunder, Harbour and crowns (§4.8) meaningful at every stage of the campaign. The exact
-  seconds are tuned in config.
+  Plunder, Harbour and crowns (§4.8) meaningful at every stage of the campaign
+  (`ECONOMY.bountySeconds`).
 - Returning after ≥ 60 s away shows a **Welcome back** card: time away and gold earned.
   When the return lands in a battle (Continue resumes one), the card waits for the map, then shows once it is calm; an
   absence before the card is seen adds to it, a return to the tab while it waits included (PLAN-PHASE17 17I, 17J).
@@ -347,7 +350,7 @@ Three tabs, each item shows level, current → next effect, and cost (exponentia
   effect, shorter cooldown). Rally levels here too.
 
 **What a purchase made easier is marked.** When something the player buys or chooses lowers a frontier region's label (Hard to Fair), a green ▲ stands beside it: a level here, a Work, a General
-trained or healed, a mercenary hired, a Legacy, a Boon. A notice names it once the panel closes, and the marks stay for 20 s from then. A General's skill moves no label: the card credits its commander by level.
+trained or healed, a mercenary hired, a Legacy, a Boon. A notice names it once the panel closes (all of the visit's purchases in one; a region that has come to offer its surrender first), and the marks stay for 20 s from then. A General's skill moves no label: the card credits its commander by level.
 
 No upgrade is a strict prerequisite for another. Costs rise so that later regions require
 spending idle income, which is what makes the idle half matter.
@@ -356,6 +359,7 @@ spending idle income, which is what makes the idle half matter.
 Every region card shows your **Army Power** against the region's **Strength**, with a label:
 Easy / Fair / Hard / Deadly. If you outmatch a region by ≥ 3×, it **offers surrender**:
 conquer it instantly without a battle. (Makes second dynasties fast in the early game.)
+The map, the card and the Regions list then say "Surrenders" instead of the label.
 Surrender is never offered before you have won your first battle, so the tutorial battle
 always happens.
 - **A wall opens by itself (Unrest).** When no frontier region reads Easy or Fair for 90 s of play, the weakest of them falls into Unrest: its garrisons thin (20 % a minute, 40 % at most) until it reads
@@ -385,8 +389,9 @@ and settings; everything else resets onto a **new continent** with tougher enemi
 
 **Pacing philosophy:** waits stay short (no wait over about 40 min between conquests), and
 length comes from the dynasty loop, not from walls. The first continent is a fast hook of
-about 1.4 h of play. Each later dynasty runs somewhat longer (about 1.3–1.4× the first:
-tougher enemies), with stars and open surrenders making its early regions fast.
+about 1.1 h of play. The next dynasties run somewhat longer (1.4 h and 1.3 h: tougher enemies), with
+stars and open surrenders making their early regions fast. (Medians of 8 worlds at a person's pace, December 2026:
+`node tools/campaign.mjs --policy=human --seeds=1,2,3,4,5,6,7,8 --dynasties=3`; the longest wait was 27 minutes.)
 
 Each star: about +3% income and +3% bounty (one clear effect; the numbers are in config).
 Stars earned = 3 + the dynasty level just completed.
@@ -418,7 +423,7 @@ Regions you hold grow prosperous over wall-clock time, including while you're aw
 Two gold actions on a frontier region's card. They turn the difficulty label into a lever: a
 choice between broad upgrades and a surgical push on the one region you want next.
 
-**Scout** (one-off, cheap: about 30 s of current income; free on the tutorial region).
+**Scout** (one-off, cheap: 20 s of current income, at least 20 gold; free on the tutorial region).
 The card starts with a single small *Scout* button under the difficulty bar. Scouting
 reveals:
 - **Composition:** every settlement with its type and starting garrison, forts and towers
@@ -529,13 +534,13 @@ Sequence (details in PLAYFEEL §4):
    - drag from the War Camp (green arrow = capture)
    - choose how much to send (1–4 or the bar)
    - capture to grow troops, and take the keep to win
-   - send from several settlements at once (click or tap to select; shift-drag lasso; `A`
-     for all)
+3. **From battle 2 on, one control at a time** (one that is not followed ends by itself and leaves that battle to the player):
+   - send from several settlements at once (click or tap to select; shift-drag lasso; `A` for all)
    - **Rally**: what it does and how to aim it
-3. **Battle 2:** supply lines (auto-send), front lines ("you can only attack where your land
-   touches theirs"), pause and speed.
-4. **Battle 3 and later, as each unlocks:** Firestorm and the other powers (hotkeys
-   Q/W/E/R/T, aiming, cooldowns), clearing a selection (right-click or Esc).
+   - supply lines (auto-send), front lines ("you can only attack where your land touches theirs", when one is in the way),
+     pause and speed
+4. **As each unlocks:** Firestorm (the other powers explain themselves on their buttons and in the Codex), clearing a selection
+   (right-click or Esc).
 5. **World, as each becomes relevant:** the War Council after the first victory, Scout on
    the first unscouted frontier card, Region Works after the third conquest, Found a Dynasty
    when the continent is yours.
@@ -746,7 +751,7 @@ The map is the progress bar: you should *see* your empire grow and work.
 - **Caravans:** little carts with cloth in your colour roll along the roads from your
   settlements to their region's keep, then keep to keep toward your home capital. Income made
   visible:
-  - Density scales with income.
+  - Density scales with the income of the region's tier (Works and Prosperity show in other ways).
   - At most 40 on screen.
   - Faint dust behind them.
   - Hidden at far overview zoom; drawn as tiny dots between zooms.
@@ -831,8 +836,8 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
 - An occupied region becomes the attacker's. Its income stops, and its **prosperity is frozen,
   not erased**.
 - Its fortifications and Works now **fight for the occupier**: their towers shoot you.
-- It shows as a frontier target, "Occupied by the Amber Horde: Retake". Its garrison is the
-  surviving war band plus the captured defenses.
+- It shows as a frontier target, "Occupied by the Amber Horde: Retake". Its garrison is what
+  the region has under a rival, plus the captured fortifications.
 - **Retaking it** restores income, the frozen prosperity, and every building. Retaking pays
   Renown.
 
@@ -844,8 +849,8 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
 | Fortification | per level |
 |---|---|
 | **Arrow Tower** (I–III) | a real tower site in the region; range and volley rate grow |
-| **Walls** (I–III) | the keep and forts defend ×1.25 / ×1.5 / ×1.8 |
-| **Militia Hall** (I–III) | militia garrisons +40% / +80% / +120%, and they refill faster |
+| **Walls** (I–III) | the keep and forts defend ×1.5 / ×1.65 / ×1.85 |
+| **Militia Hall** (I–III) | militia garrisons +60% / +100% / +140%, and they refill faster |
 | **Beacon** (I–II) | +20 s / +40 s of warning before an attack; your squads +10% speed in this region's defenses |
 
 - When a region falls, its fortifications are captured with it (§10.2) and returned when you
@@ -886,7 +891,8 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
   **commander**: a General (§10.8), or a basic Militia Captain.
 - **Its aim, per the user: keep your troops and buildings alive as long as possible:**
   - reinforce threatened sites early
-  - pull troops back into defensible sites (keep, forts, towers)
+  - pull troops back into defensible sites (keep, forts, towers). No General does this yet
+    (`GENERALS.steward.tacticsFromLevel`: with it a level-10 General held 98 % of the raids, and there was nothing left to defend)
   - never send into a losing fight
   - retake a site only with clear odds (≥ 1.5×)
   - use defensive powers (Bulwark, Levy) when they're ready
@@ -946,7 +952,11 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
 ### 10.10 While you're away (per the user: only a gentle trickle)
 - Attacks don't happen live while the game is closed. On your return, a reduced number of
   attacks (about one-fifth of the live rate) are **resolved automatically** from your
-  fortifications, militia and stationed Generals.
+  fortifications, your militia and your Generals: the free one nearest the region holds it, as in a live raid (one still
+  wounded at that hour does not; with none, or under Lone Banner, the Militia Captain does). Nobody earns XP or is wounded.
+  Until PLAN-PHASE19 19G the Captain held every one of them. Over 8 hours away a Marshal of level 1 brings the regions
+  lost from about 0.8 to 0.5.
+- A war band already on the march when the game closes stays what it is: the gentle first raid, or one thinned by Deserters (19G).
 - An absence starts at a minute (the welcome-back card's): a tab switch or a quick reload resolves nothing, and the raids
   and a Vendetta on the march keep marching (PLAN-PHASE17 17I).
 - **Limits on losses:**
@@ -962,9 +972,9 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
 | General | Joins | Style | Passive (while commanding) | Active (once per battle) |
 |---|---|---|---|---|
 | **Marshal** (seeded name, e.g. "Marshal Edric") | at the start | Stalwart | your settlements +15% defence | **Shield Wall:** Bulwark on every settlement you hold, for 5 s |
-| **Crimson Champion** (seeded, e.g. "Gorran Redhand") | when you topple the Crimson capital | Bold | squads +15% strength when assaulting settlements | **Charge:** your next 3 squads march +50% faster and hit +30% harder |
+| **Crimson Champion** (seeded, e.g. "Gorran Redhand") | when you topple the Crimson capital | Bold | squads +4% strength when assaulting settlements | **Charge:** your next 3 squads march +50% faster and hit +30% harder |
 | **Violet Oracle** (e.g. "Sister Veyl") | when you topple the Violet capital | Cunning | power cooldowns −20% | **Foresight:** every enemy squad's target is revealed and enemy squads march −30% for 8 s |
-| **Amber Outrider** (e.g. "Tamsin of the Steppe") | when you topple the Amber capital | Swift | squads +20% march speed | **Raid:** a free squad (about 15% of the camp's starting troops) rides from your strongest site to the target |
+| **Amber Outrider** (e.g. "Tamsin of the Steppe") | when you topple the Amber capital | Swift | squads +20% march speed | **Raid:** a free squad (45% of the camp's starting troops) rides from your strongest site to the target |
 | **Mercenary** (up to 2, hired with Renown) | on hire | a seeded style | one smaller passive (+10% camp troops, +10% speed, or +10% defence) | **Pay the Bonus:** +20% troops at the camp |
 
 **Levels 1–10.** XP comes from battles commanded:
@@ -972,10 +982,14 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
 - a defense won: 80
 - a loss: 40
 
-Each level adds +2% to the passive. At **levels 2, 4, 6, 8 and 10** you pick **1 of 2 skills** from that General's tree; the choice is permanent, and a respec costs Renown. Skills change the active, the passive or the steward. Examples:
-- *Marshal:* "Shield Wall lasts 8 s" or "Shield Wall also heals 10% of garrisons"
+Each level adds 6% of the passive's own value (the Marshal's +15% is +23% at level 10). At **levels 2, 4, 6, 8 and 10** you pick **1 of 2 skills** from that General's tree; the choice is permanent, and a respec costs Renown. Skills change the active, the passive or the steward. Examples:
+- *Marshal:* "Shield Wall lasts 2 s longer" or "Shield Wall heals 10% of garrisons"
 - *Outrider:* "Raid sends two squads" or "Raid squads ignore tower fire"
-- *Steward skills,* such as "Stalwart: never abandons a fort" or "Bold: counterattacks at 1.3× instead of 1.5×"
+- *Steward skills:* "Steward never abandons a fort", "Steward sees 4 s further ahead", "Steward thinks faster"
+
+**Every pick does something, whatever was picked before it** (PLAN-PHASE19 19G; a unit test tries every path through every
+tree). Where a skill could come twice and mean nothing the second time, the pick offers another one instead (the Outrider's
+sixth level). "Steward thinks faster" counts again each time.
 
 **Steward quality** improves with level: faster thinking and looking further ahead. A level-1 General already holds better than the Militia Captain.
 
@@ -1076,7 +1090,7 @@ The Phase 4 problem: there was no goal between "this battle" and "this continent
   - A lost or retreated *attack* breaks it (a defense retreat does not, PLAN-PHASE5 §5E).
   - All it does is raise bounties: where no gold is paid (five of the six scenarios) it counts in silence, with no flame and no word (PLAN-PHASE17 17AF).
   - It shows as a flame chip under the gold.
-- **Deeds:** 12 deeds with 29 tiers, kept forever in `state.generals.deeds` (they survive dynasties and New Realm). Each earned tier gives a small capped permanent bonus, about +10% power-equivalent in total. Shown in the Realm panel.
+- **Deeds:** 15 deeds with 36 tiers, kept forever in `state.generals.deeds` (they survive dynasties and New Realm). Each earned tier gives a small capped permanent bonus, about +10% power-equivalent in total. Shown in the Realm panel.
 - **Grudges and Vendettas:**
   - **Grudge:** each rival leader has 0–100. Taking a region adds +16 (+12 rarely filled before the capital fell), a capital +40. Beaten raids, sabotage and Duels add smaller amounts. It decays slowly while you play.
   - **Warning at 50:** a voice line.

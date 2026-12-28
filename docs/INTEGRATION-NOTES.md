@@ -1298,6 +1298,20 @@ parent. Browsers without `cqw` get 12 px letters (the rules stand in `@supports 
 - Never let it into `difficulty` itself: the label is what bounties, contracts, Quick Conquest, the Unrest's choice and the ▲ marks go by. A region would get "Deadly", and pay for it, by being lost to.
 - The numbers are measured: `node tools/defeatAudit.mjs` (exit 1 when the law is off). To be run again after a change of the battle rules or of the odds.
 
+**A frontier region's difficulty, read once** (PLAN-PHASE19 19F): the scene asks `readDifficulty(id)` (scenes/world.js), never `difficulty()` itself, for what the map, the card and the ▲ marks say: with the card's commander credited, no surrender while the
+region's battle is being fought, and `word` = `labelWord(d)` (meta/progression.js), the one word written for it. The Regions list gets the same through `commanderFor` and `fighting`. `card.fightFor` (app/crownCopy.js `crownChoice`) = `{ surrender, battle }`, the
+crowns either way pays, or null: with it the card shows "Fight" (`.region-card-fight`, `onAttack`) beside "Accept Surrender". `noteEasier` collects the regions of a whole visit to a panel (`easierNews`); `refreshDerived` empties it once no panel is open.
+
+**A General's skills** (PLAN-PHASE19 19G): `general.skills` keeps the place (0 or 1) of each pick, never its id; read them with `skillIds(general)`, the options with `skillTiers(general)` or `nextPickOptions(general)` (meta/generalsState.js),
+never from `GENERALS.kinds[..].skills` itself: an option listed there as an array is the first of them that no earlier pick has taken. A skill that can come twice must count twice (`thinkFast`: `** count` in battle/steward.js).
+`meta.generals.test.js` walks every path and names each pick that changes nothing. `commanderName(state, id)` (meta/generals.js) is who commands, in a sentence: "Marshal Osric", "your Militia Captain".
+
+**Who holds against a raid** (PLAN-PHASE19 19G; DESIGN 10.10, 10.11): live, `defenderNow(raid)` (app/frontierLoop.js) for the battle and for the odds on the card alike; in an absence, `resolveAway` asks `nearestFreeGeneral` at the hour of each raid. Both go
+through `commanderFor` of meta/edicts.js (Lone Banner). A raid already marching keeps `first` and `deserted` in the absence.
+
+**Perk signs** (PLAN-PHASE19 19H): `PERK_GLYPHS` and `drawPerkGlyph` (render/featureGlyphs.js) are the canvas shapes on a label (`datum.perk`, set by the scene for frontier regions only; part of the label's bake key); the interface uses the icons of
+the same shapes in ui/icons.js. A row of the Regions list has `perk: { icon, name }` or null. `perkRows()` (app/perkInfo.js) builds the Codex page from the config; a number row of a Codex page may be `[name, text, icon]`.
+
 **Unrest** (Phase 11b, PLAN-PHASE19 19E; DESIGN 5.3): `state.unrest = { idleSec, target, thin, toasted }`, no more. The target is thinning while `idleSec` has run out (`thins()` in meta/unrest.js), and only holds what it lost while it
 has not: `tickUnrest` sets the clock to 0 while the target itself is the only region that reads Easy or Fair. It returns `eased` once, in the tick in which the thinning got it there.
 - `createUnrestLoop` says it (`UNREST.copy.eased`, the notice's id is `easier`, like a purchase's) and calls `onEased`: `worldScene.markEased(id)`, whose 20 s begin on the map (`improvedUntilMs = Infinity` while a battle is in view).
