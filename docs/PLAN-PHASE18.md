@@ -253,6 +253,13 @@ All 36 parts; seven failed. Two faults were the game's (the first is live too, o
   - A garrison of 100 grew by 2 while the slow engine dragged: the part that was sent is what counts now.
 - Tests: playtest (Attack stands still, in every frame from the card's first one; two more windows), ui.works, ui.dialogs (new). 4 mutations, each caught.
 
+## The last gate (2026-12-28, the final game code)
+- Chrome: 54 of 56 parts passed, 9550 checks. The other two were the checks' own; the game did what they asked, only later than they looked:
+  - `textaudit` (late): what the War Council says after a purchase was looked at once, 0.3 s after the press. It can be read after 75 ms, on a page 15 times slower after 0.41 s. The check waits for it now (it stays for 4 s).
+  - `phase7` (desktop): a press of 90 ms on a Boon card lay between two frames of a busy machine, so no frame showed it dimmed. The mouse stays down until one has.
+  - Both pass now, `phase7` on a page 6 times slower as well (it failed there every time) and in Safari's engine. 4 mutations, each caught.
+- Safari's engine: all 36 parts were run; those that failed pass since 18R.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`

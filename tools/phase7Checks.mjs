@@ -22,7 +22,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
   const tag = (s) => `phase7 ${name}: ${s}`;
   const shoot = process.env.PHASE7_SHOTS !== '0';
   const shot = async (n) => { if (shoot) { await t.page.screenshot(`${OUT}/${name}-${n}.png`); console.log(`  shot ${OUT}/${name}-${n}.png`); } };
-  const press = async (x, y) => {
+  const press = async (x, y, until) => { // (`until`: the mouse stays down until the page says so, 2 s at most)
     if (mobile) {
       await t.page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
       await sleep(80);
@@ -31,6 +31,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       await t.page.mouse('mouseMoved', x, y, 'none', 0);
       await t.page.mouse('mousePressed', x, y, 'left', 1);
       await sleep(90);
+      if (until) await t.waitFor(until, 2000);
       await t.page.mouse('mouseReleased', x, y, 'left', 0);
     }
   };
@@ -41,7 +42,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     const r = e.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }, sel, txt || null);
-  const pressSel = async (sel, txt) => { const c2 = await settledCentre(() => centre(sel, txt), sleep, t.page); if (!c2) return false; await press(c2.x, c2.y); await sleep(250); return true; };
+  const pressSel = async (sel, txt, until) => { const c2 = await settledCentre(() => centre(sel, txt), sleep, t.page); if (!c2) return false; await press(c2.x, c2.y, until); await sleep(250); return true; };
   const shown = (sel) => q((s) => { const e = document.querySelector(s); return !!e && !e.hidden && !e.closest('[hidden]') && e.getClientRects().length > 0; }, sel);
   const boons = () => q(() => JSON.parse(JSON.stringify(window.__hd.state.boons2)));
   const draftCards = () => q(() => [...document.querySelectorAll('.boon-draft .boon-card')].map((c) => ({ id: c.dataset.boon, frame: c.dataset.rarity, text: c.textContent })));
@@ -152,7 +153,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       };
       look();
     }, pickId);
-    ok(await pressSel(`.boon-card[data-boon="${pickId}"]`), tag(`a press on ${pickId}`));
+    ok(await pressSel(`.boon-card[data-boon="${pickId}"]`, null, () => window.__pick.dims < 0.97), tag(`a press on ${pickId}`)); // (a press of 90 ms can lie between two frames of a busy machine: then no frame shows it)
     ok(await t.waitFor(() => { const d = document.querySelector('.boon-draft'); return !!d && d.hidden; }, 5000), tag('the draft closes after the pick'));
     const pick = await q(() => window.__pick);
     ok(pick.lifts > 1.02 && pick.others < 0.6, tag(`the chosen card lifted and the others fell away (${pick.lifts.toFixed(2)} times its size; the others down to ${pick.others.toFixed(2)})`));

@@ -485,7 +485,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
           if (max !== await q(() => document.querySelector('.council-buymax').getAttribute('aria-pressed') === 'true')) await t.clickSel('.council-buymax');
           await sleep(300); // (the prices follow)
           ok(await t.clickSel(`.upgrade-card:not([hidden]) .upgrade-card-buy[aria-label*="${name}"]`), tag(`${name}, ${what}`));
-          await sleep(300);
+          await t.waitFor(() => +getComputedStyle(document.querySelector('.council-status')).opacity > 0.9, 2000); // (it fades in, and stays for 4 s: the first frames after a purchase are long ones on a busy machine)
           const said = await q(() => {
             const e = document.querySelector('.council-status'); const b = e.getBoundingClientRect(); const on = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
             const under = [...document.querySelectorAll('.council-list .upgrade-card-buy')].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect()).filter((r) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top).length;
