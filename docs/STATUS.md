@@ -1074,3 +1074,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     card came until the game was opened again. A squad could vanish at a hamlet that a rival was storming (very rare), and the last half troop of a squad worn down by arrows was not counted.
     A tick that fails no longer stops anything. New: tools/battleFuzz.mjs, thousands of random battles against rules that must always hold; 39 of them are a unit test.
   - A Deed that was earned but not told yet when the game was closed was never told (18C, live too). The save keeps it now.
+  - A region that beat you says so (18D). Its card said "about 3 in 4" again after a defeat, and the same army loses there again: the next attack is won a third as often as the card says, after two
+    defeats a fifth. The defeat card and the region's card say the odds of the same attack again, until the army has clearly grown. Measured in 117 worlds, 28 of them never seen by the rule.

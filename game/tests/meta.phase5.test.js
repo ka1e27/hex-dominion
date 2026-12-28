@@ -312,9 +312,13 @@ test('Quick Conquest lost: it costs what any lost battle costs, and hands the ca
   assert.equal(Q.stepQuickConquest(job).done, true);
   assert.equal(job.battle.result, 'retreat');
   trackerOf(job.battle).capturesByType.fort = 1; // one taken before the retreat
+  s.stats.battlesWon = 1;
+  job.battle.stats.lost = job.battle.player.campTroops; // and fought in earnest
+  const power = difficulty(s, world, easy, { commander: 'marshal' }).power;
   const out = Q.finishQuickConquest(s, world, job, 1000);
   assert.equal(out.won, false);
   assert.notEqual(s.owner[easy], 0, 'no land changes hands');
+  assert.deepEqual(s.intel[easy].lost, [power], 'the region remembers it (PLAN-PHASE18 18D)');
   assert.deepEqual(out.streakEnded, { was: 4, reason: 'retreat' }, 'the streak it ended');
   assert.equal(streakInfo(s).count, 0);
   assert.equal(out.commander.wounded, true, "the commander's wound");

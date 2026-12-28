@@ -1,5 +1,5 @@
-// Real-browser checks for the map's panels and presses (PLAN-PHASE17 17L; run by tools/check.mjs, `--only=panels`): three pages side by side, seed 7
-// (PANELS_ONLY=desktop,phone: those of the three alone).
+// Real-browser checks for the map's panels and presses (PLAN-PHASE17 17L; run by tools/check.mjs, `--only=panels`): three pages side by side, then one more, seed 7
+// (PANELS_ONLY=desktop,phone: those of the four alone).
 // Real clicks, taps and keys; dev hooks only set the stage and read state.
 //   desktop  1. settings changed on the title are there after a reload, and nothing else of the save moved
 //            2. M twice: the toast's icon goes with its words        3. Settings > Copy copies the realm of NOW
@@ -18,6 +18,8 @@
 //               and the way out Settings names works: Copy here, Import in an empty copy of the game,
 //               the results of the challenges with it (PLAN-PHASE17 17AD)
 //           14. the map speaks of that week in time, to somebody who is there, and its button leads to the code; no browser that keeps what it stores says it (PLAN-PHASE18 18A)
+//   defeat  15. an attack lost twice, on a phone: the defeat card and the region's card give the same odds of the same attack again, a third and then a fifth of the card's
+//               chance; still there after a reload, and gone once the army is clearly stronger (PLAN-PHASE18 18D)
 import { makeOpen } from './robustChecks.mjs';
 
 async function begin(open, url, opts, sleep) {
@@ -629,9 +631,93 @@ async function phone(open, BASE, ok, sleep, allErrors) {
   }
 }
 
+async function defeat(open, BASE, ok, sleep, allErrors) {
+  const url = `${BASE}/index.html?dev=1&seed=7`;
+  const t = await begin(open, url, { width: 390, height: 844, mobile: true }, sleep);
+  const p = t.page;
+  const say = (s) => `panels defeat: ${s}`;
+  // what the page has to say, worked out from its state: the chance on the card with nobody but the Captain left to lead, and `share` of it in words
+  const odds = (id, share) => p.eval(async ([base, i, part]) => {
+    const [P, W] = await Promise.all(['meta/progression.js', 'app/chanceWords.js'].map((f) => import(`${base}/game/${f}`)));
+    return W.chanceWords(P.difficulty(window.__hd.state, window.__hd.world, i, { commander: null }).winChance * part);
+  }, [BASE, id, share]);
+  const said = (sel) => p.eval((s) => {
+    const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!e) return null;
+    const r = e.getBoundingClientRect(); const box = e.closest('.region-card, .results-card'); const buttons = [...box.querySelectorAll('.btn')].filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect());
+    return { text: e.textContent, whole: e.scrollWidth <= e.clientWidth + 1 && r.left >= 0 && r.right <= innerWidth, inView: buttons.every((b) => b.bottom <= innerHeight && b.top >= 0) && buttons.length > 0 };
+  }, sel);
+  const card = async (id) => { await p.eval((i) => { window.__hd.selectRegion(null); window.__hd.selectRegion(i); }, id); await sleep(600); return said('.region-card .matchup-beat-you'); };
+  /** From the first moment of the battle to its defeat card. */
+  const lose = async () => {
+    if (!await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live' && !window.__hd.battle?.result, 15000)) return null;
+    await p.eval(() => window.__hd.loseBattle());
+    await t.waitFor(() => !!document.querySelector('.results-card')?.getClientRects().length, 15000);
+    await sleep(700);
+    return said('.results-again');
+  };
+  try {
+    ok(await t.enter(), say('the game starts'));
+    const id = await p.eval(async (base) => {
+      const hd = window.__hd;
+      Object.assign(hd.state.settings, { hints: false, leaderVoices: false });
+      hd.conquerRegions(4);
+      hd.state.stats.battlesWon = 4;
+      const P = await import(`${base}/game/meta/progression.js`);
+      const chance = (i) => P.difficulty(hd.state, hd.world, i, { commander: null }).winChance;
+      return P.attackableFrontier(hd.state, hd.world).sort((a, b) => Math.abs(chance(a) - 0.6) - Math.abs(chance(b) - 0.6))[0]; // (a chance with room for words under it)
+    }, BASE);
+    await sleep(1200);
+    ok(await card(id) === null, say('a region nobody lost to says nothing of a defeat'));
+    await t.clickSel('.region-card .btn', 'Attack');
+    const first = await lose();
+    const third = `Chance to win the same way again: ${await odds(id, 1 / 3)}`;
+    ok(first && first.text === third && first.whole && first.inView, say(`lost: the defeat card says "${first && first.text}" (want "${third}", its General resting), whole, over both buttons`));
+    await t.clickSel('.results-action', 'Retry');
+    const second = await lose();
+    const fifth = await odds(id, 1 / 5);
+    ok(second && second.text === `Chance to win the same way again: ${fifth}`, say(`lost again: "${second && second.text}" (want ${fifth})`));
+    await t.clickSel('.results-action', 'Back to Map');
+    await t.waitFor(() => window.__hd.scene === 'world', 10000);
+    await sleep(900);
+    const line = `It beat you. The same way again: ${fifth}`;
+    const onMap = await card(id);
+    ok(onMap && onMap.text === line && onMap.whole && onMap.inView, say(`the region's card says "${onMap && onMap.text}" (want "${line}"), whole, its buttons in view`));
+    await p.eval(() => window.__hd.save?.());
+    await p.goto(url);
+    ok(await t.enter(), say('opened again'));
+    await sleep(900);
+    const later = await card(id);
+    ok(later && later.text === line, say(`and still does after a reload: "${later && later.text}"`));
+    // the army grows, a level at a time: the odds only ever rise, and the line goes when Army Power is about a third above the last defeat's (the first had its General)
+    const grown = [];
+    for (let i = 0; i < 12; i += 1) {
+      const now = await card(id);
+      grown.push(await p.eval(async ([base, r, text]) => {
+        const hd = window.__hd;
+        const P = await import(`${base}/game/meta/progression.js`);
+        const G = await import(`${base}/game/meta/generals.js`);
+        const d = P.difficulty(hd.state, hd.world, r, { commander: G.bestFreeGeneral(hd.state, hd.world, r, 'attack', Date.now())?.id ?? null });
+        const growth = d.power / hd.state.intel[r].lost.at(-1);
+        for (const k of ['steel', 'armour']) hd.state.upgrades[k] = (hd.state.upgrades[k] || 0) + 1;
+        return { growth: +growth.toFixed(2), text };
+      }, [BASE, id, now && now.text]));
+      if (!now) break;
+    }
+    const gone = grown.at(-1);
+    const before = grown.at(-2);
+    ok(gone.text === null && gone.growth >= 1.25 && before.growth < 1.4 && new Set(grown.map((g) => g.text)).size >= 3, say(`it goes as the army grows: ${grown.map((g) => `x${g.growth} ${g.text ? g.text.split(': ')[1] : 'nothing'}`).join(', ')}`));
+    ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+  } finally {
+    allErrors.push(...t.unexpected());
+    await p.close();
+  }
+}
+
 export async function mapPanelChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== panels: the map\'s panels and presses, desktop and phone ==');
   const open = makeOpen(launch, sleep);
   const only = process.env.PANELS_ONLY ? process.env.PANELS_ONLY.split(',') : null;
-  await Promise.all([desktop, realm, phone].filter((part) => !only || only.includes(part.name)).map((part) => part(open, BASE, ok, sleep, allErrors)));
+  const wanted = (parts) => parts.filter((part) => !only || only.includes(part.name)).map((part) => part(open, BASE, ok, sleep, allErrors));
+  await Promise.all(wanted([desktop, realm, phone]));
+  await Promise.all(wanted([defeat]));
 }

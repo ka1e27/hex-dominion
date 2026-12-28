@@ -1,7 +1,7 @@
 // Pure parts of the fresh-eyes playtest fixes (the browser half is tools/playtestChecks.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chanceWords, chanceThen } from '../app/chanceWords.js';
+import { chanceWords, chanceThen, beatYouLine } from '../app/chanceWords.js';
 import { regionHintBox, regionLabelBox, overlapArea } from '../app/hintTargets.js';
 import { RULES } from '../app/tutorialRules.js';
 import { swiftDeadlineSec, parFor } from '../meta/crowns.js';
@@ -27,6 +27,10 @@ test('5: the win chance is said in a few plain words', () => {
   assert.equal(chanceThen(0.65, 0.69), 'Chance then: still about 2 in 3');
   assert.equal(chanceThen(0.9, 0.96), 'Chance then: almost certain');
   assert.equal(chanceThen(0.65, null), '', 'nothing to buy, nothing to say');
+  // what a defeat says beside it (PLAN-PHASE18 18D)
+  assert.equal(beatYouLine(0.75, 0.25), 'It beat you. The same way again: about 1 in 4');
+  assert.equal(beatYouLine(0.75, null), '', 'no defeat, or one that says nothing any more');
+  assert.equal(beatYouLine(0.02, 0.007), '', 'nothing the card does not say already');
 });
 
 test('1: the box a region hint keeps clear is the region on screen, not its label; a bubble placed beside it never overlaps it', () => {

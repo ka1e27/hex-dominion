@@ -53,10 +53,36 @@ dropped it. **Reproduced in the live version:** a Deed earned, the game closed b
 - The save keeps what has not been told. It is written anew from the table when it is opened, so a code from elsewhere tells nothing that was not earned, and nothing in words of its own.
 - Tests: meta.phase4; save.campaign no longer excuses this list (it compares every field of a realm before and after saving, at every conquest of two dynasties). 5 mutations, each caught.
 
+## 18D. A region that beat you says so
+Left over from Phase 17 (17AK). The card's chance is right over many regions, but not for the one that has just beaten a player: a battle has no dice, and the same army fails there again. The card
+said "about 3 in 4" once more, and a player who believed it lost three times in a row.
+
+- **Measured** (`tools/defeatAudit.mjs`): 117 worlds, up to three dynasties each, 49,616 regions at one moment each, every one fought four times by the bot with an army nudged by up to 4 %. Won again,
+  as a share of the card's chance, by how much stronger the army was by then:
+
+  | Army Power grown by | 0 | 4 % | 8 % | 13 % | 19 % | 26 % | 35 % | 47 % |
+  |---|---|---|---|---|---|---|---|---|
+  | after one defeat, later in the campaign | .34 | .52 | .68 | .74 | .85 | .88 | .99 | 1.03 |
+  | with army levels bought at once (60 worlds) | .34 | .55 | .61 | .71 | .75 | .77 | .78 | .83 |
+  | what the game says | .33 | .59 | .69 | .76 | .82 | .85 | .88 | .91 |
+  | after two in a row, later | .19 | .35 | .54 | .62 | .75 | .79 | .92 | .99 |
+  | bought at once | .19 | .40 | .47 | .58 | .64 | .66 | .69 | .76 |
+  | what the game says | .20 | .42 | .52 | .62 | .69 | .74 | .79 | .83 |
+
+  The rule (`INTEL.defeat`) was fitted to the first 89 worlds. On the last 28, which it had never seen, it is within 0.11 of the middle of the two cases everywhere. A first one, fitted to 30, was off by 0.17:
+  worlds differ a lot. Whether other neighbours were held by then says nothing; Sabotage helps little (.31 becomes .42).
+- **The defeat card** says "Chance to win the same way again: about 1 in 8" between its advice and Retry. The General who lost is wounded, so it reckons with the best of the others, or with the Captain.
+- **The region's card** says "It beat you. The same way again: about 1 in 8" under its own chance, until the army is an eighth stronger (after two defeats a quarter). Both cards say the same.
+- **What counts:** an attack lost, watched or not, by Quick Conquest too, and a retreat after half of the War Camp had fallen. Nothing before the first victory.
+- **What stays as it was:** the label and all that follows it (bounties, contracts, Quick Conquest, ▲). Retry stays the defeat card's first button. The Regions list keeps the card's own chance.
+- Tests: meta.intel, app.battles, meta.phase4, meta.phase5, playtest.fixes, ui.challengePanels. Browser, `panels` (`PANELS_ONLY=defeat`): on a phone an attack lost, tried again and lost again, both cards, a
+  reload, and an army that grows until the line goes. The random battles check it too. 38 mutations, each caught.
+
 ## QA
 - `npm test`
 - `node tools/checkpure.js`
 - `node tools/modulepreload.mjs --check`
 - `node tools/battleFuzz.mjs --n=3000` (18B, about a minute)
-- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A); `--only=variety` (18B)
+- `node tools/defeatAudit.mjs --seeds=72-99 --jobs=4` (18D, about nine minutes; after a change of the battle rules or of the odds)
+- `node tools/check.mjs --only=panels`, and with `--engine=webkit` (18A, 18D); `--only=variety` (18B)
 - the full `node tools/check.mjs`

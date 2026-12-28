@@ -180,6 +180,24 @@ test('the region card: in a challenge a region does not pay "forever", and where
   assert.deepEqual(rows(), [true]);
 });
 
+test('a region that beat you: the odds of the same attack again stand under the card\'s own, and on the defeat card (PLAN-PHASE18 18D)', () => {
+  const card = ui.createRegionCard();
+  const line = () => { const [n] = find(card.el, 'matchup-beat-you'); return n.hidden ? null : n.textContent; };
+  card.update({ ...frontier, beatYou: 'It beat you. The same way again: about 1 in 8' });
+  assert.equal(line(), 'It beat you. The same way again: about 1 in 8');
+  assert.match(words(card.el), /Chance to win: about 1 in 3 It beat you/);
+  for (const none of ['', undefined]) { card.update({ ...frontier, beatYou: none }); assert.equal(line(), null); }
+
+  const results = ui.createResults();
+  const lost = { regionName: 'Westburg', durationSec: 80, tip: 'Take the fort first.' };
+  for (const result of ['defeat', 'retreat']) {
+    results.update({ ...lost, result, again: 'about 1 in 8' });
+    assert.match(words(results.el), /Take the fort first\. Chance to win the same way again: about 1 in 8/);
+    results.update({ ...lost, result, again: '' });
+    assert.doesNotMatch(words(results.el), /same way/);
+  }
+});
+
 test('the icon on a region\'s card that the browser lost (17AC) is painted again, although nothing else on the card changes where no gold is paid', () => {
   let painted = 0;
   FakeElement.prototype.getContext = () => new Proxy({}, { get: (_, k) => (k === 'clearRect' ? () => { painted += 1; } : () => {}), set: () => true });

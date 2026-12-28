@@ -303,6 +303,7 @@ export function sanitizeBattles(src, owner) {
     }
     // the label the card showed when an attack began (the Bounty Board's swiftHard contract reads it at the end)
     if (kind === 'attack' && ['Easy', 'Fair', 'Hard', 'Deadly'].includes(r.labelAtAttack)) run.labelAtAttack = r.labelAtAttack;
+    if (kind === 'attack' && Number.isFinite(r.powerAtAttack) && r.powerAtAttack > 0) run.powerAtAttack = r.powerAtAttack; // (and its Army Power, for a defeat to be remembered by)
     if (kind === 'duel') {
       run.fromRegionId = Number.isInteger(r.fromRegionId) && r.fromRegionId >= 0 && r.fromRegionId < owner.length ? r.fromRegionId : null;
       run.attackerFaction = Number.isInteger(r.attackerFaction) && r.attackerFaction > 0 && r.attackerFaction < 16 ? r.attackerFaction : null;

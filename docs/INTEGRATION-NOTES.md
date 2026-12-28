@@ -1264,6 +1264,18 @@ parent. Browsers without `cqw` get 12 px letters (the rules stand in `@supports 
 - Deeds not told yet are in the save (`state.generals.deeds.news`, PLAN-PHASE18 18C): `sanitizeDeeds` writes them anew from the table. `systemsInState` (app/pacer.js) counts the Deeds as known only when
   none waits.
 
+**A region remembers the attacks lost there** (PLAN-PHASE18 18D; DESIGN 5.3):
+- `state.intel[regionId].lost`: the Army Power each of them began with, oldest first, the last `INTEL.defeat.keep`. An entry may have only that: `scouted: false, sabotage: 0`. Everything that writes to
+  an entry goes through `note` (meta/intel.js), which keeps the rest of it. `conquer` and a founding clear it with the scouting.
+- `run.powerAtAttack` (also of a Quick Conquest's job) is `difficulty(...).power` of the moment the battle began, beside `labelAtAttack`; the save keeps it for running battles. A battle saved before it
+  existed has none, and its loss is not remembered.
+- Written by `rememberDefeat(state, run)` where an attack's end is applied: `finish` in app/battles.js and `finishQuickConquest`. The results card stands before that: `againText` in scenes/battle.js works on
+  a copy of the state, with the defeat remembered and this attack's General resting, so that it says what the region's card will say a moment later. (Taking him out of the roster would not do:
+  `ensureGenerals` puts the Marshal back.)
+- Read by `chanceAgain(state, regionId, difficulty)` alone: null when a defeat says nothing (any more). `beatYouLine` (app/chanceWords.js) puts it in the card's words, '' where they would be the card's own.
+- Never let it into `difficulty` itself: the label is what bounties, contracts, Quick Conquest, the Unrest's choice and the ▲ marks go by. A region would get "Deadly", and pay for it, by being lost to.
+- The numbers are measured: `node tools/defeatAudit.mjs` (exit 1 when the law is off). To be run again after a change of the battle rules or of the odds.
+
 **Safari's engine** (PLAN-PHASE17 17U). Practically every browser of an iPhone has it. `node tools/check.mjs --engine=webkit --only=<sections>` runs the sections of check.mjs in it (tools/webkit.js says
 what to install, what it cannot show, and what fails there for its own reasons; Linux only, by hand, no part of the deploy). ui.safari.test.js holds the rules that Chrome does not need:
 - `user-select` counts there only as `-webkit-user-select`: both are written, and `-webkit-touch-callout` with them. The body marks nothing; a new box to write in, or a new text to copy, is added

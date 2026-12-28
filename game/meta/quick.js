@@ -18,6 +18,7 @@ import { onStreakBroken } from './streak.js';
 import { edictMods, commanderFor } from './edicts.js';
 import { boonBattleEnd } from './boons.js';
 import { boonMods } from './boonsState.js';
+import { rememberDefeat } from './intel.js';
 
 function busyHas(busy, regionId) {
   if (!busy) return false;
@@ -57,9 +58,9 @@ export function createQuickConquest(state, world, regionId, opts = {}) {
   const enemy = enemyBattleStats(world, state, regionId);
   const arena = buildArena(world, state.owner, regionId, player, enemy, attackArenaOpts(state, world, regionId, opts.busy));
   const battle = createBattle(arena, player, enemy);
-  const label = difficulty(state, world, regionId, general ? { commander: general.id } : {}).label;
+  const { label, power } = difficulty(state, world, regionId, general ? { commander: general.id } : {});
   return {
-    v: 1, quick: true, regionId, commander: general ? general.id : null, labelAtAttack: label,
+    v: 1, quick: true, regionId, commander: general ? general.id : null, labelAtAttack: label, powerAtAttack: power,
     style: general ? commanderStyle(general) : QUICK.captainStyle,
     driver: opts.driver || QUICK.driver,
     capSec: opts.capSec ?? Math.min(QUICK.maxSimSec, patienceFor(world.regions[regionId], state.dynasty.level) * QUICK.patienceMult),
@@ -120,6 +121,7 @@ export function finishQuickConquest(state, world, job, nowMs) {
     out.conquerResult = conquer(state, world, regionId, nowMs, { bountyShare: QUICK.bountyShare });
     out.crownAward = awardCrowns(state, world, regionId, crowns, out.conquerResult.bounty);
   } else {
+    rememberDefeat(state, job);
     out.streakEnded = onStreakBroken(state, b.result === 'retreat' ? 'retreat' : 'lost');
   }
   out.boons = boonBattleEnd(state, world, b, b.result); // PLAN-PHASE7: Plunderers, Fortune Favours (a Quick Conquest drafts no Boons)

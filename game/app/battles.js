@@ -19,7 +19,7 @@ import { createFixedStepper } from '../input/clock.js';
 import { TICK_SEC } from '../config/battle.js';
 import { trackerOf, trackBattle, evaluateBattle, awardCrowns, battleSummaryFor } from '../meta/crowns.js';
 import { conquer, revealed, frontier } from '../meta/progression.js';
-import { clearRegionIntel } from '../meta/intel.js';
+import { clearRegionIntel, rememberDefeat } from '../meta/intel.js';
 import { chronicleOnConquest } from '../meta/chronicle.js';
 import { MAX_SAVED_BATTLES } from '../meta/save.js';
 import { stewardDecide as defaultSteward } from '../battle/steward.js';
@@ -120,6 +120,7 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
       startedAt: Date.now(),
     };
     if (spec.labelAtAttack) run.labelAtAttack = spec.labelAtAttack;
+    if (spec.powerAtAttack > 0) run.powerAtAttack = spec.powerAtAttack; // the card's Army Power: what a defeat is remembered by (meta/intel.js rememberDefeat)
     if (run.kind === 'defense') {
       run.fromRegionId = spec.fromRegionId ?? null;
       run.attackerFaction = spec.attackerFaction ?? null;
@@ -259,7 +260,7 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
 
   /**
    * Applies a decided battle and removes the run (ARCHITECTURE 10.1 "On 'ended'"): an attack won -> `conquer` + crowns + chronicle, exactly as the battle scene
-   * did; an attack lost or retreated -> nothing. (Defenses arrive with the sim engineer's `defenseReward` / `occupy`.)
+   * did; an attack lost or retreated -> the region remembers it (PLAN-PHASE18 18D). (Defenses arrive with the sim engineer's `defenseReward` / `occupy`.)
    * @param {number} id
    * @param {{ crownResult?: object|null }} [opts] the crowns the scene already evaluated (else they are evaluated here)
    * @returns {null | { regionId: number, result: object, crownAward: { bonusGold: number, count: number }, beforeRevealed: boolean[], frontierBefore: number[], oldOwner: number }}
@@ -291,6 +292,8 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
         });
       } catch (err) { console.warn('[chronicle] conquest line skipped:', err); }
       out = { kind: 'attack', regionId, result, crownAward, beforeRevealed, frontierBefore, oldOwner };
+    } else if (run.kind === 'attack' && b.result) {
+      rememberDefeat(state, run);
     } else if (run.kind === 'defense' && b.result) {
       // a defense won pays its reward (and drains the militia); anything else (lost, or retreated: a retreat from a defense is a loss) occupies the region
       const nowMs = Date.now();

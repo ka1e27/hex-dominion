@@ -10,6 +10,7 @@ import { createBattle, issue } from '../battle/sim.js';
 import { PLAYER_OWNER } from '../battle/owner.js';
 import { TICK_SEC } from '../config/battle.js';
 import { serialize, deserialize } from '../meta/save.js';
+import { defeatsAt } from '../meta/intel.js';
 
 const world = generateWorld(7);
 
@@ -190,6 +191,35 @@ test('a lost or retreated attack changes nothing when finished; retreat() ends i
   assert.equal(manager.finish(run.id), null);
   assert.deepEqual(state.owner, owner0);
   assert.equal(state.battles.length, 0);
+});
+
+test('an attack that is lost is remembered at its region by the Army Power it began with, also when nobody watched or the game was closed in between (PLAN-PHASE18 18D)', () => {
+  const { state, manager, fight } = setup();
+  const [a, b] = attackableFrontier(state, world);
+  state.stats.battlesWon = 1;
+  const watched = manager.start({ kind: 'attack', regionId: a, battle: fight(a), powerAtAttack: 87.5 });
+  const alone = manager.start({ kind: 'attack', regionId: b, battle: fight(b), powerAtAttack: 90 });
+  const saved = deserialize(serialize(state)).battles;
+  assert.deepEqual(saved.map((r) => r.powerAtAttack), [87.5, 90], 'a save keeps it');
+  manager.focus(watched.id);
+  alone.battle.result = 'lose';
+  manager.tick(TICK_SEC);
+  assert.deepEqual(defeatsAt(state, b), [90], 'finished by the manager');
+  assert.deepEqual(defeatsAt(state, a), [], 'the other one is still being fought');
+  watched.battle.result = 'lose';
+  manager.finish(watched.id);
+  assert.deepEqual(defeatsAt(state, a), [87.5]);
+  // a retreat at once was a change of mind
+  const third = manager.start({ kind: 'attack', regionId: a, battle: fight(a), powerAtAttack: 95 });
+  third.battle.result = 'retreat';
+  manager.finish(third.id);
+  assert.deepEqual(defeatsAt(state, a), [87.5]);
+  // and a won one ends what is remembered
+  const last = manager.start({ kind: 'attack', regionId: a, battle: fight(a), powerAtAttack: 95 });
+  last.battle.result = 'win';
+  manager.finish(last.id);
+  assert.deepEqual(defeatsAt(state, a), []);
+  assert.deepEqual(defeatsAt(state, b), [90]);
 });
 
 test('a tick that fails takes neither the frame nor the other battles with it, and a battle that ended in it still ends for its player (PLAN-PHASE18 18B)', () => {

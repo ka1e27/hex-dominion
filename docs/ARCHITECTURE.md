@@ -68,7 +68,7 @@ game/
   meta/     (pure)  state.js economy.js upgrades.js progression.js save.js perks.js        see §5
                     crowns.js           battle crowns: par time, tracker, bounty bonus (DESIGN §4.8)
                     leaders.js          rival leaders: seeded names, trigger lines, cooldowns (§3.6)
-                    intel.js intelState.js    Scout and Sabotage: costs, report, state.intel, garrison multiplier
+                    intel.js intelState.js    Scout and Sabotage: costs, report, state.intel, garrison multiplier; the attacks lost at a region and the odds of the same again
                     prosperity.js       levels from wall-clock tenure, income bonus, level-up detection
   render/   (browser)
             renderer.js camera.js       canvas + DPR, the one camera (flyTo, framing, zoom limits)

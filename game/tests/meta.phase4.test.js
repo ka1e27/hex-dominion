@@ -606,9 +606,11 @@ test('save: a Vendetta run and a marching Vendetta keep their flag; an attack ke
   assert.equal(kept[0].battle.champion.troops, run.battle.champion.troops);
   const atk = { id: 7, kind: 'attack', regionId: run.battle.arena.regionId, battle: run.battle, labelAtAttack: 'Hard' };
   void atk; // an attack run on an enemy region keeps its label (checked on the shape only: the region must be the enemy's)
-  const enemyRun = sanitizeBattles({ battles: [{ ...JSON.parse(JSON.stringify(run)), kind: 'attack', labelAtAttack: 'Hard' }] },
-    state.owner.map((o, i) => (i === run.regionId ? 2 : o)));
-  assert.equal(enemyRun[0].labelAtAttack, 'Hard');
+  const attackRun = (more) => sanitizeBattles({ battles: [{ ...JSON.parse(JSON.stringify(run)), kind: 'attack', labelAtAttack: 'Hard', ...more }] },
+    state.owner.map((o, i) => (i === run.regionId ? 2 : o)))[0];
+  assert.equal(attackRun().labelAtAttack, 'Hard');
+  assert.equal(attackRun({ powerAtAttack: 87.5 }).powerAtAttack, 87.5, 'and its Army Power (PLAN-PHASE18 18D)');
+  for (const junk of [undefined, null, 0, -4, '87', NaN]) assert.equal('powerAtAttack' in attackRun({ powerAtAttack: junk }), false, String(junk));
 });
 
 test('every Deed says what its next tier asks, in its own words (PLAN-PHASE17 17I: Reliquarian, Crown of Ages and Ascendant read "Reach 1")', () => {

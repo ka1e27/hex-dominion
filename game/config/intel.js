@@ -41,6 +41,28 @@ export const INTEL = Object.freeze({
     incomeSeconds: Object.freeze([270, 675]),
   }),
 
+  // --- A defeat is remembered (PLAN-PHASE18 18D) ------------------------------------------------
+  // The card's chance is right on average, also for a region that beat you some time ago. But an army that has just been beaten is beaten again.
+  // tools/defeatAudit.mjs fights every attackable region of real campaigns several times over at every conquest. So a region remembers the attacks lost there,
+  // and the card says beside its chance what the same attack would make of it: chance / (1 + weight x sum over the defeats of 1 / (1 + fade x growth)),
+  // growth = how much Army Power has gained since (0.1 = a tenth). Measured on 117 worlds: the share of the card's chance that the next attack was really won,
+  // "later" in the campaign, whatever had changed by then, and "at once", with nothing but army levels bought (60 of the worlds). The law lies between the two.
+  //   Army Power grown by       0      4 %     8 %    13 %    19 %    26 %    35 %    47 %
+  //   one defeat    later      .34     .52     .68     .74     .85     .88     .99    1.03
+  //                 at once    .34     .55     .61     .71     .75     .77     .78     .83
+  //                 the law    .33     .59     .69     .76     .82     .85     .88     .91
+  //   two in a row  later      .19     .35     .54     .62     .75     .79     .92     .99
+  //                 at once    .19     .40     .47     .58     .64     .66     .69     .76
+  //                 the law    .20     .42     .52     .62     .69     .74     .79     .83
+  // Whether other neighbours are held by then says nothing on worlds the fit has not seen, and Sabotage helps little (.31 to .42 on 12 worlds): so Army Power counts, not the card's ratio.
+  defeat: Object.freeze({
+    weight: 2,
+    fade: 40,           // a defeat weighs half as much once the army is 2.5 % stronger, a third at 5 %
+    tellBelow: 0.75,    // said while the same attack has less than this share of the card's chance: after one defeat until the army is an eighth stronger, after two in a row a quarter
+    foughtShare: 0.5,   // a retreat was a defeat once this share of the War Camp's troops had fallen (sooner it was a change of mind)
+    keep: 9,            // the last so many defeats of a region
+  }),
+
   // --- Weak point heuristic (game/meta/intel.js scoutReport) -----------------------------------
   // For every enemy site that is not the keep and not a neutral Free Folk hamlet:
   //   cost = ( min(cap, garrison + growth x eta) x siteDefence x enemy attack x defence

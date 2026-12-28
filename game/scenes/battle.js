@@ -34,8 +34,9 @@ import {
 } from '../meta/crowns.js';
 import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
 import { defeatTip, afterActionLine } from '../app/defeatTip.js';
+import { chanceWords } from '../app/chanceWords.js';
 import { costliestSite } from '../battle/casualties.js';
-import { sabotageBattleNote, sabotageLevel } from '../meta/intel.js';
+import { sabotageBattleNote, sabotageLevel, rememberDefeat, chanceAgain } from '../meta/intel.js';
 import { calmUnrest } from '../meta/unrest.js';
 import { battleIntensity, battleAssault } from '../audio/musicIntensity.js';
 import { POWERS, SUPPLY, FORECAST, AFTER_ACTION } from '../config/battle.js';
@@ -558,6 +559,24 @@ export function createBattleScene(services) {
   const CHALLENGE_END = Object.freeze({ ends: 'That loss ends the challenge.', over: 'The challenge is over: its result waits on the map.' });
   const challengeEnd = () => CHALLENGE_END[services.challenge?.afterLoss(isDefense() ? 'defense' : 'attack')] || '';
 
+  /** The odds of the same attack again, in words; '' when a defeat says nothing. */
+  function againText() {
+    try {
+      const { state } = container.get();
+      // as it will be once the card is left (app/battles.js finish applies the battle then): the defeat remembered, this attack's General wounded, so Retry is led by the
+      // best of the others, or by the Captain
+      const roster = state.generals.roster.map((g) => (g.id === run.commander ? { ...g, woundedUntil: Infinity } : g));
+      const after = { ...state, intel: { ...state.intel }, generals: { ...state.generals, roster } };
+      rememberDefeat(after, run);
+      const commander = run.commander == null ? null : bestFreeGeneral(after, world, regionId, 'attack', Date.now())?.id ?? null;
+      const p = chanceAgain(after, regionId, difficulty(state, world, regionId, { commander }));
+      return p == null ? '' : chanceWords(p);
+    } catch (err) {
+      console.warn('[results] the odds of the same attack again were not computed:', err);
+      return '';
+    }
+  }
+
   function showResults() {
     resultsShown = true;
     const { state } = container.get();
@@ -616,6 +635,7 @@ export function createBattleScene(services) {
         troopsLost: battle.stats.lost,
         troopsKilled: battle.stats.killed,
         tip: [end, situationalTip()].filter(Boolean).join(' ') || undefined, // (the advice still helps whoever plays the challenge again)
+        again: end ? '' : againText(), // no Retry, no odds of one
       });
       const worst = costliestSite(battle, AFTER_ACTION);
       defeatMark = worst ? { site: worst.site, nextMs: 0 } : null;
@@ -2238,10 +2258,11 @@ export function createBattleScene(services) {
     // the running battles' regions and settlements stay out of this arena; an occupier's captured fortifications fight in it (ARCHITECTURE 10.3)
     const arena = buildArena(world, state.owner, regionId, player, enemy, attackArenaOpts(state, world, regionId, manager.busy()));
     battle = createBattle(arena, player, enemy);
-    // the label at attack time (the Bounty Board's "Win Swift on a Hard or Deadly region", PLAN-PHASE4 §4A): taken now, before the fight changes anything
-    let labelAtAttack = null;
-    try { labelAtAttack = difficulty(state, world, regionId, { commander }).label || null; } catch { labelAtAttack = null; }
-    run = manager.start({ kind: 'attack', regionId, battle, commander, labelAtAttack }); // the manager owns it (state.battles); it also starts the crowns tracker
+    // the card at attack time, taken now, before the fight changes anything: its label (the Bounty Board's "Win Swift on a Hard or Deadly region", PLAN-PHASE4 §4A)
+    // and its Army Power (what a defeat is remembered by, PLAN-PHASE18 18D)
+    let card = null;
+    try { card = difficulty(state, world, regionId, { commander }); } catch { card = null; }
+    run = manager.start({ kind: 'attack', regionId, battle, commander, labelAtAttack: card && card.label, powerAtAttack: card && card.power }); // the manager owns it (state.battles); it also starts the crowns tracker
     if (!run) throw new Error('the battle could not start (too many battles, or this region is already being fought over)');
     calmUnrest(state, regionId); // PLAN-PHASE11b: attacking the region in Unrest calms it (the thinned garrisons above are what this fight meets)
     manager.focus(run.id);

@@ -21,6 +21,17 @@ export function chanceWords(p) {
 }
 
 /**
+ * What a defeat says beside the chance (PLAN-PHASE18 18D), in the card's own words.
+ * @param {number} now the card's chance, 0..1
+ * @param {number|null} again the chance of the same attack again (meta/intel.js chanceAgain); null when a defeat says nothing (any more)
+ * @returns {string} '' for none, or for nothing the card does not say already
+ */
+export function beatYouLine(now, again) {
+  if (again == null || chanceWords(again) === chanceWords(now)) return '';
+  return `It beat you. The same way again: ${chanceWords(again)}`;
+}
+
+/**
  * What a step that can be bought would make of the chance, in the card's own words ("Chance to win: about 2 in 3"), so a player sees what they pay
  * for. Short: it is a line inside the step's button, which on a phone has room for about 30 letters.
  * @param {number} now the chance today, 0..1

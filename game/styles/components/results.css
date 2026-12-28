@@ -83,6 +83,8 @@
   border-radius: var(--panel-radius-sm);
   padding: var(--sp-3);
 }
+/* The odds of the same attack again (PLAN-PHASE18 18D). */
+.results-again { margin: 0; text-align: center; font-size: var(--fs-sm); font-weight: 700; color: var(--diff-hard); }
 .results-actions { display: flex; gap: var(--sp-3); }
 .results-action { flex: 1; }
 

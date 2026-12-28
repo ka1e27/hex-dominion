@@ -42,16 +42,17 @@ export const CHANCE_SLACK = 0.12; // and on the card's winChance
 const HUMAN_AHEAD_PATIENCE = 2; // tools/campaign.mjs HUMAN.aheadPatience: a person fights on while holding most of the sites
 
 /** The commander the campaign sends (campaign.mjs pickCommander): the best free General, else the first free one, else none. */
-function commanderFor(state, world, regionId, nowMs) {
+export function commanderFor(state, world, regionId, nowMs) {
   const free = freeGenerals(state, nowMs);
   if (!free.length) return null;
   return bestFreeGeneral(state, world, regionId, 'attack', nowMs) || free[0];
 }
 
-/** One bot battle for `regionId` from `state` (not mutated), exactly as campaign.mjs attemptConquest fights it. True when won. */
-export function probeFight(state, world, regionId, general, human) {
+/** One bot battle for `regionId` from `state` (not mutated), exactly as campaign.mjs attemptConquest fights it. True when won. `nudge(player)` may change the army first. */
+export function probeFight(state, world, regionId, general, human, nudge = null) {
   const opts = general ? { commander: general } : {};
   const player = playerBattleStats(state, world, regionId, opts);
+  if (nudge) nudge(player);
   const enemy = enemyBattleStats(world, state, regionId);
   const arena = buildArena(world, state.owner, regionId, player, enemy, attackArenaOpts(state, world, regionId));
   const battle = createBattle(arena, player, enemy);

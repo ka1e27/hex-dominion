@@ -1,7 +1,7 @@
 // Scout and Sabotage (DESIGN §5.7): costs, the scout report and the data the region card's intel
 // panel needs. Pure: no DOM, no Date.now, no Math.random, no storage.
 //
-//   state.intel = { [regionId]: { scouted: boolean, sabotage: 0 | 1 | 2 } }   (see intelState.js)
+//   state.intel = { [regionId]: { scouted: boolean, sabotage: 0 | 1 | 2, lost?: number[] } }   (see intelState.js)
 //
 // The state accessors and the sabotage multiplier live in ./intelState.js (a leaf with no meta
 // dependencies, so progression.js can import them without a cycle); this module re-exports them
@@ -20,7 +20,7 @@ import { PLAYER_OWNER, FREE_FOLK_OWNER } from '../battle/owner.js';
 import { hexDistance, lineBetween } from '../core/hex.js';
 import { buildTileIndex, findPath } from '../battle/geom.js';
 import {
-  ensureIntel, intelOf, sabotageLevel, sabotagePercent,
+  ensureIntel, intelOf, sabotageLevel, sabotagePercent, defeatsAt,
 } from './intelState.js';
 import { worksScoutedFree } from './worksEffects.js'; // the leaf (no cycle): a Watchtower next door scouts for free
 import { boonMods } from './boonsState.js'; // the leaf (PLAN-PHASE7): the Seer's Lens
@@ -37,6 +37,11 @@ function isFrontierRegion(state, world, regionId) {
   const region = world.regions[regionId];
   if (!region || state.owner[regionId] === PLAYER_FACTION) return false;
   return region.neighbors.some((n) => state.owner[n] === PLAYER_FACTION);
+}
+
+/** Writes `more` into what is known of a region; the rest of it stays. */
+function note(state, regionId, more) {
+  ensureIntel(state)[regionId] = { ...intelOf(state, regionId), ...state.intel[regionId], ...more };
 }
 
 function ownedCount(state) {
@@ -117,7 +122,7 @@ export function scout(state, world, regionId) {
   const cost = scoutCost(state, world, regionId);
   state.gold -= cost;
   if (cost === 0 && !edictMods(state).freeScout && !isTutorialRegion(state, world, regionId) && freeScoutsLeft(state) > 0) ensureEdict(state).scoutsUsed += 1; // a Spymaster scout
-  ensureIntel(state)[regionId] = { scouted: true, sabotage: intelOf(state, regionId).sabotage };
+  note(state, regionId, { scouted: true });
   return { cost };
 }
 
@@ -164,12 +169,41 @@ export function sabotage(state, world, regionId) {
   const cost = sabotageCost(state, world, regionId);
   const level = intelOf(state, regionId).sabotage + 1;
   state.gold -= cost;
-  ensureIntel(state)[regionId] = { scouted: true, sabotage: level };
+  note(state, regionId, { scouted: true, sabotage: level });
   const out = { cost, level };
   const owner = state.owner[regionId];
   const g = owner > 1 ? addGrudge(state, owner, 'sabotage') : null; // a rival leader remembers (PLAN-PHASE4 §4D)
   if (g) out.grudge = { faction: owner, value: g.value, crossed: g.crossed };
   return out;
+}
+
+// --- A defeat is remembered (PLAN-PHASE18 18D) ------------------------------------------------------------
+
+/**
+ * An attack that ended without the region: remembered when it was really fought, and never before the first battle is won (the realm's first fights are
+ * for learning). MUTATES state.
+ * @param {{ regionId: number, powerAtAttack?: number, battle: object }} run a BattleRun or a Quick Conquest's job; its Army Power as the card had it
+ */
+export function rememberDefeat(state, { regionId, powerAtAttack: power, battle }) {
+  const fought = battle.result === 'lose' || battle.stats.lost >= INTEL.defeat.foughtShare * battle.player.campTroops;
+  if (fought && power > 0 && state.stats.battlesWon > 0) note(state, regionId, { lost: [...defeatsAt(state, regionId), power].slice(-INTEL.defeat.keep) });
+}
+
+/** The share of the card's chance that the same attack keeps after the defeats at a region (the law of INTEL.defeat): each weighs less the more Army Power has grown since. @returns {number} 0..1, 1 where none was lost */
+export function shareAgain(state, regionId, power) {
+  const { weight, fade } = INTEL.defeat;
+  return 1 / (1 + weight * defeatsAt(state, regionId).reduce((n, then) => n + 1 / (1 + fade * Math.max(0, power / then - 1)), 0));
+}
+
+/**
+ * The chance of the same attack again at a region that beat you, or null when that says nothing (any more): never lost to, an army so much stronger than it
+ * was then that the card's own chance is about right, or a region that offers its surrender by now.
+ * @param {{ power: number, winChance: number, surrender?: boolean }} d the card's reading now (progression.js difficulty)
+ * @returns {number|null}
+ */
+export function chanceAgain(state, regionId, { power, winChance, surrender }) {
+  const share = shareAgain(state, regionId, power);
+  return share < INTEL.defeat.tellBelow && !surrender ? winChance * share : null;
 }
 
 /** Fills `{region}` and `{pct}` in one of INTEL.toasts. */

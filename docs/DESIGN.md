@@ -358,6 +358,16 @@ always happens.
   (`tools/labelAudit.mjs`, `tools/labelFit.mjs`). Every kind of region can read Easy once your army
   is strong enough, Holy Ground included. What only some regions have counts too: the Risings of
   the Fallen's capital, and Shrines that rivals take back and the Free Folk don't (PLAN-PHASE17 17P).
+- **A region that beat you says so.** The chance is right over many regions. But battles have no dice: an army
+  that has just been beaten is beaten again. After one defeat the next attack is won a third as often as the
+  card says, after two in a row a fifth. So the defeat card says "Chance to win the same way again: about 1 in 8",
+  and the region's card, under its own chance, "It beat you. The same way again: about 1 in 8". The line goes once
+  your Army Power has grown by about an eighth (after two defeats by a quarter), when the region offers its
+  surrender or is yours, and with the dynasty.
+  - A retreat was a defeat too once half of your War Camp's troops had fallen; sooner it was a change of mind.
+    Before your first victory nothing is remembered.
+  - Nothing else goes by it. The label, the bounties, the contracts and Quick Conquest follow the card's own chance:
+    losing on purpose must not pay.
 
 ### 5.4 Dynasty (prestige)
 When the whole continent is yours: **Found a Dynasty**. You keep dynasty stars, lifetime stats
@@ -428,8 +438,8 @@ react with a line (trigger `scouted`).
 - A sabotaged region shows a small torch mark by its map label.
 - In battle, a toast notes the sabotage, and the leader reacts (trigger `sabotaged`).
 
-Scout and sabotage state is per region and resets with the dynasty. Tuning numbers live in
-`game/config/intel.js`.
+Scout and sabotage state is per region and resets with the dynasty, and so does what a region
+remembers of the attacks lost there (§5.3). Tuning numbers live in `game/config/intel.js`.
 
 ### 5.8 Region Works (upgrades per region)
 - **Slots:** each region you own can build **Works**: 1 slot on conquest, +1 at Prosperity

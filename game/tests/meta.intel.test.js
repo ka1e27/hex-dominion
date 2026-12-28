@@ -736,6 +736,73 @@ test('state.intel survives a JSON round trip (the save format)', () => {
   assert.deepEqual(I.sanitizeIntel(copy.intel), copy.intel);
 });
 
+// PLAN-PHASE18 18D: the numbers of the law are measured (tools/defeatAudit.mjs); these tests pin what the game makes of them
+const attack = (regionId, powerAtAttack, result = 'lose', lost = 0) => ({ regionId, powerAtAttack, battle: { result, stats: { lost }, player: { campTroops: 40 } } });
+
+test('a region remembers the attacks lost there: the same attack again is worth a third, a fifth, a seventh of the card\'s chance, until the army has clearly grown', () => {
+  const state = { intel: {}, stats: { battlesWon: 1 } };
+  const again = (power, winChance = 0.9) => I.chanceAgain(state, 4, { power, winChance });
+  const near = (got, want) => assert.ok(Math.abs(got - want) < 1e-9, `${got} for ${want}`);
+  assert.equal(again(200), null, 'never lost to');
+  I.rememberDefeat(state, attack(4, 200));
+  near(again(200), 0.3);
+  near(again(200, 0.3), 0.1);
+  near(again(150), 0.3); // a weaker army (its General wounded) has no better odds than the one that lost
+  near(again(205), 0.45); // an army 2.5 % stronger: the defeat weighs half as much
+  assert.ok(again(210) > 0.5 && again(220) > again(210), 'better with every upgrade');
+  assert.ok(again(224) > 0.66 && again(226) === null, 'and an eighth stronger, the card is right again');
+  I.rememberDefeat(state, attack(4, 200));
+  near(again(200), 0.18);
+  assert.ok(again(230) < 0.6 && again(250) < 0.68, 'beaten twice it takes more');
+  assert.equal(again(260), null);
+  I.rememberDefeat(state, attack(4, 150));
+  near(again(150), 0.9 / 7);
+  assert.ok(again(200) > 0.9 / 7 && again(200) < 0.18, `the defeat of the weaker army says less of the stronger one: ${again(200)}`);
+  assert.equal(I.chanceAgain(state, 5, { power: 200, winChance: 0.9 }), null, 'its neighbour is not concerned');
+  assert.equal(I.chanceAgain(state, 4, { power: 200, winChance: 0.9, surrender: true }), null, 'nor one that lays down its arms');
+  for (let i = 0; i < 20; i += 1) I.rememberDefeat(state, attack(4, 300 + i));
+  assert.equal(I.defeatsAt(state, 4).length, INTEL.defeat.keep);
+  assert.equal(I.defeatsAt(state, 4).at(-1), 319, 'the last ones are kept');
+});
+
+test('what counts as a defeat: a battle lost, or a retreat after half of the War Camp fell; none before the first battle is won, none whose army is not known', () => {
+  const state = { intel: {}, stats: { battlesWon: 1 } };
+  const after = (run) => { state.intel = {}; I.rememberDefeat(state, run); return I.defeatsAt(state, 4); };
+  assert.deepEqual(after(attack(4, 200, 'lose', 0)), [200]);
+  assert.deepEqual(after(attack(4, 200, 'retreat', 19)), [], 'a change of mind');
+  assert.deepEqual(after(attack(4, 200, 'retreat', 20)), [200], 'given up');
+  assert.deepEqual(after(attack(4, undefined)), [], 'a battle saved before the game kept its Army Power');
+  assert.deepEqual(state.intel, {}, 'and no empty entry');
+  state.stats.battlesWon = 0;
+  assert.deepEqual(after(attack(4, 200)), []);
+});
+
+test('a defeat stays through scouting, Sabotage and a save, tells nobody that the region was scouted, and goes with its conquest', () => {
+  const { world, state } = stateWithConquests(3, 5, 1e9);
+  state.stats.battlesWon = 1;
+  const id = plainFrontier(state, world)[0];
+  const saved = () => I.sanitizeIntel(JSON.parse(JSON.stringify(state.intel)));
+  I.rememberDefeat(state, attack(id, 200));
+  assert.deepEqual(saved(), state.intel, 'a save opens as it was written');
+  assert.deepEqual(I.intelOf(state, id), { scouted: false, sabotage: 0 });
+  assert.equal(I.isScouted(state, id), false);
+  I.scout(state, world, id);
+  I.sabotage(state, world, id);
+  assert.deepEqual(I.intelOf(state, id), { scouted: true, sabotage: 1 });
+  assert.deepEqual(I.defeatsAt(state, id), [200]);
+  I.rememberDefeat(state, attack(id, 210));
+  assert.deepEqual(I.intelOf(state, id), { scouted: true, sabotage: 1 }, 'and what was paid for stays through a defeat');
+  assert.deepEqual(saved(), state.intel);
+  conquer(state, world, id, 0);
+  assert.deepEqual(I.defeatsAt(state, id), []);
+  // whatever a save holds
+  assert.deepEqual(I.sanitizeIntel({ 1: { lost: [120, 0, -3, null, '7', 130] }, 2: { lost: [] }, 3: { lost: 'x' }, 4: { scouted: true, lost: { 0: 5 } }, 5: { lost: Array(30).fill(9) } }), {
+    1: { scouted: false, sabotage: 0, lost: [120, 130] },
+    4: { scouted: true, sabotage: 0 },
+    5: { scouted: false, sabotage: 0, lost: Array(INTEL.defeat.keep).fill(9) },
+  });
+});
+
 test('intelPanelData: unscouted, scouted and maxed', () => {
   const { world, state } = stateWithConquests(7, 3, 1e9);
   const id = plainFrontier(state, world)[0];

@@ -18,7 +18,7 @@ import {
 } from '../meta/crowns.js';
 import { newContacts, markMet, seedContacts } from '../meta/leaders.js';
 import {
-  intelPanelData, intelOf, scoutReport, scout, sabotage, chanceAfterSabotage, intelToast, sabotagePercent, clearRegionIntel, tutorialRegionId, isScoutedOrFree,
+  intelPanelData, intelOf, scoutReport, scout, sabotage, chanceAfterSabotage, chanceAgain, intelToast, sabotagePercent, clearRegionIntel, tutorialRegionId, isScoutedOrFree,
 } from '../meta/intel.js';
 import {
   worksPanelData, worksMarksData, buildWork, upgradeWork, demolishWork, worksToast, workName, worksTutorialDue, worksTutorialRegion,
@@ -35,7 +35,7 @@ import { unrestInfo } from '../meta/unrest.js';
 import { GENERALS } from '../config/generals.js';
 import { chronicleOnConquest, chroniclePanelData } from '../meta/chronicle.js';
 import { saveText } from '../meta/keepsake.js';
-import { chanceWords, chanceThen } from '../app/chanceWords.js';
+import { chanceWords, chanceThen, beatYouLine } from '../app/chanceWords.js';
 import { regionsListData } from '../app/regionsList.js';
 import { announce } from '../ui/live.js';
 import { createModal } from '../ui/modal.js';
@@ -309,6 +309,7 @@ export function createWorldScene(services) {
       // a region whose battle is being fought offers no surrender (PLAN-PHASE17 17L): accepted, it was conquered and paid twice, or the battle was lost
       difficulty: battleRunning ? { ...d, surrender: false } : d,
       chanceText: chanceWords(d.winChance), // "about 1 in 5" (DESIGN 5.3)
+      beatYou: beatYouLine(d.winChance, chanceAgain(state, regionId, d)), // "It beat you. The same way again: about 1 in 6" (PLAN-PHASE18 18D)
       attackBlock: (() => { const r = attackBlocker(state, world, regionId); return r === 'no-passable-border' || r === 'unbuildable' ? r : null; })(), // no arena can be built: the card says why
       intel: pays || isScoutedOrFree(state, world, regionId) ? { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d.winChance, chanceAfterSabotage(state, world, regionId, { commander })), offers: pays } : null,
       parSec: parFor(world, regionId, state),

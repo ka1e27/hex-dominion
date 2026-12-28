@@ -24,6 +24,7 @@ import { rivalsFor, crownRivals } from '../game/meta/rivals.js';
 import { attackableFrontier, playerBattleStats, enemyBattleStats, difficulty } from '../game/meta/progression.js';
 import { attackArenaOpts, defenseRunFor, borderingRivals, raidDepth } from '../game/meta/frontier.js';
 import { duelRunFor } from '../game/meta/events.js';
+import { defeatsAt } from '../game/meta/intel.js';
 import { recruitChampion, addMercenary, commanderStyle } from '../game/meta/generals.js';
 import { GENERALS, CHAMPION_OF_FACTION } from '../game/config/generals.js';
 import { BOON_LIST } from '../game/config/boons.js';
@@ -106,6 +107,7 @@ export function drawBattle(n) {
   state.boons2.owned = hand(rng, BOON_LIST.map((b) => b.id));
   state.relics.owned = hand(rng, RELIC_LIST.map((r) => r.id));
   if (rng.chance(0.3)) state.boons.dragonscale = true;
+  state.stats.battlesWon = 1; // (no defeat is remembered before the first victory)
 
   const kind = rng.pick(['attack', 'attack', 'attack', 'attack', 'defense', 'defense', 'vendetta', 'duel']);
   const own = (id) => { state.owner[id] = PLAYER_FACTION; state.conqueredAt[id] = 0; };
@@ -146,6 +148,7 @@ export function drawBattle(n) {
   let run;
   let ratio;
   let label;
+  let power;
   if (kind === 'attack') {
     if (!attackableFrontier(state, world).includes(target.id)) return null;
     const wanted = Math.exp(rng.range(Math.log(0.5), Math.log(4)));
@@ -157,7 +160,7 @@ export function drawBattle(n) {
       if (difficulty(state, world, target.id, opts).ratio < wanted) lo = mid + 1; else hi = mid;
     }
     setArmy(lo);
-    ({ ratio, label } = difficulty(state, world, target.id, opts));
+    ({ ratio, label, power } = difficulty(state, world, target.id, opts));
     const player = playerBattleStats(state, world, target.id, opts);
     const enemy = enemyBattleStats(world, state, target.id);
     let arena;
@@ -181,7 +184,7 @@ export function drawBattle(n) {
       }
     } catch (err) { if (err.code) return null; throw err; }
   }
-  return { ...meta, n, rng, state, world, run, kind, target, commander, ratio, label };
+  return { ...meta, n, rng, state, world, run, kind, target, commander, ratio, label, power };
 }
 
 const natureOf = (r) => [r.twist, r.type, r.isCapital && 'capital', r.throne && 'throne'].filter(Boolean);
@@ -355,6 +358,7 @@ function settle(b, manager, bad) {
   const won = battle.result === 'win';
   const mine = state.owner[target.id] === PLAYER_FACTION;
   if (kind === 'attack' && mine !== won) bad(`an attack ended with ${battle.result}, and the region is ${mine ? '' : 'not '}the player's`);
+  if (battle.result === 'lose' && kind === 'attack' && defeatsAt(state, target.id)[0] !== b.power) bad('the region does not remember the attack that was lost there');
   if (kind === 'duel' && !mine) bad('a Duel cost a region');
   if ((kind === 'defense' || kind === 'vendetta') && !!state.occupation[target.id] === won) bad(`a defense ended with ${battle.result}, and the region is ${won ? '' : 'not '}occupied`);
   plain(state, 'state', bad);
@@ -377,7 +381,7 @@ export function fuzzBattle(n, { sec = 240, onTick = null } = {}) {
   const { state, world } = b;
   const rng = b.rng;
   const manager = createBattleManager({ getState: () => state, getWorld: () => world });
-  manager.start({ ...b.run, kind: b.run.kind === 'vendetta' ? 'defense' : b.run.kind, commander: b.commander ? b.commander.id : null, auto: true, labelAtAttack: b.label });
+  manager.start({ ...b.run, kind: b.run.kind === 'vendetta' ? 'defense' : b.run.kind, commander: b.commander ? b.commander.id : null, auto: true, labelAtAttack: b.label, powerAtAttack: b.power });
   const hand = handOf(b, rng);
   const broken = [];
   const said = new Set();
