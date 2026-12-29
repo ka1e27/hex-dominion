@@ -1124,7 +1124,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
 ## Round twelve (Phase 20), begun 2026-12-29: a realm worth looking back on (docs/PLAN-PHASE20.md), branch claude/phase20-next
 - The user: "Deploy then keep working". Phases 18 and 19 went to `main` (1d1ba4d) at 05:25 UTC; this round is on a branch of its own on top of them.
   - The deploy's first attempt failed at 06:36 on one check of some 9000: it had looked at a phone held sideways in the very hundredths of a second in which a Deed's seal is stamped down over the ✕ beside it (20D). Nothing was published. The
-    failed job was started again on the same commit at 06:42.
+    failed job was started again on the same commit at 06:42 and went through: Phases 18 and 19 are live since 07:56. All 354 files of the live address are those of 1d1ba4d; `desktop` and `phone` pass on it.
   - "Watch your conquest" (20A): the Realm panel and the founding screen play back on the map how the continent changed hands, in 8 to 30 s. Realms begun before it are not left out. A new section, `replay`.
   - DESIGN.md held against the game, paragraph by paragraph (20B). Where the text was right the game keeps it now, all live too: Reduce Motion in battles (a new section, `still`), a retreat counts as a lost battle, free scouting helps at
     Night, a raided region has its 15 minutes of rest from a Vendetta and over an absence too, a Raid always has three Shrines, Forced March's card says half seconds. Some thirty places of the text corrected.

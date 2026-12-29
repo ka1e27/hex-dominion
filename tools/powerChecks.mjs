@@ -113,11 +113,18 @@ async function powers(open, BASE, ok, sleep, allErrors, { name, width, height, m
 
     // 5. a power that waits: a drag from a settlement of the player's sends troops and calls it off; one over open ground, or two fingers, move the view and leave it
     await calm();
-    await aim('bulwark');
+    const waits = await aim('bulwark');
     const before = await read();
+    await q(() => { // (the notice stands for 1.6 s: on a busy machine it had come and gone before it was looked for, so what is said meanwhile is written down)
+      window.__said = [];
+      new MutationObserver(() => { for (const n of document.querySelectorAll('.toast-message')) if (n.textContent && !window.__said.includes(n.textContent)) window.__said.push(n.textContent); })
+        .observe(document.querySelector('.toasts'), { childList: true, subtree: true, characterData: true });
+    });
     await drag(me, foe); await sleep(400);
     const sent = await read();
-    ok(sent.to.includes(foe.id) && !cast(sent, 'bulwark') && !sent.armed && /Power cancelled/.test(sent.news) && moved(before, sent) < 4, tag(`with Bulwark waiting, a drag from a settlement of yours sends troops instead, and says so (the view moved ${moved(before, sent).toFixed(1)} px; "${sent.news}")`));
+    const said = await q(() => window.__said.join(' | '));
+    ok(waits && sent.to.includes(foe.id) && !cast(sent, 'bulwark') && !sent.armed && /Power cancelled/.test(said) && moved(before, sent) < 4,
+      tag(`with Bulwark waiting (${waits}), a drag from a settlement of yours sends troops instead (to ${sent.to.join()}; still aimed: "${sent.armed}"), and says so (the view moved ${moved(before, sent).toFixed(1)} px; "${said}")`));
     await calm();
     await aim('bulwark');
     const open2 = await openGround(62, 60); // (no settlement within reach of the finger, on the way or at its end)

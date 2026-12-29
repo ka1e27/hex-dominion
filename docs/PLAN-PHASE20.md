@@ -67,6 +67,9 @@ The finished change was read once more by somebody who had not written it. Two f
 
 Tests: app.battles (the order and the date; every caller says when), the sections `replay` and `phase13` (an absence in the middle of each; the old code fails both), `goals` (the seal held still at its largest), and the text audit, which had found the two on the folded phone. Another realm: `ROBUST_ONLY=12` (a challenge and home again, a Reset; the old code fails six of its checks), `phase5` (the founding), app.pacer, app.challengeMode; the lost Quick Conquest: meta.phase5; thirteen mutations, all caught.
 
+From the whole gate (60 parts, 59 passed, 9948 checks): `powers` looked for "Power cancelled: sending troops instead" once, 0.4 s after the drag; on a busy machine the notice, which stands for 1.6 s, had come and gone. Looking 1.5 s later
+fails in the same words. The check now writes down what is said meanwhile.
+
 ## What was measured besides
 - **The pace of a campaign** is the same with the new rules (three continents, the first hour of a human-paced player: 30 battles instead of 29, first raid after 22.4 min instead of 22.5).
 - **The time-lapse on a slowed-down phone** (four times slower, no graphics card): half of its pictures in 33 ms, nine of ten in 83 ms, where the map that is only moved takes 17 and 33. Most of it is the drawing of clouds and ground at a zoom
