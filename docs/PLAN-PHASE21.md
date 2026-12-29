@@ -10,6 +10,9 @@ from there: what a returning player sees, and what happens when something comes 
 (`UPSETS`). What only the player can start is left out while the replay or the ending plays: its button is out of reach there. Two new rules: `UNSEEN` (a dialog holds the game and cannot be seen or reached) and `LEFT` (a notice of
 the realm that was left stands in the next one), and one more thing under `RULE`: the page itself is zoomed. What it found is 21D.
 
+A second run on the finished change (nine games, 1647 actions, 363 panels read) found one thing: the map saved twice said so in two notices, one under the other, over the hint below. Notices that wait never held the same words twice; those on
+the screen did. Now a notice without a name of its own takes the place of one that says the same, and starts its time again (ui/toasts.js; test ui.toasts).
+
 ## 21B. What the gold is good for
 **Measured first.** A mark on the War Council whenever something can be bought is no news: for a player at a human pace it would be lit 96 to 99 % of the time (three realms, one to two hours each), and one for "10 % more army power" still 80
 to 92 %. What is news is gold that came in while nobody was there. A player who came back after eight hours found 122K gold, pressed Collect, and stood before a map of deadly regions; nothing on it said what the gold can do.

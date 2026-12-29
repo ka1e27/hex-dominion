@@ -2,9 +2,9 @@
 // `update()` pushes ONE new toast — there is no persistent "current state"
 // to diff against, so this component intentionally does not follow the
 // diff-on-update pattern the way the others do. One exception: a toast that
-// carries an `id` a toast on screen already has UPDATES that toast in place and
-// restarts its timer, so a run of the same kind of event (a spree in the War
-// Council) is one toast, not a pile.
+// carries an `id` a toast on screen already has (or, without one, the very same
+// words) UPDATES that toast in place and restarts its timer, so a run of the same
+// kind of event (a spree in the War Council) is one toast, not a pile.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { dotted } from './format.js';
@@ -165,23 +165,22 @@ export function createToasts() {
   function update(toast) {
     if (!toast || !toast.message) return;
     if (held) { enqueue(toast); return; }
-    if (toast.id != null) {
-      const live = [...el.children].find((n) => n.dataset.id === String(toast.id) && n.isConnected && !n.classList.contains('is-out'));
-      if (live) {
-        if (toast.action) live._action = toast.action.onClick;
-        if (toast.secondary) live._secondary = toast.secondary.onClick;
-        // its colour and icon follow the words, on screen and if it steps back into the queue ("Sound on" kept the crossed-out speaker; PLAN-PHASE17 17L)
-        const was = live._data;
-        live._data = { ...was, ...toast, action: toast.action || was.action, secondary: toast.secondary || was.secondary };
-        if (typeOf(was) !== typeOf(toast) || iconOf(was) !== iconOf(toast)) {
-          live.classList.replace(`toast-${typeOf(was)}`, `toast-${typeOf(toast)}`);
-          live.firstElementChild.replaceWith(icon(iconOf(toast), 18));
-        }
-        say(live, toast.message);
-        live.dataset.message = toast.message;
-        if (live._held) { live._dueMs = toast.duration ?? DEFAULT_DURATION_MS; } else arm(live, toast.duration ?? DEFAULT_DURATION_MS);
-        return;
+    // by its name, or, where it has none, by its words: the same ones do not stand twice (nor do they wait twice: `enqueue`)
+    const live = showing().find((n) => (toast.id != null ? n.dataset.id === String(toast.id) : n.dataset.message === toast.message));
+    if (live) {
+      if (toast.action) live._action = toast.action.onClick;
+      if (toast.secondary) live._secondary = toast.secondary.onClick;
+      // its colour and icon follow the words, on screen and if it steps back into the queue ("Sound on" kept the crossed-out speaker; PLAN-PHASE17 17L)
+      const was = live._data;
+      live._data = { ...was, ...toast, action: toast.action || was.action, secondary: toast.secondary || was.secondary };
+      if (typeOf(was) !== typeOf(toast) || iconOf(was) !== iconOf(toast)) {
+        live.classList.replace(`toast-${typeOf(was)}`, `toast-${typeOf(toast)}`);
+        live.firstElementChild.replaceWith(icon(iconOf(toast), 18));
       }
+      say(live, toast.message);
+      live.dataset.message = toast.message;
+      if (live._held) { live._dueMs = toast.duration ?? DEFAULT_DURATION_MS; } else arm(live, toast.duration ?? DEFAULT_DURATION_MS);
+      return;
     }
     if (pressHeld()) { enqueue(toast); clearTimeout(pumpTimer); pumpTimer = setTimeout(pump, 120); return; } // a new toast waits for the press to end
     if (showing().length >= maxVisible) {

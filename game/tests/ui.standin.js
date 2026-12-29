@@ -14,6 +14,7 @@ export class FakeElement extends FakeNode {
       toggle: (c, on = !set.has(c)) => { if (on) set.add(c); else set.delete(c); return on; } };
   }
   get children() { return this.childNodes.filter((n) => n.nodeType === 1); }
+  get isConnected() { return this === globalThis.document?.documentElement || !!this.parentNode?.isConnected; }
   get childElementCount() { return this.children.length; }
   get firstChild() { return this.childNodes[0] || null; }
   get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
