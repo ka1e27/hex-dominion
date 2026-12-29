@@ -892,12 +892,13 @@ export function createWorldScene(services) {
     const beforeRevealed = revealed(state, world);
     const oldOwner = state.owner[regionId];
     ui.leaderBanner.hide(); // the offer has been taken
-    const result = conquer(state, world, regionId, Date.now());
+    const nowMs = Date.now();
+    const result = conquer(state, world, regionId, nowMs);
     clearRegionIntel(state, regionId); // a conquered region forgets what was scouted and sabotaged
     // Accepting a surrender earns Victory only (DESIGN 4.8), one crown of bonus bounty.
     const crownAward = awardCrowns(state, world, regionId, crownsForSurrender(), result.bounty);
     state.stats.surrenders += 1;
-    try { chronicleOnConquest(state, world, regionId, { surrender: true, decapitated: !!result.decapitated, retaken: !!result.retaken }); } catch (err) { console.warn('[chronicle] surrender line skipped:', err); } // the story never blocks a conquest
+    try { chronicleOnConquest(state, world, regionId, { surrender: true, decapitated: !!result.decapitated, retaken: !!result.retaken, t: nowMs }); } catch (err) { console.warn('[chronicle] surrender line skipped:', err); } // the story never blocks a conquest
     const gained = result.bounty + crownAward.bonusGold;
     services.onDeeds?.({ kind: 'attack', regionId, result, crownAward }); // Renown and a recruited champion (DESIGN 10.11, 10.12)
     applyConquestVisuals(regionId, beforeRevealed, gained, { oldOwner });
@@ -930,7 +931,7 @@ export function createWorldScene(services) {
       const result = out.conquerResult || { bounty: 0 };
       const crownAward = out.crownAward || { bonusGold: 0, count: 0 };
       clearRegionIntel(state, ctx.regionId); // a conquered region forgets what was scouted and sabotaged
-      try { chronicleOnConquest(state, world, ctx.regionId, { crowns: out.crowns, battleSec: out.summary && out.summary.durationSec, decapitated: !!result.decapitated, retaken: !!result.retaken }); } catch (err) { console.warn('[chronicle] quick conquest line skipped:', err); }
+      try { chronicleOnConquest(state, world, ctx.regionId, { crowns: out.crowns, battleSec: out.summary && out.summary.durationSec, decapitated: !!result.decapitated, retaken: !!result.retaken, t: Date.now() }); } catch (err) { console.warn('[chronicle] quick conquest line skipped:', err); }
       services.onDeeds?.({ kind: 'attack', quick: true, regionId: ctx.regionId, result, crownAward, commander: out.commander }); // Renown, level-ups, a recruit
       const gained = (result.bounty || 0) + (crownAward.bonusGold || 0);
       if (inWorld) applyConquestVisuals(ctx.regionId, before.beforeRevealed, gained, { oldOwner: before.oldOwner, frontierBefore: before.frontierBefore });

@@ -278,6 +278,22 @@ export async function replayChecks({ launch, BASE, ok, sleep, allErrors }) {
       const now = await q(REALM);
       const k = [...before].findIndex((c, i) => now[i] !== c);
       ok(now === before, `${tag}: the realm is as it was${now === before ? '' : `: "...${before.slice(Math.max(0, k - 60), k + 60)}..." became "...${now.slice(Math.max(0, k - 60), k + 60)}..."`}`);
+
+      if (name === 'phone') { // an absence while it plays: the Welcome-back card must wait, not lie unseen over everything (PLAN-PHASE20 20D)
+        await t.clickSel('.realm .keepsake-watch');
+        ok(await begins(), `${tag}: it plays once more`);
+        await q(() => window.__hd.away(0.05));
+        await sleep(500);
+        ok(await q(() => window.__hd.replay.playing && window.__hd.services.ui.welcome.el.hidden), `${tag}: back from an absence, the replay goes on and no card lies unseen over it`);
+        await t.clickSel('.replay-close');
+        ok(await t.waitFor(() => !window.__hd.replay.playing, 4000), `${tag}: its ✕ still answers`);
+        await sleep(400);
+        await t.clickSel('.realm .modal-close, .realm [aria-label="Close"]');
+        ok(await t.waitFor(() => { const e = window.__hd.services.ui.welcome.el; return !e.hidden && getComputedStyle(e).visibility === 'visible'; }, 8000), `${tag}: the map is back, and with it the Welcome-back card`);
+        await sleep(600);
+        await t.clickSel('.welcome-card .btn-primary');
+        ok(await t.waitFor(() => window.__hd.services.ui.welcome.el.hidden && !document.documentElement.hasAttribute('data-dialog'), 6000), `${tag}: which a press collects`);
+      }
     } catch (err) {
       ok(false, `${tag}: unexpected error: ${err && err.stack}`);
     } finally {

@@ -26,7 +26,7 @@
   0% { transform: scale(0.85); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
-.results-scroll { min-height: 0; overflow-y: auto; padding: var(--sp-6) var(--sp-5) 0; }
+.results-scroll { min-height: 0; overflow: hidden auto; padding: var(--sp-6) var(--sp-5) 0; } /* (not sideways: the ring of a crown that lands passes the edge of a 280 px screen's card) */
 .results-head { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
 .results-foot { flex: none; padding: var(--sp-4) var(--sp-5) var(--sp-5); }
 .results-banner {

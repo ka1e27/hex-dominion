@@ -1127,4 +1127,6 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - DESIGN.md held against the game, paragraph by paragraph (20B). Where the text was right the game keeps it now, all live too: Reduce Motion in battles (a new section, `still`), a retreat counts as a lost battle, free scouting helps at
     Night, a raided region has its 15 minutes of rest from a Vendetta and over an absence too, a Raid always has three Shrines, Forced March's card says half seconds. Some thirty places of the text corrected.
   - The Chronicle tells of a region lost and won back (20C). The guide has a page on the Chronicle.
+  - A second reading of the finished change (20D): an absence during the replay left the game locked behind a card nobody could see, and the ending of the Crown of Ages does the same in the live game; "won back" was dated before the
+    loss. Both mended, each with a check that the old code fails.
 

@@ -161,8 +161,15 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(/made with Claude/.test(credits), tag('"made with Claude"'));
     await sleep(1300);
     await shot('11-ending-credits');
+    await q(() => window.__hd.away(0.05)); // the phone lay locked while the credits stood there: the Welcome-back card waits for the map (PLAN-PHASE20 20D)
+    await sleep(500);
+    ok(await q(() => window.__hd.services.ui.welcome.el.hidden), tag('an absence during the ending lays no unseen card over it'));
     ok(await t.clickSel('.ending-credits .ending-next'), tag('a real press on "Return to the realm"'));
-    ok(await t.waitFor(() => !window.__hd.crown.playing && !window.__hd.crown.pending() && !document.documentElement.hasAttribute('data-dialog'), 4000), tag('the ending is over and recorded as seen'));
+    ok(await t.waitFor(() => !window.__hd.crown.playing && !window.__hd.crown.pending(), 4000), tag('the ending is over and recorded as seen'));
+    ok(await t.waitFor(() => { const e = window.__hd.services.ui.welcome.el; return !e.hidden && getComputedStyle(e).visibility === 'visible'; }, 8000), tag('the map is back, and the Welcome-back card with it'));
+    await sleep(600);
+    await t.clickSel('.welcome-card .btn-primary');
+    ok(await t.waitFor(() => window.__hd.services.ui.welcome.el.hidden && !document.documentElement.hasAttribute('data-dialog'), 6000), tag('a press collects it'));
     // a replay is skipped with Escape (Reduce Motion on: cuts, no drift)
     await q(() => { window.__hd.state.settings.reduceMotion = true; window.__hd.crown.devForget(); });
     ok(await t.waitFor(() => window.__hd.crown.playing, 10000), tag('a toppled Throne not yet seen plays again'));

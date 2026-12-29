@@ -148,6 +148,41 @@ test('a defense that is lost is a line in the Chronicle, a retreat from it too; 
   }
 });
 
+test('a region won back is told after its loss, on the day it happened, however long it was held before (PLAN-PHASE20 20D)', async () => {
+  const { occupy } = await import('../meta/frontier.js');
+  const { conquer } = await import('../meta/progression.js');
+  const { chronicleOnConquest, chronicleOnLoss } = await import('../meta/chronicle.js');
+  const { state, manager, fight } = setup();
+  const [a] = attackableFrontier(state, world);
+  const now = Date.now();
+  const hour = 3600e3;
+  conquer(state, world, a, now - 50 * hour);
+  chronicleOnConquest(state, world, a, { t: now - 50 * hour });
+  occupy(state, world, a, 2, now - hour); // held for 49 hours, lost an hour ago
+  chronicleOnLoss(state, world, a, { faction: 2, t: now - hour });
+  const run = manager.start({ kind: 'attack', regionId: a, battle: fight(a) });
+  for (const s of run.battle.sites) s.owner = PLAYER_OWNER;
+  run.battle.squads = [];
+  run.battle.result = 'win';
+  run.battle.stats.durationSec = run.battle.t;
+  manager.tick(TICK_SEC);
+  assert.equal(state.owner[a], PLAYER_FACTION, 'won back');
+  assert.ok(state.conqueredAt[a] < now - 48 * hour, 'with its old tenure');
+  const told = state.chronicle.entries.filter((e) => e.data.regionId === a && /^(lost|retaken)$/.test(e.kind));
+  assert.deepEqual(told.map((e) => e.kind), ['lost', 'retaken']);
+  assert.ok(told[1].t >= now, `dated today, not ${Math.round((now - told[1].t) / hour)} hours ago`);
+});
+
+test('whoever writes a conquest into the Chronicle says when it was: the region\'s own `conqueredAt` can lie in the past (PLAN-PHASE20 20D)', async () => {
+  const { readFileSync } = await import('node:fs');
+  let calls = 0;
+  for (const file of ['app/battles.js', 'scenes/world.js']) {
+    const code = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    for (const [call] of code.matchAll(/chronicleOnConquest\(state[\s\S]*?\}\);/g)) { calls += 1; assert.match(call, /\bt: (nowMs|Date\.now\(\))/, `${file}: ${call}`); }
+  }
+  assert.equal(calls, 3, 'a battle, a surrender, a Quick Conquest');
+});
+
 test('the focused run is NOT finished by the manager (the scene plays its end sequence); recordResult is idempotent; finish applies the win', () => {
   const { state, manager, fight } = setup();
   const [a] = attackableFrontier(state, world);

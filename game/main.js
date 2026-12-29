@@ -1437,7 +1437,9 @@ function boot() {
         capHours: offlineCapHours(state), capped: awaySec > off.seconds + 1, epoch: container.epoch,
         away: away ? away.text : '', awayLoss: !!(away && away.lost),
       };
-      if (sceneManager.name === 'world') worldScene.showWelcome(w);
+      // PLAN-PHASE20 20D: never over the ending or "Watch your conquest", which hide this whole layer (styles/components/crown.css): the card could not be seen,
+      // and nothing else could be pressed. It waits until the map is back (scenes/world.js showHeldWelcome).
+      if (sceneManager.name === 'world' && !document.documentElement.hasAttribute('data-ending')) worldScene.showWelcome(w);
       // PLAN-PHASE17 17I: a card still waiting for the map (Continue went into a battle) takes this absence too; it used to be replaced by it
       else services.pendingWelcome = services.pendingWelcome && services.pendingWelcome.epoch === w.epoch ? mergeWelcome(services.pendingWelcome, w) : w;
     } else if (ups.length) {

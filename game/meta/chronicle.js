@@ -147,7 +147,8 @@ function begin(c, state, world, t) {
  * @param {number} regionId
  * @param {{ crowns?: {victory:boolean,swift:boolean,unbroken:boolean}|null, battleSec?: number, surrender?: boolean,
  *           decapitated?: boolean, retaken?: boolean, t?: number }} [opts]
- *   `t` ms timestamp (default: `state.conqueredAt[regionId]`, which `conquer()` just set); `decapitated` is
+ *   `t` ms timestamp: the moment itself, always given by the game. (Default: `state.conqueredAt[regionId]`, which `conquer()` just set, but which lies in the
+ *   past for a region won back, which has its old tenure again, and under Spoils of War.) `decapitated` is
  *   `conquer()`'s result flag (default: true for a capital). `retaken` is `conquer()`'s too: a region won back from an occupier is
  *   no conquest, so it has no headline but its own and is not counted, though its battle still counts for the records (PLAN-PHASE17 17I: a
  *   capital retaken wrote its throne line again, the leader deposed at the first conquest deposed once more).

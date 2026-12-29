@@ -278,7 +278,8 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
       const frontierBefore = frontier(state, world);
       const oldOwner = b.arena.enemyFaction;
       const crownResult = opts.crownResult !== undefined ? opts.crownResult : evaluateBattle(trackerOf(b), b, world, regionId, state);
-      const result = conquer(state, world, regionId, Date.now(), { viaBattle: true, labelAtAttack: run.labelAtAttack }); // won in battle: drafts Boons once unlocked, for a win that counts (PLAN-PHASE7)
+      const nowMs = Date.now();
+      const result = conquer(state, world, regionId, nowMs, { viaBattle: true, labelAtAttack: run.labelAtAttack }); // won in battle: drafts Boons once unlocked, for a win that counts (PLAN-PHASE7)
       clearRegionIntel(state, regionId); // scouted / sabotaged only until the region is ours
       // Crowns pay their bonus on top of the base bounty (never repaying it); retries only count the winning battle.
       const crownAward = crownResult ? awardCrowns(state, world, regionId, crownResult.crowns, result.bounty) : { bonusGold: 0, count: 0 };
@@ -289,6 +290,7 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
           battleSec: b.stats.durationSec, // the winning battle's length (a retry only counts the battle that won)
           decapitated: !!result.decapitated,
           retaken: !!result.retaken, // won back from an occupier: no conquest, a line of its own
+          t: nowMs, // (not the region's `conqueredAt`: a region won back has its old tenure again)
         });
       } catch (err) { console.warn('[chronicle] conquest line skipped:', err); }
       out = { kind: 'attack', regionId, result, crownAward, beforeRevealed, frontierBefore, oldOwner };

@@ -1663,6 +1663,9 @@ only where that cannot be had. `spotBeside(box, w, h, taken, width)` finds the p
 - **The film** (`scenes/replay.js`, loaded with `import()` at the first press; `ui/replay.js` its controls): it draws on the game's own canvas with the game's own renderer. While `replay.playing`, the world scene's `frame` hands over
   to `replay.frame` in its first line and does nothing else, so nothing of the map's own life (labels, bands, the camera's limits) runs behind it. It never writes to the state. Its dialog holds battles as every dialog does
   (`html[data-dialog]`), and `html[data-ending]` hides the game's own panels.
+- **While `html[data-ending]` stands, no dialog may open inside `#ui`:** it would be invisible and still make everything outside it inert (`ui/dialogs.js`), the film's ✕ included. What comes by itself waits: Boon drafts for
+  `data-dialog`, the Welcome-back card in `settleAbsence` (main.js; `showHeldWelcome` shows it on the map later), notices in `ui/toasts.js`.
+- `chronicleOnConquest` gets `t` from every caller: `state.conqueredAt` of a region won back (or under Spoils of War) lies in the past.
 - The room of the picture is what the title and the panel leave (`controls.room()`): it is measured after the words are in, and again after a resize.
 - `beginFlood` / `drawFlood` (`scenes/flood.js`) came out of the world scene; both use them.
 - `createSaveMapButton` (ui/saveMapButton.js) makes both buttons. While busy it is `aria-disabled`, not `disabled`: a disabled button loses the focus.

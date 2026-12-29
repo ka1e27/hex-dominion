@@ -46,6 +46,15 @@ a battle that was lost are not counted (they are not kept).
 The time-lapse shows a region lost and won back; the Chronicle beside it had never said a word about either. It does now, with the name of who took it, also for what fell while the game was closed (dated when it fell). A Vendetta keeps the
 line it had. Tests: meta.chronicle, app.battles, meta.frontier, and the section `frontier`, where a region is really lost and won back. 7 mutations, each caught; two lines that nothing needed were dropped.
 
+## 20D. What a second pair of eyes and the whole gate found
+The finished change was read once more by somebody who had not written it. Two faults, both seen in the running game before they were mended:
+- **An absence while the replay played locked the game.** A phone that lay locked for a minute, and the Welcome-back card came up in the layer that the replay hides: nobody could see it, and it held everything else back, the replay's ✕
+  included. Only loading the page again helped. **The ending of the Crown of Ages has the same fault in the live game** (its scroll stands there until it is read). The card now waits until the map is back.
+- **"Won back" was dated by the region's old tenure**, so it stood before the loss, in the wrong Year. All three ways to win a region now say when it was; that also puts right the date of a conquest under Spoils of War, live too.
+- From the gate, on a folded phone (280 px) at Larger text: "Watch your conquest" stood 1 px out of its button, and the victory card could slide sideways for the 0.2 s in which a crown lands (the ring round it, no word).
+
+Tests: app.battles (the order and the date; every caller says when), the sections `replay` and `phase13` (an absence in the middle of each; the old code fails both), and the text audit, which had found the last two.
+
 ## What was measured besides
 - **The pace of a campaign** is the same with the new rules (three continents, the first hour of a human-paced player: 30 battles instead of 29, first raid after 22.4 min instead of 22.5).
 - **The time-lapse on a slowed-down phone** (four times slower, no graphics card): half of its pictures in 33 ms, nine of ten in 83 ms, where the map that is only moved takes 17 and 33. Most of it is the drawing of clouds and ground at a zoom
