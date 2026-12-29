@@ -166,7 +166,7 @@ test("the camera's limit goes by what the card covers, in every frame", () => {
 
 test('the scene looks at the card before the camera takes its step: after a resize the map would slip for one frame', () => {
   const world = readFileSync(new URL('../scenes/world.js', import.meta.url), 'utf8');
-  assert.match(world, /function frame\(dt, t, nowMs\) \{\s+cardRoom\.follow\(\);\s+camera\.update\(dt\);/);
+  assert.match(world, /function frame\(dt, t, nowMs\) \{\s+if \(replay\?\.playing\) \{ replay\.frame\(dt, t, nowMs\); return; \}\s+cardRoom\.follow\(\);\s+camera\.update\(dt\);/); // (the replay has a camera of its own)
 });
 
 test('the card grows over a region that could be seen: the map makes room again', () => {

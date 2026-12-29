@@ -252,8 +252,8 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
       state.stats.battlesWon += 1;
       state.stats.settlementsTaken += b.stats.captured;
       if (state.stats.bestBattleSec == null || b.stats.durationSec < state.stats.bestBattleSec) state.stats.bestBattleSec = b.stats.durationSec;
-    } else if (b.result === 'lose') {
-      state.stats.battlesLost += 1;
+    } else if (b.result) {
+      state.stats.battlesLost += 1; // a retreat is a lost battle (DESIGN 5.2)
     }
     return true;
   }

@@ -33,10 +33,10 @@ function cooldownAt(powerId, level) {
   return base * Math.pow(POWERS.cooldownPerLevel, level - 1);
 }
 
+const tenths = (v) => Math.round(v * 10) / 10; // half a second more is said: "for 7s -> for 7s" sold nothing
 function powerEffectText(powerId, level, describe) {
   if (level < 1) return 'Locked';
-  const cooldown = Math.round(cooldownAt(powerId, level) * 10) / 10;
-  return `${describe(level)} · ${cooldown}s cooldown`;
+  return `${describe(level)} · ${tenths(cooldownAt(powerId, level))}s cooldown`;
 }
 
 /** @typedef {{ id: string, tab: 'army'|'realm'|'powers', name: string, icon: string,
@@ -119,14 +119,14 @@ export const UPGRADES = Object.freeze({
     desc: 'Brace a settlement behind a wall of shields.',
     ...UPGRADE_TUNING.bulwark,
     effectText: (level) => powerEffectText('bulwark', level,
-      (l) => `Defence ×${POWERS.bulwark.mult} for ${Math.round(POWERS.bulwark.duration + POWERS.bulwark.durationPerLevel * (l - 1))}s`),
+      (l) => `Defence ×${POWERS.bulwark.mult} for ${tenths(POWERS.bulwark.duration + POWERS.bulwark.durationPerLevel * (l - 1))}s`),
   },
   march: {
     id: 'march', tab: 'powers', name: 'Forced March', icon: 'boot',
     desc: 'Every squad on the field doubles its pace.',
     ...UPGRADE_TUNING.march,
     effectText: (level) => powerEffectText('march', level,
-      (l) => `Speed ×${POWERS.march.mult} for ${Math.round(POWERS.march.duration + POWERS.march.durationPerLevel * (l - 1))}s`),
+      (l) => `Speed ×${POWERS.march.mult} for ${tenths(POWERS.march.duration + POWERS.march.durationPerLevel * (l - 1))}s`),
   },
   levy: {
     id: 'levy', tab: 'powers', name: 'Levy', icon: 'bell',

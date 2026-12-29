@@ -162,7 +162,7 @@ async function saveButtonChecks() {
     await click(page, at);
     const busy = await page.eval(() => {
       const b = document.querySelector('.state-cell[data-key="few"] .keepsake-save');
-      return { label: b.textContent, disabled: b.disabled, aria: b.getAttribute('aria-busy') };
+      return { label: b.textContent, disabled: b.getAttribute('aria-disabled') === 'true', aria: b.getAttribute('aria-busy') };
     });
     ok(busy.disabled && busy.aria === 'true' && /Saving/.test(busy.label), 'busy while it renders: "' + busy.label + '"');
     ok(await waitSaved(page), 'the save finished');
@@ -175,7 +175,7 @@ async function saveButtonChecks() {
     }
     const after = await page.eval(() => {
       const b = document.querySelector('.state-cell[data-key="few"] .keepsake-save');
-      return { label: b.textContent, disabled: b.disabled };
+      return { label: b.textContent, disabled: b.getAttribute('aria-disabled') === 'true' };
     });
     ok(!after.disabled && after.label === 'Save the map', 'the button is back to normal');
     ok(page.errors.length === 0, 'no page errors ' + page.errors.join(' | '));

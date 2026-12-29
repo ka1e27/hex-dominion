@@ -26,6 +26,7 @@ import { sanitizeBoons2, sanitizeRelics } from './boonsState.js';
 import { UPGRADES } from './upgrades.js';
 import { FACTIONS } from '../config/world.js';
 import { sanitizeAscensionLevel } from './ascension.js'; // PLAN-PHASE13
+import { sanitizeTimeline } from './timelineState.js';
 
 export const SAVE_KEY = 'hexdominion.v2';
 const CURRENT_VERSION = 1;
@@ -207,6 +208,7 @@ function withDefaults(raw) {
     gold: clampNum(src.gold, 0, 0, 1e30),
     owner,
     conqueredAt: nullableNumArray(src.conqueredAt),
+    timeline: sanitizeTimeline(src.timeline, owner.length), // null (an older save): put together when it is wanted
     crowns: crownList(src.crowns),
     metFactions: factionIdList(src.metFactions),
     intel: sanitizeIntel(src.intel),

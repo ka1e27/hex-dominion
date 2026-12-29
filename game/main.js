@@ -475,6 +475,7 @@ function boot() {
     realm: createRealm({
       onFoundDynasty: () => worldScene.onFoundDynasty(),
       onSaveMap: () => worldScene.onSaveMap(),
+      onWatch: () => worldScene.onWatch(),
       onClose: () => worldScene.onRealmClose(),
       onBuyLegacy: (id) => worldScene.onBuyLegacy(id, 'realm'),
       onOpenDraft: () => services.boons.openPending(),
@@ -493,6 +494,7 @@ function boot() {
       onFound: (choice) => worldScene.onCeremonyFound(choice),
       onClose: () => worldScene.onCeremonyClose(),
       onSaveMap: () => worldScene.onSaveMap(),
+      onWatch: () => worldScene.onWatch(),
       onPage: (pageId) => worldScene.onCeremonyPage(pageId),
       onPick: () => worldScene.onEdictPicked(),
     }),
@@ -1205,6 +1207,7 @@ function boot() {
       dragInfo: () => battleScene.dragInfo(),
       siteCursor: () => battleScene.siteCursorId(),
       mapCursor: () => worldScene.devMapCursor(),
+      get replay() { return worldScene.replay; }, // "Watch your conquest" (scenes/replay.js), once it was loaded
       supplyInfo: () => battleScene.supplyInfo(),
       stuckHint: () => battleScene.stuckHint(),
       selection: () => battleScene.selection(),

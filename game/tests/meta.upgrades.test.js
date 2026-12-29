@@ -103,3 +103,14 @@ test('power effectText cooldown shrinks with level (POWERS.cooldownPerLevel)', (
   const cooldownIn = (s) => Number(s.match(/([\d.]+)s cooldown/)[1]);
   assert.ok(cooldownIn(l3) < cooldownIn(l1), 'higher level means shorter cooldown');
 });
+
+test('every level of an upgrade reads better than the one before, before the cooldown too where the power itself grows (Forced March said "for 7s" twice; PLAN-PHASE20 20B)', () => {
+  const effect = (id, l) => UPGRADES[id].effectText(l).split(' · ')[0];
+  for (const id of Object.keys(UPGRADES)) {
+    for (let l = 1; l < 12; l += 1) {
+      assert.notEqual(UPGRADES[id].effectText(l), UPGRADES[id].effectText(l + 1), `${id} ${l}`);
+      if (id !== 'rally') assert.notEqual(effect(id, l), effect(id, l + 1), `${id} ${l}: ${effect(id, l)}`); // (a Rally comes more often: its share stays)
+    }
+  }
+  assert.deepEqual([1, 2, 3].map((l) => effect('march', l)), ['Speed ×2 for 6s', 'Speed ×2 for 6.5s', 'Speed ×2 for 7s']);
+});

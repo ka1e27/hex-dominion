@@ -223,24 +223,40 @@ function gateTileRaw(world, region) {
   return region.twist === 'siege' || region.isCapital ? gateTile(world, region.id) : null;
 }
 
-/** The three Shrines' tiles (spread out, clear of settlements and of each other by FEATURES.shrine.minGap). [] if no room. */
+/** The three Shrines' tiles (spread out, clear of settlements and of each other by FEATURES.shrine.minGap). [] if no room: then the region gets no Raid. */
 export function shrineTiles(world, regionId) {
-  return cached(world, `shrines:${regionId}`, () => {
-    const region = world.regions[regionId];
-    if (!region) return [];
-    const hs = homes(world, region);
-    const cands = freeTiles(world, region).sort((a, b) => hash32(world.seed >>> 0, 'shrine', a.i) - hash32(world.seed >>> 0, 'shrine', b.i));
-    const out = [];
-    for (const gap of [FEATURES.shrine.minGap, 2]) {
-      out.length = 0;
-      for (const t of cands) {
-        if (out.length >= FEATURES.shrine.count) break;
+  return cached(world, `shrines:${regionId}`, () => spreadShrines(world, world.regions[regionId]));
+}
+
+/**
+ * Where a Raid's Shrines stand in its battle: `shrineTiles`, but not on the Bandit Camp or the Ancient Tower of the region's type, which stood in a Shrine's place and left two
+ * where the card says three (PLAN-PHASE20 20B). For a region whose twist is known: `shrineTiles` is asked while the world is made, and every world stays as it was.
+ */
+export function shrineSites(world, regionId) {
+  return cached(world, `shrineSites:${regionId}`, () => {
+    const { type } = world.regions[regionId] || {};
+    const other = type === 'bandit' ? banditTile(world, regionId) : type === 'ruins' ? ancientTowerTile(world, regionId) : null;
+    const clear = other == null ? [] : spreadShrines(world, world.regions[regionId], other);
+    return clear.length ? clear : shrineTiles(world, regionId);
+  });
+}
+
+/** `except`: the tile that is not theirs. Then no first choice is final: every tile has its turn at coming first, and at last they may stand close together. */
+function spreadShrines(world, region, except = null) {
+  if (!region) return [];
+  const { count, minGap } = FEATURES.shrine;
+  const hs = homes(world, region);
+  const cands = freeTiles(world, region).filter((t) => t.i !== except).sort((a, b) => hash32(world.seed >>> 0, 'shrine', a.i) - hash32(world.seed >>> 0, 'shrine', b.i));
+  for (const gap of except == null ? [minGap, 2] : [minGap, 2, 1]) {
+    for (let first = 0; first < (except == null ? 1 : cands.length); first++) {
+      const out = [];
+      for (const t of [...cands.slice(first), ...cands.slice(0, first)]) {
         if (hs.some((h) => hexDistance(h.q, h.r, t.q, t.r) < gap)) continue;
         if (out.some((i) => hexDistance(world.tiles[i].q, world.tiles[i].r, t.q, t.r) < gap)) continue;
         out.push(t.i);
+        if (out.length === count) return out;
       }
-      if (out.length >= FEATURES.shrine.count) break;
     }
-    return out.length >= FEATURES.shrine.count ? out.slice() : [];
-  });
+  }
+  return [];
 }

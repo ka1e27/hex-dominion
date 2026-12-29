@@ -33,6 +33,8 @@ import { EVENTS } from '../config/events.js';
 import { ASHEN } from '../config/ashen.js';
 import { TIDE, LANE, SEA_FACTION } from '../config/sea.js';
 import { THRONE, USURPER_FACTION } from '../config/crown.js';
+import { CHRONICLE } from '../config/chronicle.js';
+import { canReplay } from '../meta/timeline.js';
 
 const topic = (id) => CODEX_TOPICS.find((t) => t.id === id);
 const row = (id, label, state = {}) => {
@@ -303,4 +305,19 @@ test('Codex challenges: as many scenarios pay no gold as the page says; new Boon
     assert.equal(prosperityLevel(state, own.id, 1e12), 0);
   }
   // (the Bounty Board: app.bountyBoard.test.js; events, Unrest and the hours away are left out of a challenge's loop in main.js: tools/check.mjs --only=challenges)
+});
+
+test('Codex, The Chronicle: the page names both buttons as the Realm panel does, and "Watch your conquest" comes when it says (PLAN-PHASE20 20A)', () => {
+  const page = topic('chronicle');
+  for (const name of [CHRONICLE.replay.button, CHRONICLE.save.button]) assert.ok(page.lines.some((l) => l.includes(`“${name}”`)), `${name} is on the page`);
+  const after = Number(/^after (\d+) conquests$/.exec(row('chronicle', CHRONICLE.replay.button))[1]);
+  const world = generateWorld(5);
+  const state = createGame(5, world, 0);
+  assert.equal(page.seen(state), false, 'not before the first victory');
+  for (let n = 1; n <= after; n += 1) {
+    assert.equal(canReplay(state, world, n * 1000), false, `${n - 1} conquests are too few`);
+    conquer(state, world, attackableFrontier(state, world)[0], n * 1000);
+  }
+  assert.equal(canReplay(state, world, 1e6), true, `${after} are enough`);
+  assert.equal(row('chronicle', 'A year'), `${CHRONICLE.dayMs / 3600000} h`);
 });

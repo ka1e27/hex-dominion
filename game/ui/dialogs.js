@@ -116,8 +116,9 @@ export function closeDialog(el) {
   sync();
   const insideOrNowhere = !document.activeElement || document.activeElement === document.body || el.contains(document.activeElement);
   if (wasTop && insideOrNowhere) {
-    const back = stack.length ? null : entry.opener;
-    if (stack.length) focusInitialIfLost(stack[stack.length - 1]);
+    const under = stack[stack.length - 1];
+    const back = !under || (under.el.contains(entry.opener) && !entry.byMouse) ? entry.opener : null; // a card opened from a panel gives the focus back to the button in it
+    if (under && !(back && shown(back))) focusInitialIfLost(under);
     else if (back && back.isConnected && shown(back) && !back.closest('[inert]')) {
       back.focus({ preventScroll: true });
       if (entry.byMouse) back.blur(); // (Tab goes on from there all the same)

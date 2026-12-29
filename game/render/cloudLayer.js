@@ -318,6 +318,9 @@ export function createCloudLayer(world) {
   /** The fog's buffer goes; the next foggy frame makes another. */
   function dispose() { freeCanvas(fog?.canvas); fog = null; }
 
+  /** Every parting bank is gone at once (scenes/replay.js: another moment is on show). */
+  function stopReveals() { revealTransitions.clear(); }
+
   /** Dynasty reset / New Realm onto the same World instance: forget every transition. */
   function reset() {
     fields.clear();
@@ -325,5 +328,5 @@ export function createCloudLayer(world) {
     revealTransitions.clear();
   }
 
-  return { draw, drawShadows, drawAmbient, revealRegion, isRevealing, setPixelRatio, reset, dispose };
+  return { draw, drawShadows, drawAmbient, revealRegion, isRevealing, stopReveals, setPixelRatio, reset, dispose };
 }

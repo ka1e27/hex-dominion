@@ -193,6 +193,23 @@ test('a lost or retreated attack changes nothing when finished; retreat() ends i
   assert.equal(state.battles.length, 0);
 });
 
+test('a retreat counts as a lost battle in the lifetime numbers, once (DESIGN 4.4; PLAN-PHASE20 20B)', () => {
+  const { state, manager, fight } = setup();
+  const [a, b] = attackableFrontier(state, world);
+  for (const [id, result] of [[a, 'retreat'], [b, 'lose']]) {
+    const before = { ...state.stats };
+    const run = manager.start({ kind: 'attack', regionId: id, battle: fight(id) });
+    manager.focus(run.id);
+    run.battle.result = result;
+    manager.recordResult(run.id);
+    manager.recordResult(run.id);
+    assert.equal(state.stats.battlesLost, before.battlesLost + 1, result);
+    assert.equal(state.stats.battlesWon, before.battlesWon, result);
+    manager.finish(run.id);
+    assert.equal(state.stats.battlesLost, before.battlesLost + 1, `${result}, applied`);
+  }
+});
+
 test('an attack that is lost is remembered at its region by the Army Power it began with, also when nobody watched or the game was closed in between (PLAN-PHASE18 18D)', () => {
   const { state, manager, fight } = setup();
   const [a, b] = attackableFrontier(state, world);

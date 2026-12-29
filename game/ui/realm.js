@@ -36,9 +36,9 @@ const STAT_ROWS = [
  */
 
 /**
- * @param {{ onFoundDynasty?: () => void, onSaveMap?: () => void, onClose?: () => void }} [callbacks]
+ * @param {{ onFoundDynasty?: () => void, onSaveMap?: () => void, onWatch?: () => void, onClose?: () => void }} [callbacks]
  */
-export function createRealm({ onFoundDynasty, onSaveMap, onClose, onBuyLegacy, onOpenDraft } = {}) {
+export function createRealm({ onFoundDynasty, onSaveMap, onWatch, onClose, onBuyLegacy, onOpenDraft } = {}) {
   const statEls = new Map();
   const statsGrid = h('div.realm-stats-grid', {},
     ...STAT_ROWS.map(([key, iconName, label]) => {
@@ -92,6 +92,8 @@ export function createRealm({ onFoundDynasty, onSaveMap, onClose, onBuyLegacy, o
   let saveData = null;
   const saveMap = createSaveMapButton({ onSave: () => onSaveMap?.() });
   savers.add(saveMap);
+  const watch = createSaveMapButton({ onSave: () => onWatch?.(), glyph: 'play', name: 'watch' }); // "Watch your conquest", once there is something to watch
+  watch.el.hidden = true;
 
   // PLAN-PHASE13: a crown pip on the dynasty banner for every Ascension level cleared, and the Ascension ladder (after the ending)
   let crownPips = crownPipsEl(0);
@@ -120,7 +122,7 @@ export function createRealm({ onFoundDynasty, onSaveMap, onClose, onBuyLegacy, o
   challengeNote.hidden = true;
   // Order (lead decision 2026-10-04): [Dynasty, when the continent is won] · the Edict and Challenges (one compact line) · the Chronicle (on a 390x844 phone it
   // starts on the first screen) · Deeds · Trophies · the stats · the Legacy tree; the Dynasty section sits last until the continent is won.
-  const bodyEl = h('div.realm-body.scroll-y', {}, challengeNote, edictSection.el, boonStrip.el, boonEl, chronicle.el, saveMap.el, saveMap.statusEl, deeds.el, reliquary.el, ascension.el, trophies.el, statsSection, legacySection.el, dynastyEl);
+  const bodyEl = h('div.realm-body.scroll-y', {}, challengeNote, edictSection.el, boonStrip.el, boonEl, chronicle.el, watch.el, watch.statusEl, saveMap.el, saveMap.statusEl, deeds.el, reliquary.el, ascension.el, trophies.el, statsSection, legacySection.el, dynastyEl);
   const el = h('div.realm.glass-panel', {},
     h('div.realm-header', {},
       h('h2.realm-title', {}, 'Realm'),
@@ -174,7 +176,7 @@ export function createRealm({ onFoundDynasty, onSaveMap, onClose, onBuyLegacy, o
       setText(dynastyTitle, on ? 'This challenge' : 'This dynasty');
       lifetimeTitle.hidden = statsGrid.hidden = dynastyEl.hidden = on; // no "every dynasty", no founding
     }
-    if (data.save) { saveData = data.save; for (const b of savers) b.update(data.save); }
+    if (data.save) { saveData = data.save; for (const b of savers) b.update(data.save); watch.el.hidden = !data.save.watch; watch.update(data.save.watch); }
     if (data.canFoundDynasty != null) {
       // the whole continent is won: the Dynasty section comes FIRST (on a phone it was below the fold, under the stats and the Chronicle)
       if (data.canFoundDynasty && bodyEl.firstChild !== dynastyEl) { bodyEl.prepend(dynastyEl); bodyEl.scrollTop = 0; el.classList.add('is-dynasty-ready'); } // to the top, where it now is
@@ -197,11 +199,12 @@ export function createRealm({ onFoundDynasty, onSaveMap, onClose, onBuyLegacy, o
   function destroy() {
     chronicle.destroy();
     for (const b of savers) b.destroy();
+    watch.destroy();
     savers.clear();
     clear(el);
   }
 
   /** Says how a save went beside every live "Save the map" button (the panel's and the confirmation's): never a toast over the dialog. */
   const setSaveStatus = (message, kind) => { for (const b of savers) b.setStatus(message, kind); };
-  return { el, update, destroy, chronicle, saveMap, setSaveStatus, legacyTree: legacySection.tree };
+  return { el, update, destroy, chronicle, watch, saveMap, setSaveStatus, legacyTree: legacySection.tree };
 }

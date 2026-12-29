@@ -323,6 +323,25 @@ test('vendetta: sworn at 100 as a frontier raid (90 s, x1.5, not the home region
   assert.equal(grudgeOf(state, faction).value, GRUDGES.afterLoss);
 });
 
+test('vendetta: a region that was just raided is left alone by it too, and it comes once the rest is over (DESIGN 10.1; PLAN-PHASE20 20B)', () => {
+  const { world, state, faction } = swornRealm();
+  const f = state.frontier;
+  const end = f.activeSec + FRONTIER.regionCooldownSec;
+  const targets = new Set(borderingRivals(state, world).find((x) => x.faction === faction).pairs.map((p) => p.to));
+  const first = vendettaTarget(state, world, faction);
+  f.cooldown[first.to] = end;
+  const second = vendettaTarget(state, world, faction);
+  assert.ok(second && second.to !== first.to, 'another region of the border instead');
+  for (const id of targets) f.cooldown[id] = end;
+  const sworn = (dt) => tickFrontier(state, world, 0, dt).announced.filter((x) => x.vendetta && x.vendetta.faction === faction);
+  assert.equal(vendettaTarget(state, world, faction), null);
+  assert.deepEqual(sworn(FRONTIER.checkSec), [], 'with every region at rest it waits');
+  let came = [];
+  for (let i = 0; i < 400 && !came.length; i++) { f.incoming = []; for (const id of targets) f.cooldown[id] = end; came = sworn(FRONTIER.checkSec); }
+  assert.equal(came.length, 1);
+  assert.ok(came[0].announcedAt >= end && came[0].announcedAt < end + 2 * FRONTIER.checkSec, `at ${came[0].announcedAt}, after ${end}`);
+});
+
 test('what you won from a rival counts wherever you fight them, and in the odds a raid shows: Trophies, Kingbreaker, and Nemesis against a Vendetta (PLAN-PHASE17 17O)', () => {
   const { world, state, faction } = swornRealm();
   const vendetta = tickFrontier(state, world, 0, FRONTIER.checkSec).announced.find((x) => x.vendetta);

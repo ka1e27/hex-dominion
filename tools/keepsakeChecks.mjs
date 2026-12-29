@@ -87,7 +87,7 @@ export async function keepsakeChecks({ launch, BASE, ok, sleep, allErrors, only 
       ok(await t.clickSel('.realm .keepsake-save'), `keepsakes ${name}: Save the map clicked`);
       ok(await t.waitFor(() => { const s = document.querySelector('.realm .keepsake-save-status'); return !!s && !s.hidden && /map saved/i.test(s.textContent) && s.getAttribute('aria-live') === 'polite'; }, 30000), `keepsakes ${name}: the Realm panel says "Map saved: hex-dominion-dynasty-1-....png" beside the button (a polite status, not a toast over the dialog)`);
       ok(await q(() => [...document.querySelectorAll('.toasts > .toast')].filter((n) => !n.classList.contains('is-out')).length === 0), `keepsakes ${name}: no toast over the open Realm panel`);
-      ok(await q(() => { const b = document.querySelector('.realm .keepsake-save'); return !b.disabled && b.getAttribute('aria-busy') === 'false'; }), `keepsakes ${name}: the button is ready again`);
+      ok(await q(() => { const b = document.querySelector('.realm .keepsake-save'); return b.getAttribute('aria-disabled') === 'false' && b.getAttribute('aria-busy') === 'false'; }), `keepsakes ${name}: the button is ready again`);
       // Found a Dynasty (the whole continent is ours): the confirmation carries the same button, the new chapter opens with its line
       await closeRealm();
       await q(() => window.__hd.conquerRegions(9999));

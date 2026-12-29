@@ -3,7 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../world/generate.js';
-import { assignRegionFeatures, gateTile, banditTile, ancientTowerTile, shrineTiles, floodedEdge } from '../world/regionFeatures.js';
+import { assignRegionFeatures, gateTile, banditTile, ancientTowerTile, shrineTiles, shrineSites, floodedEdge } from '../world/regionFeatures.js';
+import { buildArena, canBuildArena } from '../battle/arena.js';
+import { playerBattleStats, enemyBattleStats } from '../meta/progression.js';
+import { createGame } from '../meta/state.js';
 import { FEATURES, REGION_TYPES, TWISTS } from '../config/features.js';
 import { hexDistance } from '../core/hex.js';
 
@@ -101,4 +104,26 @@ test('feature tiles: in the region, passable, no settlement; the Gate next to th
       }
     }
   }
+});
+
+test('a Raid has its three Shrines in the battle too, also beside a Bandit Camp or an Ancient Tower; where nothing stood in their way they stand where they stood (PLAN-PHASE20 20B)', () => {
+  let raids = 0;
+  let moved = 0;
+  for (const seed of [2, 5, 19, 39, 57, 58, 76, 85, 86]) { // (all but the first two had a Raid with two)
+    const w = generateWorld(seed);
+    for (const r of w.regions.filter((x) => x.twist === 'raid')) {
+      const state = createGame(seed, w, 0);
+      const beside = r.neighbors.find((n) => { const o = state.owner.slice(); o[n] = 0; return canBuildArena(w, o, r.id); });
+      if (beside == null) continue;
+      state.owner[beside] = 0;
+      const { sites } = buildArena(w, state.owner, r.id, playerBattleStats(state, w, r.id), enemyBattleStats(w, state, r.id));
+      const shrines = sites.filter((s) => s.type === 'shrine').map((s) => s.tile);
+      assert.equal(shrines.length, FEATURES.shrine.count, `seed ${seed}, region ${r.id}`);
+      assert.equal(new Set(sites.map((s) => s.tile)).size, sites.length, 'every site has a tile of its own');
+      const other = r.type === 'bandit' ? banditTile(w, r.id) : r.type === 'ruins' ? ancientTowerTile(w, r.id) : null;
+      if (shrineTiles(w, r.id).includes(other)) moved += 1; else assert.deepEqual(shrineSites(w, r.id), shrineTiles(w, r.id), `seed ${seed}, region ${r.id}`);
+      raids += 1;
+    }
+  }
+  assert.ok(raids > 8 && moved === 8, `${raids} raids, ${moved} with something in a Shrine's place`);
 });

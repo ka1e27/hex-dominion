@@ -140,10 +140,40 @@ html.reduce-motion .chron-seg-btn { transition: none; }
 
 /* "Save the map" (ui/saveMapButton.js): under the Chronicle in the Realm panel, and in the Found a Dynasty confirmation. The button
    itself is the shared .btn; busy shows a progress cursor (the label already says "Saving..."). */
-.keepsake-save[aria-busy='true'] { cursor: progress; }
+.keepsake-save[aria-busy='true'], .keepsake-watch[aria-busy='true'] { cursor: progress; }
 .keepsake-save-box { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-3); }
 .keepsake-save-note { margin: 0; font-size: var(--fs-sm); font-weight: 700; line-height: 1.35; color: var(--text-muted); text-wrap: pretty; }
 /* the result of "Save the map", said beside the button (it sits in a dialog, so never as a toast) */
-.keepsake-save-status { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); font-weight: 800; color: var(--good); overflow-wrap: anywhere; }
-.keepsake-save-status[data-kind="warning"] { color: var(--warn); }
-.keepsake-save-status[hidden] { display: none; }
+.keepsake-status { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); font-weight: 800; color: var(--good); overflow-wrap: anywhere; }
+.keepsake-status[data-kind="warning"] { color: var(--warn); }
+.keepsake-status[hidden] { display: none; }
+
+/* "Watch your conquest" (ui/replay.js, scenes/replay.js): the bare map, its title above and its controls below. The game's own controls step aside (html[data-ending], crown.css). */
+.replay { position: fixed; inset: 0; z-index: calc(var(--z-modal) + 3); display: flex; flex-direction: column; justify-content: space-between; align-items: center; pointer-events: none; }
+.replay[hidden] { display: none; }
+.replay-veil { /* the map underneath takes no press; a shade behind the title, which may stand over clouds */
+  position: absolute; inset: 0; pointer-events: auto; background: linear-gradient(rgba(8, 12, 22, 0.72), rgba(8, 12, 22, 0) 96px);
+}
+.replay-head, .replay-panel { position: relative; pointer-events: auto; box-sizing: border-box; }
+.replay-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); width: 100%;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+}
+.replay-title { margin: 0; font-family: var(--font-title); font-weight: 800; font-size: var(--fs-lg); line-height: 1.15; color: var(--gold-bright); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 2px #000; }
+.replay-panel {
+  display: flex; flex-direction: column; gap: 2px; width: min(560px, calc(100% - 20px)); padding: var(--sp-3) var(--sp-4);
+  margin-bottom: max(10px, env(safe-area-inset-bottom));
+}
+.replay-line { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-sm); font-weight: 800; color: var(--text-muted); }
+.replay-year { color: var(--gold-bright); }
+.replay-text { margin: 0; min-height: 2.5em; display: flex; align-items: center; font-size: var(--fs-md); font-weight: 800; line-height: 1.25; color: var(--text); } /* two lines' room, always: the bar under it stands still */
+.replay-controls { display: flex; align-items: center; gap: var(--sp-3); }
+.replay-play .replay-pause-icon, .replay-play.is-playing .replay-play-icon { display: none; }
+.replay-play.is-playing .replay-pause-icon, .replay-play-icon { display: inline-flex; }
+.replay-bar { flex: 1; width: auto; max-width: none; min-width: 0; min-height: var(--touch-target); touch-action: none; }
+@media (max-height: 480px) { /* a phone held sideways */
+  .replay-head { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 4px; }
+  .replay-title { font-size: var(--fs-md); }
+  .replay-panel { width: min(640px, calc(100% - 20px)); padding: 6px var(--sp-3); margin-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .replay-text { min-height: 1.25em; }
+}

@@ -372,17 +372,17 @@ function isHome(world, regionId) {
 
 /**
  * The region a Vendetta of `faction` marches on: one of the player's regions bordering that faction, never the home region, not
- * already targeted or fought over (a Vendetta never stacks with a raid). It prefers the region most recently taken FROM that
+ * already targeted or fought over (a Vendetta never stacks with a raid) and not in its rest after the last raid on it (DESIGN 10.2). It prefers the region most recently taken FROM that
  * faction (its original owner, by conqueredAt), then the most recently conquered, then the lowest id. Null when none.
  * @returns {{ from:number, to:number }|null}
  */
-export function vendettaTarget(state, world, faction, extraBusy = null) {
+export function vendettaTarget(state, world, faction, extraBusy = null, t = ensureFrontier(state).activeSec) {
   const f = ensureFrontier(state);
   const rival = borderingRivals(state, world).find((x) => x.faction === faction);
   if (!rival) return null;
   const busy = busyFromState(state, world);
   const targeted = new Set(f.incoming.map((r) => r.toRegionId));
-  const ok = rival.pairs.filter((p) => !isHome(world, p.to) && !targeted.has(p.to) && !busy.regions.has(p.to)
+  const ok = rival.pairs.filter((p) => !isHome(world, p.to) && !((f.cooldown[p.to] ?? -Infinity) > t) && !targeted.has(p.to) && !busy.regions.has(p.to)
     && !(extraBusy && extraBusy.has(p.to)) && canBuildDefenseArena(world, state.owner, p.to, faction));
   if (!ok.length) return null;
   const at = (id) => (state.conqueredAt && Number.isFinite(state.conqueredAt[id]) ? state.conqueredAt[id] : -Infinity);
@@ -406,7 +406,7 @@ function swearVendettas(state, world, t, announced) {
   if (inGrace(state)) return;
   for (const faction of vendettaReady(state, world)) {
     if (activeDefenses(state) >= FRONTIER.maxDefenses) break;
-    const pair = vendettaTarget(state, world, faction);
+    const pair = vendettaTarget(state, world, faction, null, t);
     if (!pair) continue;
     const f = ensureFrontier(state);
     const warn = regionFortEffects(state, pair.to).warnSec;

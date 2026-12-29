@@ -64,9 +64,9 @@ export function toRoman(n) {
 
 /**
  * @param {{ onBuyLegacy?: (id: string) => void, onFound?: (choice: { edict: string|null, challenges: string[] }) => void, onClose?: () => void,
- *   onSaveMap?: () => void, onPage?: (pageId: string) => void }} [callbacks]
+ *   onSaveMap?: () => void, onWatch?: () => void, onPage?: (pageId: string) => void }} [callbacks]
  */
-export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPage, onPick } = {}) {
+export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onWatch, onPage, onPick } = {}) {
   let data = null;
   let page = 0;
   let edict = null;
@@ -91,12 +91,14 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
     h('div.ceremony-earn-item.is-stars', {}, icon('star', 26), h('div', {}, h('div.ceremony-earn-big', {}, starsNum, h('span', {}, ' stars')), starsLine)),
     h('div.ceremony-earn-item.is-legacy', {}, icon('tree', 26), h('div', {}, h('div.ceremony-earn-big', {}, legacyNum, h('span', {}, ' Legacy')), legacyLine)));
   const saveBtn = createSaveMapButton({ onSave: () => onSaveMap?.() });
+  const watchBtn = createSaveMapButton({ onSave: () => onWatch?.(), glyph: 'play', name: 'watch' });
+  watchBtn.el.hidden = true;
   const saveNote = h('p.keepsake-save-note', {}, '');
   const resetNote = h('p.ceremony-note', {}, 'Gold, upgrades and the map reset. Stars, Legacy, Deeds, your Generals and your lifetime records carry over forever.');
   const voyageEl = h('p.ceremony-voyage', {}, icon('seaLane', 18), h('span', {}, '')); // PLAN-PHASE12: "The House of X sets sail…"
   voyageEl.hidden = true;
   const pageSummary = h('section.ceremony-page', { 'data-page': 'summary' }, earnEl, voyageEl, statsGrid, resetNote,
-    h('div.keepsake-save-box.ceremony-save', {}, saveNote, saveBtn.el, saveBtn.statusEl));
+    h('div.keepsake-save-box.ceremony-save', {}, saveNote, watchBtn.el, watchBtn.statusEl, saveBtn.el, saveBtn.statusEl));
 
   // --- page 2: the Legacy tree ------------------------------------------------------------------------------------------------------------
   const tree = createLegacyTree({ onBuy: (id) => onBuyLegacy?.(id) });
@@ -390,7 +392,7 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
     setText(starsLine, `${d.starsTotal} in all${d.starText ? ` · each: ${d.starText}` : ''}`);
     setText(legacyNum, `+${d.legacyEarned}`);
     setText(legacyLine, d.legacyNote || 'Spend them on the next page');
-    if (d.save) { saveBtn.update(d.save); setText(saveNote, d.save.hint || ''); }
+    if (d.save) { saveBtn.update(d.save); setText(saveNote, d.save.hint || ''); watchBtn.el.hidden = !d.save.watch; watchBtn.update(d.save.watch); }
     // legacy
     tree.update(d.legacy);
     // edicts
@@ -463,6 +465,7 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onPag
     el, open, update, close, go,
     tree,
     saveMap: saveBtn,
+    watch: watchBtn,
     setSaveStatus: (message, kind) => saveBtn.setStatus(message, kind),
     get page() { return PAGES[page].id; },
     get choice() { return { edict, challenges: [...challenges], crownOfAges: crownPick, ascension }; },

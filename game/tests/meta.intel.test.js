@@ -908,3 +908,45 @@ test('scoutReport falls back to the arena formula for a region buildArena cannot
   }
   assert.ok(checked > 0, 'at least one unattackable frontier region exists in these worlds (seed 4 region 11, seed 6 region 23: a ridge thicker than BATTLE.corridorMaxTiles)');
 });
+
+test('a region at night that is scouted for free has the odds of a scouted one: a Watchtower next door, a Monastery within reach (PLAN-PHASE20 20B)', () => {
+  const met = new Set();
+  for (let seed = 1; seed <= 40 && met.size < 2; seed += 1) {
+    const world = worldFor(seed);
+    for (const region of world.regions.filter((r) => r.twist === 'night' && r.tier > 0)) {
+      const night = () => {
+        const state = createGame(seed, world, 0);
+        const beside = region.neighbors.find((n) => world.regions[n].type !== 'monastery');
+        if (beside == null) return null;
+        state.owner[beside] = 0;
+        return { state, beside };
+      };
+      const plain = night();
+      if (!plain || I.isScoutedOrFree(plain.state, world, region.id)) continue;
+      const dark = difficulty(plain.state, world, region.id);
+      const paid = night();
+      paid.state.intel = { [region.id]: { scouted: true, sabotage: 0 } };
+      const seen = difficulty(paid.state, world, region.id);
+      assert.ok(seen.rawRatio > dark.rawRatio, 'scouted, the night is no longer dark');
+
+      const tower = night();
+      tower.state.works = { [tower.beside]: [{ type: 'watchtower', level: 3 }] };
+      assert.ok(I.isScoutedOrFree(tower.state, world, region.id));
+      const both = structuredClone(tower.state);
+      both.intel = { [region.id]: { scouted: true, sabotage: 0 } };
+      assert.equal(difficulty(tower.state, world, region.id).rawRatio, difficulty(both, world, region.id).rawRatio, `seed ${seed}, region ${region.id}: a Watchtower`);
+      met.add('watchtower');
+
+      const cloister = world.regions.find((r) => r.type === 'monastery' && r.id !== region.id);
+      if (!cloister) continue;
+      const monks = night().state;
+      monks.owner[cloister.id] = 0;
+      if (!I.isScoutedOrFree(monks, world, region.id)) continue;
+      const asked = structuredClone(monks);
+      asked.intel = { [region.id]: { scouted: true, sabotage: 0 } };
+      assert.equal(difficulty(monks, world, region.id).rawRatio, difficulty(asked, world, region.id).rawRatio, `seed ${seed}, region ${region.id}: a Monastery`);
+      met.add('monastery');
+    }
+  }
+  assert.deepEqual([...met].sort(), ['monastery', 'watchtower'], 'both were met');
+});

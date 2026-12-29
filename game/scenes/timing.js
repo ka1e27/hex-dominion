@@ -95,6 +95,21 @@ export const VICTORY = Object.freeze({
   coinFlightMs: 700,
 });
 
+// "Watch your conquest" (scenes/replay.js): a whole continent in about half a minute, however many regions changed hands
+export const REPLAY = Object.freeze({
+  openingMs: 1600,     // the first picture
+  storyMs: 26000,      // the changes of hands share this ...
+  minStepMs: 380,      // ... but none goes by faster than this
+  maxStepMs: 1300,     // ... or slower than this
+  floodMsPerHex: 32,
+  cameraSec: 0.6,      // the camera's glide towards the realm as it grows
+  paddingPx: 10,
+  maxZoomPhone: 20,
+  maxZoomDesktop: 30,
+  nameZoom: 22,        // the region's name is written at least as large as it is at this zoom
+  volume: 0.35,
+});
+
 export const DEFEAT = Object.freeze({
   bannerFallMs: 500,
   markPulseMs: 1600, // PLAN-PHASE17: while the defeat card names a settlement, a red ring pulses on it (off under Reduce Motion)

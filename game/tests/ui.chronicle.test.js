@@ -283,7 +283,7 @@ test('save button: one tap calls onSave once; the label and icon are there', asy
   assert.equal(calls, 1);
 });
 
-test('save button: busy disables it, shows the busy label, ignores presses; idle restores it; same data touches nothing', async () => {
+test('save button: busy it is aria-disabled and keeps the focus (PLAN-PHASE20 20A), shows the busy label, ignores presses; idle restores it; same data touches nothing', async () => {
   const { createSaveMapButton } = await import('../ui/saveMapButton.js');
   let calls = 0;
   const save = createSaveMapButton({ onSave: () => { calls += 1; } });
@@ -292,16 +292,15 @@ test('save button: busy disables it, shows the busy label, ignores presses; idle
   const node = save.el;
   save.update({ ...idle, busy: true });
   assert.equal(save.busy, true);
-  assert.equal(node.disabled, true);
+  assert.ok(!node.disabled, 'a disabled button loses the focus, and who pressed it with a key is nowhere');
+  assert.equal(node.getAttribute('aria-disabled'), 'true');
   assert.equal(node.getAttribute('aria-busy'), 'true');
   assert.equal(textOf(node), 'Saving...');
-  node.disabled = false; // even if a browser let the event through, the component refuses a second render
   node.click();
   assert.equal(calls, 0, 'a press while busy does nothing');
   save.update({ ...idle, busy: true });
-  node.disabled = true;
   save.update(idle);
-  assert.equal(node.disabled, false);
+  assert.equal(node.getAttribute('aria-disabled'), 'false');
   assert.equal(node.getAttribute('aria-busy'), 'false');
   assert.equal(textOf(node), 'Save the map');
   assert.equal(save.el, node, 'never rebuilt');
@@ -312,6 +311,17 @@ test('save button: busy disables it, shows the busy label, ignores presses; idle
   save.update(null);
   node.click();
   assert.equal(calls, 1);
+});
+
+test('save button: what the last press said is gone with the next one (PLAN-PHASE20 20A)', async () => {
+  const { createSaveMapButton } = await import('../ui/saveMapButton.js');
+  let said;
+  const save = createSaveMapButton({ onSave: () => { said = save.statusEl.textContent; } });
+  save.setStatus('Could not play it.', 'warning');
+  assert.equal(save.statusEl.hidden, false);
+  save.el.click();
+  assert.equal(said, '');
+  assert.equal(save.statusEl.hidden, true);
 });
 
 test('save button: imports only dom, icons and press', () => {

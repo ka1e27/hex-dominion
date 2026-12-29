@@ -12,7 +12,7 @@ import { BATTLE, SITE_TYPES, ENEMY_SCALING } from '../config/battle.js';
 import { PLAYER_FACTION } from './state.js';
 import { incomePerSec } from './economy.js';
 import { levelOf, upgradeCost } from './upgrades.js';
-import { playerBattleStats, enemyBattleStats, difficulty } from './progression.js';
+import { playerBattleStats, enemyBattleStats, difficulty, isScoutedOrFree } from './progression.js';
 import { buildArena, canBuildArena } from '../battle/arena.js';
 import { ownerStats, effectiveGrowth, effectiveCap } from '../battle/combat.js';
 import { siteKindName, towerRangeMult } from '../battle/features.js';
@@ -22,14 +22,12 @@ import { buildTileIndex, findPath } from '../battle/geom.js';
 import {
   ensureIntel, intelOf, sabotageLevel, sabotagePercent, defeatsAt,
 } from './intelState.js';
-import { worksScoutedFree } from './worksEffects.js'; // the leaf (no cycle): a Watchtower next door scouts for free
-import { boonMods } from './boonsState.js'; // the leaf (PLAN-PHASE7): the Seer's Lens
-import { monasteryScoutsFree } from './featuresState.js'; // a Monastery held within 2 scouts for free too (DESIGN §10.13)
 import { addGrudge } from './grudges.js'; // the leaf (PLAN-PHASE4 §4D): sabotage feeds the owner's Grudge
 import { leaderFor } from './leaders.js'; // DESIGN 3.6
 import { capturedForts } from './frontierState.js'; // the leaf (DESIGN §10.2): your own fortifications fight for a region's occupier
 
 export * from './intelState.js';
+export { isScoutedOrFree };
 
 // --- Frontier / tutorial helpers ------------------------------------------------------------------
 
@@ -96,15 +94,6 @@ export function scoutCost(state, world, regionId) {
   if (edictMods(state).freeScout || freeScoutsLeft(state) > 0) return 0; // Open Roads; the Spymaster's free scouts (PLAN-PHASE5)
   const { incomeSeconds, minCost } = INTEL.scout;
   return Math.max(minCost, Math.round(incomePerSec(state, world) * incomeSeconds));
-}
-
-/**
- * Scouted by the player's money OR for free by a Watchtower next door (DESIGN 5.7, 5.8). The Watchtower scouting is never stored: it follows the building.
- * Exported so the map's garrison badges use the very same predicate as the card.
- */
-export function isScoutedOrFree(state, world, regionId) {
-  return intelOf(state, regionId).scouted || worksScoutedFree(state, world, regionId) || monasteryScoutsFree(state, world, regionId)
-    || boonMods(state).scoutAll; // the Seer's Lens Relic (PLAN-PHASE7)
 }
 
 /** Frontier region, not scouted yet, and the gold is there. */

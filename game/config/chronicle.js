@@ -160,6 +160,27 @@ export const CHRONICLE = Object.freeze({
     hint: 'Keep a picture of this realm before it resets.',
   }),
 
+  // "Watch your conquest" (meta/timeline.js, scenes/replay.js): the map as it changed hands, from the first day to today.
+  //   {region} {leader}  as above   {faction}  "the Amber Horde"   {held} {total}  regions
+  replay: Object.freeze({
+    maxChanges: 240, // changes of hands a dynasty keeps (some 13 bytes each); over it, the oldest region lost and won back goes. More than twice the largest continent
+    minConquests: 3, // the button comes with something to watch
+    button: 'Watch your conquest',
+    busy: 'Unrolling the map...',
+    failed: 'It could not be loaded. Try again when you are online.',
+    title: 'The conquest of {region}',
+    count: '{held} of {total} regions',
+    text: Object.freeze({
+      opening: 'It began at {region}',
+      won: '{region}, taken from {faction}',
+      capital: '{region} falls, the seat of {leader}',
+      back: '{region} is won back',
+      lost: '{region} is lost to {faction}',
+      now: 'And so it stands today',
+      whole: 'The whole continent is yours',
+    }),
+  }),
+
   // The panel's labels (the UI never types them).
   labels: Object.freeze({
     title: 'Chronicle',

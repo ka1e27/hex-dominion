@@ -29,6 +29,7 @@ import { SCENARIO_LIST, SCENARIOS } from '../config/scenarios.js';
 import { UNREST } from '../config/unrest.js';
 import { SEA, FORD, TIDE, BROADSIDE, ARCHIPELAGO } from '../config/sea.js';
 import { CROWN, THRONE } from '../config/crown.js';
+import { CHRONICLE } from '../config/chronicle.js';
 import { ASCENSION } from '../config/ascension.js';
 import { isCrowned } from '../meta/ascension.js';
 import { lateRivals, edictMods } from '../meta/edicts.js';
@@ -149,6 +150,10 @@ export const CODEX_TOPICS = [
   { id: 'works', group: 'realm', title: 'Region Works', icon: 'pick', seen: (s) => later(s) || anyKeys(s.works) || seenHint(s, 'M3'),
     lines: ['Works are buildings in a region you hold. Most help battles in the regions next to it; a Market raises its own region’s income.', 'More slots open as the region prospers; a Work can be upgraded or pulled down for part of its price.'],
     numbers: [['Kinds', list(WORK_TYPES.map(nameOf))], ['Levels', String(WORKS.maxLevel)], ['Refund', pct(WORKS.demolishRefund)]] },
+  { id: 'chronicle', group: 'realm', title: 'The Chronicle', icon: 'scroll', seen: (s) => won(s) || later(s), // PLAN-PHASE20 20A
+    lines: ['The Realm panel keeps the story of your realm, year by year: the first conquest, fallen capitals, victories without a loss.',
+      `“${CHRONICLE.replay.button}” plays every conquest and loss on the map, from the first day to today. “${CHRONICLE.save.button}” makes a picture of your continent to keep.`],
+    numbers: [['A year', hours(CHRONICLE.dayMs)], [CHRONICLE.replay.button, `after ${CHRONICLE.replay.minConquests} conquests`]] },
 
   // --- Defense ---
   { id: 'raids', group: 'defense', title: 'Raids', icon: 'flag', seen: raids,

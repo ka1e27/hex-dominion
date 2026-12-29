@@ -11,7 +11,7 @@ import { TERRAIN_COST } from '../config/world.js';
 import { busyKey, normalizeBusy } from './defenseArena.js';
 import { fortEffects, fortTowerTiles } from './fortSites.js';
 import { FEATURES } from '../config/features.js';
-import { banditTile, ancientTowerTile, gateTile, shrineTiles } from '../world/regionFeatures.js';
+import { banditTile, ancientTowerTile, gateTile, shrineSites } from '../world/regionFeatures.js';
 import { decorateSea, touchingFords } from './seaArena.js';
 import { decorateThrone } from './throneArena.js'; // PLAN-PHASE13
 
@@ -471,7 +471,7 @@ function addFeatureSites(world, region, features, rest, tileSet, owner, enemy) {
   }
   if (features.twist === 'siege') put(gateTile(world, region.id), { type: 'gate', feature: 'gate', troops: FEATURES.gate.troops * tm * (enemy.gateTroopMult ?? 1) }); // Kingmaker
   if (features.twist === 'raid') {
-    for (const tile of shrineTiles(world, region.id)) put(tile, { type: 'shrine', feature: 'shrine', troops: FEATURES.shrine.troops * tm });
+    for (const tile of shrineSites(world, region.id)) put(tile, { type: 'shrine', feature: 'shrine', troops: FEATURES.shrine.troops * tm });
   }
 }
 

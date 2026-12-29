@@ -8,7 +8,7 @@
 //                      lastAwayReport, graceEndedAt?, provoked: { [factionId]: activeSec }, stats: { raids, defensesWon, defensesLost, retakes } }
 //   state.occupation = { [regionId]: { by, at, prosperity, tenureMs, forts, works, militia } }
 //     by: the occupier's faction id; at: ms; prosperity: the stored level when it fell (0..3); tenureMs: how long the player had
-//     held it (its prosperity clock, frozen); forts / works: the lists that now fight for the occupier; militia: the fill then.
+//     held it (its prosperity clock, frozen); forts / works: what it had; the forts fight for the occupier, the Works stand idle; militia: the fill then.
 //   While occupied, state.owner[regionId] is the occupier's faction id and state.conqueredAt[regionId] is null.
 import { FRONTIER } from '../config/frontier.js';
 import { PLAYER_FACTION } from './state.js';
@@ -16,6 +16,7 @@ import { sanitizeFortList, ensureForts } from './fortsEffects.js';
 import { sanitizeWorks } from './worksEffects.js';
 import { earnRenown } from './renownState.js';
 import { RENOWN } from '../config/renown.js';
+import { rememberOwner } from './timelineState.js';
 
 /**
  * @typedef {Object} Raid  a war band on its way (ARCHITECTURE §10.2 `state.frontier.incoming`)
@@ -73,7 +74,7 @@ export function occupiedBy(state, regionId) {
 
 /**
  * The region falls (DESIGN §10.2): its income stops (the owner changes), its prosperity freezes (level and tenure kept), its
- * fortifications and Works move into the occupation record and fight for the occupier, its militia record goes with them, and
+ * fortifications and Works move into the occupation record (the fortifications fight for the occupier, the Works stand idle), its militia record goes with them, and
  * any raid still marching on it is called off. MUTATES state. Returns the occupation record, or null when the player did not
  * hold the region.
  * @param {import('./state.js').GameState} state
@@ -101,6 +102,7 @@ export function occupy(state, world, regionId, faction, nowMs) {
   if (state.forts) delete state.forts[regionId];
   if (state.works) delete state.works[regionId];
   if (state.militia) delete state.militia[regionId];
+  rememberOwner(state, world, regionId, faction, nowMs);
   state.owner[regionId] = faction;
   if (state.conqueredAt) state.conqueredAt[regionId] = null;
   if (Array.isArray(state.prosperity)) state.prosperity[regionId] = 0;

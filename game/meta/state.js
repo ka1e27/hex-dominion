@@ -67,6 +67,7 @@ export const PLAYER_FACTION = 0;
  * @property {number} gold
  * @property {number[]} owner             owner faction id per region id
  * @property {(number|null)[]} conqueredAt ms timestamp per region id, null if never player-conquered
+ * @property {{ v: 1, at: number, ev: [number, number, number][] }|null} timeline  who held which region when (meta/timelineState.js); null until a region changes hands
  * @property {(RegionCrowns|null)[]} crowns  per region id, null until conquered with crowns (this dynasty only)
  * @property {number[]} metFactions       faction ids whose leader has already made first contact (this dynasty only)
  * @property {Object<string, {scouted: boolean, sabotage: number}>} intel  per region id, only regions the player paid to scout or sabotage (meta/intelState.js; this dynasty only)
@@ -128,6 +129,7 @@ export function resetRegions(state, world, now) {
   // mean "owned by the player" (e.g. a "held since" display) doesn't have to
   // special-case region 0. Every other region stays null until conquer().
   state.conqueredAt = world.regions.map((r) => (r.faction === PLAYER_FACTION ? now : null));
+  state.timeline = null; // nothing has changed hands here yet
   // Per-dynasty feature memory (crowns.js / leaders.js): a new continent starts with no crowns
   // and no leader met, so founding a dynasty must go through here too.
   state.crowns = world.regions.map(() => null);
@@ -185,6 +187,7 @@ export function createGame(seed, world, now) {
     gold: 0,
     owner: [],
     conqueredAt: [],
+    timeline: null,
     // Rally is owned from the start (DESIGN §4.5); every other power starts
     // locked at level 0, represented by simply being absent from this map
     // (see ARCHITECTURE §5: "levels, missing = 0").

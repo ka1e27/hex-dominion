@@ -2,8 +2,7 @@
 // interactive continent — HUD, region selection/attack/surrender, War Council,
 // Realm, idle pops, fog of the unknown, the conquest flood, tutorial steps 0-2
 // and 6.
-import { hexDistance } from '../core/hex.js';
-import { drawHexTint, elevOffset } from '../render/tiles.js';
+import { elevOffset } from '../render/tiles.js';
 import { ACCENTS, factionColor, factionColorLight } from '../render/palette.js';
 import {
   frontier, revealed, difficulty, labelWord, conquer, canFoundDynasty, attackable, attackBlocker, conquestBounty, crownsPayable
@@ -35,6 +34,7 @@ import { unrestInfo } from '../meta/unrest.js';
 import { GENERALS } from '../config/generals.js';
 import { chronicleOnConquest, chroniclePanelData } from '../meta/chronicle.js';
 import { saveText } from '../meta/keepsake.js';
+import { canReplay, replayScript, replayText } from '../meta/timeline.js';
 import { chanceWords, chanceThen, beatYouLine } from '../app/chanceWords.js';
 import { regionsListData } from '../app/regionsList.js';
 import { announce } from '../ui/live.js';
@@ -74,8 +74,10 @@ import {
   createSiteDrawer, pickLandTile, regionLabelAnchors, realmFraming, frameInRect, freeRect, openCameraLimits, unionBounds, HEX_MARGIN,
 } from './worldLayers.js';
 import { createCardRoom } from './cardRoom.js';
+import { beginFlood, drawFlood } from './flood.js';
 
 const FOG_FADE_SEC = 1.6;
+const importReplay = () => import('./replay.js');
 const DERIVED_REFRESH_MS = 300;
 const SURRENDER_HINT = 'Accept their surrender, or fight for more crowns!';
 // M3's later stages. On a phone the chooser fills the bottom of the screen and the bubble has to sit over the card, so it is ONE short line there (it must not cover the region name).
@@ -100,7 +102,7 @@ export function createWorldScene(services) {
   let fogAlpha = 1;
   let enteredAtMs = 0;
   let visualOwners = [];
-  let flood = null; // active conquest flood, see beginFlood()
+  let flood = null; // active conquest flood (scenes/flood.js)
   let creditHold = null; // { amount, releaseAtMs } bounty not yet shown on the HUD
   let lastHudMs = -1e9;
   let lastCouncilMs = -1e9;
@@ -709,7 +711,13 @@ export function createWorldScene(services) {
 
   // Keepsakes: the "Save the map" button's words and busy state (the picture takes about half a second to render, and a second press must not start a second render)
   let savingMap = false;
-  const saveWords = () => ({ label: saveText('button'), busyLabel: saveText('busy'), busy: savingMap, hint: saveText('hint') });
+  const saveWords = () => {
+    const { state, world } = container.get();
+    return {
+      label: saveText('button'), busyLabel: saveText('busy'), busy: savingMap, hint: saveText('hint'),
+      watch: canReplay(state, world, Date.now()) ? { label: replayText('button'), busyLabel: replayText('busy'), busy: replayLoading } : null,
+    };
+  };
 
   function updateRealm() {
     const { state, world } = container.get();
@@ -747,6 +755,32 @@ export function createWorldScene(services) {
     else ui.toasts.update({ type: res.ok ? 'success' : 'warning', icon: 'map', message });
   }
 
+  // "Watch your conquest" (DESIGN 5.9): the map as it changed hands, played on this very map (scenes/replay.js, loaded at the first press). `frame` hands over while it plays.
+  let replay = null;
+  let replayLoading = false;
+  async function onWatch() {
+    if (replayLoading || replay?.playing) return;
+    const from = [ui.realm, ui.ceremony].find((p) => !p.el.hidden);
+    if (!replay) {
+      replayLoading = true;
+      updateRealm();
+      refreshCeremony();
+      try {
+        const m = await importReplay();
+        replay = m.createReplay({ renderer, camera, sfx, reduceMotion: () => !!container.get().state.settings.reduceMotion });
+        document.body.append(replay.el);
+      } catch (err) { console.warn('[replay] could not load:', err); }
+      replayLoading = false;
+      updateRealm();
+      refreshCeremony();
+      if (!from || from.el.hidden) return; // the panel was closed meanwhile
+      if (!replay) { from.watch.setStatus(replayText('failed'), 'warning'); return; }
+    }
+    const { state, world } = container.get();
+    await replay.play(replayScript(state, world, Date.now()), { state, world });
+    applyCameraLimits();
+  }
+
   // --- selection ----------------------------------------------------------------
   function setSelected(id) {
     const opens = id !== selectedRegionId || ui.regionCard.dock.hidden;
@@ -776,24 +810,6 @@ export function createWorldScene(services) {
   function nudgeSoon() { if (!nudgeRaf) nudgeRaf = requestAnimationFrame(() => { nudgeRaf = 0; cardRoom.make(); }); }
 
   // --- conquest choreography ---------------------------------------------------------
-  /** Region tiles ordered by distance from the keep; drives the flood. */
-  function beginFlood(regionId, oldOwner, startMs) {
-    const { world } = container.get();
-    const region = world.regions[regionId];
-    const keepTile = world.tiles[world.settlements[region.keep].tile];
-    const tiles = region.tiles
-      .map((i) => world.tiles[i])
-      .filter((t) => t.land)
-      .map((tile) => ({ tile, dist: hexDistance(tile.q, tile.r, keepTile.q, keepTile.r) }))
-      .sort((a, b) => a.dist - b.dist);
-    const maxDist = tiles.length ? tiles[tiles.length - 1].dist : 0;
-    flood = {
-      regionId, oldOwner, tiles, startMs,
-      endMs: startMs + maxDist * VICTORY.floodMsPerHex + VICTORY.floodShimmerMs,
-      spawned: new Set(),
-    };
-  }
-
   function applyConquestVisuals(regionId, beforeRevealed, gained, opts = {}) {
     const { state, world } = container.get();
     const region = world.regions[regionId];
@@ -805,7 +821,7 @@ export function createWorldScene(services) {
     if (!opts.fromBattle) {
       // An instant surrender plays the whole conquest here; after a real battle the shockwave,
       // surrender cascade and flood already happened on the arena itself.
-      beginFlood(regionId, opts.oldOwner ?? 1, now);
+      flood = beginFlood(world, regionId, opts.oldOwner ?? 1, now);
       renderer.fx.spawn('shockwave', keepTile.x, keepTile.y, {
         color: factionColor(PLAYER_FACTION), growth: 4.5, duration: 0.7, thickness0: 0.12, thickness1: 0.03,
       });
@@ -848,26 +864,6 @@ export function createWorldScene(services) {
     if (!opts.keepCamera) {
       flyToRealm(VICTORY.pullBackMs);
     }
-  }
-
-  function drawFlood(ctx, nowMs) {
-    if (!flood) return;
-    const { world } = container.get();
-    const s = camera.zoom;
-    const color = factionColor(PLAYER_FACTION);
-    for (const { tile, dist } of flood.tiles) {
-      const at = flood.startMs + dist * VICTORY.floodMsPerHex;
-      if (nowMs < at) continue;
-      const k = Math.min(1, (nowMs - at) / VICTORY.floodShimmerMs);
-      if (!flood.spawned.has(tile.i)) {
-        flood.spawned.add(tile.i);
-        renderer.fx.spawn('flood', tile.x, tile.y, { color });
-      }
-      const p = camera.worldToScreen(tile.x, tile.y);
-      drawHexTint(ctx, p.x, p.y - elevOffset(tile, s), s, color, 0.16 + 0.3 * (1 - k));
-    }
-    void world;
-    if (nowMs >= flood.endMs) flood = null;
   }
 
   // --- callbacks ----------------------------------------------------------------
@@ -1957,6 +1953,7 @@ export function createWorldScene(services) {
 
   // --- frame ----------------------------------------------------------------------
   function frame(dt, t, nowMs) {
+    if (replay?.playing) { replay.frame(dt, t, nowMs); return; }
     cardRoom.follow();
     camera.update(dt);
     // PLAN-PHASE13: a toppled Throne's ending plays once the map is calm (no dialog, no conquest flood, not in a challenge)
@@ -2024,7 +2021,7 @@ export function createWorldScene(services) {
     if (cursorId >= 0 && document.activeElement === renderer.canvas && (keyboardCursor || services.isKeyboardUser()) && seenRegion(cursorId)) renderer.overlays.drawCursor(ctx, camera, cursorId, tm);
     if (selectedRegionId != null) renderer.overlays.drawSelected(ctx, camera, selectedRegionId, tm);
     renderer.clouds.drawShadows(ctx, camera, tm);
-    drawFlood(ctx, nowMs);
+    flood = drawFlood(ctx, camera, fx, flood, nowMs);
     // The living layers. Ground life (caravans, boats) sits above territory and shadows but BELOW settlements; air life
     // (smoke, windmill sails, birds) above settlements and banners. The ambient never reads game state during a frame.
     const ambient = renderer.ambient;
@@ -2042,7 +2039,7 @@ export function createWorldScene(services) {
       renderer.sea.drawLanes(ctx, camera, { usable: (l) => state.owner[l.regionA] === PLAYER_FACTION && state.owner[l.regionB] === PLAYER_FACTION, visible: seen, color: factionColorLight(PLAYER_FACTION), t: rm ? undefined : t });
       renderer.sea.drawHarbours(ctx, camera, { ownerOf: (rid) => visualOwners[rid] ?? state.owner[rid], visible: seen, t: rm ? undefined : t });
     }
-    siteDrawer.draw(ctx, renderer, camera, state.owner, t, isVisibleRegion, { hideHamlets: camera.zoom < 12 });
+    siteDrawer.draw(ctx, renderer, camera, state.owner, tm, isVisibleRegion, { hideHamlets: camera.zoom < 12 });
     drawWorksMarks(ctx, camera, derived.worksMarks || [], camera.zoom, {
       color: factionColor(PLAYER_FACTION), // the realm's banner colour on barracks and watchtower flags
       t: state.settings.reduceMotion ? undefined : t, // omitted under Reduce Motion: still flags and flames
@@ -2282,6 +2279,8 @@ export function createWorldScene(services) {
     onEdictPicked() { tutorial.notify('edictPicked'); },
     onFoundDynasty, onCeremonyFound, onCeremonyClose, onCeremonyPage, onBuyLegacy,
     onSaveMap,
+    onWatch,
+    get replay() { return replay; }, // checks
     onWelcomeCollect,
     showWelcome,
     /** The region the open hint outlines on the map (-1: none): for the placement checks. */

@@ -1404,7 +1404,7 @@ export function createBattleScene(services) {
       retreat: isDuel()
         ? { title: 'Yield the duel?', body: 'You yield to the champion. A duel costs nothing: the region stays yours.', action: 'Yield' }
         : isDefense()
-        ? { title: `Abandon ${world.regions[regionId].name}?`, body: `${world.regions[regionId].name} falls to ${theAttacker()}${challengeEnd() ? `. ${challengeEnd()}` : ': it is occupied until you retake it. Its fortifications and Works fight for them meanwhile.'}`, action: 'Abandon it' }
+        ? { title: `Abandon ${world.regions[regionId].name}?`, body: `${world.regions[regionId].name} falls to ${theAttacker()}${challengeEnd() ? `. ${challengeEnd()}` : ': it is occupied until you retake it. Its fortifications fight for them meanwhile, its Works stand idle.'}`, action: 'Abandon it' }
         : { title: 'Retreat?', body: attackRetreatBody(), action: 'Retreat' },
       sendFraction,
       speed,
@@ -1691,7 +1691,7 @@ export function createBattleScene(services) {
     const k0 = Math.min(0.3, 36 / len);
     const k1 = 1 - Math.min(0.3, 40 / len);
     ctx.save();
-    ctx.globalAlpha = 0.55 + 0.4 * Math.sin(t * 4.5);
+    ctx.globalAlpha = reduceMotion() ? 0.95 : 0.55 + 0.4 * Math.sin(t * 4.5);
     drawDragArrow(ctx, a.x + dx * k0, a.y + dy * k0, a.x + dx * k1, a.y + dy * k1, ACCENTS.gold, t, { zoom: camera.zoom });
     ctx.restore();
   }
@@ -2044,7 +2044,7 @@ export function createBattleScene(services) {
     const world0 = world;
     renderer.beginFrame(camera, fx.shakeOffset());
     renderer.terrain.draw(ctx, camera, battleOwners);
-    const tm = reduceMotion() ? 0 : t; // Reduce Motion: sea glints, cloud drift and the arena's breathing rim stand still
+    const tm = reduceMotion() ? 0 : t; // Reduce Motion: what only drifts, waves or pulses stands still; what the battle does goes on
     renderer.terrain.drawGlints(ctx, camera, tm);
     renderer.arena.drawTerritory(ctx, camera, (tile) => own.tileOwner(tile, nowMs), own.signature(nowMs));
     renderer.arena.drawCorridors(ctx, camera, t);
@@ -2053,13 +2053,13 @@ export function createBattleScene(services) {
     renderer.arena.drawDim(ctx, camera, dimAlpha);
     renderer.overlays.drawArenaGlow(ctx, camera, regionId, tm);
     if (phase !== 'entering') drawSupplyLines(t);
-    if (phase !== 'entering') renderer.units.drawIntent(ctx, camera, battle, t);
+    if (phase !== 'entering') renderer.units.drawIntent(ctx, camera, battle, tm);
     ashen.drawGround(t, nowMs); // Firestorm's burning ground, the Barrow Keep's ash ring
     seaFx.drawGround(t, nowMs); // the lanes, the piers, the Tide's rising ring and flooded fords (PLAN-PHASE12)
     boonFx.drawGround(t); // Scorched Earth's burning ground (Phase 7)
     feat.drawGround(t, nowMs); // high water, Night's tower reach, the Shrine rings, the Dragon's warning
     throne.drawGround(t, nowMs); // the borrowed Tide, the Plague's ring and aura, the Rising's ash ring (PLAN-PHASE13)
-    const chips = drawSites(t, nowMs);
+    const chips = drawSites(tm, nowMs);
     const squadFont = BADGES.squadMinFontPx * textScale();
     renderer.units.draw(ctx, camera, battle, alpha, t, { still: reduceMotion(), minFont: squadFont, storms: true, championColor: run && run.vendetta ? factionColor(run.vendetta.faction) : undefined });
     if (!stopped) fx.update(dt);
@@ -2069,13 +2069,13 @@ export function createBattleScene(services) {
     ashen.drawAir(t, nowMs); // The Fallen Rise's wisps and "+N risen" pops
     seaFx.drawAir(t, nowMs); // Broadside's flashes, the Tide's and the boats' pops (PLAN-PHASE12)
     boonFx.drawAir(t, nowMs); // the Boons' small icon pops (Phase 7)
-    drawSiteBadges(t); // over the squads AND the dust a busy camp kicks up: the number is always readable
+    drawSiteBadges(tm); // over the squads AND the dust a busy camp kicks up: the number is always readable
     feat.drawTags(); // Siege: the Gate's tag, the padlock on the keep it shuts
     drawCampTag(); // (what stays where it is takes its place before what comes and goes)
     renderer.units.drawStorms(ctx, camera, battle, squadFont, numbers.spotFor);
-    renderer.sites.drawThreatChips(ctx, chips, t, numbers.minFont(), (chip, w, h) => numbers.spotFor(chip.site, w, h)); // last, so nothing covers the readout
+    renderer.sites.drawThreatChips(ctx, chips, tm, numbers.minFont(), (chip, w, h) => numbers.spotFor(chip.site, w, h)); // last, so nothing covers the readout
     feat.drawWeather(t); // Night's shade, the Blizzard's snow: over the field, under the arrows and the HUD
-    drawOverlays(t, nowMs);
+    drawOverlays(tm, nowMs);
     void world0;
 
     if (phase === 'live') updateBattleHud(nowMs);

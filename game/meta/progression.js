@@ -8,7 +8,7 @@ import { PLAYER_FACTION, resetRegions } from './state.js';
 import { UPGRADES, POWER_IDS, levelOf, upgradeCost } from './upgrades.js';
 import { perkMultipliers, perkAccumulate } from './perks.js';
 import { bounty } from './economy.js';
-import { worksBattleEffects, NO_WORKS_EFFECTS } from './worksEffects.js'; // the leaf: works.js imports this file
+import { worksBattleEffects, worksScoutedFree, NO_WORKS_EFFECTS } from './worksEffects.js'; // the leaf: works.js imports this file
 import { hexDistance } from '../core/hex.js';
 import { hash32 } from '../core/rng.js';
 import { canBuildArena, arenaBlockedReason, approachTiles } from '../battle/arena.js';
@@ -22,7 +22,7 @@ import { generalById, commanderEffects, recruitChampion, ensureGenerals } from '
 import { rivalsFor, archipelagoFor } from './rivals.js';
 import { GENERALS } from '../config/generals.js';
 import { earnRenown, defaultRenown } from './renownState.js';
-import { typeBountyMult, typeRewards, ensureBoons, defaultBoons } from './featuresState.js';
+import { typeBountyMult, typeRewards, ensureBoons, defaultBoons, monasteryScoutsFree } from './featuresState.js';
 import { plagueMult, defaultWorldEvents } from './eventsState.js';
 import { FEATURES } from '../config/features.js';
 import { deedBonuses, recordDeed } from './deeds.js';
@@ -42,6 +42,7 @@ import { onThroneToppled, clearAscension, crownOfAgesAvailable, noteReign } from
 import { crownRivals } from '../world/crown.js';
 import { usurperTroops } from '../battle/throneArena.js';
 import { cleanAscensionChoice } from './ascension.js';
+import { rememberOwner } from './timelineState.js';
 
 /** The roster for a new dynasty: every General keeps level, XP and skills; where they last fought is forgotten. */
 function carryGenerals(state) {
@@ -401,6 +402,7 @@ export function conquer(state, world, regionId, now, opts = {}) {
     && winDrafts(region, opts.labelAtAttack || difficulty(state, world, regionId).label, edictMods(state).boonHardOnly); // Lean Fortunes (Ascension 5)
   syncRelics(state, world);
 
+  rememberOwner(state, world, regionId, PLAYER_FACTION, now); // "Watch your conquest" (meta/timelineState.js)
   state.owner[regionId] = PLAYER_FACTION;
   state.conqueredAt[regionId] = now;
   clearRegionUnrest(state, regionId);
@@ -715,6 +717,14 @@ function labelFor(ratio) {
 export const labelWord = (d) => (d.surrender ? ECONOMY.surrenderWord : d.label);
 
 /**
+ * Scouted by the player's money OR for free by a Watchtower next door (DESIGN 5.7, 5.8), a Monastery held within 2 (DESIGN 10.13) or the Seer's Lens (PLAN-PHASE7). What is
+ * free is never stored: it follows the building. The card, the map's garrison badges, the battle's fog and the odds of a Night region all ask this one question.
+ */
+export function isScoutedOrFree(state, world, regionId) {
+  return isScouted(state, regionId) || worksScoutedFree(state, world, regionId) || monasteryScoutsFree(state, world, regionId) || !!boonMods(state).scoutAll;
+}
+
+/**
  * @param {import('./state.js').GameState} state
  * @param {import('../world/generate.js').World} world
  * @param {number} regionId
@@ -739,7 +749,7 @@ export function difficulty(state, world, regionId, opts = {}) {
   const approach = approachTiles(world, state.owner, regionId) || 0;
   const occ = occupationOf(state, regionId);
   const captured = occ && occ.forts && occ.forts.length ? fortEffects(occ.forts) : null;
-  const scouted = isScouted(state, regionId) || boonMods(state).scoutAll; // the Seer's Lens (PLAN-PHASE7)
+  const scouted = isScoutedOrFree(state, world, regionId);
   const strength = estimateStrength(world, region, enemy, captured, scouted) * (1 + DIFFICULTY.approachPerTile * approach);
   const rawRatio = strength > 0 ? power / strength : Infinity;
   // PLAN-PHASE15: the label, the chance and the strength bar read the calibrated ratio; surrender stays on the raw one (a proven army).
@@ -827,6 +837,7 @@ export function foundDynasty(state, newSeed, world, currentWorld, choice = {}) {
     gold: 0,
     owner: [],
     conqueredAt: [],
+    timeline: null,
     upgrades: { rally: 1 },
     settings: { ...state.settings },
     stats: { ...state.stats },
