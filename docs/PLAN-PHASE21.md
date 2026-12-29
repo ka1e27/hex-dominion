@@ -52,3 +52,4 @@ So the one shortcut there was bought the least. The council now offers at the to
 - It buys what that council sells: no powers under Iron Will, no Treasury in a challenge, nothing where no gold is paid. The ▲ marks and their one notice come as with any purchase.
 - The guide's page on the War Council says what Buy Max and Buy all do.
 - Tests: meta.upgrades (`buyAll`), meta.phase11 (`forSale`, `offersBuyAll`), ui.challengePanels, sections `playtest` and `challenges` (`panels`, `nogold`).
+- Looked at and left: a button that accepts every surrender at once. After "Buy all" one to three regions yield (once, of nine cases, twelve one after the other), and each is a choice between one crown and three.
