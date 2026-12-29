@@ -522,6 +522,15 @@ async function panelsInside(open, BASE, ok, sleep, allErrors) {
     ok(/frontier/i.test(regions) && !/Bounty Board|contract/i.test(regions), tag('Regions has no Bounty Board'));
     const council = await panel('War Council', 'Realm');
     ok(/Taxes/.test(council) && !/Treasury|offline/.test(council), tag(`the War Council sells no Treasury ("${council.slice(-120)}")`));
+    // PLAN-PHASE21 21E: "Buy all" there buys what is on that list
+    const reach = await q(async () => { const hd = window.__hd; hd.grantGold(60000); const { levelsInReach } = await import(new URL('game/app/bestValue.js', document.baseURI).href); return { there: levelsInReach(hd.state, hd.world, { challenge: true }), withTreasury: levelsInReach(hd.state, hd.world) }; });
+    ok(await t.clickText('.hud-btn', 'War Council') && await t.waitFor(() => !document.querySelector('.council').hidden, 4000), tag('the War Council again, with gold to spend'));
+    const all = await read('.council-all');
+    ok(reach.there < reach.withTreasury && all.includes(`up to ${reach.there} upgrades`), tag(`it offers to buy all that it sells ("${all}"; ${reach.withTreasury} with the Treasury)`));
+    ok(await t.clickSel('.council-all-buy') && await t.waitFor(() => document.querySelector('.council-all-buy').getAttribute('aria-disabled') === 'true', 4000), tag('"Buy all"'));
+    const bought = await q(() => window.__hd.state.upgrades);
+    ok(!bought.treasury && bought.taxes > 3, tag(`and no Treasury is bought unseen (${JSON.stringify(bought)})`));
+    ok(await t.clickSel('.council-close') && await t.waitFor(() => !document.documentElement.hasAttribute('data-dialog'), 4000), tag('it is closed again'));
     const card = await home();
     ok(/^Prosperity: newly held/.test(card.line) && !/next in/.test(card.line) && !card.slots.length, tag(`a region's card counts down to no Prosperity ("${card.line}", ${card.slots.length} slots that say when)`));
 
@@ -613,8 +622,11 @@ async function withoutGold(open, BASE, ok, sleep, allErrors) {
     ok(/Weak point/.test(known) && !GOLD.test(known), tag(`a scouted one shows its report, no Sabotage (it says ${says(known)}: "${known}")`));
     const own = await regionCard(await q(() => window.__hd.world.startRegion));
     ok(own.length > 0 && !GOLD.test(own), tag(`and an own region's offers nothing that costs gold or brings it (it says ${says(own)}: "${own}")`));
+    const purse = await q(() => { const { state } = window.__hd; const was = state.gold; state.gold = 60000; return was; }); // (nor would gold that came from anywhere buy anything there)
     ok(await t.clickText('.hud-btn', 'War Council'), tag('a press on War Council'));
     await sleep(400);
+    ok((await read('.council-all')) === '', tag('it offers to buy nothing at once (PLAN-PHASE21 21E)'));
+    await q((was) => { window.__hd.state.gold = was; }, purse);
     for (const tab of ['Army', 'Powers', 'Realm']) {
       ok(await t.clickSel('.council-tab', tab), tag(`its tab ${tab}`));
       await sleep(150);

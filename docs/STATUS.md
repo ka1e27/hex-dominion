@@ -1141,4 +1141,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - A returning player is told what the gold buys, and the War Council wears a dot until it is opened (21B).
   - "Save the map" opens the share sheet on an iPhone (21C; not seen on a real one).
   - Two fingers beside an open card, or on the replay, zoomed the whole page and it stayed so (21D; live too).
+  - "Buy all" in the War Council when 50 upgrades or more are in reach, as after an absence (21E): the same gold makes the army two to four times as strong; "Buy Max" on one card hardly half again as strong, and by hand it is a hundred presses.
 

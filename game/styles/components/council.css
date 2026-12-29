@@ -157,6 +157,16 @@
   background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--text); font-size: var(--fs-xs); font-weight: 700; line-height: 1.35;
 }
 .council-notice[hidden] { display: none; }
+/* "Your gold buys up to 118 upgrades, the cheapest first." [Buy all] (council.js) */
+.council-all {
+  display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--panel-radius-sm); border: 1px solid rgba(245, 196, 81, 0.35); background: rgba(245, 196, 81, 0.08);
+}
+.council-all[hidden] { display: none; }
+.council-all-text { flex: 1; min-width: 0; display: grid; align-items: center; font-size: var(--fs-xs); font-weight: 700; line-height: 1.35; }
+.council-all-text > *, .council-all-text::after { grid-area: 1 / 1; }
+.council-all-text::after { content: attr(data-room); visibility: hidden; } /* the room of its longest words, whatever it says */
+.council-all-buy { flex: 0 0 auto; min-height: 44px; }
 .council-notice > .icon { flex: 0 0 auto; color: var(--warn); margin-top: 1px; }
 /* the price on one line beside its coin (the coin over the number made a tall button and a faint coin); Unlock and Iron Will keep the stack */
 .upgrade-card-buy:not(.is-unlock):not(.is-forbidden) { flex-direction: row; gap: 4px; min-width: 60px; min-height: 44px; padding: var(--sp-2) 10px; }

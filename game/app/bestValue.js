@@ -11,8 +11,8 @@
 import { UPGRADES, levelOf, levelsWithin, upgradeCost } from '../meta/upgrades.js';
 import { edictMods } from '../meta/edicts.js';
 import { difficulty, frontier } from '../meta/progression.js';
-import { incomePerSec } from '../meta/economy.js';
-import { BEST_VALUE } from '../config/meta.js';
+import { incomePerSec, paysGold } from '../meta/economy.js';
+import { BEST_VALUE, BUY_ALL } from '../config/meta.js';
 
 /** Mean Army Power (the region card's "Your power") over the given regions. */
 export function meanArmyPower(state, world, regionIds) {
@@ -53,14 +53,19 @@ export function bestValueUpgrade(state, world) {
   return best || cheapest;
 }
 
+/** What the War Council sells: under Iron Will no powers, and in a challenge nothing that works only while the player is away (the Treasury). */
+export function forSale(state, { challenge = false } = {}) {
+  const { noPowers } = edictMods(state);
+  return Object.keys(UPGRADES).filter((id) => !(noPowers && UPGRADES[id].tab === 'powers') && !(challenge && UPGRADES[id].whileAway));
+}
+
 /**
- * How many levels of anything the War Council sells the treasury pays for (the Welcome-back card, PLAN-PHASE21 21B): 0 when nothing is left to fight for. Under Iron Will
- * no powers are sold.
+ * How many levels of anything the War Council sells the treasury pays for (the Welcome-back card, PLAN-PHASE21 21B; "Buy all", 21E): 0 when nothing is left to fight for.
  * @param {import('../meta/state.js').GameState} state
  * @param {import('../world/generate.js').World} world
+ * @param {{ challenge?: boolean }} [where]
  */
-export function levelsInReach(state, world) {
-  if (!frontier(state, world).length) return 0;
-  const { noPowers } = edictMods(state);
-  return levelsWithin(state, Object.keys(UPGRADES).filter((id) => !(noPowers && UPGRADES[id].tab === 'powers')));
-}
+export const levelsInReach = (state, world, where) => (frontier(state, world).length ? levelsWithin(state, forSale(state, where)) : 0);
+
+/** Whether the War Council, opened now, offers to buy all of it with one press (21E). Not where no gold is paid: there nothing is for sale. */
+export const offersBuyAll = (state, world, where) => paysGold(state) && levelsInReach(state, world, where) >= BUY_ALL.from;

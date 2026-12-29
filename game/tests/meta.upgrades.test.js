@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   UPGRADES, UPGRADE_TABS, POWER_IDS, upgradesByTab,
-  levelOf, upgradeCost, canBuy, buy, buyMax, levelsWithin,
+  levelOf, upgradeCost, canBuy, buy, buyAll, buyMax, levelsWithin,
 } from '../meta/upgrades.js';
 import { makeWorld, makeGame } from './meta.fixtures.js';
 
@@ -95,6 +95,25 @@ test('levelsWithin: as many levels as any way of spending the gold can buy, and 
   const taught = makeGame(makeWorld(), { gold: 5000 });
   assert.equal(levelsWithin(taught, ['firestorm']), buyMax(taught, 'firestorm').levels);
   assert.equal(levelsWithin({ ...state, gold: 0 }, all), 0);
+});
+
+test('buyAll: buys what levelsWithin counted, the cheapest first, until the gold pays for none (PLAN-PHASE21 21E)', () => {
+  const state = makeGame(makeWorld(), { gold: 5000 });
+  const all = Object.keys(UPGRADES);
+  const was = { ...state.upgrades };
+  const n = levelsWithin(state, all);
+  assert.equal(buyAll(state, all), n);
+  const spent = all.flatMap((id) => { const from = was[id] ?? UPGRADES[id].startLevel ?? 0; return Array.from({ length: levelOf(state, id) - from }, (_, i) => upgradeCost(id, from + i)); });
+  assert.equal(spent.length, n, 'as many levels as it says');
+  assert.equal(state.gold, 5000 - spent.reduce((a, b) => a + b, 0), 'each at its price');
+  const next = Math.min(...all.map((id) => upgradeCost(id, levelOf(state, id))));
+  assert.ok(state.gold >= 0 && state.gold < next, `${state.gold} left, the next level costs ${next}`);
+  assert.ok(Math.max(...spent) <= next, 'nothing dear was bought before something cheap');
+  assert.equal(buyAll(state, all), 0, 'and no more');
+  // only what is sold
+  const some = makeGame(makeWorld(), { gold: 5000 });
+  buyAll(some, ['steel', 'taxes']);
+  assert.deepEqual(all.filter((id) => levelOf(some, id) !== (UPGRADES[id].startLevel ?? 0)), ['steel', 'taxes']);
 });
 
 test('levelsWithin: a card at its last level is passed over', () => {

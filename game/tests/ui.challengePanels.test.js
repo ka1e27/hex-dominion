@@ -215,3 +215,32 @@ test('a Relic claimed in a challenge serves for the rest of the challenge; the R
   assert.equal(note({ ...relic, challenge: false }), 'New to your Reliquary. It serves you for the rest of this dynasty.');
   assert.equal(note({ ...relic, isNew: false }), 'It serves you for the rest of this dynasty.');
 });
+
+test('"Buy all" stands on every tab, says how much the gold buys, and is refused when it buys nothing (PLAN-PHASE21 21E)', () => {
+  let pressed = 0;
+  const council = ui.createCouncil({ onBuyAll: () => { pressed += 1; } });
+  const row = () => { const r = find(council.el, 'council-all')[0]; return r.hidden ? null : find(r, 'council-all-text')[0].textContent; };
+  const room = () => find(council.el, 'council-all-text')[0].dataset.room;
+  const button = find(council.el, 'council-all-buy')[0];
+  const tab = (name) => find(council.el, 'council-tab').find((b) => b.textContent === name).click();
+  assert.equal(row(), null, 'not there until it is offered');
+  council.update({ upgrades: LIST, buyAll: null });
+  assert.equal(row(), null);
+  council.update({ buyAll: 118 });
+  for (const name of ['Realm', 'Powers', 'Army']) { tab(name); assert.equal(row(), 'Your gold buys up to 118 upgrades, the cheapest first.', name); }
+  assert.equal(button.getAttribute('aria-disabled'), 'false');
+  button.click();
+  assert.equal(pressed, 1);
+  council.update({ buyAll: 1 });
+  assert.equal(row(), 'Your gold buys one more upgrade.');
+  council.update({ upgrades: LIST });
+  assert.equal(row(), 'Your gold buys one more upgrade.', 'an update that does not speak of it changes nothing');
+  council.update({ buyAll: 0 });
+  assert.equal(row(), 'Your gold buys no more upgrades now.', 'the row stays: nothing under it moves');
+  assert.equal(room(), 'Your gold buys up to 118 upgrades, the cheapest first.', 'and keeps the room of its longest words');
+  assert.equal(button.getAttribute('aria-disabled'), 'true', 'not `disabled`: it keeps the focus');
+  button.click();
+  assert.equal(pressed, 1, 'and a press on it does nothing');
+  council.update({ buyAll: null });
+  assert.equal(row(), null);
+});

@@ -60,6 +60,10 @@ export function upgradeCostRamp(level) {
 // With none in reach it names the cheapest card that raises Army Power.
 export const BEST_VALUE = Object.freeze({ horizonSec: 60 });
 
+// PLAN-PHASE21 21E: the War Council offers "Buy all" when it is opened with this many levels in reach. Three of four visits of a player who shops as they go
+// have 45 or fewer (a purchase stays a choice); one who was away for a quarter of an hour comes back to 118 and more.
+export const BUY_ALL = Object.freeze({ from: 50 });
+
 // Income, bounty and offline rules (DESIGN §5.1). Income rises 39% per depth tier (the lever that keeps the late waits
 // short: the last regions pay like the realm they sit in) and the start region pays 1.82 gold/s so the first upgrades
 // arrive within a minute. The conquest bounty is bountySeconds of the realm's TOTAL income at the moment of

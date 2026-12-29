@@ -472,6 +472,7 @@ function boot() {
     council: createCouncil({
       onBuy: (id) => worldScene.onBuy(id),
       onBuyMax: (id) => worldScene.onBuyMax(id),
+      onBuyAll: () => worldScene.onBuyAll(),
       onClose: () => worldScene.onCouncilClose(),
     }),
     realm: createRealm({

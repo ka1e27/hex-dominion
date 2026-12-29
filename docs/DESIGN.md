@@ -353,6 +353,8 @@ Three tabs, each item shows level, current → next effect, and cost (exponentia
   game ran, and told on one card (PLAN-PHASE17 17AA).
 - **Powers:** unlock Firestorm / Bulwark / Forced March / Levy, then level each (bigger
   effect, shorter cooldown). Rally levels here too.
+- **Best value** marks the card that raises the army's power the most for its price. **Buy Max** puts all the gold into one card. **Buy all** spends it on the cheapest
+  upgrades of all three tabs; it is offered only when the council is opened with 50 or more of them in reach, as after an absence (PLAN-PHASE21 21E): at an ordinary visit each purchase is a choice.
 
 **What a purchase made easier is marked.** When something the player buys or chooses lowers a frontier region's label (Hard to Fair), a green ▲ stands beside it: a level here, a Work, a General
 trained or healed, a mercenary hired, a Legacy, a Boon. A notice names it once the panel closes (all of the visit's purchases in one; a region that has come to offer its surrender first), and the marks stay for 20 s from then. A General's skill moves no label: the card credits its commander by level.

@@ -315,10 +315,32 @@ export async function playtestChecks({ launch, BASE, ok, sleep, allErrors, shots
       ok(await w.clickSel('.welcome-collect') && await w.waitFor(() => !!document.querySelector('.hud-council .hud-dot')?.getClientRects().length, 3000), '21B: collected, the War Council wears a dot');
       ok((await w.page.eval(council)).label === 'War Council: gold to spend', '21B: and says so to a screen reader');
       ok(await w.clickSel('.hud-council') && await w.waitFor(() => !document.querySelector('.council').hidden && !document.querySelector('.hud-council .hud-dot').getClientRects().length, 3000), '21B: opened, it is no news any more');
+      // 21E: and all of it is spent with one press, if the player likes
+      const all = () => { const c = document.querySelector('.council'); const row = c.querySelector('.council-all'); const { gold, upgrades } = window.__hd.state;
+        return { row: row.getClientRects().length ? row.querySelector('.council-all-text').textContent : '', off: row.querySelector('button').getAttribute('aria-disabled') === 'true', status: c.querySelector('.council-status').textContent, gold: Math.round(gold), levels: Object.values(upgrades).reduce((a, b) => a + b, 0), top: [...c.querySelectorAll('.upgrade-card')].find((e) => !e.hidden).offsetTop }; }; // (where it is laid out: a bought card gives a jump)
+      await w.page.eval(() => window.__hd.setOption('textSize', 'larger')); // (where the words take most lines, on the narrowest phone)
+      await w.page.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 1, mobile: false });
+      await sleep(600);
+      const rich = await w.page.eval(all);
+      const n = Number((/^Your gold buys up to (\d+) upgrades, the cheapest first\.$/.exec(rich.row) || [])[1]);
+      ok(n >= buys.n && n < buys.n + 5, `21E: the War Council offers to buy all of it: "${rich.row}" (the card said ${buys.n})`);
+      ok(await w.clickSel('.council-all-buy') && await w.waitFor(() => document.querySelector('.council-status').textContent !== '', 3000), '21E: "Buy all" is pressed');
+      const spent = await w.page.eval(all);
+      const bought = spent.levels - rich.levels;
+      ok(bought >= n && bought < n + 3 && spent.status === `Bought ${bought} upgrades`, `21E: and buys them: "${spent.status}" (${bought} levels, ${spent.gold} gold left of ${rich.gold})`);
+      ok(spent.off && spent.row === 'Your gold buys no more upgrades now.' && Math.abs(spent.top - rich.top) <= 1, `21E: the row stays and no card moves: "${spent.row}" (${rich.top} → ${spent.top})`);
+      await w.page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+      await w.page.eval(() => window.__hd.setOption('textSize', 'normal'));
+      await sleep(600);
       ok(await w.clickSel('.council-close') && await w.waitFor(() => document.querySelector('.council').hidden, 3000), '21B: the War Council closes');
       await sleep(600);
       const after = await w.page.eval(council);
-      ok(!after.dot && after.label === 'War Council', '21B: and the dot stays away, though the gold is still there');
+      ok(!after.dot && after.label === 'War Council', '21B: and the dot stays away');
+      ok(await w.clickSel('.hud-council') && await w.waitFor(() => !document.querySelector('.council').hidden, 3000) && (await w.page.eval(all)).row === '', '21E: opened with the gold spent, it offers no such thing');
+      const poor = await w.page.eval(all);
+      await w.page.eval(() => window.__hd.grantGold(100000));
+      await sleep(1500);
+      ok((await w.page.eval(all)).row === '' && (await w.page.eval(all)).top === poor.top, '21E: nor does the row come up while the council is open: it would push every card down');
     } catch (err) {
       ok(false, `welcome: unexpected error: ${err && err.message}`);
     } finally {

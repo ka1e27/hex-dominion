@@ -43,7 +43,7 @@
   .council-header { grid-area: 1 / 2; padding: 6px var(--sp-3) 6px var(--sp-2); }
   .council-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .council-list { grid-area: 2 / 1 / auto / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); align-content: start; padding: 0 var(--sp-3) var(--sp-3); }
-  .council-notice { grid-column: 1 / -1; }
+  .council-notice, .council-all { grid-column: 1 / -1; }
   .upgrade-card { gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
   .upgrade-card-desc { display: none; }
   .council-status { max-width: max(calc(50% - var(--sp-3) - 6.5rem), 15rem); } /* beside the prices of the left column */

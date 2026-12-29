@@ -4,7 +4,7 @@
 import { BATTLE, POWERS, SUPPLY } from '../config/battle.js';
 import { PALETTES, PALETTE_IDS, PALETTE_BAR } from '../config/palettes.js';
 import { TEXT_SIZES, HOLD_CONFIRM_MS, EFFECTS_IDS } from '../config/options.js';
-import { ECONOMY, DYNASTY, DIFFICULTY } from '../config/meta.js';
+import { BUY_ALL, ECONOMY, DYNASTY, DIFFICULTY } from '../config/meta.js';
 import { PAR, BOUNTY_FRACTION_PER_CROWN, CROWN_KEYS } from '../config/crowns.js';
 import { PROSPERITY } from '../config/prosperity.js';
 import { WORKS, WORK_TYPES } from '../config/works.js';
@@ -141,6 +141,7 @@ export const CODEX_TOPICS = [
     numbers: [['Away cap', `${ECONOMY.offlineCapHours} h, more with Treasury upgrades`], ['Capitals pay', `×${ECONOMY.capitalIncomeMult}`], ['Bounty', `${ECONOMY.bountySeconds} s of your whole realm’s income`]] },
   { id: 'council', group: 'realm', title: 'The War Council', icon: 'castle', seen: (s) => later(s) || seenHint(s, 'M1') || Object.keys(o(s.upgrades)).length > 1,
     lines: ['The War Council sells upgrades for gold: stronger armies, a bigger War Camp, powers and a deeper treasury.', 'The card marked Best value, in the Army or Powers tab, raises your army power the most for its price.',
+      `Buy Max puts all your gold into one card. Opened with gold for ${BUY_ALL.from} upgrades or more, the War Council also offers Buy all: the cheapest upgrades first, from every tab.`,
       'When something you buy or choose makes a frontier region easier, its label shows a green ▲ for a while: a War Council level, a Work, a General trained or healed, a mercenary hired, a Legacy or a Boon.'],
     numbers: [] },
   { id: 'prosperity', group: 'realm', title: 'Prosperity and Festivals', icon: 'wheat', seen: (s) => later(s) || anyLevel(s.prosperity) || owned(s) > 2,

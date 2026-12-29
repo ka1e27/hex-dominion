@@ -1682,3 +1682,15 @@ number that floats up once). The section `still` compares pictures dot for dot: 
 - `isScoutedOrFree(state, world, regionId)` is in `meta/progression.js` (`difficulty` needs it); `meta/intel.js` passes it on.
 - `shrineSites(world, regionId)` (`world/regionFeatures.js`) is what an arena uses: always three. `shrineTiles` is what the world is made with, and must not change: worlds are pinned.
 - `vendettaTarget(state, world, faction, extraBusy, t)` keeps to `frontier.cooldown`; `resolveAway` reads it at the departure and writes what is left of a rest at the return.
+
+## The gold of a returning player (PLAN-PHASE21 21B, 21E)
+- `forSale(state, { challenge })` (`app/bestValue.js`) is the one list of what the War Council sells: no powers under Iron Will, nothing that works only while the player is away in a challenge. `levelsInReach` counts on it (the Welcome-back
+  card, the dot, the row), `buyAll` (`meta/upgrades.js`) buys from it, always the cheapest next.
+- `council.update({ buyAll })`: a number shows the "Buy all" row, `null` hides it, left out it stays as it is. The world scene decides once, in `onCouncilOpen` (`offersBuyAll`), whether the row is there; it does not come or go while the
+  council is open. Its longest words keep their room (`data-room`).
+
+## An iPhone's share sheet (PLAN-PHASE21 21C)
+`shareCanvas(canvas, filename, navigator)` (`render/tapestry.js`) says `true` when the sheet took the picture (or the player closed it) and `false` when the caller should download it. It does not wait for the sheet to be closed.
+
+## The page itself never zooms (PLAN-PHASE21 21D)
+`body, body * { touch-action: pan-x pan-y; }` (base.css) is the whole rule. A `touch-action: auto` or `manipulation` anywhere lets two fingers zoom the page; the section `phone` looks for one.

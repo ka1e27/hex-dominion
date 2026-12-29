@@ -7,7 +7,7 @@ import { generateWorld } from '../world/generate.js';
 import { createGame, resetRegions } from '../meta/state.js';
 import { tickFrontier, ensureFrontier, firstRaidDueAt, sanitizeFrontier } from '../meta/frontier.js';
 import { FRONTIER } from '../config/frontier.js';
-import { UPGRADE_COST_RAMP, UPGRADE_COST_MULT, UPGRADE_TUNING, upgradeCostRamp } from '../config/meta.js';
+import { BUY_ALL, UPGRADE_COST_RAMP, UPGRADE_COST_MULT, UPGRADE_TUNING, upgradeCostRamp } from '../config/meta.js';
 import { UPGRADES, upgradeCost } from '../meta/upgrades.js';
 import { regionsListData } from '../app/regionsList.js';
 import { difficulty } from '../meta/progression.js';
@@ -115,7 +115,7 @@ test('tools/campaign.mjs --policy=human: a human-paced first hour is determinist
 import { UNREST } from '../config/unrest.js';
 import { tickUnrest, calmUnrest, unrestInfo, unrestThin, sanitizeUnrest, ensureUnrest } from '../meta/unrest.js';
 import { attackableFrontier, conquer } from '../meta/progression.js';
-import { bestValueUpgrade, levelsInReach } from '../app/bestValue.js';
+import { bestValueUpgrade, forSale, levelsInReach, offersBuyAll } from '../app/bestValue.js';
 import { createPacer, firstRaidReserved } from '../app/pacer.js';
 import { firstRaidPlannedAt } from '../meta/frontier.js';
 import { PACING } from '../config/pacing.js';
@@ -214,6 +214,29 @@ test('what a returning player\'s gold buys: anything the War Council sells, no p
   state.edict = null;
   state.owner = state.owner.map(() => 0);
   assert.equal(levelsInReach(state, world), 0, 'nobody is left to fight');
+});
+
+test('"Buy all" is offered from BUY_ALL.from levels in reach on, of what is sold in that place, and not where no gold is paid (PLAN-PHASE21 21E)', () => {
+  const world = generateWorld(7);
+  const state = createGame(7, world, 0);
+  assert.deepEqual(forSale(state), Object.keys(UPGRADES));
+  assert.deepEqual(forSale(state, { challenge: true }), Object.keys(UPGRADES).filter((id) => id !== 'treasury'), 'the Treasury works only while the player is away');
+  state.edict = { id: null, challenges: ['ironWill'] };
+  assert.deepEqual(forSale(state), Object.keys(UPGRADES).filter((id) => UPGRADES[id].tab !== 'powers'));
+  state.edict = null;
+  // the least gold that pays for BUY_ALL.from levels, to the coin
+  let [lo, hi] = [0, 1e6];
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; state.gold = mid; if (levelsInReach(state, world) >= BUY_ALL.from) hi = mid; else lo = mid; }
+  assert.ok(hi > 1000 && hi < 1e6);
+  state.gold = lo;
+  assert.equal(offersBuyAll(state, world), false);
+  state.gold = hi;
+  assert.equal(offersBuyAll(state, world), true);
+  assert.ok(levelsInReach(state, world, { challenge: true }) < BUY_ALL.from, 'without the Treasury it is a few less');
+  assert.equal(offersBuyAll(state, world, { challenge: true }), false);
+  state.gold = 1e6;
+  assert.equal(offersBuyAll(state, world, { challenge: true }), true);
+  assert.equal(offersBuyAll({ ...state, challenge: { mods: { incomeMult: 0 } } }, world), false, 'a pure battle sells nothing');
 });
 
 test('the pacer keeps a slot for the scheduled first raid: no other first appearance within firstRaidReserveSec of it', () => {

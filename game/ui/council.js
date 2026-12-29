@@ -43,9 +43,9 @@ export function effectDiff(cur, next) {
  */
 
 /**
- * @param {{ onBuy?: (id: string) => void, onBuyMax?: (id: string) => void, onClose?: () => void }} [callbacks]
+ * @param {{ onBuy?: (id: string) => void, onBuyMax?: (id: string) => void, onBuyAll?: () => void, onClose?: () => void }} [callbacks]
  */
-export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
+export function createCouncil({ onBuy, onBuyMax, onBuyAll, onClose } = {}) {
   let activeTab = 'army';
   let buyMaxOn = false;
   const cards = new Map(); // id -> { el, update(data), lastLevel }
@@ -104,6 +104,21 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
     noticeEl.hidden = !words;
   }
   listEl.appendChild(noticeEl);
+  // PLAN-PHASE21 21E: gold for dozens of levels at once (a player who was away) is spent with one press. On every tab, for it buys from all of them. The scene decides
+  // when the council is opened whether the row is there, and it stays until the council closes: the cards under it do not move.
+  const allText = h('span', { id: 'council-all-text' }, '');
+  const allRoom = h('span.council-all-text', {}, allText);
+  const allBtn = h('button.btn.btn-secondary.council-all-buy', { type: 'button', 'aria-describedby': 'council-all-text', onClick: () => { if (allBtn.getAttribute('aria-disabled') !== 'true') onBuyAll?.(); } }, 'Buy all'); // (not `disabled`: that takes the focus off it)
+  const allEl = h('div.council-all', {}, allRoom, allBtn);
+  allEl.hidden = true;
+  listEl.appendChild(allEl);
+  function showBuyAll(n) {
+    allEl.hidden = n == null;
+    if (n == null) return;
+    setText(allText, n > 1 ? `Your gold buys up to ${n} upgrades, the cheapest first.` : n ? 'Your gold buys one more upgrade.' : 'Your gold buys no more upgrades now.');
+    if (n > 1) allRoom.dataset.room = allText.textContent; // the longest of the three keeps its room (council.css): on a narrow phone the cards rose by a line under the finger
+    if (allBtn.getAttribute('aria-disabled') !== String(!n)) allBtn.setAttribute('aria-disabled', String(!n));
+  }
 
   // Feedback for a purchase made IN the council appears in the council (a toast would sit over the dialog): one polite status line that floats over the
   // list's lower edge, beside the prices (council.css). It never takes a row of its own: one that opened under the header pushed every Buy button down on
@@ -240,6 +255,7 @@ export function createCouncil({ onBuy, onBuyMax, onClose } = {}) {
     if (data.upgrades) { const b = data.upgrades.find((d) => d.bestValue); bestTab = b ? b.tab : null; refreshPointer(); }
     if (data.powersNotice !== undefined) notice = data.powersNotice || null;
     if (data.notice !== undefined) noticeAll = data.notice || null;
+    if (data.buyAll !== undefined) showBuyAll(data.buyAll);
     showNotice();
   }
 

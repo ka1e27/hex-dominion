@@ -9,7 +9,7 @@ import {
 } from '../meta/progression.js';
 import { incomePerSec, bounty, paysGold } from '../meta/economy.js';
 import {
-  UPGRADES, levelOf, upgradeCost, canBuy, buy, buyMax,
+  UPGRADES, levelOf, upgradeCost, canBuy, buy, buyMax, buyAll,
 } from '../meta/upgrades.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import {
@@ -47,7 +47,7 @@ import { shortNumber } from '../ui/format.js';
 import { theFaction } from '../core/format.js';
 import { mergeWelcome } from '../ui/welcome.js';
 import { perkDisplay, dynastyStarText } from '../app/perkInfo.js';
-import { bestValueUpgrade, levelsInReach } from '../app/bestValue.js';
+import { bestValueUpgrade, forSale, levelsInReach, offersBuyAll } from '../app/bestValue.js';
 import { copyDue, noteCopy } from '../app/keepCopy.js';
 import { effectiveRegionIncome } from '../app/income.js';
 import { drawRegionLabels } from '../render/labels.js';
@@ -687,6 +687,11 @@ export function createWorldScene(services) {
   let goldNewsEpoch = null;
   const goldNews = () => goldNewsEpoch === container.epoch && ui.welcome.el.hidden && levelsInReach(container.get().state, container.get().world) > 0;
 
+  // PLAN-PHASE21 21E: "Buy all" is offered when the council is opened with this much in reach, and stays until it closes
+  let offersAll = false;
+  const councilPlace = () => ({ challenge: !!services.inChallenge?.() });
+  const inReach = () => levelsInReach(container.get().state, container.get().world, councilPlace());
+
   function councilRow(id) {
     const { state } = container.get();
     const def = UPGRADES[id];
@@ -712,7 +717,10 @@ export function createWorldScene(services) {
     const em = edictMods(state);
     const ability = !em.forceCaptain && !em.noAbility && state.generals?.roster?.length ? ' Your General’s ability still works.' : ''; // (the Militia Captain has none)
     const ids = Object.keys(UPGRADES).filter((id) => !(UPGRADES[id].whileAway && services.inChallenge?.())); // a challenge pays nothing while you are away: it sells no Treasury (PLAN-PHASE17 17AF)
-    ui.council.update({ upgrades: ids.map(councilRow), powersNotice: em.noPowers ? `${POWERS_IRON_WILL}${ability}` : null, notice: paysGold(state) ? null : NO_GOLD_HERE });
+    ui.council.update({
+      upgrades: ids.map(councilRow), powersNotice: em.noPowers ? `${POWERS_IRON_WILL}${ability}` : null, notice: paysGold(state) ? null : NO_GOLD_HERE,
+      buyAll: offersAll ? inReach() : null,
+    });
   }
 
   // Keepsakes: the "Save the map" button's words and busy state (the picture takes about half a second to render, and a second press must not start a second render)
@@ -1120,6 +1128,20 @@ export function createWorldScene(services) {
     updateHud(performance.now(), { force: true });
   }
 
+  function onBuyAll() {
+    const { state } = container.get();
+    const before = frontierRanks();
+    const n = buyAll(state, forSale(state, councilPlace()));
+    if (n) {
+      noteEasier(before);
+      sfx.play('upgrade');
+      ui.council.setStatus(`Bought ${n} ${n === 1 ? 'upgrade' : 'upgrades'}`);
+    }
+    markDirty();
+    updateCouncil(true);
+    updateHud(performance.now(), { force: true });
+  }
+
   /** A refused action is SEEN as well as heard (the error blip is nothing with the sound off, or to a player who cannot hear it): a warning toast, updated in place so repeats never pile up. */
   function refused(message) {
     sfx.play('error');
@@ -1186,6 +1208,7 @@ export function createWorldScene(services) {
     ui.realm.el.hidden = true;
     ui.council.el.hidden = false;
     goldNewsEpoch = null;
+    offersAll = offersBuyAll(container.get().state, container.get().world, councilPlace());
     updateCouncil(true);
     tutorial.notify('councilOpened');
   }
@@ -2286,6 +2309,7 @@ export function createWorldScene(services) {
     onDemolishWork,
     onBuy,
     onBuyMax,
+    onBuyAll,
     onEdictPicked() { tutorial.notify('edictPicked'); },
     onFoundDynasty, onCeremonyFound, onCeremonyClose, onCeremonyPage, onBuyLegacy,
     onSaveMap,

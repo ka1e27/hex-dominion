@@ -32,3 +32,23 @@ land on the page behind; and "Watch your conquest", the ending, the Challenges a
 closed, with the buttons off the screen. The rule holds for the whole page now (styles/base.css). Panels still scroll, and the text sizes in Settings remain the way to larger letters.
 
 - Tests: section `replay`, phone (on the replay's map, and beside the Welcome-back card) and `phone` (nothing on the page lets it through).
+
+## 21E. "Buy all" in the War Council
+21B tells a returning player that the gold buys a hundred upgrades. Buying them took a hundred presses.
+
+**Measured first.** Three realms at a human pace, away for 15, 30 and 60 minutes and two hours of income after that: the gold buys 118 to 181 levels.
+
+| What the player does with it | Army power | Presses |
+|---|---|---|
+| "Buy Max" on one card | ×1.14 to 1.97 | 1 to 3 |
+| the card marked Best value, again and again | ×2.2 to 5.4 | 57 to 104 |
+| the cheapest of all cards, until nothing is in reach | ×1.7 to 4.1, and income ×1.11 to 1.23 | 118 to 181 |
+
+So the one shortcut there was bought the least. The council now offers at the top of its list, on every tab: "Your gold buys up to 142 upgrades, the cheapest first." with **Buy all**.
+
+- Only when the council is opened with 50 upgrades or more in reach (`BUY_ALL.from`). At a human pace three of four visits have 45 or fewer: there each purchase stays a choice. With such a button at every visit the first realm was whole after 38
+  to 50 minutes; without one none of the three was after an hour.
+- The row is there when the council opens or it is not, and stays until it closes: no card moves under a finger, on the narrowest phone with Larger text neither (its longest words keep their room).
+- It buys what that council sells: no powers under Iron Will, no Treasury in a challenge, nothing where no gold is paid. The ▲ marks and their one notice come as with any purchase.
+- The guide's page on the War Council says what Buy Max and Buy all do.
+- Tests: meta.upgrades (`buyAll`), meta.phase11 (`forSale`, `offersBuyAll`), ui.challengePanels, sections `playtest` and `challenges` (`panels`, `nogold`).

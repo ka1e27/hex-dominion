@@ -219,13 +219,16 @@ export function buyMax(state, id) {
 }
 
 /**
- * How many levels the treasury pays for among `ids`, whatever they are: the most there can be, for it is always the cheapest one that is taken next
- * (prices only rise). Nothing is bought. PLAN-PHASE21 21B: the Welcome-back card says it.
- * @param {import('./state.js').GameState} state
+ * Buys the cheapest next level among `ids`, again and again, until the treasury pays for none: the most levels its gold can buy, for prices only rise.
+ * PLAN-PHASE21 21E: the War Council's "Buy all".
+ * @param {{ gold: number, upgrades: Record<string, number> }} state
  * @param {string[]} ids  what the War Council sells here
+ * @returns {number} how many levels were bought
  */
-export function levelsWithin(state, ids) {
-  const purse = { gold: state.gold, upgrades: { ...state.upgrades } };
-  const price = (id) => (UPGRADES[id].max != null && levelOf(purse, id) >= UPGRADES[id].max ? Infinity : upgradeCost(id, levelOf(purse, id)));
-  for (let n = 0; ; n++) if (!buy(purse, ids.reduce((a, b) => (price(b) < price(a) ? b : a), ids[0]))) return n;
+export function buyAll(state, ids) {
+  const price = (id) => (UPGRADES[id].max != null && levelOf(state, id) >= UPGRADES[id].max ? Infinity : upgradeCost(id, levelOf(state, id)));
+  for (let n = 0; ; n++) if (!buy(state, ids.reduce((a, b) => (price(b) < price(a) ? b : a), ids[0]))) return n;
 }
+
+/** How many levels buyAll would buy; nothing is bought. PLAN-PHASE21 21B: the Welcome-back card says it. */
+export const levelsWithin = (state, ids) => buyAll({ gold: state.gold, upgrades: { ...state.upgrades } }, ids);
