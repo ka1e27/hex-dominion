@@ -1133,4 +1133,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     loss. Both mended, each with a check that the old code fails.
   - Phases 18 and 19 read once more as a whole by two fresh readers: no hints after a Reset until the new realm was as old as the old one (live too), a lost Quick Conquest that did not calm its region, "▲" marks carried into another
     realm, and a merchant's offer that stood on in the next realm with dead buttons (live too). All mended (20D).
+  - Done and checked at 08:45 UTC (PLAN-PHASE20, "What was measured besides"). **Not deployed: that needs the user's word.**
 

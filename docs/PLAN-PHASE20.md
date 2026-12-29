@@ -1,6 +1,6 @@
 # Phase 20: A realm worth looking back on
 
-Status: **in progress, begun 2026-12-29** (branch `claude/phase20-next`, on top of Phase 19). Lead: the Claude session.
+Status: **done and checked 2026-12-29, not deployed** (branch `claude/phase20-next`, on top of Phase 19, which is live). Lead: the Claude session.
 
 **Why this phase.** A continent takes an hour or more to win, and all that was left of the way there was a list of lines. And 19H had shown that the design text and the game disagree in places: this time every
 paragraph of it was held against the running game, to find what was promised and not kept.
@@ -74,4 +74,8 @@ fails in the same words. The check now writes down what is said meanwhile.
 - **The pace of a campaign** is the same with the new rules (three continents, the first hour of a human-paced player: 30 battles instead of 29, first raid after 22.4 min instead of 22.5).
 - **The time-lapse on a slowed-down phone** (four times slower, no graphics card): half of its pictures in 33 ms, nine of ten in 83 ms, where the map that is only moved takes 17 and 33. Most of it is the drawing of clouds and ground at a zoom
   that changes all the time, which a graphics card does for next to nothing; the game's own work is a sixth of it.
+- **The checks at the end:** 1684 unit tests; the whole gate on a frozen copy (60 parts, 9948 checks, one failed for the reason above); then, with the last changes in, the sixteen sections they touch, `presses` and `powers`: all passed.
+- **Speed against the live version** (two runs each, by turns): no difference beyond the scatter of the runs (title 3.37 and 3.55 s against 3.43 and 3.55, map 5.7 and 5.9 s against 5.7 and 6.0, the frames of map and battles alike).
+  10 KB more to load; a late save is 0.2 KB larger.
 - **Safari's engine:** `replay` (all but the part without a connection), `still` and `keepsakes` pass. `still` had judged once while the ground was still being painted sharper; it looks again now.
+  With the last changes in: another realm (`robust` 12), the emptied canvases (`robust` 9 and 4), `replay`, `phase5` and `goals` on a phone and `phase13` on a desktop pass there too.
