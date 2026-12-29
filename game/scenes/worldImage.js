@@ -15,7 +15,7 @@ import { PLAYER_FACTION } from '../meta/state.js';
 import { tapestryData } from '../meta/keepsake.js';
 import { CHRONICLE } from '../config/chronicle.js';
 import { freeCanvas, refusals } from '../render/canvas.js';
-import { composeTapestry, downloadCanvas, ensureTapestryFonts, tapestryFilename } from '../render/tapestry.js';
+import { composeTapestry, downloadCanvas, shareCanvas, ensureTapestryFonts, tapestryFilename } from '../render/tapestry.js';
 import { createSiteDrawer, regionLabelAnchors } from './worldLayers.js';
 
 /** World units of margin around the continent's bounds: a little sea all round, enough for a name at the coast not to be clipped. */
@@ -75,14 +75,15 @@ export function renderWorldImage({ world, state, width, scale = 2, padding = WOR
 }
 
 /**
- * "Save the map": renders the whole continent, frames it as the Tapestry and starts the PNG download. Never throws; resolves
- * `{ ok, file }` (`ok` false when the browser refused the file or anything failed). Reads the game, changes nothing, so it can
+ * "Save the map": renders the whole continent, frames it as the Tapestry and starts the PNG download; on an iPhone or iPad it opens the share sheet
+ * (`shared`: nothing to say, the sheet says it all), and downloads only where that is refused. Never throws; resolves
+ * `{ ok, file, shared }` (`ok` false when the browser refused the file or anything failed). Reads the game, changes nothing, so it can
  * run over the finished realm while the Found a Dynasty modal is open. The caller shows its busy state and the toast
  * (`saveText('done', { file })` / `saveText('failed')` from meta/keepsake.js).
  * @param {import('../meta/state.js').GameState} state
  * @param {import('../world/generate.js').World} world
  * @param {number} now  ms timestamp (the date on the picture and in the file name)
- * @returns {Promise<{ ok: boolean, file: string }>}
+ * @returns {Promise<{ ok: boolean, file: string, shared?: boolean }>}
  */
 export async function saveTapestry(state, world, now) {
   let file = '';
@@ -98,6 +99,7 @@ export async function saveTapestry(state, world, now) {
     const width = phone ? CHRONICLE.tapestryWidth.phone : CHRONICLE.tapestryWidth.desktop;
     mapCanvas = renderWorldImage({ world, state, width, scale: 2 });
     canvas = composeTapestry({ mapCanvas, ...data });
+    if ('standalone' in navigator && await shareCanvas(canvas, file, navigator)) return { ok: true, file, shared: true }; // (only an iPhone's and an iPad's navigator knows `standalone`)
     const ok = await downloadCanvas(canvas, file);
     return { ok, file };
   } catch {

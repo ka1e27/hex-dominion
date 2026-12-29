@@ -236,7 +236,7 @@ async function shop(label, perTab = 4) {
   await econ(`after shopping (${label})`);
 }
 async function councilVisit(label) {
-  await click('.hud-btn[aria-label="War Council"]');
+  await click('.hud-btn[aria-label^="War Council"]');
   await settle(900);
   await shop(label);
   await shot(`council-${label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`);
@@ -475,7 +475,7 @@ await econ('after the first victory');
 // 5. the council -------------------------------------------------------------------------------------------------------------
 note('a new player now sees the council hint (step 6)');
 await shot('hint6-council');
-await click('.hud-btn[aria-label="War Council"]');
+await click('.hud-btn[aria-label^="War Council"]');
 await settle(1200);
 await shot('council');
 note(`council: ${(await ev(() => document.querySelector('.council')?.innerText.replace(/\s+/g, ' ').slice(0, 300)))}`);

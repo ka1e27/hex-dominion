@@ -90,7 +90,7 @@ export function installHintMonitor() {
       if (!sel.length) return null;
       return [{ box: sel.map((s) => siteBox({ x: s.x, y: s.y }, zoom)).reduce((a, b) => unionBox(a, b)) }];
     }
-    if (/war council|a good first buy/i.test(text)) return list(sel('.hud-btn[aria-label="War Council"]'));
+    if (/war council|a good first buy/i.test(text)) return list(sel('.hud-btn[aria-label^="War Council"]'));
     if (/scout a region/i.test(text)) return list(sel('.intel-scout-btn'));
     if (/found a dynasty/i.test(text)) return list(sel('.hud-btn[aria-label="Realm stats"]'));
     if (/supply line/i.test(text)) return list(sel('.battle-auto, .auto-toggle, .supply-toggle'), siteT(camp));

@@ -131,7 +131,7 @@ async function surfaces(a, tag) {
   ok(treasury.length === 1 && ax.some((n) => /\bgold\b/.test(n.name)) && ax.some((n) => /per second/.test(n.name)), 'the Treasury is a group that says "gold" and "per second"');
   ok((await a.find('button', /^Realm stats$/)).length === 1, 'the HUD Realm button is named "Realm stats"');
   // Council through the keyboard
-  ok(await ev(() => { const b = document.querySelector('.hud-btn[aria-label="War Council"]'); b.focus(); return document.activeElement === b; }), 'the War Council button takes focus');
+  ok(await ev(() => { const b = document.querySelector('.hud-btn[aria-label^="War Council"]'); b.focus(); return document.activeElement === b; }), 'the War Council button takes focus');
   await a.enter();
   ok(await a.waitFor(() => !document.querySelector('.council').hidden), 'the council opens from the keyboard');
   const cd = await a.find('dialog', /^War Council$/);

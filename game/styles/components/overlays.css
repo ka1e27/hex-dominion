@@ -385,6 +385,8 @@
 /* Welcome-back: which regions prospered while the player was away. */
 .welcome-prospered { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--gold-bright); text-align: center; }
 .welcome-prospered[hidden] { display: none; }
+.welcome-buys { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--text); text-align: center; text-wrap: balance; }
+.welcome-buys[hidden] { display: none; }
 .welcome-cap { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); text-align: center; text-wrap: balance; }
 .welcome-cap[hidden] { display: none; }
 /* a toast with one action ("Go", DESIGN 10.1): the button takes clicks even though the toast layer passes them through. It lies above the invisible square of the ✕ beside it:

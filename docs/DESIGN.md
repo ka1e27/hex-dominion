@@ -329,7 +329,8 @@ Winning a region's battle awards up to three crowns:
   multipliers** (Plunder, Harbour, dynasty stars). Tying it to the whole realm keeps the bounty,
   Plunder, Harbour and crowns (§4.8) meaningful at every stage of the campaign
   (`ECONOMY.bountySeconds`).
-- Returning after ≥ 60 s away shows a **Welcome back** card: time away and gold earned.
+- Returning after ≥ 60 s away shows a **Welcome back** card: time away, gold earned, and how many upgrades of the War Council
+  the gold now buys. The War Council's button wears a dot from then on until it is opened (PLAN-PHASE21 21B).
   When the return lands in a battle (Continue resumes one), the card waits for the map, then shows once it is calm; an
   absence before the card is seen adds to it, a return to the tab while it waits included (PLAN-PHASE17 17I, 17J).
 
@@ -506,7 +507,8 @@ Gashrok's Amber Horde yields Dunspire").
 **Tapestry.** "Save the map" in the Realm panel, and offered on the Found a Dynasty screen,
 renders your whole continent with the real renderer: your territory, banners and region names.
 It's framed as a woven/parchment keepsake with the dynasty number, the date and the headline
-stats (regions, battles won, crowns, time played), and downloaded as a PNG. No server; it's
+stats (regions, battles won, crowns, time played), and downloaded as a PNG; an iPhone or iPad opens its share sheet
+with it instead, from where it can go to Photos (PLAN-PHASE21 21C). No server; it's
 balance-neutral pure delight. The map is the game's best screenshot, so let players keep it.
 
 **Watch your conquest** (PLAN-PHASE20 20A). The realm remembers when each region changed hands, and the Realm panel and the Found a

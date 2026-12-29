@@ -282,6 +282,19 @@ export async function replayChecks({ launch, BASE, ok, sleep, allErrors }) {
       if (name === 'phone') { // an absence while it plays: the Welcome-back card must wait, not lie unseen over everything (PLAN-PHASE20 20D)
         await t.clickSel('.realm .keepsake-watch');
         ok(await begins(), `${tag}: it plays once more`);
+        // two fingers on its map zoomed the page itself, which stayed so when it was closed: the buttons lay off the screen (PLAN-PHASE21 21D)
+        const spread = async (y) => {
+          const fingers = (type, d) => t.page.send('Input.dispatchTouchEvent', { type, touchPoints: d ? [{ x: width / 2 - d, y, id: 1 }, { x: width / 2 + d, y, id: 2 }] : [] });
+          await fingers('touchStart', 30);
+          for (let d = 40; d <= 110; d += 10) { await fingers('touchMove', d); await sleep(20); }
+          await fingers('touchEnd');
+          await sleep(300);
+          const scale = await q(() => visualViewport.scale);
+          await t.page.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+          return scale;
+        };
+        const onMap = await spread(height / 2);
+        ok(onMap === 1, `${tag}: two fingers on its map do not zoom the page (${onMap.toFixed(2)})`);
         await q(() => window.__hd.away(0.05));
         await sleep(500);
         ok(await q(() => window.__hd.replay.playing && window.__hd.services.ui.welcome.el.hidden), `${tag}: back from an absence, the replay goes on and no card lies unseen over it`);
@@ -291,6 +304,8 @@ export async function replayChecks({ launch, BASE, ok, sleep, allErrors }) {
         await t.clickSel('.realm .modal-close, .realm [aria-label="Close"]');
         ok(await t.waitFor(() => { const e = window.__hd.services.ui.welcome.el; return !e.hidden && getComputedStyle(e).visibility === 'visible'; }, 8000), `${tag}: the map is back, and with it the Welcome-back card`);
         await sleep(600);
+        const beside = await spread(height - 90); // (the map is inert under a card: the fingers land on the page's body)
+        ok(beside === 1, `${tag}: nor do two fingers beside that card (${beside.toFixed(2)})`);
         await t.clickSel('.welcome-card .btn-primary');
         ok(await t.waitFor(() => window.__hd.services.ui.welcome.el.hidden && !document.documentElement.hasAttribute('data-dialog'), 6000), `${tag}: which a press collects`);
       }

@@ -47,6 +47,9 @@ export function createWelcome({ onCollect } = {}) {
   const awayEl = h('p.welcome-away', { role: 'note' }, '');
   awayEl.hidden = true;
   prosperedEl.hidden = true;
+  // "It buys up to 23 upgrades in the War Council.": what the gold is good for (PLAN-PHASE21 21B)
+  const buysEl = h('p.welcome-buys', {}, '');
+  buysEl.hidden = true;
   // "Your treasury pays for up to 2 h away. Treasury upgrades raise it.": only when the absence ran past the cap (hours arrive as data)
   const capEl = h('p.welcome-cap', {}, '');
   // "(capped at 2 h)" right beside the figure, so the number is never read as a full absence's worth
@@ -61,6 +64,7 @@ export function createWelcome({ onCollect } = {}) {
     h('p.welcome-away', {}, 'You were away for ', timeEl, '.'),
     summaryEl,
     h('div.welcome-gold-row', {}, icon('coin', 24), goldEl, h('span.visually-hidden', {}, ' gold'), capNoteEl, burstEl),
+    buysEl,
     prosperedEl,
     awayEl,
     capEl,
@@ -86,7 +90,7 @@ export function createWelcome({ onCollect } = {}) {
     }
   }
 
-  /** @param {{ timeAwaySec: number, goldEarned: number, prospered?: {name: string}[], capped?: boolean, capHours?: number }} data */
+  /** `buys`: how many levels of the War Council the treasury pays for now. @param {{ timeAwaySec: number, goldEarned: number, buys?: number, prospered?: {name: string}[], capped?: boolean, capHours?: number }} data */
   function update(data) {
     if (!data) return;
     if (data.timeAwaySec != null) timeEl.textContent = formatDurationWords(data.timeAwaySec);
@@ -97,6 +101,8 @@ export function createWelcome({ onCollect } = {}) {
     capNoteEl.hidden = !capped;
     capNoteEl.textContent = capped ? `(${capText})` : '';
     summaryEl.textContent = `You were away for ${timeEl.textContent}. Your realm earned ${goldEl.textContent} gold${capped ? ` (${capText})` : ''}.`;
+    buysEl.hidden = !(data.buys > 0);
+    buysEl.textContent = data.buys > 1 ? `Your gold buys up to ${data.buys} upgrades in the War Council.` : data.buys ? 'Your gold buys an upgrade in the War Council.' : '';
     capEl.hidden = !capped;
     if (!capEl.hidden) capEl.textContent = `Your treasury pays for up to ${Number(data.capHours.toFixed(1))} h away. Treasury upgrades raise it.`;
     awayEl.hidden = !data.away;

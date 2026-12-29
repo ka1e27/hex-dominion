@@ -303,6 +303,22 @@ export async function playtestChecks({ launch, BASE, ok, sleep, allErrors, shots
       });
       ok(/capped at/.test(cap.text) && cap.text.includes(`${cap.hours} h`), `10: "${cap.text}" sits beside the figure, derived from the real cap (${cap.hours} h)`);
       await shot(w, 'fix10-welcome-capped');
+      // PLAN-PHASE21 21B: what the gold is good for, and a dot on the War Council until it has been opened
+      const council = () => { const b = document.querySelector('.hud-btn[aria-label^="War Council"]'); return { dot: !!b.querySelector('.hud-dot')?.getClientRects().length, label: b.getAttribute('aria-label') }; };
+      const buys = await w.page.eval(async () => {
+        const { levelsWithin, UPGRADES } = await import(new URL('game/meta/upgrades.js', document.baseURI).href);
+        const p = document.querySelector('.welcome-buys');
+        return { text: p && p.getClientRects().length ? p.textContent : '', n: levelsWithin(window.__hd.state, Object.keys(UPGRADES)) };
+      });
+      ok(buys.n > 1 && buys.text === `Your gold buys up to ${buys.n} upgrades in the War Council.`, `21B: the card says what the gold buys: "${buys.text}" (${buys.n})`);
+      ok(!(await w.page.eval(council)).dot, '21B: no dot under the card: the counter does not show that gold yet');
+      ok(await w.clickSel('.welcome-collect') && await w.waitFor(() => !!document.querySelector('.hud-council .hud-dot')?.getClientRects().length, 3000), '21B: collected, the War Council wears a dot');
+      ok((await w.page.eval(council)).label === 'War Council: gold to spend', '21B: and says so to a screen reader');
+      ok(await w.clickSel('.hud-council') && await w.waitFor(() => !document.querySelector('.council').hidden && !document.querySelector('.hud-council .hud-dot').getClientRects().length, 3000), '21B: opened, it is no news any more');
+      ok(await w.clickSel('.council-close') && await w.waitFor(() => document.querySelector('.council').hidden, 3000), '21B: the War Council closes');
+      await sleep(600);
+      const after = await w.page.eval(council);
+      ok(!after.dot && after.label === 'War Council', '21B: and the dot stays away, though the gold is still there');
     } catch (err) {
       ok(false, `welcome: unexpected error: ${err && err.message}`);
     } finally {

@@ -217,3 +217,15 @@ export function buyMax(state, id) {
   }
   return { levels, spent, level: levelOf(state, id) };
 }
+
+/**
+ * How many levels the treasury pays for among `ids`, whatever they are: the most there can be, for it is always the cheapest one that is taken next
+ * (prices only rise). Nothing is bought. PLAN-PHASE21 21B: the Welcome-back card says it.
+ * @param {import('./state.js').GameState} state
+ * @param {string[]} ids  what the War Council sells here
+ */
+export function levelsWithin(state, ids) {
+  const purse = { gold: state.gold, upgrades: { ...state.upgrades } };
+  const price = (id) => (UPGRADES[id].max != null && levelOf(purse, id) >= UPGRADES[id].max ? Infinity : upgradeCost(id, levelOf(purse, id)));
+  for (let n = 0; ; n++) if (!buy(purse, ids.reduce((a, b) => (price(b) < price(a) ? b : a), ids[0]))) return n;
+}

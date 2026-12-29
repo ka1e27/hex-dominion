@@ -115,7 +115,7 @@ test('tools/campaign.mjs --policy=human: a human-paced first hour is determinist
 import { UNREST } from '../config/unrest.js';
 import { tickUnrest, calmUnrest, unrestInfo, unrestThin, sanitizeUnrest, ensureUnrest } from '../meta/unrest.js';
 import { attackableFrontier, conquer } from '../meta/progression.js';
-import { bestValueUpgrade } from '../app/bestValue.js';
+import { bestValueUpgrade, levelsInReach } from '../app/bestValue.js';
 import { createPacer, firstRaidReserved } from '../app/pacer.js';
 import { firstRaidPlannedAt } from '../meta/frontier.js';
 import { PACING } from '../config/pacing.js';
@@ -200,6 +200,20 @@ test('Best value rates the Powers cards too (PLAN-PHASE11b)', () => {
   }
   assert.ok(tabs.has('powers') && tabs.has('army'), `both tabs get the tag (${[...tabs].join(', ')})`);
   assert.ok(!tabs.has('realm'));
+});
+
+test('what a returning player\'s gold buys: anything the War Council sells, no powers under Iron Will, nothing once the continent is whole (PLAN-PHASE21 21B)', () => {
+  const world = generateWorld(7);
+  const state = createGame(7, world, 0);
+  state.gold = 3000;
+  const all = levelsInReach(state, world);
+  assert.ok(all > 10);
+  state.edict = { id: null, challenges: ['ironWill'] };
+  const none = levelsInReach(state, world);
+  assert.ok(none > 5 && none < all, `${none} of ${all}: the powers are left out`);
+  state.edict = null;
+  state.owner = state.owner.map(() => 0);
+  assert.equal(levelsInReach(state, world), 0, 'nobody is left to fight');
 });
 
 test('the pacer keeps a slot for the scheduled first raid: no other first appearance within firstRaidReserveSec of it', () => {

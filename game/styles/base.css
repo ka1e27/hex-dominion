@@ -89,9 +89,11 @@ svg { display: block; flex-shrink: 0; }
 
 /* A pinch that starts on the game's own chrome (HUD, cards, panels, modals, toasts) must never zoom the PAGE: the viewport stays user-scalable for
    accessibility (pinching the page itself is still possible outside the game), and the MAP zooms from the canvas, which owns its touches
-   (`touch-action: none`, input/pointer.js). `pan-x pan-y` keeps every panel scrolling; sliders keep their own horizontal drag. */
-#ui, #ui *, .modal-backdrop, .modal-backdrop * { touch-action: pan-x pan-y; }
-#ui input[type="range"], .modal-backdrop input[type="range"] { touch-action: pan-y; }
+   (`touch-action: none`, input/pointer.js). `pan-x pan-y` keeps every panel scrolling; sliders keep their own horizontal drag.
+   Whatever stands on the page and the page itself, not a list of layers: under an open card the map is inert and the fingers land on the body, and "Watch your conquest", the ending,
+   the Challenges and the guide lie beside #ui. Two fingers there zoomed the page to four times its size, and it stayed so when the card was closed (PLAN-PHASE21 21D). */
+body, body * { touch-action: pan-x pan-y; }
+body input[type="range"] { touch-action: pan-y; }
 
 /* Thin, quiet scrollbars for any panel that scrolls (council, realm). */
 .scroll-y { overflow-y: auto; overflow-x: hidden; }

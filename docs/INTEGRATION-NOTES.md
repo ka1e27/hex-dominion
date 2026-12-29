@@ -479,7 +479,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   long-press supply lines, Shift-drag lasso, A select all, 1-4 send size, Space pause, speed, Q/W/E/R/T powers, right-click/Esc cancel, pan, wheel/pinch zoom), reachable from the
   battle HUD (`?`) and Settings > Controls. `showControls({ touch })` puts the touch column first (both callers pass `isTouch()`, 17Z); `ui.hints.test.js` goes by `KEY_ACTIONS`, so a new key wants a row.
 - **Touch targets and page zoom.** The viewport stays user-scalable (accessibility). On a coarse pointer the small x buttons (`.coach-dismiss` 24x14, `.toast-close` 20x20) keep their look but get a 44 px hit area (an invisible
-  `::after`, overlays.css); `tools/iconMetrics.js` probes the REAL hit size with `elementFromPoint` and `iconcheck` fails under 44 px on touch. `#ui` and modal backdrops are `touch-action: pan-x pan-y` (sliders `pan-y`), so a
+  `::after`, overlays.css); `tools/iconMetrics.js` probes the REAL hit size with `elementFromPoint` and `iconcheck` fails under 44 px on touch. The whole `body` is `touch-action: pan-x pan-y` (sliders `pan-y`; until 21D only `#ui` and modal backdrops: under an open dialog the canvas is inert and the fingers land on the body), so a
   pinch that starts on the HUD, a card, a panel, a modal or a toast no longer zooms the page (it did: `visualViewport.scale` went to 5) while every panel still scrolls; the map zooms from the canvas (`touch-action: none`).
   `check.mjs` (phone) pinches over the HUD and an open council and asserts `visualViewport.scale === 1`, and taps 17 px off a toast x to dismiss it.
 - **Icon-only buttons are centred by CSS, not by luck** (`game/styles/base.css` `.btn-icon`): `display: inline-flex; align-items/justify-content: center; line-height: 1;
@@ -1624,7 +1624,7 @@ itself, and lists what does nothing (`NOTHING`) or is back a moment later (`UNDO
 
 **A random player** (`tools/randomPlayer.mjs`, by hand, no part of the deploy; twelve games of five minutes in about twenty; PLAN-PHASE18 18G): real touches or a mouse and keys all over the running game, in
 an order nobody thought of, against rules that must hold at every moment (its head lists them). It presses what it has pressed least; `EVENTS` brings what takes hours of play, `STARTS` the realms the games
-begin with. It writes a picture and what was done before to `--out` for each fault, and `--pics=50` pictures a game for the eye: the line across a battle (18H) was seen in those, no rule knew it.
+begin with. `--upset=0.2` lets something come in between at any moment (`UPSETS`: away, turned, a Reset, an import, a founding; PLAN-PHASE21 21A). It writes a picture and what was done before to `--out` for each fault, and `--pics=50` pictures a game for the eye: the line across a battle (18H) was seen in those, no rule knew it.
 
 **Large / Larger text audit** (`tools/textAuditChecks.mjs`, `--only=textaudit`): 360x740 and 390x844 touch phones, each at Large and Larger, the first at the usual size too (17AK): Settings,
 Realm, Generals, War Council, Regions, the Codex list and a page, every Challenges hub tab, the five world-event offers, the Merchant's deals, a Duel's HUD

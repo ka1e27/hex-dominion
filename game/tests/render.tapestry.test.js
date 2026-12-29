@@ -58,7 +58,7 @@ before(() => {
 after(() => { globalThis.document = realDocument; });
 
 const {
-  composeTapestry, downloadCanvas, ensureTapestryFonts, formatTapestryDate, tapestryFilename, TAPESTRY_STATS,
+  composeTapestry, downloadCanvas, shareCanvas, ensureTapestryFonts, formatTapestryDate, tapestryFilename, TAPESTRY_STATS,
 } = await import('../render/tapestry.js');
 
 const texts = (canvas) => canvas.log.filter((e) => e[0] === 'fillText' || e[0] === 'strokeText').map((e) => e[1]);
@@ -288,4 +288,40 @@ test('tapestry files take no game state: no meta/config imports, no clock, no Ma
     assert.ok(imports.every((p) => !/meta\/|config\/|ui\//.test(p)), `${name} imports ${imports.join(', ')}`);
     assert.ok(!/Math\.random|Date\.now|new Date\(\)|performance\.now/.test(src), `${name}: no clock or randomness`);
   }
+});
+
+// PLAN-PHASE21 21C
+const picture = { toBlob: (cb) => cb(new Blob(['png'], { type: 'image/png' })) };
+const refusal = (name) => Object.assign(new Error('no'), { name });
+
+test('shareCanvas: the sheet gets one PNG with the file name; however the player leaves it, it was up', async () => {
+  const sent = [];
+  const nav = (end) => ({ canShare: ({ files }) => files.length === 1, share: (data) => { sent.push(data); return end(); } });
+  assert.equal(await shareCanvas(picture, 'realm.png', nav(() => Promise.resolve())), true);
+  assert.deepEqual([sent[0].files[0].name, sent[0].files[0].type, sent[0].files[0].size, Object.keys(sent[0])], ['realm.png', 'image/png', 3, ['files']]);
+  assert.equal(await shareCanvas(picture, 'realm.png', nav(() => Promise.reject(refusal('AbortError')))), true, 'closed without choosing: no download behind the back of who said no');
+});
+
+test('shareCanvas: a browser that never says the sheet was closed leaves nobody waiting', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    let is = 'waiting';
+    const up = shareCanvas(picture, 'realm.png', { canShare: () => true, share: () => new Promise(() => {}) }).then((v) => { is = v; });
+    mock.timers.tick(900); await Promise.resolve(); await Promise.resolve();
+    assert.equal(is, 'waiting', 'a refusal can still come');
+    mock.timers.tick(200); await up;
+    assert.equal(is, true);
+  } finally { mock.timers.reset(); }
+});
+
+test('shareCanvas: false, never a throw, where there is no sheet or it is refused: the caller downloads', async () => {
+  const yes = () => true;
+  assert.equal(await shareCanvas(picture, 'a.png', {}), false, 'no share sheet');
+  assert.equal(await shareCanvas(picture, 'a.png', { share: async () => {} }), false, 'one that cannot say whether it takes files');
+  let asked = 0;
+  assert.equal(await shareCanvas(picture, 'a.png', { canShare: () => false, share: async () => { asked += 1; } }), false, 'no files');
+  assert.equal(asked, 0);
+  assert.equal(await shareCanvas(picture, 'a.png', { canShare: yes, share: () => Promise.reject(refusal('NotAllowedError')) }), false, 'the press was too long ago');
+  assert.equal(await shareCanvas(picture, 'a.png', { canShare: yes, share: () => { throw refusal('InvalidStateError'); } }), false, 'a sheet is up already');
+  assert.equal(await shareCanvas({}, 'a.png', { canShare: yes, share: yes }), false, 'a canvas that cannot be exported');
 });

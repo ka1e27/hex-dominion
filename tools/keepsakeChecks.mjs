@@ -88,6 +88,26 @@ export async function keepsakeChecks({ launch, BASE, ok, sleep, allErrors, only 
       ok(await t.waitFor(() => { const s = document.querySelector('.realm .keepsake-save-status'); return !!s && !s.hidden && /map saved/i.test(s.textContent) && s.getAttribute('aria-live') === 'polite'; }, 30000), `keepsakes ${name}: the Realm panel says "Map saved: hex-dominion-dynasty-1-....png" beside the button (a polite status, not a toast over the dialog)`);
       ok(await q(() => [...document.querySelectorAll('.toasts > .toast')].filter((n) => !n.classList.contains('is-out')).length === 0), `keepsakes ${name}: no toast over the open Realm panel`);
       ok(await q(() => { const b = document.querySelector('.realm .keepsake-save'); return b.getAttribute('aria-disabled') === 'false' && b.getAttribute('aria-busy') === 'false'; }), `keepsakes ${name}: the button is ready again`);
+      // an iPhone's own sheet instead of the download (PLAN-PHASE21 21C), staged: this browser has none. Refused, it is the download as before.
+      if (opts.mobile) {
+        await q(() => {
+          navigator.standalone = false; window.__sheet = []; window.__fell = [];
+          Object.defineProperty(navigator, 'canShare', { configurable: true, value: ({ files }) => files.length > 0 });
+          Object.defineProperty(navigator, 'share', { configurable: true, value: async ({ files }) => {
+            window.__sheet.push({ name: files[0].name, type: files[0].type, head: [...new Uint8Array(await files[0].slice(0, 4).arrayBuffer())].join(), size: files[0].size, active: navigator.userActivation.isActive });
+            if (window.__refuse) throw new DOMException('no', 'NotAllowedError'); await new Promise(() => {});
+          } });
+          const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__fell.push(this.download); else click.call(this); };
+        });
+        const free = () => { const b = document.querySelector('.realm .keepsake-save'); return b.getAttribute('aria-busy') === 'false' && window.__sheet.length > 0; };
+        ok(await t.clickSel('.realm .keepsake-save') && await t.waitFor(free, 30000), `keepsakes ${name}: on an iPhone the picture goes to the share sheet, and the button does not wait for it to be closed`);
+        const up = await q(() => ({ ...window.__sheet[0], fell: window.__fell.length, said: document.querySelector('.realm .keepsake-save-status').textContent }));
+        ok(/^hex-dominion-dynasty-1-.*\.png$/.test(up.name) && up.type === 'image/png' && up.head === '137,80,78,71' && up.size > 1e5 && up.active, `keepsakes ${name}: the sheet has the PNG, in time for the press to count (${JSON.stringify(up)})`);
+        ok(up.fell === 0 && up.said === '', `keepsakes ${name}: nothing is downloaded beside it, and nothing said that the sheet has not`);
+        await q(() => { window.__refuse = true; window.__sheet.length = 0; });
+        ok(await t.clickSel('.realm .keepsake-save') && await t.waitFor(() => /map saved/i.test(document.querySelector('.realm .keepsake-save-status').textContent), 30000) && await q(() => window.__sheet.length === 1 && window.__fell.length === 1), `keepsakes ${name}: a sheet that is refused leaves the download`);
+        await q(() => { delete navigator.standalone; });
+      }
       // Found a Dynasty (the whole continent is ours): the confirmation carries the same button, the new chapter opens with its line
       await closeRealm();
       await q(() => window.__hd.conquerRegions(9999));

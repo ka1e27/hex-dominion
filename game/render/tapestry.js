@@ -448,6 +448,32 @@ export function ensureTapestryFonts(timeoutMs = 1500) {
   return Promise.race([wait, new Promise((resolve) => setTimeout(resolve, timeoutMs))]);
 }
 
+const SHEET_MS = 1000; // a sheet that was not refused by then is up
+
+/**
+ * Hands a canvas to the phone's own share sheet as a PNG (PLAN-PHASE21 21C). An iPhone puts a picture into Photos, or sends it to a friend, from there and only from
+ * there: what it downloads lies in Files. Resolves true once the sheet is up, however the player leaves it, and false where there is none or it was refused (the press
+ * was too long ago for this browser): then the caller downloads. It never waits for the sheet to be closed: a browser that forgets to say so would leave the button busy.
+ * @param {HTMLCanvasElement} canvas
+ * @param {string} filename
+ * @param {{ share?: Function, canShare?: Function }} nav  `navigator`
+ * @returns {Promise<boolean>}
+ */
+export function shareCanvas(canvas, filename, nav) {
+  return new Promise((resolve) => {
+    try {
+      canvas.toBlob((blob) => {
+        try {
+          const files = [new File([blob], filename, { type: 'image/png' })];
+          if (!nav.canShare({ files })) { resolve(false); return; }
+          nav.share({ files }).then(() => resolve(true), (err) => resolve(!!err && err.name === 'AbortError')); // (closed by the player)
+          setTimeout(() => resolve(true), SHEET_MS);
+        } catch { resolve(false); } // (no such thing here, too)
+      }, 'image/png');
+    } catch { resolve(false); }
+  });
+}
+
 /**
  * Downloads a canvas as a PNG: `toBlob` plus an anchor with `download`, falling back to a data URL where `toBlob` is
  * missing or yields nothing. Resolves true once the download was started, false if the canvas could not be exported

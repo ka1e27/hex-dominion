@@ -456,7 +456,7 @@ async function phone(open, BASE, ok, sleep, allErrors) {
     await p.eval(() => { window.__hd.state.settings.hints = false; window.__hd.conquerRegions(3); window.__hd.grantGold(500); });
     await sleep(1500);
     // --- 10. "Best value" in the War Council
-    await t.clickSel('.hud-btn[aria-label="War Council"]');
+    await t.clickSel('.hud-btn[aria-label^="War Council"]');
     await t.waitFor(() => !!document.querySelector('.upgrade-card-tag')?.getClientRects().length, 5000);
     await sleep(400);
     const note = () => p.eval(() => {

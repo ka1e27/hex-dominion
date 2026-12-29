@@ -1135,3 +1135,10 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     realm, and a merchant's offer that stood on in the next realm with dead buttons (live too). All mended (20D).
   - Done and checked at 08:45 UTC (PLAN-PHASE20, "What was measured besides"). **Not deployed: that needs the user's word.**
 
+## Round thirteen (Phase 21), begun 2026-12-29: coming back, and being interrupted (docs/PLAN-PHASE21.md), branch claude/phase21-next
+- The user: "Push them keep working". Phase 20 went to `main` (5dfefa1) at 08:43 UTC; this round is on a branch of its own on top of it.
+  - The random player is interrupted now (21A): turned, locked, a Reset, an import, a founding, at any moment.
+  - A returning player is told what the gold buys, and the War Council wears a dot until it is opened (21B).
+  - "Save the map" opens the share sheet on an iPhone (21C; not seen on a real one).
+  - Two fingers beside an open card, or on the replay, zoomed the whole page and it stayed so (21D; live too).
+

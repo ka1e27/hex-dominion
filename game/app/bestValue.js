@@ -8,7 +8,8 @@
 //
 // Pure (reads state and world, never mutates them). The scene computes it (throttled) and hands the council a `bestValue` flag per
 // card as plain data, so game/ui/council.js stays free of game logic.
-import { UPGRADES, levelOf, upgradeCost } from '../meta/upgrades.js';
+import { UPGRADES, levelOf, levelsWithin, upgradeCost } from '../meta/upgrades.js';
+import { edictMods } from '../meta/edicts.js';
 import { difficulty, frontier } from '../meta/progression.js';
 import { incomePerSec } from '../meta/economy.js';
 import { BEST_VALUE } from '../config/meta.js';
@@ -50,4 +51,16 @@ export function bestValueUpgrade(state, world) {
     if (!best || perGold > best.perGold) best = { id: def.id, gain, cost, perGold };
   }
   return best || cheapest;
+}
+
+/**
+ * How many levels of anything the War Council sells the treasury pays for (the Welcome-back card, PLAN-PHASE21 21B): 0 when nothing is left to fight for. Under Iron Will
+ * no powers are sold.
+ * @param {import('../meta/state.js').GameState} state
+ * @param {import('../world/generate.js').World} world
+ */
+export function levelsInReach(state, world) {
+  if (!frontier(state, world).length) return 0;
+  const { noPowers } = edictMods(state);
+  return levelsWithin(state, Object.keys(UPGRADES).filter((id) => !(noPowers && UPGRADES[id].tab === 'powers')));
 }

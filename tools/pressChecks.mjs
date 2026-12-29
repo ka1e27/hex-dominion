@@ -177,7 +177,7 @@ async function map(open, BASE, ok, sleep, allErrors) {
 
     // --- 2. what the player opens answers at once, and what costs gold counts every click
     const levels = () => p.eval(() => Object.values(window.__hd.state.upgrades).reduce((a, x) => a + (Number(x) || 0), 0));
-    const council = await t.at('.hud-btn[aria-label="War Council"]');
+    const council = await t.at('.hud-btn[aria-label^="War Council"]');
     await t.press(council);
     await sleep(500);
     const buy = await t.at('.upgrade-card-buy');

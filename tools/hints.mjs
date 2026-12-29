@@ -257,7 +257,7 @@ async function runViewport(vp) {
         await click('.region-card-action:not([hidden])');
         await sleep(1500);
       } else if (/war council|a good first buy/i.test(t) && since > 1) {
-        await click('.hud-btn[aria-label="War Council"]');
+        await click('.hud-btn[aria-label^="War Council"]');
         await sleep(1200);
         await click('.council-close');
         await sleep(600);

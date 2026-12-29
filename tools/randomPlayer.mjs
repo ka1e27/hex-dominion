@@ -3,6 +3,7 @@
 //   npm start                                                    # in another terminal
 //   node tools/randomPlayer.mjs                                  # twelve games of five minutes, three at a time: about twenty minutes on four processors
 //   node tools/randomPlayer.mjs --seeds=7 --start=sea --device=phone --min=10 --out=/tmp/look --pics=50
+//   node tools/randomPlayer.mjs --upset=0.2                      # one action in five is something that comes in between (UPSETS, PLAN-PHASE21 21A)
 //
 // By hand, no part of the deploy (PLAN-PHASE18 18G): no run is like another, the page's clock is a real one. The checks walk the ways somebody wrote down; this one finds the rest:
 // an upright phone showed "Boug..." of every purchase in the War Council, because each check had read those words and none had looked at them.
@@ -14,6 +15,8 @@
 //   TEXT    a fault of the text audit (tools/textAuditChecks.mjs auditPanel) on what is open just now, at one of the three text sizes
 //   STUCK   60 s of pressing Close, Back, Map and the like did not lead back to the map
 //   FROZEN  no picture for 6 s
+//   UNSEEN  a dialog holds the game and cannot be seen or reached (an absence during the replay: PLAN-PHASE20 20D)
+//   LEFT    a notice of the realm that was left stands in the next one
 //   RELOAD  the realm is not the same after it was closed and opened
 //   STOPPED the page did not answer, or the title let nobody in
 // Each is told once a game, with a picture and what was done before it in `--out` (one JSON a game). Exits with 1 when there is one.
@@ -28,6 +31,7 @@ const flags = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWit
 const BASE = flags.url || 'http://localhost:8080';
 const OUT = flags.out || join(tmpdir(), 'hd-random-player');
 const MINUTES = Number(flags.min) || 5;
+const UPSET = Number(flags.upset) || 0.01;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rngOf = (seed) => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
@@ -67,6 +71,30 @@ const EVENTS = [
   [6, 'the battle won', () => { if (window.__hd.battlePhase === 'live') window.__hd.winBattle(); }],
   [2, 'the battle lost', () => { if (window.__hd.battlePhase === 'live') window.__hd.loseBattle(); }],
 ];
+/** What comes in between, at any moment: the phone sleeps or is turned, the realm is another one. Those that need the page's own frame are done by `play` (upset). */
+const UPSETS = [
+  [4, 'a minute away', () => { window.__hd.away(0.02 + Math.random() * 0.05); }],
+  [2, 'hours away', () => { window.__hd.away(0.5 + Math.random() * 8); }],
+  [4, 'turned', null],
+  [2, 'a Reset', async () => {
+    window.__hd.openSettings(); const wait = (ms) => new Promise((r) => setTimeout(r, ms)); await wait(500);
+    document.querySelector('.settings-reset')?.click(); await wait(400); document.querySelector('.modal-actions .btn-danger')?.click();
+  }],
+  [2, 'an import', async () => { // the realm as it was at the last one, or as it is
+    const { exportCode } = await import(new URL('game/meta/save.js', document.baseURI).href); const hd = window.__hd; const now = exportCode(hd.services.container.main().state);
+    hd.openSettings(); const wait = (ms) => new Promise((r) => setTimeout(r, ms)); await wait(500);
+    const area = document.querySelector('.settings-code[aria-label="Save code to import"]'); if (!area) return;
+    area.value = window.__code || now; window.__code = now; [...document.querySelectorAll('.settings button')].find((b) => b.textContent.trim() === 'Import')?.click();
+  }],
+  [2, 'a founding', () => { const hd = window.__hd; if (hd.services.inChallenge() || hd.battles.list().length) return; hd.completeRealm(); hd.foundDynasty({}); }],
+  [2, 'a challenge', async () => { const hd = window.__hd; await hd.challenge.loadKit(); if (hd.services.inChallenge()) hd.challenge.leave(); else hd.challenge.play('scenario', ['gatekeeper', 'holdTheLine', 'manyFronts'][Math.floor(Math.random() * 3)]); }],
+  [2, 'the replay', async () => { const hd = window.__hd; if (hd.scene !== 'world' || hd.services.inChallenge()) return; document.querySelector('.hud-btn[aria-label^="Realm"]')?.click(); await new Promise((r) => setTimeout(r, 500)); document.querySelector('.realm .keepsake-watch')?.click(); }],
+  [1, 'the ending', async () => { const hd = window.__hd; if (hd.scene !== 'world' || hd.services.inChallenge() || !hd.world.crown) return; await hd.crown.load?.(); hd.crown.playEnding(); }],
+  [2, 'an offer', () => { window.__hd.offerEvent(['duel', 'harvest', 'merchant', 'deserters'][Math.floor(Math.random() * 4)]); }],
+  [1, 'a raid', () => { window.__hd.raid(null, { sec: 5 + Math.random() * 15 }); }],
+];
+/** What the player starts, by a button that is out of reach while the replay or the ending plays. */
+const OWN_DOING = /Reset|import|founding|hallenge|replay|the ending/;
 const KEYS = [['Escape', 'Escape', 27], [' ', 'Space', 32, ' '], ['Enter', 'Enter', 13, '\r'], ['Tab', 'Tab', 9], ['?', 'Slash', 191, '?'], ['ArrowLeft', 'ArrowLeft', 37], ['ArrowRight', 'ArrowRight', 39], ['ArrowUp', 'ArrowUp', 38], ['ArrowDown', 'ArrowDown', 40],
   ...'123'.split('').map((c) => [c, `Digit${c}`, c.charCodeAt(0), c]), ...'qwertyuasdfghjklzxcvbnm'.split('').map((c) => [c, `Key${c.toUpperCase()}`, c.toUpperCase().charCodeAt(0), c])];
 /** What the text audit looks for, as its lists are called. */
@@ -85,6 +113,24 @@ const KIT = () => {
   hd.afterFrame.push(() => { w.frames += 1; });
   const dialogs = () => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].filter(visible);
   w.dialog = () => document.documentElement.hasAttribute('data-dialog');
+  // the realm each notice was posted in
+  const posted = new WeakMap(); const epoch = () => hd.services.container.epoch; let since = [epoch(), performance.now()];
+  new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) posted.set(n, epoch()); }).observe(document.querySelector('.toasts'), { childList: true });
+  w.left = () => {
+    if (since[0] !== epoch()) since = [epoch(), performance.now()];
+    if (performance.now() - since[1] < 1500) return [];
+    return [...document.querySelectorAll('.toasts > .toast:not(.is-out)')].filter((n) => posted.has(n) && posted.get(n) !== epoch() && !n._data?.stays && !n.classList.contains('is-deed')).map((n) => n.dataset.message);
+  };
+  /** What holds the game although nobody can see or reach it, or null. (A moment is no fault: the caller asks twice.) */
+  w.unseen = () => {
+    if (!w.dialog()) return null;
+    const open = dialogs().filter((e) => !e.closest('[inert]')); const claims = ['.relic-claim', '.duo-reveal'].some((s) => [...document.querySelectorAll(s)].some(visible));
+    const top = open.pop(); if (!top) return claims ? null : 'a dialog is said to be open, and there is none';
+    for (let e = top, o = 1; e; e = e.parentElement) { o *= Number(getComputedStyle(e).opacity); if (o < 0.05) return `${top.className}: it cannot be seen`; }
+    const r = top.getBoundingClientRect(); const [l, t, x1, y1] = [Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(innerHeight, r.bottom)];
+    for (const u of [0.1, 0.3, 0.5, 0.7, 0.9]) for (const v of [0.1, 0.3, 0.5, 0.7, 0.9]) { const hit = document.elementFromPoint(l + (x1 - l) * u, t + (y1 - t) * v); if (hit && (top.contains(hit) || hit.contains(top) && hit !== document.body && hit !== document.documentElement)) return null; }
+    return `${top.className}: no point of it can be reached`;
+  };
   w.where = () => `${hd.services.inChallenge() ? 'challenge ' : ''}${hd.scene}${hd.scene === 'battle' ? `/${hd.battlePhase}` : ''}${dialogs().length ? ` [${dialogs().map((e) => String(e.className).split(/\s+/)[0]).join(' > ')}]` : ''}`;
   /** Every control that can be pressed now, each with the points a finger would reach it at. */
   w.controls = () => [...document.querySelectorAll('button, [role="button"], [role="tab"], [role="switch"], [role="radio"], input:not([type="file"]), summary')].filter((e) => !e.closest('.devpanel') && !e.disabled && visible(e)).map((e) => {
@@ -104,6 +150,7 @@ const KIT = () => {
     const plain = /^(✕|×|x|close|back|done|cancel|later|not now|decide later|continue|ok|got it|skip|keep playing|no|return|dismiss|leave it|stay|collect|retreat|yield|abandon it|give up)(\b|$)/; const other = /close|back|later|cancel|continue|skip|done|map|not now|next|enough/;
     const rank = (n) => (plain.test(n) ? 0 : n.length < 34 && !/buy|save the map/.test(n) && other.test(n) ? 1 : 9);
     const all = w.controls();
+    if (!w.dialog() && hd.scene === 'title') return all.filter((c) => /continue|return|resume|new realm/i.test(c.name)).slice(0, 1);
     if (!w.dialog()) return hd.scene === 'battle' ? [/^map\b/i, /^resume/i, /^retreat/i].map((re) => all.find((c) => re.test(c.name))).filter(Boolean).slice(0, 1) : []; // (the first battles have no Map button)
     return all.map((c) => ({ ...c, rank: rank(c.name.toLowerCase()) })).filter((c) => c.rank < 9).sort((a, b) => a.rank - b.rank);
   };
@@ -112,7 +159,7 @@ const KIT = () => {
     if (document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime < Infinity)) return [];
     const shown = (list) => list.filter((s) => [...document.querySelectorAll(s)].some(visible));
     if (shown(['.relic-claim']).length) return ['.relic-claim'];
-    const panels = ['.codex', '.boon-draft', '.results-card', '.realm', '.council', '.regions', '.generals', '.settings', '.region-card', '.ceremony', '.ch-hub', '.chr', '.welcome', '.modal-panel'];
+    const panels = ['.codex', '.boon-draft', '.results-card', '.realm', '.council', '.regions', '.generals', '.settings', '.region-card', '.ceremony', '.ch-hub', '.chr', '.welcome-card', '.modal-panel'];
     if (!w.dialog()) return shown([...panels, '.hud', '.battle-hud', '.toasts', '.battle-tray', '.coach', '.goal-tracker']);
     const top = dialogs().filter((e) => !e.closest('[inert]')).pop();
     return top ? panels.filter((s) => [...document.querySelectorAll(s)].some((e) => visible(e) && (e.contains(top) || top.contains(e)))) : [];
@@ -125,6 +172,7 @@ const KIT = () => {
     walk(hd.state, 'state', 0);
     if (hd.state.gold < 0) out.push(`gold is ${hd.state.gold}`);
     if (root.scrollWidth > innerWidth + 1) out.push(`the page is ${root.scrollWidth} px wide on a screen of ${innerWidth}`);
+    if (visualViewport.scale > 1.01) out.push(`the page itself is zoomed (${visualViewport.scale.toFixed(1)} times)`);
     if (root.scrollTop || root.scrollLeft || document.body.scrollTop) out.push('the page itself is scrolled');
     return out.slice(0, 4);
   };
@@ -133,7 +181,7 @@ const KIT = () => {
 // ---- one game ------------------------------------------------------------------------------------------------------------------------------------------------
 async function play(seed, device, start) {
   const rnd = rngOf(seed); const pick = (a) => a[Math.floor(rnd() * a.length)]; const between = (a, b) => a + rnd() * (b - a);
-  const [W, H] = SIZES[device]; const touch = device !== 'desktop'; const name = `${seed}-${device}-${start}`; const began = Date.now(); const at = () => ((Date.now() - began) / 1000).toFixed(1);
+  let [W, H] = SIZES[device]; const touch = device !== 'desktop'; const name = `${seed}-${device}-${start}`; const began = Date.now(); const at = () => ((Date.now() - began) / 1000).toFixed(1);
   const did = []; const say = (what) => { did.push(`${at()} ${what}`); if (did.length > 300) did.shift(); };
   const found = new Map(); const pressed = new Map(); const seen = new Map(); let actions = 0; let audits = 0;
   let page = null;
@@ -164,7 +212,12 @@ async function play(seed, device, start) {
   const drag = async (a, b) => {
     if (!touch) { await page.drag({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, 8); return; }
     await fingers('touchStart', [a]);
-    for (let i = 1; i <= 8; i++) { await sleep(between(20, 55)); await fingers('touchMove', [[a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8]]); }
+    const [taken, inBetween] = UPSET > 0.05 ? [rnd() < UPSET / 2, rnd() < UPSET / 2] : []; // the phone takes the finger away (a call, its own gesture), or something comes in the middle of it
+    for (let i = 1; i <= 8; i++) {
+      if (i === 5 && taken) { say('  the finger is taken away'); await fingers('touchCancel', []); return; }
+      if (i === 5 && inBetween) { say('  in the middle of it:'); await (rnd() < 0.5 ? upset() : happens()); }
+      await sleep(between(20, 55)); await fingers('touchMove', [[a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8]]);
+    }
     await fingers('touchEnd', []);
   };
   const pinch = async () => {
@@ -175,6 +228,10 @@ async function play(seed, device, start) {
     await fingers('touchEnd', []);
   };
   const type = async ([key, code, vk, text]) => { for (const kind of ['keyDown', 'keyUp']) { await page.send('Input.dispatchKeyEvent', { type: kind, key, code, windowsVirtualKeyCode: vk, ...(text && kind === 'keyDown' ? { text } : {}) }); await sleep(30); } };
+  const turn = async () => { [W, H] = [H, W]; await page.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: touch }); };
+  const draw = (list) => { let k = rnd() * list.reduce((n, e) => n + e[0], 0); return list.find((x) => (k -= x[0]) < 0); };
+  const upset = async () => { const e = draw(UPSETS); if (OWN_DOING.test(e[1]) && await js(() => document.documentElement.hasAttribute('data-ending'))) return; say(`! ${e[1]}`); if (e[1] === 'turned') await turn(); else await js(e[2]); };
+  const happens = async () => { const e = draw(EVENTS); if (OWN_DOING.test(e[1]) && await js(() => document.documentElement.hasAttribute('data-ending'))) return; say(`* ${e[1]}`); await js(e[2]); };
   /** Loads the game, and enters it by the button `word` of the title. */
   const enter = async (query, word) => {
     await page.goto(`${BASE}/index.html?dev=1${query}`);
@@ -241,22 +298,29 @@ async function play(seed, device, start) {
       const now = await js(() => ({ where: window.__player.where(), scene: window.__hd.scene, dialog: window.__player.dialog(), frames: window.__player.frames }));
       seen.set(now.where, (seen.get(now.where) || 0) + 1);
       if (now.frames !== frames) { frames = now.frames; lastFrame = Date.now(); } else if (Date.now() - lastFrame > 6000) await report('FROZEN', 'no picture for 6 s');
-      if (now.scene === 'title') { const b = (await js(() => window.__player.controls())).find((c) => /continue|return|resume|new realm/i.test(c.name)); say('on the title'); if (b) await tap(b.at[0]); await sleep(1500); continue; }
+      if (now.scene === 'title') { const b = (await js(() => window.__player.waysOut()))[0]; say(`on the title: "${b ? b.name : 'nothing'}"`); if (b) await tap(b.at[0]); await sleep(1500); continue; } // (after a Reset, perhaps with the Settings open)
       if (Date.now() > nextHome) { nextHome = Date.now() + between(40, 80) * 1000; await home(); continue; }
       if (Date.now() > nextLoad) { nextLoad = Date.now() + between(80, 160) * 1000; await closeAndOpen(); continue; }
+      if (rnd() < UPSET) { await upset(); await sleep(between(100, 1500)); if (rnd() < 0.4) { await upset(); await sleep(between(50, 900)); } }
       const q = rnd(); const battle = now.scene === 'battle';
-      if (q < (battle ? 0.06 : 0.035)) { let k = rnd() * EVENTS.reduce((n, e) => n + e[0], 0); const e = EVENTS.find((x) => (k -= x[0]) < 0); say(`* ${e[1]}`); await js(e[2]); }
+      if (q < (battle ? 0.06 : 0.035)) await happens();
       else if (!touch && q < 0.16) { const key = pick(KEYS); say(`key ${key[1]}`); await type(key); }
       else if (now.dialog || rnd() > (battle ? 0.6 : 0.45)) await press(now.where);
       else if (battle) await onTheField(); else await onTheMap();
       if (touch && now.dialog && rnd() < 0.15) { const x = between(0.3, 0.7) * W; say('scroll'); await drag([x, H * 0.7], [x, H * between(0.2, 0.5)]); }
       const rest = rnd(); await sleep(rest < 0.6 ? between(30, 150) : rest < 0.93 ? between(150, 500) : between(600, 2000));
       if (actions % 6 === 0) for (const what of await js(() => window.__player.broken())) await report('RULE', what);
+      if (actions % 3 === 0) {
+        for (const what of await js(() => window.__player.left())) await report('LEFT', what);
+        const unseen = await js(() => window.__player.unseen());
+        if (unseen) { await sleep(1500); if (await js(() => window.__player.unseen()) === unseen) await report('UNSEEN', unseen); }
+      }
       if (flags.pics && actions % Number(flags.pics) === 0) await Promise.race([page.screenshot(join(OUT, `${name}-at-${String(actions).padStart(4, '0')}.png`)), sleep(6000)]).catch(() => {});
       if (actions % 5 === 0) {
         await sleep(300);
         for (const panel of await js(() => window.__player.panels())) {
           const audit = await js(auditPanel, panel); audits += 1;
+          if (!(await js(() => window.__player.panels())).includes(panel)) continue; // (something came up over it meanwhile)
           for (const fault of FAULTS) for (const what of (audit[fault] || []).slice(0, 3)) if (!(panel === '.coach' && /covered|small/.test(fault) && /toast/.test(what))) await report('TEXT', `${panel} ${fault}: ${what}`); // (a notice lies over a hint for its few seconds)
         }
       }

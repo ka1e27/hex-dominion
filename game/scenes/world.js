@@ -47,7 +47,7 @@ import { shortNumber } from '../ui/format.js';
 import { theFaction } from '../core/format.js';
 import { mergeWelcome } from '../ui/welcome.js';
 import { perkDisplay, dynastyStarText } from '../app/perkInfo.js';
-import { bestValueUpgrade } from '../app/bestValue.js';
+import { bestValueUpgrade, levelsInReach } from '../app/bestValue.js';
 import { copyDue, noteCopy } from '../app/keepCopy.js';
 import { effectiveRegionIncome } from '../app/income.js';
 import { drawRegionLabels } from '../render/labels.js';
@@ -658,7 +658,7 @@ export function createWorldScene(services) {
     const showRenown = FEATURES.frontier && (renownPoints(state) > 0 || (state.renown && state.renown.earned > 0) || state.stats.battlesWon > 0);
     if (showRenown) services.pacer?.introduce('renown'); // Phase 10A: the first system (the first victory's laurel); the next waits its turn
     ui.hud.update({
-      gold: shown, incomePerSec: incomePerSec(state, world), dynastyStars: state.dynasty.stars, pulse, quiet: !pulse,
+      gold: shown, goldNews: goldNews(), incomePerSec: incomePerSec(state, world), dynastyStars: state.dynasty.stars, pulse, quiet: !pulse,
       renown: renownPoints(state), showRenown,
       pendingPicks: roster.reduce((n, g) => n + pendingPicks(g), 0),
       eventPip: services.events ? services.events.closedOffer() : null, // a closed world-event offer can be reopened while it is open (PLAN-PHASE4 §4E)
@@ -681,6 +681,11 @@ export function createWorldScene(services) {
 
   const NO_GOLD_HERE = 'This challenge pays no gold: your army fights as it stands.';
   const POWERS_IRON_WILL = 'Iron Will is on: powers cannot be cast in battle until your next founding, so they cannot be bought.';
+
+  // PLAN-PHASE21 21B: gold that came in while the player was away is news until the War Council is opened: the Welcome-back card says how many upgrades it buys,
+  // and the button wears a dot. By the realm's epoch: it is no news in another one.
+  let goldNewsEpoch = null;
+  const goldNews = () => goldNewsEpoch === container.epoch && ui.welcome.el.hidden && levelsInReach(container.get().state, container.get().world) > 0;
 
   function councilRow(id) {
     const { state } = container.get();
@@ -750,10 +755,10 @@ export function createWorldScene(services) {
     savingMap = false;
     updateRealm();
     // pressed inside the Realm panel (or the Found a Dynasty confirmation): the result is said there, beside the button
-    const message = res.ok ? saveText('done', { file: res.file }) : saveText('failed');
+    const message = res.shared ? '' : res.ok ? saveText('done', { file: res.file }) : saveText('failed'); // (the share sheet has said what became of it)
     if (!ui.ceremony.el.hidden) { refreshCeremony(); ui.ceremony.setSaveStatus(message, res.ok ? 'success' : 'warning'); }
     else if (ui.realm.setSaveStatus && !ui.realm.el.hidden) ui.realm.setSaveStatus(message, res.ok ? 'success' : 'warning');
-    else ui.toasts.update({ type: res.ok ? 'success' : 'warning', icon: 'map', message });
+    else if (message) ui.toasts.update({ type: res.ok ? 'success' : 'warning', icon: 'map', message });
   }
 
   // "Watch your conquest" (DESIGN 5.9): the map as it changed hands, played on this very map (scenes/replay.js, loaded at the first press). `frame` hands over while it plays.
@@ -1180,6 +1185,7 @@ export function createWorldScene(services) {
     setSelected(null);
     ui.realm.el.hidden = true;
     ui.council.el.hidden = false;
+    goldNewsEpoch = null;
     updateCouncil(true);
     tutorial.notify('councilOpened');
   }
@@ -1244,7 +1250,9 @@ export function createWorldScene(services) {
     const waiting = services.pendingWelcome && services.pendingWelcome.epoch === w.epoch ? services.pendingWelcome : null;
     if (waiting) services.pendingWelcome = null;
     shownWelcome = mergeWelcome(mergeWelcome(open, waiting), w);
-    ui.welcome.update(shownWelcome);
+    const buys = levelsInReach(state, container.get().world);
+    if (buys) goldNewsEpoch = container.epoch;
+    ui.welcome.update({ ...shownWelcome, buys });
     ui.welcome.el.hidden = false;
     // The gold is already in state.gold (credited at boot / on return), but the HUD must not show it before the
     // player has pressed Collect: hold it back, and let the coins carry it up to the counter. PLAN-PHASE17 17I: never more than the treasury holds (a
@@ -1547,7 +1555,7 @@ export function createWorldScene(services) {
   // Each frame: the facts go to the tutorial controller, which names the step; the step's anchor becomes a LIVE target (a getter the coach
   // re-reads every frame, so the pointer follows pans, zooms and flights and hides while the target is off screen or under a panel).
   const isUp = (e) => !!e && e.isConnected && e.getClientRects().length > 0 && !e.closest('[hidden]');
-  const hudBtn = (label) => ui.hud.el.querySelector(`.hud-btn[aria-label="${label}"]`);
+  const hudBtn = (label) => ui.hud.el.querySelector(`.hud-btn[aria-label^="${label}"]`); // (it may go on: "War Council: gold to spend")
   const cardAction = () => ui.regionCard.el.querySelector('.region-card-action:not([hidden])');
   const cardScout = () => ui.regionCard.el.querySelector('.intel-scout-btn');
 

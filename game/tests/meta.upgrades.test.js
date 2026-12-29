@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   UPGRADES, UPGRADE_TABS, POWER_IDS, upgradesByTab,
-  levelOf, upgradeCost, canBuy, buy, buyMax,
+  levelOf, upgradeCost, canBuy, buy, buyMax, levelsWithin,
 } from '../meta/upgrades.js';
 import { makeWorld, makeGame } from './meta.fixtures.js';
 
@@ -76,6 +76,37 @@ test('buyMax: spends down to the last affordable level and never overspends', ()
   assert.ok(spent <= 200, 'never overspent');
   assert.ok(state.gold >= 0, 'gold never negative');
   assert.ok(state.gold < upgradeCost('recruitment', levels), 'truly maxed out — cannot afford one more');
+});
+
+test('levelsWithin: as many levels as any way of spending the gold can buy, and nothing is bought (PLAN-PHASE21 21B)', () => {
+  const state = makeGame(makeWorld(), { gold: 5000 });
+  const before = JSON.stringify(state);
+  const all = Object.keys(UPGRADES);
+  const n = levelsWithin(state, all);
+  assert.equal(JSON.stringify(state), before, 'nothing is bought');
+  // the most there can be: every level of every card by its price, the dear ones left out (a card's prices rise, so what is left out is always its end)
+  const prices = all.flatMap((id) => { const from = levelOf(state, id); return Array.from({ length: Math.min(60, (UPGRADES[id].max ?? 99) - from) }, (_, i) => upgradeCost(id, from + i)); }).sort((a, b) => a - b);
+  let [sum, most] = [0, 0];
+  while (sum + prices[most] <= 5000) sum += prices[most++];
+  assert.ok(most > 20, `${most} levels for 5000 gold`);
+  assert.equal(n, most);
+  // only among what is sold
+  assert.ok(levelsWithin(state, ['firestorm']) < n);
+  const taught = makeGame(makeWorld(), { gold: 5000 });
+  assert.equal(levelsWithin(taught, ['firestorm']), buyMax(taught, 'firestorm').levels);
+  assert.equal(levelsWithin({ ...state, gold: 0 }, all), 0);
+});
+
+test('levelsWithin: a card at its last level is passed over', () => {
+  const state = makeGame(makeWorld(), { gold: 1e9 });
+  state.upgrades.treasury = UPGRADES.treasury.max;
+  assert.equal(levelsWithin(state, ['treasury']), 0);
+  state.upgrades.treasury -= 2;
+  assert.equal(levelsWithin(state, ['treasury']), 2);
+  state.upgrades.treasury += 2;
+  const n = levelsWithin(state, ['treasury', 'steel']);
+  assert.ok(upgradeCost('steel', n) > upgradeCost('treasury', UPGRADES.treasury.max), 'the gold reaches further than where the level that does not exist would cost less');
+  assert.equal(n, buyMax(state, 'steel').levels);
 });
 
 test('powers start locked (level 0) except Rally, and effectText says so', () => {

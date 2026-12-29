@@ -331,7 +331,7 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     await q(() => window.__hd.selectRegion(null));
 
     // --- the War Council shows more than a slice of its list
-    ok(await t.clickSel('.hud-btn[aria-label="War Council"]'), tag('a press on the War Council'));
+    ok(await t.clickSel('.hud-btn[aria-label^="War Council"]'), tag('a press on the War Council'));
     await sleep(600);
     const seen = await q(() => { const l = document.querySelector('.council-list').getBoundingClientRect(); const top = l.top; const bottom = Math.min(l.bottom, innerHeight); const all = [...document.querySelectorAll('.council-list .upgrade-card')].map((c) => c.getBoundingClientRect()); return all.filter((r) => r.height && r.top >= top - 1 && r.bottom <= bottom + 1).length; });
     ok(seen >= upgrades, tag(`the War Council shows ${seen} upgrades whole (at least ${upgrades})`));
@@ -641,7 +641,7 @@ async function larger(open, BASE, ok, sleep, allErrors, v) {
     await shot('01-boons');
     await t.clickSel('.boon-draft-close');
     await sleep(500);
-    ok(await t.clickSel('.hud-btn[aria-label="War Council"]'), tag('a press on the War Council'));
+    ok(await t.clickSel('.hud-btn[aria-label^="War Council"]'), tag('a press on the War Council'));
     await sleep(600);
     await placed('the War Council', { council: '.council', hud: '.hud' });
     await councilLine();
@@ -748,7 +748,7 @@ async function turned(open, BASE, ok, sleep, allErrors) {
     await sleep(900);
     await both('a raid and an offer', MAP);
     await q(() => { const hd = window.__hd; const ev = hd.state.worldEvents.pending; if (ev) hd.events.answer(ev.id, 'decline'); hd.state.frontier.incoming = []; for (const b of document.querySelectorAll('.toasts .toast-close')) b.click(); });
-    ok(await t.clickSel('.hud-btn[aria-label="War Council"]'), tag('the War Council'));
+    ok(await t.clickSel('.hud-btn[aria-label^="War Council"]'), tag('the War Council'));
     await sleep(600);
     await both('the War Council', { council: '.council', hud: '.hud' });
     await t.clickSel('.council-close');

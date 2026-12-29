@@ -1373,8 +1373,13 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       };
       await t.page.eval(() => { window.__hd.state.settings.leaderVoices = false; });
       ok(await news() === 'merchant' && await t.waitFor(() => !!document.querySelector('.toast.is-event:not(.is-out) .toast-action'), 6000), 'robust 12: a merchant makes an offer');
-      await t.page.eval(async () => { await window.__hd.challenge.loadKit(); await window.__hd.challenge.play('scenario', 'gatekeeper'); });
+      const goldDot = () => !!document.querySelector('.hud-council .hud-dot')?.getClientRects().length; // (PLAN-PHASE21 21B)
+      await t.page.eval(() => window.__hd.away(1));
+      ok(await t.waitFor(() => !window.__hd.services.ui.welcome.el.hidden, 4000) && await t.clickSel('.welcome-collect') && await t.waitFor(goldDot, 4000), 'robust 12: back from an hour away, the gold waits for the War Council');
+      await t.page.eval(async () => { await window.__hd.challenge.loadKit(); await window.__hd.challenge.play('scenario', 'gatekeeper'); window.__hd.grantGold(5000); });
       ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world', 15000), 'robust 12: a challenge begins');
+      await sleep(600);
+      ok(!await t.page.eval(goldDot), 'robust 12: whose War Council knows nothing of that gold');
       const inside = await over();
       ok(!inside.old.length && inside.own, `robust 12: nothing of the realm is said in it, but for the player's own news (${JSON.stringify(inside)})`);
       await t.page.eval(() => { // left while a rival speaks: one line waits behind the words, one is still being gathered

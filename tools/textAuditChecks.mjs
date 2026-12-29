@@ -464,7 +464,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
         await q(() => document.querySelector('.general-skill-option').click());
         await audit('Generals, a skill to confirm', '.generals', '03-generals-skill');
       }));
-      await panel('the War Council', '.hud-btn[aria-label="War Council"]', '.council', '.council-close', '04-council', async () => {
+      await panel('the War Council', '.hud-btn[aria-label^="War Council"]', '.council', '.council-close', '04-council', async () => {
         const list = await q(() => { const e = document.querySelector('.council-list'); return { h: e.clientHeight, all: e.scrollHeight <= e.clientHeight + 1, share: Math.round(100 * e.clientHeight / innerHeight) }; });
         if (height > width) ok(list.all || list.share >= 38, tag(`the War Council shows ${list.all ? 'all its upgrades' : `${list.h} px of its upgrades, ${list.share} % of the screen (at least 38 %)`}`)); // (held sideways: tools/sidewaysChecks.mjs)
         if (height > width) { // (one list there, two beside each other on a low screen)

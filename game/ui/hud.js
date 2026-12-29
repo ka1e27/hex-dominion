@@ -60,6 +60,13 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
   const generalsBtn = h('button.btn.btn-secondary.hud-btn.hud-generals', { onClick: () => onGenerals?.(), 'aria-label': 'Generals' },
     icon('shield', 18), h('span.hud-btn-label', {}, 'Generals'), generalsDot);
 
+  // The War Council: a dot when gold came in while the player was away and the council has not been opened since (PLAN-PHASE21 21B). Never merely because something can
+  // be bought: that is so 96 to 99 % of the time.
+  const councilDot = h('span.hud-dot', { 'aria-hidden': 'true' });
+  councilDot.hidden = true;
+  const councilBtn = h('button.btn.btn-secondary.hud-btn.hud-council', { onClick: () => onCouncil?.(), 'aria-label': 'War Council' },
+    icon('scroll', 18), h('span.hud-btn-label', {}, 'War Council'), councilDot);
+
   // The Regions button carries a dot when the Bounty Board (in the Regions panel) has news: a contract the player has not seen yet (PLAN-PHASE4 §4A)
   const regionsDot = h('span.hud-dot', { 'aria-hidden': 'true' });
   regionsDot.hidden = true;
@@ -99,8 +106,7 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
     starsEl,
     h('div.hud-actions', {},
       generalsBtn,
-      h('button.btn.btn-secondary.hud-btn', { onClick: () => onCouncil?.(), 'aria-label': 'War Council' },
-        icon('scroll', 18), h('span.hud-btn-label', {}, 'War Council')),
+      councilBtn,
       regionsBtn,
       h('button.btn.btn-secondary.hud-btn', { onClick: () => onRealm?.(), 'aria-label': 'Realm stats' },
         icon('trophy', 18), h('span.hud-btn-label', {}, 'Realm')),
@@ -233,6 +239,12 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
       boonChip.classList.toggle('is-champion-eye', champ);
       const label = champ ? "The Champion's eye: a Boon to choose" : 'Boon pending: choose it';
       if (boonChip.getAttribute('aria-label') !== label) { boonChip.setAttribute('aria-label', label); boonChip.title = label; }
+    }
+    if (data.goldNews !== undefined) {
+      const on = !!data.goldNews;
+      if (councilDot.hidden === on) councilDot.hidden = !on;
+      const label = on ? 'War Council: gold to spend' : 'War Council';
+      if (councilBtn.getAttribute('aria-label') !== label) councilBtn.setAttribute('aria-label', label);
     }
     if (data.boardNews !== undefined) {
       const on = !!data.boardNews;

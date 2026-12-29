@@ -72,7 +72,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     // Phase 10B: no leader banner over a modal card. A line spoken while a dialog (the War Council here) is open waits behind it and is spoken once
     // the card has closed; a banner already showing leaves when a card opens.
     await q(() => { window.__hd.state.settings.leaderVoices = true; });
-    ok(await t.clickSel('.hud-btn[aria-label="War Council"]'), tag('a press opens the War Council'));
+    ok(await t.clickSel('.hud-btn[aria-label^="War Council"]'), tag('a press opens the War Council'));
     await sleep(500);
     const spoke = await q(() => { const hd = window.__hd; const f = hd.world.factions.find((x) => x.id > 1 && !x.absent); const r = hd.world.regions.find((x) => hd.state.owner[x.id] === f.id) || hd.world.regions[0]; return !!hd.services.speak('vendetta', f.id, r.id, `tl-${Date.now()}`); });
     await sleep(600);
@@ -80,7 +80,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(spoke && held !== 'in', tag(`a line spoken over the open council waits (spoken ${spoke}, banner ${held})`));
     await t.clickSel('.council-close');
     ok(await t.waitFor(() => document.querySelector('.leader-banner').dataset.state === 'in' && !document.documentElement.hasAttribute('data-dialog'), 3000), tag('it is spoken once the council has closed'));
-    ok(await t.clickSel('.hud-btn[aria-label="War Council"]'), tag('the council again, with the banner up'));
+    ok(await t.clickSel('.hud-btn[aria-label^="War Council"]'), tag('the council again, with the banner up'));
     ok(await t.waitFor(() => document.querySelector('.leader-banner').dataset.state !== 'in', 1500), tag('the banner leaves when a modal card opens'));
     await t.clickSel('.council-close');
 
@@ -139,7 +139,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     const lane0 = await q(LANE);
     ok(lane0.lane.includes('banner') && await t.clickSel('.hud-event-pip') && await there(OFFER, 900), tag(`a press on it while a rival speaks beside a raid's Go brings the offer back at once (${lane0.lane.join(', ')}, then ${(await q(LANE)).lane.join(', ')})`));
     await q(() => window.__hd.services.ui.leaderBanner.hide());
-    ok(await t.clickSel('.hud-btn[aria-label="War Council"]') && await t.waitFor((s) => !document.querySelector(s), 2000, OFFER), tag('a dialog opens: the offer steps back'));
+    ok(await t.clickSel('.hud-btn[aria-label^="War Council"]') && await t.waitFor((s) => !document.querySelector(s), 2000, OFFER), tag('a dialog opens: the offer steps back'));
     ok(await t.clickSel('.council-close') && await there(OFFER, 3000), tag(`and is there again once the dialog has closed (${JSON.stringify(await q(() => { const n = window.__hd.services.ui.toasts; return { council: !document.querySelector('.council-close')?.closest('[hidden]') && !!document.querySelector('.council-close')?.offsetParent, held: n.isHeld(), queued: n.queued(), lane: [...n.el.children].map((x) => x.dataset.id) }; }))})`));
     if (mobile) { // the smallest phone at Larger text: an offer joins the raid's notice while that still stands under the gap a rival's words have left; with the gap the two do not fit
       await q(() => window.__hd.setOption('textSize', 'larger'));

@@ -394,6 +394,8 @@ async function variant(name, { width, height, mobile }) {
       await sleep(800);
       await pinchAt(width / 2, height * 0.45, 25, 110); // over the open War Council
       ok(await page.eval(() => window.visualViewport.scale === 1), 'nor does a pinch on an open panel');
+      const zooms = await page.eval(() => [...document.querySelectorAll('body, body *')].filter((e) => /auto|manipulation|pinch-zoom/.test(getComputedStyle(e).touchAction)).map((e) => e.className || e.id || e.tagName));
+      ok(zooms.length === 0, `and nothing on the page lets one through${zooms.length ? `: ${zooms.slice(0, 5).join(', ')}` : ''}`);
       await page.eval(() => { document.querySelector('.council-close')?.click(); });
       await sleep(500);
       // the small x buttons keep their look but take a finger: a tap 17 px off the toast's x (inside its 44 px hit area) dismisses the toast
@@ -522,7 +524,7 @@ async function variant(name, { width, height, mobile }) {
     // the card never outgrows the screen: a phone's sheet is capped at 62% (76% while the tutorial's Attack bubble has opened room above the button), the desktop column at the screen minus the HUD; its body scrolls inside
     ok(await page.eval((phone) => { const d = document.querySelector('.hd-dock'); const open = [...document.querySelectorAll('.region-card-hintslot')].some((r) => r.dataset.px && r.dataset.px !== '0'); return d.getBoundingClientRect().height <= (phone ? innerHeight * (open ? 0.77 : 0.63) : innerHeight - 88); }, mobile), 'the card stays within its height cap (its body scrolls inside)');
     await sleep(600);
-    await pressAudit('.hud-btn[aria-label="War Council"]', 'HUD War Council'); // (after Scout: the press on Scout above must start before the Attack hint)
+    await pressAudit('.hud-btn[aria-label^="War Council"]', 'HUD War Council'); // (after Scout: the press on Scout above must start before the Attack hint)
 
     // 4. Attack, pressed SLOWLY while gold ticks and the card refreshes ------------------------------
     // The card used to rebuild its buttons on every refresh: one landing between pointerdown and pointerup
@@ -814,7 +816,7 @@ async function variant(name, { width, height, mobile }) {
 
     // 6b. War Council: real purchases, ONE coalesced toast for a spree, and the Treasury line quoting the economy config -----------
     await page.eval(() => window.__hd.grantGold(5000));
-    await clickReal('.hud-btn[aria-label="War Council"]', null, 'War Council (open)');
+    await clickReal('.hud-btn[aria-label^="War Council"]', null, 'War Council (open)');
     ok(await waitFor(() => { const p = document.querySelector('.council'); return !!p && !p.hidden && p.getClientRects().length > 0; }, 4000), 'the War Council opens');
     ok(await page.eval(() => { const tags = [...document.querySelectorAll('.upgrade-card-tag')].filter((t) => !t.hidden); return tags.length === 1 && !!tags[0].closest('.upgrade-card') && tags[0].textContent === 'Best value'; }),
       'exactly one upgrade card wears the "Best value" tag');

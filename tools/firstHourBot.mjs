@@ -44,7 +44,7 @@ export function createBot(page, { touch = false, W, H, log, shopStyle = 'three' 
   // --- the War Council: buy what is affordable, "Best value" first (a person reads the tag) -----------------------------------------------
   async function shop(why) {
     if (shopStyle !== 'bot3') return shopThree(why);
-    if (!(await press('.hud-btn[aria-label="War Council"]'))) return 0;
+    if (!(await press('.hud-btn[aria-label^="War Council"]'))) return 0;
     await sleep(1100);
     let bought = 0;
     for (const tab of ['Army', 'Powers', 'Realm']) { // PLAN-PHASE11b: the Best value tag can sit on a Powers card
@@ -70,7 +70,7 @@ export function createBot(page, { touch = false, W, H, log, shopStyle = 'three' 
   // card of the Powers tab and Taxes, and presses the cheapest of them until the gold runs out. The choice is read from the game's modules; every
   // purchase is a real press on the card in its tab. --shop=bot3 keeps the Phase 10 shopper (three Army buys and three Realm buys per visit).
   async function shopThree(why) {
-    if (!(await press('.hud-btn[aria-label="War Council"]'))) return 0;
+    if (!(await press('.hud-btn[aria-label^="War Council"]'))) return 0;
     await sleep(1100);
     let bought = 0;
     let tab = null;
