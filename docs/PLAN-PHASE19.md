@@ -1,6 +1,6 @@
 # Phase 19: What could not be read
 
-Status: **in progress, begun 2026-12-28** (branch `claude/phase19-next`, on top of Phase 18). Lead: the Claude session.
+Status: **done, live since 2026-12-29 07:56 UTC** (begun 2026-12-28; branch `claude/phase19-next`, on top of Phase 18). Lead: the Claude session.
 
 **Why this phase.** Phase 17 and 18 made what the game says true, and made it say what it kept to itself. This one began with a phone in the hand: the numbers a battle is decided by were too small to read.
 

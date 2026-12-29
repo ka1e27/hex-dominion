@@ -1133,7 +1133,8 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     loss. Both mended, each with a check that the old code fails.
   - Phases 18 and 19 read once more as a whole by two fresh readers: no hints after a Reset until the new realm was as old as the old one (live too), a lost Quick Conquest that did not calm its region, "▲" marks carried into another
     realm, and a merchant's offer that stood on in the next realm with dead buttons (live too). All mended (20D).
-  - Done and checked at 08:45 UTC (PLAN-PHASE20, "What was measured besides"). **Not deployed: that needs the user's word.**
+  - Done and checked at 08:45 UTC (PLAN-PHASE20, "What was measured besides"). The user's word came ("Push them keep working"); `main` went to 5dfefa1 at 08:43, all the deploy's checks passed at the first try,
+    and Phase 20 is live since 10:02. All 360 files of the live address are those of 5dfefa1; `desktop`, `phone`, the replay on a phone and `robust` part 12 pass on it.
 
 ## Round thirteen (Phase 21), begun 2026-12-29: coming back, and being interrupted (docs/PLAN-PHASE21.md), branch claude/phase21-next
 - The user: "Push them keep working". Phase 20 went to `main` (5dfefa1) at 08:43 UTC; this round is on a branch of its own on top of it.

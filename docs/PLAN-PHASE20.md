@@ -1,6 +1,6 @@
 # Phase 20: A realm worth looking back on
 
-Status: **done and checked 2026-12-29, not deployed** (branch `claude/phase20-next`, on top of Phase 19, which is live). Lead: the Claude session.
+Status: **done and checked 2026-12-29, live since 10:02 UTC that day** (`main` 5dfefa1; branch `claude/phase20-next`, on top of Phase 19). Lead: the Claude session.
 
 **Why this phase.** A continent takes an hour or more to win, and all that was left of the way there was a list of lines. And 19H had shown that the design text and the game disagree in places: this time every
 paragraph of it was held against the running game, to find what was promised and not kept.
