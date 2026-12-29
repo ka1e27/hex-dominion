@@ -1376,10 +1376,11 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       const goldDot = () => !!document.querySelector('.hud-council .hud-dot')?.getClientRects().length; // (PLAN-PHASE21 21B)
       await t.page.eval(() => window.__hd.away(1));
       ok(await t.waitFor(() => !window.__hd.services.ui.welcome.el.hidden, 4000) && await t.clickSel('.welcome-collect') && await t.waitFor(goldDot, 4000), 'robust 12: back from an hour away, the gold waits for the War Council');
-      await t.page.eval(async () => { await window.__hd.challenge.loadKit(); await window.__hd.challenge.play('scenario', 'gatekeeper'); window.__hd.grantGold(5000); });
+      await t.page.eval(async () => { await window.__hd.challenge.loadKit(); await window.__hd.challenge.play('scenario', 'gatekeeper'); });
       ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world', 15000), 'robust 12: a challenge begins');
+      const rich = await t.page.eval(async () => { const hd = window.__hd; hd.grantGold(5000); const { levelsInReach } = await import(new URL('game/app/bestValue.js', document.baseURI).href); return levelsInReach(hd.state, hd.world); });
       await sleep(600);
-      ok(!await t.page.eval(goldDot), 'robust 12: whose War Council knows nothing of that gold');
+      ok(rich > 0 && !await t.page.eval(goldDot), `robust 12: whose War Council knows nothing of that gold (${rich} levels in reach there)`);
       const inside = await over();
       ok(!inside.old.length && inside.own, `robust 12: nothing of the realm is said in it, but for the player's own news (${JSON.stringify(inside)})`);
       await t.page.eval(() => { // left while a rival speaks: one line waits behind the words, one is still being gathered
