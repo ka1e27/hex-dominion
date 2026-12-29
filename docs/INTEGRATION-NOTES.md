@@ -1694,4 +1694,4 @@ number that floats up once). The section `still` compares pictures dot for dot: 
 
 ## The page itself never zooms (PLAN-PHASE21 21D)
 `body, body * { touch-action: pan-x pan-y; }` (base.css) is the whole rule. A `touch-action: auto` or `manipulation` anywhere lets two fingers zoom the page; the section `phone` looks for one.
-The other way to a zoomed page is an iPhone's own: a touched field with letters under 16 px. On a touch screen every `textarea` and `select` has at least 16 (a11y.css, last in the cascade); a new text field goes on that list, and `phone` looks.
+The other way to a zoomed page is an iPhone's own: a touched field with letters under 16 px. On a touch screen of 320 px or more every `textarea` and `select` has at least 16 (a11y.css, last in the cascade); a list's longest entry has to fit at that size (`textaudit` narrow, upright, sideways); a new text field goes on that list, and `phone` looks.

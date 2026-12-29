@@ -17,9 +17,13 @@
 }
 
 /* An iPhone zooms the page to a field whose letters are under 16 px when it is touched, and leaves it so; here two fingers do not zoom it back (base.css, PLAN-PHASE21 21D). */
-@media (pointer: coarse) {
+/* (No iPhone is narrower than 320 px; a folded phone, 280 px, has no room for it and does not zoom.) */
+@media (pointer: coarse) and (min-width: 320px) {
   :is(#ui, body) :is(textarea, select) { font-size: max(16px, var(--fs-sm)); }
-  :is(#ui, body) .tray-commander { font-size: 16px; }
+  :is(#ui, body) .tray-commander { font-size: 16px; max-width: 98px; } /* "Keelhook", the longest a General goes by, is whole */
+}
+@media (pointer: coarse) and (min-width: 320px) and (max-width: 359px), (pointer: coarse) and (min-width: 540px) and (max-height: 480px) {
+  :is(#ui, body) .region-card-commander select { font-size: 16px; } /* "Bator of the Long Grass (Lv 10)" at the largest text */
 }
 
 /* The map canvas takes keyboard focus (a ring on one region is the cursor, drawn on the canvas): the browser's own outline is kept thin and inside the screen. */

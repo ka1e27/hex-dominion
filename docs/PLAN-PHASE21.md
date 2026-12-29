@@ -71,3 +71,6 @@ A fresh reader went through the whole change. All five findings were right by th
 
 The gate found one more. **"Buy all" took a whole line of upgrades off a phone held sideways**: it lay across both columns, and of four upgrades two were left (740x310; one of two at 592x280). It stands in one upgrade's place now, hardly taller
 than its button. The check looks twice: with gold for hundreds the row and at most one upgrade fewer, with little gold as many as before.
+
+And with the 16 px **the longest General's name was cut** in the list of battles ("Keelhook" needs 97 px, the list had 88 to 96) and on a region's card at 320 px. The list is 98 px wide now and the region's name beside it a trace smaller
+on the narrowest phones, so that "Brambleborough" stays whole; the card's list is 16 px and no more where there is no room. A folded phone (280 px) keeps its small letters: it is no iPhone and does not zoom.
