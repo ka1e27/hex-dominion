@@ -1144,4 +1144,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - Two fingers beside an open card, or on the replay, zoomed the whole page and it stayed so (21D; live too).
   - "Buy all" in the War Council when 50 upgrades or more are in reach, as after an absence (21E): the same gold makes the army two to four times as strong; "Buy Max" on one card hardly half again as strong, and by hand it is a hundred presses.
   - Read once more by a fresh reader (21F): a council left open while the phone was locked, the dot for ordinary income, a picture that could not be made, the replay's bar, and an iPhone's own zoom on small fields (live too; not seen on a real one).
+  - Done and checked at 11:45 UTC (PLAN-PHASE21, "What was measured besides"): the whole gate, then what the last fixes touch, Safari's engine, speed against the live version. **Not deployed: that needs the user's word.**
 

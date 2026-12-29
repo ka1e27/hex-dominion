@@ -1,6 +1,6 @@
 # Phase 21: Coming back, and being interrupted
 
-Status: **in progress, begun 2026-12-29** (branch `claude/phase21-next`, on top of Phase 20). Lead: the Claude session.
+Status: **done and checked 2026-12-29, not deployed** (branch `claude/phase21-next`, on top of Phase 20, which is live). Lead: the Claude session.
 
 **Why this phase.** The checks and the first-hour runs play a game that nobody disturbs. A phone is turned, locked, put away for eight hours and taken out again, and two fingers land wherever there is room. This round looks at the game
 from there: what a returning player sees, and what happens when something comes in between.
@@ -75,3 +75,11 @@ than its button. The check looks twice: with gold for hundreds the row and at mo
 And with the 16 px **the longest General's name was cut** in the list of battles ("Keelhook" needs 97 px, the list had 88 to 96) and on a region's card at 320 px. The list is 98 px wide now and the region's name beside it a trace smaller
 on the narrowest phones, so that "Brambleborough" stays whole; the card's list is 16 px and no more where there is no room. A folded phone (280 px) keeps its small letters: it is no iPhone and does not zoom.
 Left: on the oldest small iPhone held sideways (568 px) the card's list has 235 px, and the one longest name of all loses its "(Lv 10)"; the phone's own list of choices shows it whole.
+
+## What was measured besides
+- **The checks at the end:** 1694 unit tests; the whole gate on a frozen copy (60 parts, 10004 checks): 58 passed, and the two that did not had found the cut names above. With those mended, the 18 parts they touch and the unit tests again: all passed.
+  55 rules of this phase were each undone on a copy (27 before the unit tests, 28 before the browser's), and its own check noticed every time; where one had not at first, the check was made stronger or the rule, being needless, went.
+- **The random player** on the final code, interrupted in one action of five: three games (upright, sideways, desktop), 574 actions, 127 panels read, nothing to look at.
+- **Safari's engine:** `phone`, `playtest`, the replay on a phone, the challenges' panels, `robust` 12, `sideways` 740, `keepsakes` and the narrow `textaudit` pass.
+- **Speed against the live version:** 3 KB more to load; title and map are up as fast (3.33 and 3.36 s against 3.50 and 3.52; 5.6 and 5.7 s against 5.8 and 6.0). Two runs showed slower battles, so the big battle was measured by itself, five times each by
+  turns: 176.7 ms a frame against 180.4, single runs from 154 to 188. No difference: with no graphics card here one run of `tools/perf.mjs` is good to about a tenth, and two do not settle a tenth.
