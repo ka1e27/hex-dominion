@@ -105,7 +105,7 @@ reward you can see.
 
 ### 3.5 Region perks
 Each region carries one perk that fits its land, weighed so that a continent has some of each and neighbours rarely share
-one; your home region always has Fertile Plains. Capitals carry a stronger unique perk. Perks stack additively and are shown with an icon on the region's label on the map, beside its name in the Regions
+one; your home region always has Fertile Plains. Capitals carry a stronger unique perk. Perks stack additively and are shown with an icon on the map (on the label of every region that can be attacked), beside its name in the Regions
 list and on its card, and the Codex has a page of all of them ("Region perks", open from the start; PLAN-PHASE19 19H).
 
 | perk | from biome | effect |
@@ -229,6 +229,8 @@ better attack and defence; it does not grow faster, so that a siege can still be
     refused. While dragging, reachable targets glow and unreachable ones read "No route:
     take a closer settlement first".
   - **Rally:** sends only from settlements that have a route.
+  - **A battle can always be won:** should no attack at all be possible by this rule, your squads (never the enemy's) take the
+    plain shortest way until one is.
   - **Border marches:** where a region would otherwise leave you no soft target (only the keep
     reachable, or villages walled in behind it), the battle opens a short strip of **neutral
     no-man's-land** (drawn untinted with a dashed edge) so that at least one ordinary

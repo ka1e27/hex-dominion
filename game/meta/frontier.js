@@ -721,7 +721,8 @@ export function resolveAway(state, world, awayMs, nowMs, opts = {}) {
   }
   events.sort((a, b) => a.atMs - b.atMs || a.faction - b.faction);
   const maxLosses = away > cfg.lossAfterMs ? Math.min(cfg.maxLossesPerAbsence, Math.ceil(away / cfg.lossWindowMs)) : 0;
-  const cooldownMs = {};
+  const cooldownMs = {}; // the rest of a region just raided (DESIGN 10.1): what was left of it at the departure counts, and what is left of it now
+  for (const [id, until] of Object.entries(f.cooldown)) cooldownMs[id] = (until - f.activeSec) * 1000;
   let lastLoss = null;
   for (const ev of events.slice(0, cfg.maxRaidsPerAbsence)) {
     let pair = null;
@@ -753,6 +754,7 @@ export function resolveAway(state, world, awayMs, nowMs, opts = {}) {
     } else {
       report.repelled += 1;
       report.raids.push({ faction: ev.faction, fromRegionId: pair.from, toRegionId: pair.to, atMs: at, result: 'repelled', winChance: chance });
+      f.cooldown[pair.to] = f.activeSec + (cooldownMs[pair.to] - away) / 1000;
     }
   }
   f.lastAwayReport = report;

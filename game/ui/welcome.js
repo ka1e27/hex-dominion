@@ -12,6 +12,7 @@ import { watchDialog } from './dialogs.js';
  * absence too, instead of being replaced by it. The time and the gold add up; the regions that prospered and the away lines of both are kept; the rest
  * (the cap in hours, the realm's epoch) is the later one's. Plain data in and out: the inputs are not changed.
  */
+const AWAY_LEAD = /^While you were away: /; // how meta/frontier.js awayReportText begins
 export function mergeWelcome(a, b) {
   if (!a) return b;
   if (!b) return a;
@@ -23,7 +24,7 @@ export function mergeWelcome(a, b) {
     goldEarned: (Number(a.goldEarned) || 0) + (Number(b.goldEarned) || 0),
     prospered: [...prospered.values()],
     capped: !!(a.capped || b.capped),
-    away: [a.away, b.away].filter(Boolean).join(' '),
+    away: a.away && b.away ? `${a.away} ${b.away.replace(AWAY_LEAD, '')}` : a.away || b.away || '', // (its first words once)
     awayLoss: !!(a.awayLoss || b.awayLoss),
   };
 }

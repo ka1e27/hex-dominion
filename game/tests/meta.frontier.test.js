@@ -471,6 +471,37 @@ test('away: raids still marching when the game closed are resolved first; the re
   assert.equal(awayReportText({ raids: [] }, world), '');
 });
 
+test('away: a region just raided has its rest on both sides of the absence too (DESIGN 10.1, PLAN-PHASE20 20B)', () => {
+  const rest = FRONTIER.regionCooldownSec;
+  const before = rest / 3; // what was left of every region's rest when the game was closed
+  let raids = 0;
+  let late = 0;
+  for (const seed of [4, 5, 6, 7]) {
+    for (let k = 0; k < 24; k++) {
+      const { world, state } = realm(seed, 2);
+      state.seed = seed * 1000 + k;
+      const away = k % 4 ? HOUR : 6 * HOUR;
+      const f = state.frontier;
+      f.activeSec += 5000;
+      for (const r of world.regions) f.cooldown[r.id] = f.activeSec + before;
+      const report = resolveAway(state, world, away, 100 * HOUR, { odds: () => 1 });
+      const last = {};
+      for (const r of report.raids) {
+        raids += 1;
+        const since = (r.atMs - (100 * HOUR - away)) / 1000;
+        assert.ok(since >= before, `seed ${state.seed}: region ${r.toRegionId} was raided after ${Math.round(since)} s, with ${before} s of rest left`);
+        last[r.toRegionId] = r.atMs;
+      }
+      for (const [id, at] of Object.entries(last)) {
+        const left = f.cooldown[id] - f.activeSec;
+        const want = rest - (100 * HOUR - at) / 1000;
+        if (want > before) { late += 1; assert.ok(Math.abs(left - want) < 1e-6, `raided ${Math.round(rest - want)} s ago: ${want.toFixed(0)} s of rest are left, not ${left.toFixed(0)}`); }
+      }
+    }
+  }
+  assert.ok(raids > 100 && late >= 5, `there was something to see (${raids} raids, ${late} of them just before the return)`);
+});
+
 test('away: shorter than minAwayMs is no absence (PLAN-PHASE17 17I): a tab switch leaves the raid marching, and no welcome-back line', () => {
   const { world, state, raid } = firstRaid(5);
   assert.ok(state.frontier.incoming.length > 0);

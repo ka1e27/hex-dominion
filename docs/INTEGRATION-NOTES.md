@@ -1654,3 +1654,25 @@ only where that cannot be had. `spotBeside(box, w, h, taken, width)` finds the p
 - **The world map:** `drawScoutedGarrisons` returns the boxes it drew. They go to `drawRegionLabels` as `garrisons` (`chosen`: of the selected region), and the names keep off them; both go to `drawWarBands` as `avoid`, for the strength of a band on its way.
 - **What is written for a moment** (`floatText`, a Boon's icon and words) is kept on the screen by `onScreen` as well.
 - **What stands on the canvas** can be asked in a check: `tools/canvasWords.mjs` (`WORDS_INIT` as the page's init script, `wordsOf(page)` for one frame's words with their places and sizes; it follows a baked sprite to where it is drawn).
+
+## Watch your conquest (PLAN-PHASE20 20A; DESIGN 5.9)
+- **The record** (`meta/timelineState.js`): `rememberOwner(state, world, regionId, faction, nowMs)` is called by `conquer` (progression.js) and `occupy` (frontierState.js) **before** they change `state.owner`. Whoever adds another way
+  for a region to change hands calls it too. If one is forgotten the replay still ends right: `timelineOf` compares the record's last picture with `state.owner` and puts the record together anew from `conqueredAt` and `occupation` when
+  they differ. `foundDynasty` sets it to null; `sanitizeTimeline` (save.js) drops what cannot be.
+- **The story** (`meta/timeline.js`): `canReplay(state, world, nowMs)`, `replayScript(state, world, nowMs)`: steps with the owners after each and every word from `CHRONICLE.replay`. Pure.
+- **The film** (`scenes/replay.js`, loaded with `import()` at the first press; `ui/replay.js` its controls): it draws on the game's own canvas with the game's own renderer. While `replay.playing`, the world scene's `frame` hands over
+  to `replay.frame` in its first line and does nothing else, so nothing of the map's own life (labels, bands, the camera's limits) runs behind it. It never writes to the state. Its dialog holds battles as every dialog does
+  (`html[data-dialog]`), and `html[data-ending]` hides the game's own panels.
+- The room of the picture is what the title and the panel leave (`controls.room()`): it is measured after the words are in, and again after a resize.
+- `beginFlood` / `drawFlood` (`scenes/flood.js`) came out of the world scene; both use them.
+- `createSaveMapButton` (ui/saveMapButton.js) makes both buttons. While busy it is `aria-disabled`, not `disabled`: a disabled button loses the focus.
+- `closeDialog` (ui/dialogs.js): a dialog opened from a panel's button gives the focus back to that button while the panel is still open.
+
+## Reduce Motion on the canvas (PLAN-PHASE20 20B)
+Both scenes have two times: `t`, the real one, and `tm`, which stands still with Reduce Motion. **Everything that waves, pulses or flows by itself takes `tm`**; `t` is for what is the game itself (squads on the march, a fight, a
+number that floats up once). The section `still` compares pictures dot for dot: a new effect drawn with `t` fails it.
+
+## Where some rules live now (PLAN-PHASE20 20B)
+- `isScoutedOrFree(state, world, regionId)` is in `meta/progression.js` (`difficulty` needs it); `meta/intel.js` passes it on.
+- `shrineSites(world, regionId)` (`world/regionFeatures.js`) is what an arena uses: always three. `shrineTiles` is what the world is made with, and must not change: worlds are pinned.
+- `vendettaTarget(state, world, faction, extraBusy, t)` keeps to `frontier.cooldown`; `resolveAway` reads it at the departure and writes what is left of a rest at the return.

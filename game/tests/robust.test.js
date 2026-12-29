@@ -107,7 +107,9 @@ test('2: a Welcome-back card not seen yet takes the next absence too, instead of
   assert.equal(m.timeAwaySec, 11400, 'the two absences add up');
   assert.equal(m.goldEarned, 14100, 'and their gold');
   assert.deepEqual(m.prospered, [{ name: 'Fenwall', level: 2 }, { name: 'Lowshire', level: 2 }], 'a region that prospered in both is named once, at its later level');
-  assert.equal(m.away, `${a.away} ${b.away}`, 'both away lines are told (the occupation is not lost)');
+  assert.equal(m.away, 'While you were away: 2 attacks repelled at Fenwall. Brindle was occupied by the Amber Horde: retake it.', 'both away lines are told (the occupation is not lost), their first words once (PLAN-PHASE20 20B)');
+  assert.equal(mergeWelcome({ ...a, away: '' }, b).away, b.away, 'one of them alone stays whole');
+  assert.equal(mergeWelcome(a, { ...b, away: '' }).away, a.away);
   assert.equal(m.awayLoss, true);
   assert.equal(m.capped, true, 'the first absence ran past the cap');
   assert.equal(m.capHours, 3, 'the cap and the epoch are the later card\'s');

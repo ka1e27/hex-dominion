@@ -84,7 +84,7 @@ export const CHRONICLE = Object.freeze({
       '{region} makes {n} flawless victories in a row.',
     ]),
     fastest: Object.freeze([
-      '{region} falls in {time}, faster than any battle before it ({prev}).',
+      '{region} falls in {time}, faster than any conquest before it ({prev}).', // (a raid beaten back may have been shorter: the Realm panel's best time counts it)
       'A new record: {region} taken in {time}, beating {prev}.',
     ]),
     surrender: Object.freeze([

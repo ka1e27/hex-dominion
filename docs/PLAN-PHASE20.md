@@ -1,0 +1,43 @@
+# Phase 20: A realm worth looking back on
+
+Status: **in progress, begun 2026-12-29** (branch `claude/phase20-next`, on top of Phase 19). Lead: the Claude session.
+
+**Why this phase.** A continent takes an hour or more to win, and all that was left of the way there was a list of lines. And 19H had shown that the design text and the game disagree in places: this time every
+paragraph of it was held against the running game, to find what was promised and not kept.
+
+## 20A. Watch your conquest
+The Realm panel and the Found a Dynasty screen have a new button beside "Save the map": **the continent as it was on the first day, then every region in turn as it changed hands**, on the map itself, with the
+Year, what happened ("Fenwall, taken from the Amber Horde", "Dunspire falls, the seat of Khan Gashrok", "Brindle is lost to the Crimson Legion") and how much of the continent was held. The clouds part and the view
+widens as the realm grows. It takes 8 to 30 s, however long the realm took. Hold it and go on with its button, Space, or a press on the picture; look at any moment on its bar; at the end it can be watched again.
+
+- **The realm remembers** who held which region when (`state.timeline`, some 13 bytes a change, 240 at most). A realm begun before this (every realm of today) is not left out: the order is put together from the dates at which
+  its regions were won, and only what was lost and won back in between is missing. A save that went through an older version and back is put together anew, so that the last picture is always the realm as it stands.
+- Nothing in the realm changes by it. With Reduce Motion the colours change at once and the view stays where it is.
+- It is loaded when it is asked for; without a connection it says so and can be asked again.
+- Found while testing it, all fixed: Space did nothing after a press with the mouse; the picture was up to 9 px off its place on a phone held sideways; and in the old "Save the map" button, live too: it lost the
+  focus while it was busy, so that somebody with a keyboard began again at the top of the panel, and an old failure stayed beside a new try. A card opened from a panel and closed again gives the focus back to the
+  button that opened it.
+- The guide has a page, "The Chronicle", that names both buttons.
+- Tests: meta.timeline (11), a section `replay` with seven pages (desktop, phone, sideways, a narrow phone at Larger text, Reduce Motion, the founding screen, no connection), app.codexTruth.
+
+## 20B. What the design promised
+Two readers held DESIGN.md against the code, paragraph by paragraph. Where the game was right on purpose the text is corrected now (some thirty places). Where the text was right, the game keeps it now; all of these are live too:
+
+- **Reduce Motion stopped at the battle's edge.** The setting promises that the pulses stand still; in a battle the flags waved, the rings round threatened settlements, the "falls" signs, routes and glows went on
+  pulsing, and on the map the banners waved. All of it stands still now. Squads still march: that is the game itself. A new section, `still`, compares pictures of a held battle and of the map dot for dot, and the same pictures without the
+  setting, which must differ.
+- **A retreat did not count as a lost battle** in the Realm panel, while it wounds a General and breaks a streak like one.
+- **Free scouting did not help against Night.** With the Legacy that scouts every region for free, the odds of a Night region were still those of an unscouted one.
+- **A Vendetta fell on a region that had just been raided,** within the 15 minutes of rest that every region has after a raid. And the raids of an absence knew nothing of that rest on either side of it: a region raided as the game was
+  closed could be raided again a minute later, and one raided just before the return again at once.
+- **A Raid promises three Shrines, and eight of 114 had two** (seeds 1 to 100): "take all three" was then won with two. The third stands where there is room for it. Continents are the same as before; 234 raids of 220 continents
+  have three.
+- **Captured Works do not fight for the occupier,** and the text at "Abandon" said they do. Its fortifications do; its Works stand idle until it is won back.
+- **Forced March** gains half a second a level, and its card rounded it off: every other level seemed to give nothing ("6s to 7s", "7s to 7s"). It says 6.5s now.
+- The welcome-back card of two absences in a row said "While you were away:" twice in one line.
+- The Chronicle's record is one of conquests, and says so: it called a conquest "faster than any battle before it" when a raid had been beaten back faster.
+- Tests: `still`; app.battles, meta.intel, meta.phase4, meta.frontier, meta.upgrades, world.features, robust.
+- Mutations of 20A and 20B together: 77, each caught, seven of them only after the checks had been made stronger; two rules whose fault nothing showed were dropped.
+
+What was looked at and left: the first victory's line about crowns goes with the Hints setting (it is one); a Mercenary whose gift is a bigger camp gives nothing in a defense, where there is no camp, and says "camp troops"; settlements taken in
+a battle that was lost are not counted (they are not kept).

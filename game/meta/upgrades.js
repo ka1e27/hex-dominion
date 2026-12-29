@@ -119,7 +119,7 @@ export const UPGRADES = Object.freeze({
     desc: 'Brace a settlement behind a wall of shields.',
     ...UPGRADE_TUNING.bulwark,
     effectText: (level) => powerEffectText('bulwark', level,
-      (l) => `Defence ×${POWERS.bulwark.mult} for ${tenths(POWERS.bulwark.duration + POWERS.bulwark.durationPerLevel * (l - 1))}s`),
+      (l) => `Defence ×${POWERS.bulwark.mult} for ${Math.round(POWERS.bulwark.duration + POWERS.bulwark.durationPerLevel * (l - 1))}s`),
   },
   march: {
     id: 'march', tab: 'powers', name: 'Forced March', icon: 'boot',

@@ -241,21 +241,19 @@ export function shrineSites(world, regionId) {
   });
 }
 
-/** `except`: the tile that is not theirs. Then no first choice is final: every tile has its turn at coming first, and at last they may stand close together. */
+/** `except`: the tile that is not theirs. Then they may stand close together at last. */
 function spreadShrines(world, region, except = null) {
   if (!region) return [];
   const { count, minGap } = FEATURES.shrine;
   const hs = homes(world, region);
   const cands = freeTiles(world, region).filter((t) => t.i !== except).sort((a, b) => hash32(world.seed >>> 0, 'shrine', a.i) - hash32(world.seed >>> 0, 'shrine', b.i));
   for (const gap of except == null ? [minGap, 2] : [minGap, 2, 1]) {
-    for (let first = 0; first < (except == null ? 1 : cands.length); first++) {
-      const out = [];
-      for (const t of [...cands.slice(first), ...cands.slice(0, first)]) {
-        if (hs.some((h) => hexDistance(h.q, h.r, t.q, t.r) < gap)) continue;
-        if (out.some((i) => hexDistance(world.tiles[i].q, world.tiles[i].r, t.q, t.r) < gap)) continue;
-        out.push(t.i);
-        if (out.length === count) return out;
-      }
+    const out = [];
+    for (const t of cands) {
+      if (hs.some((h) => hexDistance(h.q, h.r, t.q, t.r) < gap)) continue;
+      if (out.some((i) => hexDistance(world.tiles[i].q, world.tiles[i].r, t.q, t.r) < gap)) continue;
+      out.push(t.i);
+      if (out.length === count) return out;
     }
   }
   return [];

@@ -265,6 +265,7 @@ GameState = {
   stats: { battlesWon, battlesLost, regionsConquered, goldEarned, troopsSent,
            settlementsTaken, bestBattleSec, playSec, surrenders, crownsEarned },
   chronicle: Chronicle,       // the realm's story (meta/chronicleState.js); lifetime state, kept by a new dynasty
+  timeline: { v: 1, at: ms, ev: [[sec, regionId, faction], ...] } | null,   // who held which region when (meta/timelineState.js); this dynasty's; null until a region changes hands
   settings: { sound, reduceMotion, reduceMotionSet, hints, speed (0.5|1|2|3), slowBattles, leaderVoices, music, musicVolume, sfxVolume },  // whitelisted and clamped on load
   saveSeq: number,            // rises with every write: two tabs must not overwrite each other (app/autosave.js)
   tutorial: { seen: { [stepId]: true }, done: boolean, sec?: { [stepId]: number } },   // a set of seen steps (W0..M4), and how long an unseen one has been on the screen; an old { step, done } save is migrated by save.js
