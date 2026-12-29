@@ -780,6 +780,7 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
     if (width === 360 && size === 'normal') bad.push(...weakWords(await overSnow(t.page, () => wordContrast(t.page, root))).slice(0, 4).map((x) => `too weak: ${x}`)); // (once: the colours are the same everywhere; over snow, the lightest ground there is)
     return ok(a.found > 0 && !bad.length, tag(`${what}: all ${a.texts} texts whole, all ${a.controls} controls free${a.found ? '' : ' (not shown)'}${bad.length ? `; ${bad.join(' | ')}` : ''}`));
   };
+  const screen = (w, h) => t.page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
   const own = async (works, forts, dragonscale) => {
     await q((w, f, d) => {
       const s = window.__hd.state; const r = window.__hd.world.startRegion;
@@ -835,6 +836,14 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
       });
       for (const id of [target, ...others]) { await q((i) => { window.__hd.selectRegion(null); window.__hd.selectRegion(i); }, id); await audit(id === target ? 'a region to attack, and who commands' : `region ${id}`); }
     }
+    if (width === 740) { // and on a long phone held sideways, where the card is no wider and the letters are larger (PLAN-PHASE21 21F)
+      await screen(932, 430);
+      await sleep(400);
+      await q((i) => { window.__hd.selectRegion(null); window.__hd.selectRegion(i); }, target);
+      await audit('who commands, on a screen of 932 px');
+      await screen(width, height);
+      await sleep(400);
+    }
     const fight = await q((r) => { // powers with a level of two digits
       const hd = window.__hd; const { state: s, world: w } = hd;
       for (const k of ['rally', 'firestorm', 'bulwark', 'march', 'levy']) s.upgrades[k] = 10;
@@ -855,7 +864,6 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
     };
     await sizes('the battle', '.battle-hud', () => sendRow());
     if (width === 360) { // and on the narrowest that keeps them in one line at every size of text: the outer screen of a folding phone
-      const screen = (w, h) => t.page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
       await screen(344, 882);
       await sizes('the battle on a screen of 344 px', '.battle-hud', () => sendRow(344));
       await screen(width, height);

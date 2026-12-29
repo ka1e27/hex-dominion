@@ -74,3 +74,4 @@ than its button. The check looks twice: with gold for hundreds the row and at mo
 
 And with the 16 px **the longest General's name was cut** in the list of battles ("Keelhook" needs 97 px, the list had 88 to 96) and on a region's card at 320 px. The list is 98 px wide now and the region's name beside it a trace smaller
 on the narrowest phones, so that "Brambleborough" stays whole; the card's list is 16 px and no more where there is no room. A folded phone (280 px) keeps its small letters: it is no iPhone and does not zoom.
+Left: on the oldest small iPhone held sideways (568 px) the card's list has 235 px, and the one longest name of all loses its "(Lv 10)"; the phone's own list of choices shows it whole.
