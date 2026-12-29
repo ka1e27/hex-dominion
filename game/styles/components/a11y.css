@@ -16,6 +16,12 @@
   .settings-row { min-height: 48px; align-items: center; }
 }
 
+/* An iPhone zooms the page to a field whose letters are under 16 px when it is touched, and leaves it so; here two fingers do not zoom it back (base.css, PLAN-PHASE21 21D). */
+@media (pointer: coarse) {
+  :is(#ui, body) :is(textarea, select) { font-size: max(16px, var(--fs-sm)); }
+  :is(#ui, body) .tray-commander { font-size: 16px; }
+}
+
 /* The map canvas takes keyboard focus (a ring on one region is the cursor, drawn on the canvas): the browser's own outline is kept thin and inside the screen. */
 #world:focus, #world:focus-visible { outline: none; }
 html[data-input='keyboard'] #world:focus { outline: 2px solid var(--focus-ring, #fff); outline-offset: -4px; } /* only while the last input was the keyboard */

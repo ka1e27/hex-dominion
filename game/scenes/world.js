@@ -685,7 +685,10 @@ export function createWorldScene(services) {
   // PLAN-PHASE21 21B: gold that came in while the player was away is news until the War Council is opened: the Welcome-back card says how many upgrades it buys,
   // and the button wears a dot. By the realm's epoch: it is no news in another one.
   let goldNewsEpoch = null;
-  const goldNews = () => goldNewsEpoch === container.epoch && ui.welcome.el.hidden && levelsInReach(container.get().state, container.get().world) > 0;
+  function goldNews() {
+    if (goldNewsEpoch !== null && !levelsInReach(container.get().state, container.get().world)) goldNewsEpoch = null; // spent on something else: what comes in from now on is income
+    return goldNewsEpoch === container.epoch && ui.welcome.el.hidden;
+  }
 
   // PLAN-PHASE21 21E: "Buy all" is offered when the council is opened with this much in reach, and stays until it closes
   let offersAll = false;
@@ -1203,13 +1206,18 @@ export function createWorldScene(services) {
     services.autosave.save();
   }
 
+  /** The War Council comes before the player: the gold is no news any more, and whether all of it can be spent with one press is decided now. */
+  function councilSeen() {
+    goldNewsEpoch = null;
+    offersAll = offersBuyAll(container.get().state, container.get().world, councilPlace());
+    updateCouncil(true);
+  }
+
   function onCouncilOpen() {
     setSelected(null);
     ui.realm.el.hidden = true;
     ui.council.el.hidden = false;
-    goldNewsEpoch = null;
-    offersAll = offersBuyAll(container.get().state, container.get().world, councilPlace());
-    updateCouncil(true);
+    councilSeen();
     tutorial.notify('councilOpened');
   }
 
@@ -1274,7 +1282,8 @@ export function createWorldScene(services) {
     if (waiting) services.pendingWelcome = null;
     shownWelcome = mergeWelcome(mergeWelcome(open, waiting), w);
     const buys = levelsInReach(state, container.get().world);
-    if (buys) goldNewsEpoch = container.epoch;
+    if (!ui.council.el.hidden) councilSeen(); // (the phone was put away with the council open: Collect leads back into it)
+    else if (buys) goldNewsEpoch = container.epoch;
     ui.welcome.update({ ...shownWelcome, buys });
     ui.welcome.el.hidden = false;
     // The gold is already in state.gold (credited at boot / on return), but the HUD must not show it before the

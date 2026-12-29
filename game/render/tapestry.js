@@ -464,6 +464,7 @@ export function shareCanvas(canvas, filename, nav) {
     try {
       canvas.toBlob((blob) => {
         try {
+          if (!blob) { resolve(false); return; } // (no picture came of it: a file made of that says "null". The download has another way)
           const files = [new File([blob], filename, { type: 'image/png' })];
           if (!nav.canShare({ files })) { resolve(false); return; }
           nav.share({ files }).then(() => resolve(true), (err) => resolve(!!err && err.name === 'AbortError')); // (closed by the player)

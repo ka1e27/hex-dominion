@@ -56,3 +56,18 @@ So the one shortcut there was bought the least. The council now offers at the to
 - The guide's page on the War Council says what Buy Max and Buy all do.
 - Tests: meta.upgrades (`buyAll`), meta.phase11 (`forSale`, `offersBuyAll`), ui.challengePanels, sections `playtest` and `challenges` (`panels`, `nogold`).
 - Looked at and left: a button that accepts every surrender at once. After "Buy all" one to three regions yield (once, of nine cases, twelve one after the other), and each is a choice between one crown and three.
+
+## 21F. The change read once more
+A fresh reader went through the whole change. All five findings were right by the code; each is mended with a check of its own.
+
+- **The War Council left open while the phone was locked.** The Welcome-back card came over it, Collect led back into it, and "Buy all" was not there: it was decided when the council was opened, before the gold came. Now it is decided
+  again when the card comes. The button's dot is not lit then: the player stands in the council.
+- **The dot came back for ordinary income.** With the gold spent on something else it went out, and lit again as soon as one cheap upgrade was in reach: the very mark that 21B had measured and turned down. Once nothing is in reach the news is over.
+- **A picture that could not be made** (a phone short of memory) went to the share sheet as a file that said "null". It is the download now, which has another way.
+- **The replay's bar** had lost its hold on a finger that sets off steeply: the page's new rule for sliders was stronger than its own.
+- **An iPhone zooms the page by itself** to a field whose letters are under 16 px, when it is touched, and leaves it so. The commander's list on a region's card and in the battle tray, the merchant's lists and the save code's fields were
+  smaller, in the live game too, and the game lets no two fingers zoom it back. They are 16 px on a touch screen now. **Not seen on a real iPhone**; the 16 px are what several projects report
+  ([Bootstrap](https://github.com/twbs/bootstrap/issues/2159), [West Wind](https://weblog.west-wind.com/posts/2023/Apr/17/Preventing-iOS-Textbox-Auto-Zooming-and-ViewPort-Sizing)).
+
+The gate found one more. **"Buy all" took a whole line of upgrades off a phone held sideways**: it lay across both columns, and of four upgrades two were left (740x310; one of two at 592x280). It stands in one upgrade's place now, hardly taller
+than its button. The check looks twice: with gold for hundreds the row and at most one upgrade fewer, with little gold as many as before.

@@ -93,7 +93,7 @@ svg { display: block; flex-shrink: 0; }
    Whatever stands on the page and the page itself, not a list of layers: under an open card the map is inert and the fingers land on the body, and "Watch your conquest", the ending,
    the Challenges and the guide lie beside #ui. Two fingers there zoomed the page to four times its size, and it stayed so when the card was closed (PLAN-PHASE21 21D). */
 body, body * { touch-action: pan-x pan-y; }
-body input[type="range"] { touch-action: pan-y; }
+input:where([type="range"]) { touch-action: pan-y; } /* (no stronger than that: the replay's bar has a rule of its own) */
 
 /* Thin, quiet scrollbars for any panel that scrolls (council, realm). */
 .scroll-y { overflow-y: auto; overflow-x: hidden; }

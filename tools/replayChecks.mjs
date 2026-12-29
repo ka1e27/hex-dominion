@@ -235,6 +235,7 @@ export async function replayChecks({ launch, BASE, ok, sleep, allErrors }) {
       if (name === 'phone') {
         await t.clickSel('.replay-play'); // it runs while the finger takes the bar
         const bar = await q(() => { const r = document.querySelector('.replay-bar').getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; });
+        ok(await q(() => getComputedStyle(document.querySelector('.replay-bar')).touchAction) === 'none', `${tag}: the bar keeps a finger however steeply it sets off (the page's rule for sliders took that from it)`);
         const held = await drag({ x: bar.x + 14, y: bar.y }, { x: bar.x + bar.w * 0.6, y: bar.y }, { onHold: async () => { const a = await at(); await sleep(2000); return [a, await at()]; } });
         ok(held[0].index > steps * 0.35 && held[0].index < steps * 0.85 && held[1].index === held[0].index, `${tag}: a finger on the bar goes to the moment under it, and the story waits (${JSON.stringify(held)})`);
         ok(await t.waitFor((n) => window.__hd.replay.running && window.__hd.replay.index > n, 5000, held[1].index), `${tag}: let go, it goes on from there`);

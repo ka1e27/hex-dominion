@@ -321,6 +321,8 @@ test('shareCanvas: false, never a throw, where there is no sheet or it is refuse
   let asked = 0;
   assert.equal(await shareCanvas(picture, 'a.png', { canShare: () => false, share: async () => { asked += 1; } }), false, 'no files');
   assert.equal(asked, 0);
+  assert.equal(await shareCanvas({ toBlob: (cb) => cb(null) }, 'a.png', { canShare: yes, share: async () => { asked += 1; } }), false, 'no picture came of it (a phone short of memory): not a file that says "null"');
+  assert.equal(asked, 0);
   assert.equal(await shareCanvas(picture, 'a.png', { canShare: yes, share: () => Promise.reject(refusal('NotAllowedError')) }), false, 'the press was too long ago');
   assert.equal(await shareCanvas(picture, 'a.png', { canShare: yes, share: () => { throw refusal('InvalidStateError'); } }), false, 'a sheet is up already');
   assert.equal(await shareCanvas({}, 'a.png', { canShare: yes, share: yes }), false, 'a canvas that cannot be exported');

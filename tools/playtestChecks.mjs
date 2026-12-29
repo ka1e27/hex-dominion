@@ -341,6 +341,21 @@ export async function playtestChecks({ launch, BASE, ok, sleep, allErrors, shots
       await w.page.eval(() => window.__hd.grantGold(100000));
       await sleep(1500);
       ok((await w.page.eval(all)).row === '' && (await w.page.eval(all)).top === poor.top, '21E: nor does the row come up while the council is open: it would push every card down');
+      // the computer slept, or the phone lay locked, with the council open: the Welcome-back card comes over it, and Collect leads back into it
+      await w.page.eval(() => window.__hd.away(1));
+      ok(await w.waitFor(() => !window.__hd.services.ui.welcome.el.hidden, 3000) && await w.clickSel('.welcome-collect') && await w.waitFor(() => window.__hd.services.ui.welcome.el.hidden, 3000), '21E: an hour away with the council open: the card, and Collect');
+      ok(/^Your gold buys up to \d+ upgrades/.test((await w.page.eval(all)).row), `21E: the council it leads back to offers to buy all of it: "${(await w.page.eval(all)).row}"`);
+      ok(await w.clickSel('.council-close') && await w.waitFor(() => document.querySelector('.council').hidden, 3000), '21E: closed');
+      await sleep(600);
+      ok(!(await w.page.eval(council)).dot, '21B: which was open, so its button has nothing to tell');
+      // gold spent on something else is no news either, and what comes in after that is income
+      await w.page.eval(() => window.__hd.away(1));
+      ok(await w.waitFor(() => !window.__hd.services.ui.welcome.el.hidden, 3000) && await w.clickSel('.welcome-collect') && await w.waitFor(() => !!document.querySelector('.hud-council .hud-dot')?.getClientRects().length, 3000), '21B: another hour, with the council closed: the dot');
+      await w.page.eval(() => { window.__hd.state.gold = 0; });
+      ok(await w.waitFor(() => !document.querySelector('.hud-council .hud-dot').getClientRects().length, 3000), '21B: all of it spent elsewhere: no dot');
+      await w.page.eval(() => window.__hd.grantGold(5000));
+      await sleep(1200);
+      ok(!(await w.page.eval(council)).dot, '21B: and it does not light up again for the next income');
     } catch (err) {
       ok(false, `welcome: unexpected error: ${err && err.message}`);
     } finally {

@@ -396,6 +396,14 @@ async function variant(name, { width, height, mobile }) {
       ok(await page.eval(() => window.visualViewport.scale === 1), 'nor does a pinch on an open panel');
       const zooms = await page.eval(() => [...document.querySelectorAll('body, body *')].filter((e) => /auto|manipulation|pinch-zoom/.test(getComputedStyle(e).touchAction)).map((e) => e.className || e.id || e.tagName));
       ok(zooms.length === 0, `and nothing on the page lets one through${zooms.length ? `: ${zooms.slice(0, 5).join(', ')}` : ''}`);
+      // and an iPhone would zoom it by itself, to a field with letters under 16 px that a finger touches: nothing would bring it back
+      const small = await page.eval(() => {
+        const made = [['textarea', 'settings-code'], ['select', 'tray-commander'], ['select', 'merchant-type']].map(([tag, cls]) => { const e = document.createElement(tag); e.className = cls; document.getElementById('ui').appendChild(e); return e; });
+        const out = [...document.querySelectorAll('textarea, select, input:not([type="range"]):not([type="checkbox"]):not(.devpanel-seed)')].map((e) => [`${e.tagName}.${e.className}`, parseFloat(getComputedStyle(e).fontSize)]);
+        for (const e of made) e.remove();
+        return { n: out.length, small: out.filter(([, px]) => px < 16) };
+      });
+      ok(small.n > 4 && !small.small.length, `no field has letters so small that an iPhone zooms the page to it (${small.n} looked at)${small.small.length ? `: ${JSON.stringify(small.small)}` : ''}`);
       await page.eval(() => { document.querySelector('.council-close')?.click(); });
       await sleep(500);
       // the small x buttons keep their look but take a finger: a tap 17 px off the toast's x (inside its 44 px hit area) dismisses the toast

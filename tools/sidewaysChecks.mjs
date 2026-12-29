@@ -333,8 +333,18 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     // --- the War Council shows more than a slice of its list
     ok(await t.clickSel('.hud-btn[aria-label^="War Council"]'), tag('a press on the War Council'));
     await sleep(600);
-    const seen = await q(() => { const l = document.querySelector('.council-list').getBoundingClientRect(); const top = l.top; const bottom = Math.min(l.bottom, innerHeight); const all = [...document.querySelectorAll('.council-list .upgrade-card')].map((c) => c.getBoundingClientRect()); return all.filter((r) => r.height && r.top >= top - 1 && r.bottom <= bottom + 1).length; });
-    ok(seen >= upgrades, tag(`the War Council shows ${seen} upgrades whole (at least ${upgrades})`));
+    const inFull = () => q(() => { const l = document.querySelector('.council-list').getBoundingClientRect(); const top = l.top; const bottom = Math.min(l.bottom, innerHeight); const on = (sel) => [...document.querySelectorAll(sel)].map((c) => c.getBoundingClientRect()).filter((r) => r.height && r.top >= top - 1 && r.bottom <= bottom + 1).length; return { cards: on('.council-list .upgrade-card'), all: on('.council-all') }; });
+    const rich = await inFull();
+    ok(rich.all === 1 && rich.cards >= upgrades - 1, tag(`with gold for hundreds the War Council shows "Buy all" and ${rich.cards} upgrades whole (at least ${upgrades - 1})`)); // it takes one upgrade's place, not a line of them (PLAN-PHASE21 21F)
+    const much = await q(() => { const g = window.__hd.state.gold; window.__hd.state.gold = 100; return g; });
+    await t.clickSel('.council-close');
+    await sleep(400);
+    ok(await t.clickSel('.hud-btn[aria-label^="War Council"]'), tag('a press on the War Council, with little gold'));
+    await sleep(600);
+    const seen = await inFull();
+    ok(seen.all === 0 && seen.cards >= upgrades, tag(`the War Council shows ${seen.cards} upgrades whole (at least ${upgrades})`));
+    await q((g) => { window.__hd.state.gold = g; }, much);
+    await sleep(300);
     await councilLine();
     await placed('the War Council', { council: '.council' });
     ok(await t.clickSel('.council-list .upgrade-card-buy'), tag('a press on a price'));
