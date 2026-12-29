@@ -108,9 +108,18 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     const recap = await text('.ceremony-recap') || '';
     ok(/Edict: /.test(recap) && /Iron Will/.test(recap), tag(`the recap names the Edict and Iron Will ("${recap.slice(0, 90)}")`));
     ok(/^Found the House of /.test(await text('.ceremony-found') || ''), tag('"Found the House of ..."'));
+    // (what waits behind the ceremony: a rival's duel or a merchant, news of the old continent, and a Deed, which the House takes along; PLAN-PHASE20 20D)
+    await q(() => {
+      const { toasts } = window.__hd.services.ui;
+      toasts.update({ id: 'world-event', className: 'is-event', type: 'info', message: 'Old: an offer', duration: 60000, action: { label: 'See deals', onClick() {} } });
+      toasts.update({ id: 'old-news', type: 'info', message: 'Old: news', duration: 60000 });
+      toasts.update({ id: 'deed-x', type: 'success', className: 'is-deed', seal: 'star', message: 'A Deed', duration: 9000 });
+    });
     ok(await pressSel('.ceremony-found'), tag('a press founds the dynasty'));
     ok(await t.waitFor(() => window.__hd.state.dynasty.level === 2 && window.__hd.scene === 'world', 15000), tag('dynasty II begins'));
-    await sleep(1800);
+    const along = new Set();
+    for (let k = 0; k < 12; k++) { for (const m of await q(() => [...document.querySelectorAll('.toasts > .toast:not(.is-out)')].map((n) => n.dataset.message))) along.add(m); await sleep(500); }
+    ok(along.has('A Deed') && ![...along].some((m) => /^Old/.test(m)), tag(`of what was said on the old continent only the Deed comes along (${[...along].join(' | ')})`));
 
     // 5. the new dynasty's rules
     const st = await q(() => ({ edict: window.__hd.state.edict, nodes: window.__hd.state.generals.legacy.nodes, worldEdict: window.__hd.world.edict ?? null, hidden: document.querySelector('.ceremony').hidden }));

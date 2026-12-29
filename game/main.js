@@ -322,7 +322,7 @@ function boot() {
 
   /** (Re)build the world-shaped render caches for the container's current world. */
   let bootBaked = false; // the first applyWorld (the boot) defers most chunk bakes until the title is up (Phase 8 perf)
-  function applyWorld() {
+  function applyWorld({ founding = false } = {}) {
     const { state, world } = cur();
     paintWorld(world); // the colour-vision preset (Phase 14) on this world's faction copies
     renderer.setWorld(world);
@@ -346,6 +346,7 @@ function boot() {
     if (services && services.boons) services.boons.reset();
     pacer.reset(); // what this realm's save already shows counts as introduced
     tutorial.reset();
+    if (bootBaked) clearNotices(founding); // (before the first one there is only the game's own news)
     bootBaked = true;
   }
 
@@ -359,7 +360,7 @@ function boot() {
     // another tab wrote a newer save: this tab stops saving for good and says so, persistently
     onConflict: () => showTabBanner(),
     // saving failed (storage full, private mode...): said once, in words
-    onFailure: () => ui.toasts.update({ type: 'warning', icon: 'flame', message: 'Couldn’t save your progress (browser storage is full or off). Use Settings > Export to keep a copy.', duration: 9000 }),
+    onFailure: () => ui.toasts.update({ type: 'warning', icon: 'flame', message: 'Couldn’t save your progress (browser storage is full or off). Use Settings > Export to keep a copy.', duration: 9000, stays: true }),
   });
 
   let tabBanner = null;
@@ -823,6 +824,13 @@ function boot() {
   // once, already answered, came back when the rival had finished, with buttons that did nothing (PLAN-PHASE17 17AE).
   const { dismissId } = ui.toasts;
   ui.toasts.dismissId = (id) => { dropWaiting((t) => t.id === id); dismissId(id); };
+  /** Another realm: every notice of the old one goes, wherever it waits (PLAN-PHASE20 20D). A founding leaves the Deeds: the House has earned them, and keeps them. */
+  function clearNotices(founding) {
+    const keep = (t) => !!t.stays || (founding && String(t.className || '').includes('is-deed'));
+    dropWaiting((t) => !keep(t));
+    digest = digest.filter(keep);
+    ui.toasts.clear(keep);
+  }
   function flushToasts() {
     if (ui.leaderBanner.isShowing()) return;
     clearInterval(toastTimer);
@@ -1289,7 +1297,7 @@ function boot() {
         const res = container.tryFoundDynasty({ seed: choice.seed ?? container.nextSeed(), edict: choice.edict ?? null, challenges: choice.challenges || [], crownOfAges: !!choice.crownOfAges, ascension: choice.ascension | 0 });
         if (!res) return false;
         sessionStarted = true;
-        applyWorld();
+        applyWorld({ founding: true });
         goto.world({ freshRealm: true, newWorld: true });
         return true;
       },

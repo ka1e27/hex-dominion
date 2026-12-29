@@ -60,6 +60,7 @@ test('a banner that only both records together earn is there at once, and said (
   await p.mode.takeRecord(won({ days: [20261001, 20261002, 20261003, 20261004] }));
   assert.deepEqual(p.now().banners.unlocked, ['plain', 'ember'], 'eight days in a row');
   assert.deepEqual(p.notices.map((n) => n.message), ['New banner style: Ember. Choose it in Settings.']);
+  assert.equal(p.notices[0].stays, true, 'news of the player: another realm (home from the challenge that earned it) does not take it away (PLAN-PHASE20 20D)');
   await p.mode.takeRecord(won({ days: [20261001] }));
   assert.equal(p.notices.length, 1, 'once');
 });

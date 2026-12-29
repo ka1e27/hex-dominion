@@ -1162,7 +1162,7 @@ export function createWorldScene(services) {
     services.dynasty.endSession();
     ceremonySeed = null;
     if (!res) return;
-    services.applyWorld();
+    services.applyWorld({ founding: true });
     sfx.play('victory');
     const info = choice.edict ? services.dynasty.realmData().dynastyRules.edict : null;
     const refused = res.founding && Array.isArray(res.founding.refused) ? res.founding.refused : [];

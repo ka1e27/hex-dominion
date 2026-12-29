@@ -124,7 +124,7 @@ export function createChallengeMode(deps) {
   function toastBanners(ids) {
     for (const id of ids) {
       const b = BANNERS.find((x) => x.id === id);
-      if (b) ui.toasts.update({ id: `banner-${id}`, type: 'success', icon: 'banner', message: `New banner style: ${b.name}. Choose it in Settings.`, duration: 6000 });
+      if (b) ui.toasts.update({ id: `banner-${id}`, type: 'success', icon: 'banner', message: `New banner style: ${b.name}. Choose it in Settings.`, duration: 6000, stays: true }); // (leaving the challenge is another realm)
     }
   }
 

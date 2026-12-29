@@ -29,6 +29,7 @@ const iconOf = (toast) => toast.icon || DEFAULT_ICON[typeOf(toast)] || 'bell';
  * @property {string[]} [aliases]  ids this toast also answers to in has() / dismissId() (a merged toast: the shell's post-battle digest)
  * @property {boolean} [now]  the answer to a press (a power refused): it waits for no leader's banner and behind no other news, and never comes back later (an
  *   offer that its envelope brought back does, like any offer)
+ * @property {boolean} [stays]  news of the player or the device, not of this realm: another realm does not take it away (`clear`)
  * @property {() => void} [onClose]  its x was pressed (not a button, and not its time): news that is posted again every second (a raid's countdown) then stays away
  */
 
@@ -260,10 +261,19 @@ export function createToasts() {
     for (const node of [...el.children]) if (nodeIs(node, id)) dismiss(node);
   }
 
+  /**
+   * Another realm begins (main.js clearNotices): what was said of the old one goes, on the screen or waiting. A merchant's offer stood in the new realm, and its buttons did nothing.
+   * @param {(toast: ToastData) => boolean} keep
+   */
+  function clear(keep) {
+    queue = queue.filter(keep);
+    for (const node of showing()) if (!keep(node._data)) dismiss(node, true);
+  }
+
   /** Is a toast with this id on screen or waiting in the queue? (A world event's countdown only updates a toast the player has not closed.) */
   function has(id) {
     return queue.some(isId(id)) || [...el.children].some((n) => nodeIs(n, id) && n.isConnected && !n.classList.contains('is-out'));
   }
 
-  return { el, update, destroy, dismissId, has, setHeld, setMaxVisible, setTight, isHeld: () => held, queued: () => queue.length, pressHeld, mouseOn, asks, count: () => showing().length };
+  return { el, update, destroy, dismissId, clear, has, setHeld, setMaxVisible, setTight, isHeld: () => held, queued: () => queue.length, pressHeld, mouseOn, asks, count: () => showing().length };
 }

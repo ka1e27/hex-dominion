@@ -1346,15 +1346,52 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   }
 
   // ---- 12. Another realm after a Reset, without a reload: nothing of the old one stands in it (PLAN-PHASE20 20D) ------------------------------------------
-  // Its hints counted in the old realm's play time (none came for as long as that had been played), and the "▲ easier now" marks went by the regions' numbers.
+  // Its hints counted in the old realm's play time (none came for as long as that had been played), the "▲ easier now" marks went by the regions' numbers, and
+  // a merchant's offer stayed on the screen, over the title too, with buttons that did nothing. A challenge is another realm as well (for a founding: phase5).
   if (wants(12)) {
     const t = await open(`${URL0}&seed=7`, { width: 390, height: 844, mobile: true });
     const hint = () => { const c = document.querySelector('.coach'); return !!c && !c.hidden && c.querySelector('.coach-text').textContent.trim().length > 0; };
     const words = () => t.page.eval(() => document.querySelector('.coach-text').textContent);
     try {
       ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), 'robust 12: a realm begins');
-      await t.page.eval(() => { const s = window.__hd.state; s.stats.playSec = 7200; s.tutorial.seen = { W0: true }; window.__hd.conquerRegions(1); });
+      await t.page.eval(() => { const s = window.__hd.state; s.stats.playSec = 7200; s.stats.battlesWon = 9; s.tutorial.seen = { W0: true }; window.__hd.conquerRegions(6); });
       ok(await t.waitFor(hint, 20000), `robust 12: two hours in it shows a hint ("${await words()}")`);
+      const notices = () => t.page.eval(() => [...document.querySelectorAll('.toasts > .toast:not(.is-out)')].map((n) => n.dataset.message));
+      const news = () => t.page.eval(() => { // an offer, a line on the screen, two that are still being gathered, and one of the player's own
+        const { toasts } = window.__hd.services.ui;
+        const offer = window.__hd.offerEvent('merchant');
+        toasts.update({ id: 'old-line', type: 'info', message: 'Old: a line', duration: 60000 });
+        for (const id of ['old-a', 'old-b']) toasts.update({ id, type: 'success', message: `Old: ${id}`, duration: 60000, digest: true });
+        toasts.update({ id: 'banner-x', type: 'success', message: 'The player\'s own', duration: 60000, stays: true });
+        return !!offer && offer.kind;
+      });
+      /** What stands there of the realm that was left, over four seconds; and whether the player's own news is among it. */
+      const over = async (own = true) => {
+        const seen = new Set();
+        for (let k = 0; k < 8; k++) { for (const m of await notices()) seen.add(m); await sleep(500); }
+        return { old: [...seen].filter((m) => /^Old|merchant caravan/.test(m)), own: !own || [...seen].some((m) => m.includes('The player')) };
+      };
+      await t.page.eval(() => { window.__hd.state.settings.leaderVoices = false; });
+      ok(await news() === 'merchant' && await t.waitFor(() => !!document.querySelector('.toast.is-event:not(.is-out) .toast-action'), 6000), 'robust 12: a merchant makes an offer');
+      await t.page.eval(async () => { await window.__hd.challenge.loadKit(); await window.__hd.challenge.play('scenario', 'gatekeeper'); });
+      ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world', 15000), 'robust 12: a challenge begins');
+      const inside = await over();
+      ok(!inside.old.length && inside.own, `robust 12: nothing of the realm is said in it, but for the player's own news (${JSON.stringify(inside)})`);
+      await t.page.eval(() => { // left while a rival speaks: one line waits behind the words, one is still being gathered
+        const { services, world, challenge } = window.__hd;
+        services.leaderLine({ faction: world.factions[2], name: 'A rival', title: 'The Tall', line: 'You will regret this.' });
+        services.ui.toasts.update({ id: 'old-c', type: 'info', message: 'Old: behind the words', duration: 60000 });
+        services.ui.toasts.update({ id: 'old-d', type: 'info', message: 'Old: gathered', duration: 60000, digest: true });
+        challenge.leave();
+      });
+      ok(await t.waitFor(() => !window.__hd.challenge.active && window.__hd.scene === 'world', 15000), 'robust 12: and is left');
+      const home = await over();
+      ok(!home.old.length && home.own, `robust 12: what waited there to be said is not said at home (${JSON.stringify(home)})`);
+      ok(await t.waitFor(() => { const p = document.querySelector('.hud-event-pip'); return !!p && !p.hidden && p.getClientRects().length > 0; }, 4000), 'robust 12: the merchant still waits: the envelope is there');
+      ok(await t.clickSel('.hud-event-pip') && await t.waitFor(() => !!document.querySelector('.toast.is-event:not(.is-out) .toast-action'), 4000), 'robust 12: and brings the offer back');
+      await t.page.eval(() => { for (const b of document.querySelectorAll('.toasts .toast-close')) b.click(); });
+      await sleep(600);
+      await news();
       await t.page.eval(() => window.__hd.services.openSettings());
       ok(await t.waitFor(() => !!document.querySelector('.settings:not([hidden]) .settings-reset'), 4000), 'robust 12: Settings are open');
       await t.page.eval(() => document.querySelector('.settings-reset').scrollIntoView({ block: 'center' }));
@@ -1370,10 +1407,13 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       });
       ok(marked.length > 0, `robust 12: ${marked.length} regions of the old realm wear the mark`);
       ok(await t.clickSel('.modal-actions .btn-danger') && await t.waitFor(() => window.__hd.scene === 'title', 8000), 'robust 12: Reset leads to the title');
-      await sleep(900);
+      const title = await over(false);
+      ok(!title.old.length, `robust 12: which says nothing of the old realm (${title.old.join(' | ')})`);
       ok(await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), 'robust 12: and New Realm begins another');
-      await sleep(500);
-      const left = await t.page.eval(() => window.__hd.improvedRegions());
+      const late = await t.page.eval(() => window.__hd.improvedRegions());
+      const fresh = await over(false);
+      ok(!fresh.old.length, `robust 12: nor does the new one (${fresh.old.join(' | ')})`);
+      const left = [...new Set(late.concat(await t.page.eval(() => window.__hd.improvedRegions())))];
       ok(left.length === 0, `robust 12: no region of the new one is marked as easier (${left.join(', ')})`);
       ok(await t.waitFor(hint, 15000), `robust 12: its first hint comes ("${await words()}")`);
     } catch (err) {

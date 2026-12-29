@@ -60,9 +60,12 @@ The finished change was read once more by somebody who had not written it. Two f
     realm's battle of the same number quiet. Another realm now begins from nothing (`tutorial.reset()`, with the other resets of `applyWorld`).
   - **A lost Quick Conquest left the region in Unrest thinning on**, as if nobody had attacked. It calms now, as after a battle fought by hand.
   - **The "▲ easier now" marks go by the regions' numbers**, so for 20 s they could stand in a realm begun by a Reset, an import or a founding, on regions that nothing had happened to.
+  - **What was said of the old realm went on standing in the new one.** Found while looking for more of the same kind: a merchant's or a rival's offer stayed on the screen after a Reset (over the title too), an import, a founding and in
+    a challenge, for as long as it had left, and its buttons did nothing; so did the lines that waited behind it. Every notice of the old realm goes now, shown, waiting or still being gathered. The player's own news stays (a new
+    banner style, "Couldn't save your progress"), and the Deeds come along to a new continent. Home from a challenge, the envelope brings the offer back.
   - Looked at and left: a leader's line that waits for room is measured in every frame. With one notice up there is room even on 667x375, and with two it does not ask.
 
-Tests: app.battles (the order and the date; every caller says when), the sections `replay` and `phase13` (an absence in the middle of each; the old code fails both), `goals` (the seal held still at its largest), and the text audit, which had found the two on the folded phone. The hints and the marks after a Reset: `ROBUST_ONLY=12` (the old code fails both) and app.pacer; the lost Quick Conquest: meta.phase5; five mutations, all caught.
+Tests: app.battles (the order and the date; every caller says when), the sections `replay` and `phase13` (an absence in the middle of each; the old code fails both), `goals` (the seal held still at its largest), and the text audit, which had found the two on the folded phone. Another realm: `ROBUST_ONLY=12` (a challenge and home again, a Reset; the old code fails six of its checks), `phase5` (the founding), app.pacer, app.challengeMode; the lost Quick Conquest: meta.phase5; thirteen mutations, all caught.
 
 ## What was measured besides
 - **The pace of a campaign** is the same with the new rules (three continents, the first hour of a human-paced player: 30 battles instead of 29, first raid after 22.4 min instead of 22.5).
