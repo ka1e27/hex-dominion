@@ -19,6 +19,7 @@ import { edictMods, commanderFor } from './edicts.js';
 import { boonBattleEnd } from './boons.js';
 import { boonMods } from './boonsState.js';
 import { rememberDefeat } from './intel.js';
+import { calmUnrest } from './unrest.js';
 
 function busyHas(busy, regionId) {
   if (!busy) return false;
@@ -122,6 +123,7 @@ export function finishQuickConquest(state, world, job, nowMs) {
     out.crownAward = awardCrowns(state, world, regionId, crowns, out.conquerResult.bounty);
   } else {
     rememberDefeat(state, job);
+    calmUnrest(state, regionId); // attacked, as by a battle fought by hand (scenes/battle.js); one that was won is no longer on the frontier
     out.streakEnded = onStreakBroken(state, b.result === 'retreat' ? 'retreat' : 'lost');
   }
   out.boons = boonBattleEnd(state, world, b, b.result); // PLAN-PHASE7: Plunderers, Fortune Favours (a Quick Conquest drafts no Boons)

@@ -345,6 +345,7 @@ function boot() {
     if (services && services.goals) services.goals.reset();
     if (services && services.boons) services.boons.reset();
     pacer.reset(); // what this realm's save already shows counts as introduced
+    tutorial.reset();
     bootBaked = true;
   }
 

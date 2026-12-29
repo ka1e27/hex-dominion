@@ -25,6 +25,7 @@ import { createBattle, step, issue } from '../battle/sim.js';
 import { buildArena } from '../battle/arena.js';
 import { attackableFrontier } from '../meta/progression.js';
 import { trackerOf } from '../meta/crowns.js';
+import { unrestInfo } from '../meta/unrest.js';
 import { BOON_LIST } from '../config/boons.js';
 
 const digest = (w) => createHash('sha1').update(JSON.stringify(w)).digest('hex').slice(0, 16);
@@ -315,8 +316,10 @@ test('Quick Conquest lost: it costs what any lost battle costs, and hands the ca
   s.stats.battlesWon = 1;
   job.battle.stats.lost = job.battle.player.campTroops; // and fought in earnest
   const power = difficulty(s, world, easy, { commander: 'marshal' }).power;
+  s.unrest = { ...s.unrest, target: easy, idleSec: 900, thin: { [easy]: 0.2 } }; // the region in Unrest, thinned until it read Easy
   const out = Q.finishQuickConquest(s, world, job, 1000);
   assert.equal(out.won, false);
+  assert.deepEqual([s.unrest.target, s.unrest.idleSec, unrestInfo(s, easy).thinning], [null, 0, false], 'attacked, it calms and recovers, as after a battle fought by hand (PLAN-PHASE20 20D)');
   assert.notEqual(s.owner[easy], 0, 'no land changes hands');
   assert.deepEqual(s.intel[easy].lost, [power], 'the region remembers it (PLAN-PHASE18 18D)');
   assert.deepEqual(out.streakEnded, { was: 4, reason: 'retreat' }, 'the streak it ended');

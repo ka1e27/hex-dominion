@@ -222,6 +222,37 @@ test('tutorial: a lesson nobody follows leaves the battle to the player, and the
   }
 });
 
+// PLAN-PHASE20 20D: a realm begun after a Reset had no hint until it had been played for as long as the old one; and a lesson that ran out in the old realm's
+// battle 4 left the new one's battle 4 without any.
+test('tutorial: another realm (a Reset, an import) begins from nothing', () => {
+  const realm = (...left) => {
+    const { state } = createStateContainer({ storage: memoryStorage(), now: () => 1 }).newRealm(7);
+    if (left.length) for (const def of TUTORIAL_STEPS) if (!left.includes(def.id)) state.tutorial.seen[def.id] = true;
+    return state;
+  };
+  let state = realm();
+  const tut = createTutorialController({ getState: () => state, newHintGapSec: () => 10 });
+  const map = { scene: 'world', panelsClosed: true, cardOpen: false, cardAttackable: false, frontierCount: 3, battlesWon: 0, conquests: 0 };
+  state.stats.playSec = 7200;
+  assert.equal(tut.pick(map).id, 'W0', 'the old realm shows a hint, two hours in');
+  state = realm();
+  state.stats.playSec = 0;
+  tut.reset();
+  assert.equal(tut.current, null, 'it does not stand over the new one');
+  assert.equal(tut.pick(map)?.id, 'W0', 'whose own first hint comes at once');
+  tut.markSeen('W0');
+  assert.equal(tut.pick(map), null, 'and the second waits for its turn after it');
+  state.stats.playSec = 10;
+  assert.equal(tut.pick(map).id, 'W1');
+  for (const which of ['one realm', 'the next']) {
+    state = realm('B2', 'B4');
+    tut.reset();
+    assert.equal(tut.pick(fight(4))?.id, 'B2', `${which}: a lesson in its battle 4`);
+    tut.update(HINT_PACE.lessonSec);
+    assert.equal(tut.pick(fight(4)), null, 'which it was the only one of');
+  }
+});
+
 test('tutorial: a hint about something the game goes on without ends by itself, and the systems after it are named', () => {
   assert.deepEqual(TUTORIAL_STEPS.filter((d) => d.timeoutSec == null).map((d) => d.id), ['W2', 'W3', 'B1', 'M1', 'M4', 'D1', 'K1'], 'the steps without an end: how to attack, the War Council, the next dynasty, and two lines on cards');
   const { state, map, tut } = teach('M3', 'V1');

@@ -144,6 +144,16 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
     restIn = null;
   }
 
+  /**
+   * Another realm (a Reset, an import): what is remembered here counts in the old one's play time and battles. A realm begun after a Reset at two hours had no hint for two hours.
+   */
+  function reset() {
+    started.clear();
+    lastNewAt = -Infinity;
+    current = null;
+    restIn = null;
+  }
+
   // "Revisit the tutorial hints" in the Codex: on, every step is unseen again; off, the record and the player's Hints setting are what they were (plus what
   // was seen since). `of` is the record it made: a new realm, an import or "Replay tutorial" has another one, and there is nothing to put back.
   let before = null; // { of, seen, done, hints }
@@ -164,7 +174,7 @@ export function createTutorialController({ getState, getRealm = getState, pacer 
   }
 
   return {
-    pick, update, notify, dismiss, replay, revisit, revisiting, isSeen, markSeen, anyPending,
+    pick, update, notify, dismiss, reset, replay, revisit, revisiting, isSeen, markSeen, anyPending,
     get current() { return current; },
     currentStepDef: () => current,
   };

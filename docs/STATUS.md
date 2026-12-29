@@ -1131,4 +1131,6 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - The Chronicle tells of a region lost and won back (20C). The guide has a page on the Chronicle.
   - A second reading of the finished change (20D): an absence during the replay left the game locked behind a card nobody could see, and the ending of the Crown of Ages does the same in the live game; "won back" was dated before the
     loss. Both mended, each with a check that the old code fails.
+  - Phases 18 and 19 read once more as a whole by two fresh readers: no hints after a Reset until the new realm was as old as the old one (live too), a lost Quick Conquest that did not calm its region, "▲" marks carried into another
+    realm. All mended (20D).
 

@@ -602,6 +602,8 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   "No passable border: conquer a neighbour first" (`attackBlock`); the tutorial picks only among `attackableFrontier`.
 - `app/stateContainer.js` keeps an `epoch` (boot, new realm, restart, dynasty, import): a pending welcome, prosperity cheer or idle pop carries its epoch and is dropped when it no longer matches.
   Settings survive New Realm and restart. An untouched realm behind the title never "earns" (`settleAbsence` returns while there is neither a session nor a save); a save with `lastSeen <= 0` counts as seen now.
+- **Another realm without a reload** (Reset, import, founding, a challenge): `applyWorld()` in main.js resets whatever counts in the old one's play time, battle ids or region ids (goals, boons, pacer, tutorial, battles, frontier); what the world
+  scene keeps by region id is dropped in its `ensureWorldCaches()`. New module state of that kind belongs in one of the two (PLAN-PHASE20 20D; `ROBUST_ONLY=12`).
 - **Absences (PLAN-PHASE17 17AA).** `input/clock.js createPaidClock(now)` holds up to when the realm is paid (wall clock). The frame loop takes the seconds since the last frame (`paid.take()`) and pays them: up to 2 s as income, more
   through `settleAbsence(sec)` (offline pay, Prosperity, the raids, one Welcome-back card or one more absence on the card that waits). There is no `visibilitychange` handler for it. `autosave` stamps `lastSeen` with `paid.upTo`,
   never with the moment of saving. Dev hook: `__hd.away(hours)` settles an absence at once; to try the real thing move `Date.now` on and let a frame pass (`tools/robustChecks.mjs` part 7, `ROBUST_ONLY=7`).

@@ -55,7 +55,14 @@ The finished change was read once more by somebody who had not written it. Two f
 - From the deploy of Phases 18 and 19, whose first attempt failed on it (one check of some 9000): the wax seal of a notice is stamped down from 2.6 times its size, and for a few hundredths of a second its picture, still nearly
   invisible, took a press meant for the ✕ beside it. The seal itself let presses through, its picture did not (base.css turns every descendant of `#ui` back on). Nobody could have met it with a finger; it lets them through now.
 
-Tests: app.battles (the order and the date; every caller says when), the sections `replay` and `phase13` (an absence in the middle of each; the old code fails both), `goals` (the seal held still at its largest), and the text audit, which had found the two on the folded phone.
+- Two more pairs of eyes read Phases 18 and 19 as a whole, one the rules and saves, one the screen and input. What they found, each seen in the running game or a test first, and all older than Phase 18:
+  - **After a Reset the new realm had no hints** until it had been played for as long as the old one: when the last hint came is kept in play time, which begins anew. A lesson that ran out in the old realm's battle also kept the new
+    realm's battle of the same number quiet. Another realm now begins from nothing (`tutorial.reset()`, with the other resets of `applyWorld`).
+  - **A lost Quick Conquest left the region in Unrest thinning on**, as if nobody had attacked. It calms now, as after a battle fought by hand.
+  - **The "▲ easier now" marks go by the regions' numbers**, so for 20 s they could stand in a realm begun by a Reset, an import or a founding, on regions that nothing had happened to.
+  - Looked at and left: a leader's line that waits for room is measured in every frame. With one notice up there is room even on 667x375, and with two it does not ask.
+
+Tests: app.battles (the order and the date; every caller says when), the sections `replay` and `phase13` (an absence in the middle of each; the old code fails both), `goals` (the seal held still at its largest), and the text audit, which had found the two on the folded phone. The hints and the marks after a Reset: `ROBUST_ONLY=12` (the old code fails both) and app.pacer; the lost Quick Conquest: meta.phase5; five mutations, all caught.
 
 ## What was measured besides
 - **The pace of a campaign** is the same with the new rules (three continents, the first hour of a human-paced player: 30 battles instead of 29, first raid after 22.4 min instead of 22.5).

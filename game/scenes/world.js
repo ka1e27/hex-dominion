@@ -140,6 +140,7 @@ export function createWorldScene(services) {
     siteDrawer = createSiteDrawer(world);
     anchors = regionLabelAnchors(world);
     cursorId = -1; // (its number means another region here)
+    improvedIds.clear(); // (and so do those of the "▲" marks)
     derived.dirty = true;
   }
 

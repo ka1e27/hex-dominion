@@ -176,7 +176,7 @@ function blankCanvases() {
 }
 
 export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
-  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected, the hours away, the pictures the map keeps, those the browser loses, the map that nobody touches, and a region beside its card ==');
+  console.log('\n== robustness: attack soft-lock, stale welcome, two tabs, unresumable battle, a retreat is a lost battle, a settlement that falls while it is selected, the hours away, the pictures the map keeps, those the browser loses, the map that nobody touches, a region beside its card, and another realm after a Reset ==');
   const URL0 = `${BASE}/index.html?dev=1`;
   const open = makeOpen(launch, sleep);
   const wants = (n) => !process.env.ROBUST_ONLY || process.env.ROBUST_ONLY.split(',').includes(String(n)); // ROBUST_ONLY=7: that part alone
@@ -1342,6 +1342,45 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
     } finally {
       allErrors.push(...d.unexpected().slice(0, 3).map((e) => `[robust 11] ${e}`));
       await d.page.close();
+    }
+  }
+
+  // ---- 12. Another realm after a Reset, without a reload: nothing of the old one stands in it (PLAN-PHASE20 20D) ------------------------------------------
+  // Its hints counted in the old realm's play time (none came for as long as that had been played), and the "▲ easier now" marks went by the regions' numbers.
+  if (wants(12)) {
+    const t = await open(`${URL0}&seed=7`, { width: 390, height: 844, mobile: true });
+    const hint = () => { const c = document.querySelector('.coach'); return !!c && !c.hidden && c.querySelector('.coach-text').textContent.trim().length > 0; };
+    const words = () => t.page.eval(() => document.querySelector('.coach-text').textContent);
+    try {
+      ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), 'robust 12: a realm begins');
+      await t.page.eval(() => { const s = window.__hd.state; s.stats.playSec = 7200; s.tutorial.seen = { W0: true }; window.__hd.conquerRegions(1); });
+      ok(await t.waitFor(hint, 20000), `robust 12: two hours in it shows a hint ("${await words()}")`);
+      await t.page.eval(() => window.__hd.services.openSettings());
+      ok(await t.waitFor(() => !!document.querySelector('.settings:not([hidden]) .settings-reset'), 4000), 'robust 12: Settings are open');
+      await t.page.eval(() => document.querySelector('.settings-reset').scrollIntoView({ block: 'center' }));
+      await sleep(400);
+      ok(await t.clickSel('.settings-reset') && await t.waitFor(() => !!document.querySelector('.modal-actions .btn-danger'), 4000), 'robust 12: Reset asks first');
+      await sleep(500);
+      const marked = await t.page.eval(async () => { // every region wears the mark, so whatever the next frontier is, it would too
+        const { services, improvedRegions } = window.__hd;
+        const before = services.labelMarks.before();
+        for (const id of before.keys()) before.set(id, 9);
+        services.labelMarks.after(before);
+        return improvedRegions();
+      });
+      ok(marked.length > 0, `robust 12: ${marked.length} regions of the old realm wear the mark`);
+      ok(await t.clickSel('.modal-actions .btn-danger') && await t.waitFor(() => window.__hd.scene === 'title', 8000), 'robust 12: Reset leads to the title');
+      await sleep(900);
+      ok(await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), 'robust 12: and New Realm begins another');
+      await sleep(500);
+      const left = await t.page.eval(() => window.__hd.improvedRegions());
+      ok(left.length === 0, `robust 12: no region of the new one is marked as easier (${left.join(', ')})`);
+      ok(await t.waitFor(hint, 15000), `robust 12: its first hint comes ("${await words()}")`);
+    } catch (err) {
+      ok(false, `robust 12: unexpected error: ${err && err.message}`);
+    } finally {
+      allErrors.push(...t.unexpected().slice(0, 3).map((e) => `[robust 12] ${e}`));
+      await t.page.close();
     }
   }
 }
