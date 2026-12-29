@@ -1120,3 +1120,11 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - The last checks, 2026-12-28 to 29: 1660 unit tests; every browser part of the gate passes, eight of them only on a second try. All eight looked too early on a busy machine; those traced to a check wait properly now. In Safari's
     engine `toplane`, `marks`, `numbers`, `battleline`, `variety` and `hover` pass. As fast as Phase 18, twice measured side by side (title 3.9-4.3 s against 4.3 s on a slowed-down phone connection; frames alike; 12 KB more to load).
     Not deployed: `main` is Phase 17.
+
+## Round twelve (Phase 20), begun 2026-12-29: a realm worth looking back on (docs/PLAN-PHASE20.md), branch claude/phase20-next
+- The user: "Deploy then keep working". Phases 18 and 19 went to `main` (1d1ba4d) at 05:25 UTC; this round is on a branch of its own on top of them.
+  - "Watch your conquest" (20A): the Realm panel and the founding screen play back on the map how the continent changed hands, in 8 to 30 s. Realms begun before it are not left out. A new section, `replay`.
+  - DESIGN.md held against the game, paragraph by paragraph (20B). Where the text was right the game keeps it now, all live too: Reduce Motion in battles (a new section, `still`), a retreat counts as a lost battle, free scouting helps at
+    Night, a raided region has its 15 minutes of rest from a Vendetta and over an absence too, a Raid always has three Shrines, Forced March's card says half seconds. Some thirty places of the text corrected.
+  - The Chronicle tells of a region lost and won back (20C). The guide has a page on the Chronicle.
+

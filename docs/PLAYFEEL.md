@@ -29,7 +29,7 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 ## 2. World scene behaviour
 
 - **Camera limits:** min zoom = 0.85 × the zoom that fits the whole continent; max zoom ≈ 70
-  px/unit. Pan clamped to the land bounds with padding. Pan inertia on.
+  px/unit (a phone: 28 on the map, 50 in a battle). Pan clamped to the land bounds with padding. Pan inertia on.
 - **Hover (desktop):** the hovered region brightens (+8% light tint) and its border glows.
 - **Selection:** selected region gets a bright gold animated outline; the region card slides
   in (right side on desktop, bottom sheet on phones).
@@ -38,7 +38,7 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 - **Labels:** at world zoom, each revealed region shows its name (Cinzel, cream, dark stroke)
   at its centroid; frontier regions add a small difficulty chip (Easy/Fair/Hard/Deadly,
   coloured) under the name; rival capitals add a crown glyph. Labels fade out as the camera
-  zooms past ~28 px/unit (settlement-level detail takes over).
+  zooms from 32 to 42 px/unit (settlement-level detail takes over).
 - **Idle pops:** every 2.5–4 s pick a random owned region and float `+<gold>` (gold colour)
   up from its keep: what that region pays in 3 s (none where it pays nothing, PLAN-PHASE17
   17AF), with a very quiet `coin` sound. The HUD gold counter rolls smoothly.
@@ -124,21 +124,23 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 | W0 | world, first load after New Realm | "This is your realm. Its villages pay you gold every second." | gold counter | 5 s or click |
 | W1 | after W0 | "Drag to move the map. Scroll (or pinch) to zoom." | map centre (no pointer, small card) | a pan and a zoom |
 | W2 | after W1 | "Click a glowing region to see what it offers." | the easiest frontier region's label | region selected |
-| W3 | region card open | "Attack! Battles take a minute or two." | Attack button | battle starts |
+| W3 | region card open for 2.5 s | "Attack! Battles take a minute or two." | Attack button | battle starts |
 | B1 | battle 1, flight landed | desktop: "Drag from your War Camp to a settlement. The arrow turns green and says 'capture' if you'll take it." touch: "Drag from your War Camp to a settlement. Green: you'll take it." (short, so that it covers no settlement on a small phone; animated hand from the camp to the comfortable target) | War Camp | first player send |
-| B2 | after B1 | "Choose how much to send: press 1–4 or tap the bar." | send-size bar | size changed |
-| B3 | after B2 or the first capture | "Captured settlements grow troops for you. Take their keep (the castle) to win." | enemy keep | first capture or 10 s |
-| B4 | player owns ≥ 2 sites | desktop: "Click your settlements to select several (or shift-drag to lasso, A for all), then click a target." touch: "Tap your settlements to select several, then tap a target." | two of your settlements | a send from ≥ 2 sources |
-| B5 | Rally ready, t ≥ 15 s | "Rally: every settlement you own sends half its troops to one place at once. Press Q or tap Rally, then pick the target." | Rally button, then the keep | Rally used |
-| C1 | battle 2, landed | "Set up a supply line: Ctrl-drag (or long-press, or switch on Auto) and troops keep flowing on their own." | Auto toggle and a settlement | a supply line created |
-| C2 | battle 2, first "No route" or 20 s | "You can only attack where your land touches theirs. Take the near settlements first." | a blocked settlement | 6 s or click |
-| C3 | battle 2, after C1 | "Space pauses. The speed button runs the battle faster." | pause and speed buttons | pause or speed used |
+| B2 | from battle 2 on | "Choose how much to send: press 1–4 or tap the bar." | send-size bar | size changed |
+| B3 | the first capture | "Captured settlements grow troops for you. Take their keep (the castle) to win." | enemy keep | first capture or 10 s |
+| B4 | from battle 2 on, player owns ≥ 2 sites | desktop: "Click your settlements to select several (or shift-drag to lasso, A for all), then click a target." touch: "Tap your settlements to select several, then tap a target." | two of your settlements | a send from ≥ 2 sources |
+| B5 | from battle 2 on, Rally ready, t ≥ 15 s | "Rally: every settlement you own sends half its troops to one place at once. Press Q or tap Rally, then pick the target." | Rally button, then the keep | Rally used |
+| C1 | from battle 2 on, after the first capture in it | "Set up a supply line: Ctrl-drag (or long-press, or switch on Auto) and troops keep flowing on their own." | Auto toggle and a settlement | a supply line created |
+| C2 | from battle 2 on, first "No route" or 20 s | "You can only attack where your land touches theirs. Take the near settlements first." | a blocked settlement | 6 s or click |
+| C3 | from battle 2 on, after C1, t ≥ 8 s | "Space pauses. The speed button runs the battle faster." | pause and speed buttons | pause or speed used |
 | P1 | first battle with Firestorm unlocked | "Firestorm: press W (or tap it), then click where it should land. Powers recharge; watch the ring." | Firestorm button | Firestorm used |
 | P2 | battle with ≥ 2 selected | "Right-click or Esc clears your selection." | selection | cleared |
 | M1 | world, after the first victory | "Spend gold in the War Council to grow stronger." | Council button | council opened |
-| M2 | first unscouted frontier card | "Scout a region to see its garrisons and weak point." | Scout button | scouted |
+| M2 | an unscouted frontier card, after the first victory | "Scout a region to see its garrisons and weak point." | Scout button | scouted |
 | M3 | after the 3rd conquest | "Build Works in your regions: Barracks and Stables help the battles next to them."; its card open: "Tap Build"; the list open: "Pick Barracks" | an owned frontier region, its Build button, Barracks | a Work built |
 | M4 | continent conquered | "Found a Dynasty: start again, stronger, on a new continent." | Realm button | Realm opened |
+
+These are the first tutorial's; the later systems' hints and every exact condition are in `game/scenes/timing.js` (texts) and `game/app/tutorialRules.js` (when).
 
 B2, B4, B5, C1, C3, P1 and P2 also end after 25 s on the screen, and then no other of them comes in that battle; M2 ends after 25 s, M3 after 40 s, over all visits together (PLAN-PHASE18 18L).
 

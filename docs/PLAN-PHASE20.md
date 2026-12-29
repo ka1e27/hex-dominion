@@ -41,3 +41,13 @@ Two readers held DESIGN.md against the code, paragraph by paragraph. Where the g
 
 What was looked at and left: the first victory's line about crowns goes with the Hints setting (it is one); a Mercenary whose gift is a bigger camp gives nothing in a defense, where there is no camp, and says "camp troops"; settlements taken in
 a battle that was lost are not counted (they are not kept).
+
+## 20C. The Chronicle tells the losses too
+The time-lapse shows a region lost and won back; the Chronicle beside it had never said a word about either. It does now, with the name of who took it, also for what fell while the game was closed (dated when it fell). A Vendetta keeps the
+line it had. Tests: meta.chronicle, app.battles, meta.frontier, and the section `frontier`, where a region is really lost and won back. 7 mutations, each caught; two lines that nothing needed were dropped.
+
+## What was measured besides
+- **The pace of a campaign** is the same with the new rules (three continents, the first hour of a human-paced player: 30 battles instead of 29, first raid after 22.4 min instead of 22.5).
+- **The time-lapse on a slowed-down phone** (four times slower, no graphics card): half of its pictures in 33 ms, nine of ten in 83 ms, where the map that is only moved takes 17 and 33. Most of it is the drawing of clouds and ground at a zoom
+  that changes all the time, which a graphics card does for next to nothing; the game's own work is a sixth of it.
+- **Safari's engine:** `replay` (all but the part without a connection), `still` and `keepsakes` pass. `still` had judged once while the ground was still being painted sharper; it looks again now.
