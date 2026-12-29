@@ -145,6 +145,17 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
         return s && x ? { gap: s.offsetLeft - (x.offsetLeft + x.offsetWidth), emblem: getComputedStyle(s.querySelector('.icon')).color, wax: getComputedStyle(s).color } : null;
       });
       ok(seal && seal.gap >= 0 && seal.emblem === seal.wax, tag(`the seal keeps its emblem's colour and clears the × (${seal ? `gap ${seal.gap} px, emblem ${seal.emblem}, wax ${seal.wax}` : 'no seal'})`));
+      // stamped down from 2.6 times its size it lies over the × for a moment: a press there is the ×'s (PLAN-PHASE20 20D; the audit of a phone held sideways met that moment, once)
+      const taken = await q(() => {
+        const n = [...document.querySelectorAll('.toast.is-sealed')].find((e) => /contract complete/i.test(e.textContent)); const w = n?.querySelector('.toast-seal');
+        const stamp = w?.getAnimations()[0]; if (!stamp) return null;
+        stamp.pause(); stamp.currentTime = 125;
+        const b = w.getBoundingClientRect(); let hit = 0;
+        for (let x = b.left + 1; x < b.right; x += 4) for (let y = b.top + 1; y < b.bottom; y += 4) if (document.elementFromPoint(x, y)?.closest('.toast-seal')) hit += 1;
+        stamp.play();
+        return { wide: Math.round(b.width), hit };
+      });
+      ok(taken && taken.wide > 60 && taken.hit === 0, tag(`a seal that is being stamped down takes no press (${JSON.stringify(taken)})`));
       const gold1 = await q(() => window.__hd.state.gold);
       ok(gold1 - gold0 >= reward * 0.9 + conquest * 0.9, tag(`the contract paid (gold +${Math.round(gold1 - gold0)}, reward ~${Math.round(reward)} + conquest ${Math.round(conquest)})`));
       const slot = await q((s) => window.__g.slots()[s], typed.slot);

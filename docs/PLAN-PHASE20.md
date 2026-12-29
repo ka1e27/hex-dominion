@@ -52,8 +52,10 @@ The finished change was read once more by somebody who had not written it. Two f
   included. Only loading the page again helped. **The ending of the Crown of Ages has the same fault in the live game** (its scroll stands there until it is read). The card now waits until the map is back.
 - **"Won back" was dated by the region's old tenure**, so it stood before the loss, in the wrong Year. All three ways to win a region now say when it was; that also puts right the date of a conquest under Spoils of War, live too.
 - From the gate, on a folded phone (280 px) at Larger text: "Watch your conquest" stood 1 px out of its button, and the victory card could slide sideways for the 0.2 s in which a crown lands (the ring round it, no word).
+- From the deploy of Phases 18 and 19, whose first attempt failed on it (one check of some 9000): the wax seal of a notice is stamped down from 2.6 times its size, and for a few hundredths of a second its picture, still nearly
+  invisible, took a press meant for the ✕ beside it. The seal itself let presses through, its picture did not (base.css turns every descendant of `#ui` back on). Nobody could have met it with a finger; it lets them through now.
 
-Tests: app.battles (the order and the date; every caller says when), the sections `replay` and `phase13` (an absence in the middle of each; the old code fails both), and the text audit, which had found the last two.
+Tests: app.battles (the order and the date; every caller says when), the sections `replay` and `phase13` (an absence in the middle of each; the old code fails both), `goals` (the seal held still at its largest), and the text audit, which had found the two on the folded phone.
 
 ## What was measured besides
 - **The pace of a campaign** is the same with the new rules (three continents, the first hour of a human-paced player: 30 battles instead of 29, first raid after 22.4 min instead of 22.5).
