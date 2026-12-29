@@ -129,6 +129,8 @@ The whole gate, three sections side by side, failed in four of 57 parts, and the
 - `sideways` took a notice on its way for one that lies on a button. What lies there still does so after a second.
 - `controls`: the finger of a busy machine lay still for over 0.45 s before it moved, which means a supply line. It drags once more, up to three times.
 
+- `toplane` in Safari's engine: a finger is a mouse there, and it lay on the very notice that was to run out. A notice under a mouse stays, so it never went.
+
 The quick way to see such a check fail: a few busy loops beside it (`node -e "for(;;);"`).
 
 ## QA

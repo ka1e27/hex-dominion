@@ -775,7 +775,7 @@ async function still(open, BASE, ok, sleep, allErrors, { width, height, mobile }
       await sleep(400);
       const above = await lane();
       const c = await strays('st-go', async () => { await line(); await sleep(700); return { then: await lane() }; });
-      ok(c.ok && !c.out.then.overlaps.length, tag(`a second rival speaks while the first one's words are above a raid's Go: that stays (moved ${c.by} px; ${above.lane.join(', ')}, then ${c.out.then.lane.join(', ')})`));
+      ok(c.ok && !c.out.then.overlaps.length, tag(`a second rival speaks while the first one's words are above a raid's Go: that stays (moved ${c.by} px; ${above.lane.join(', ')}, then ${c.out.then.lane.join(', ')}${c.out.then.overlaps.length ? `; over one another: ${c.out.then.overlaps.join(', ')}` : ''})`));
     }
 
     // words under a notice make room for what joins that
@@ -839,18 +839,19 @@ async function still(open, BASE, ok, sleep, allErrors, { width, height, mobile }
     if (width === 320) { // a small phone at Larger text: the room that long news leaves is given up when an offer needs it
       await q(() => window.__hd.setOption('textSize', 'larger'));
       await clear();
-      await say('st-news', { duration: 1500, message: 'The harvest is in, and the granaries of the realm are full to the roof. '.repeat(2) });
+      await t.page.mouse('mouseMoved', 2, height - 2, 'none', 0); // (Safari's engine has a mouse for a finger here: it lay on the news, which stays while one does)
+      await say('st-news', { duration: 4000, message: 'The harvest is in, and the granaries of the realm are full to the roof. '.repeat(2) });
       await up('st-news');
       await go('st-go');
-      await up('st-go');
-      await t.waitFor(() => !document.querySelector('.toast[data-id="st-news"]:not(.is-out)'), 5000);
+      const both = await up('st-go') && await q(() => !!document.querySelector('.toast[data-id="st-news"]:not(.is-out)'));
+      await t.waitFor(() => !document.querySelector('.toast[data-id="st-news"]:not(.is-out)'), 9000);
       await sleep(600);
       const kept = await q(() => document.querySelectorAll('.toasts > .is-gone').length);
       await q(() => window.__hd.offerEvent('merchant'));
       const there = await up('world-event');
       await sleep(600);
       const fit = await q(() => { const c = document.querySelector('.toasts'); return { end: Math.round(c.getBoundingClientRect().bottom), scrolls: c.scrollHeight > c.clientHeight + 1, of: innerHeight }; });
-      ok(kept === 1 && there && !fit.scrolls && fit.end <= fit.of - 7, tag(`at Larger text that room is given up when an offer needs it: both notices fit (${kept} left its room; to ${fit.end} of ${fit.of}${fit.scrolls ? ', and it scrolls' : ''})`));
+      ok(both && kept === 1 && there && !fit.scrolls && fit.end <= fit.of - 7, tag(`at Larger text that room is given up when an offer needs it: both notices fit (${both ? '' : 'THE NEWS WAS GONE BEFORE THE RAID CAME; '}${kept} left its room; to ${fit.end} of ${fit.of}${fit.scrolls ? ', and it scrolls' : ''})`));
     }
   } catch (err) {
     ok(false, tag(`unexpected error: ${err && err.stack}`));
