@@ -133,6 +133,21 @@ test('a capital won back from an occupier in battle is a retake: no second thron
   assert.equal(state.chronicle.conquests, conquests, 'nor is the retake counted as a conquest');
 });
 
+test('a defense that is lost is a line in the Chronicle, a retreat from it too; a Vendetta has its own (PLAN-PHASE20 20C)', () => {
+  for (const [result, vendetta, lines] of [['lose', null, 1], ['retreat', null, 1], ['lose', { faction: 2, leader: 'Warlord Test' }, 0], ['win', null, 0]]) {
+    const { state, manager, fight } = setup();
+    const [a, b] = attackableFrontier(state, world);
+    state.owner[a] = PLAYER_FACTION;
+    const run = manager.start({ kind: 'defense', regionId: a, battle: fight(b), attackerFaction: 2, vendetta });
+    run.battle.result = result;
+    manager.finish(run.id);
+    assert.equal(state.owner[a], result === 'win' ? PLAYER_FACTION : 2, `${result}: who holds it`);
+    const told = state.chronicle.entries.filter((e) => e.kind === 'lost');
+    assert.equal(told.length, lines, `${result}${vendetta ? ' (a Vendetta)' : ''}`);
+    if (lines) assert.deepEqual([told[0].data.regionId, told[0].data.factionId], [a, 2]);
+  }
+});
+
 test('the focused run is NOT finished by the manager (the scene plays its end sequence); recordResult is idempotent; finish applies the win', () => {
   const { state, manager, fight } = setup();
   const [a] = attackableFrontier(state, world);

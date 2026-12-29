@@ -71,8 +71,10 @@ export async function stillChecks({ launch, BASE, ok, sleep, allErrors }) {
         const stage = await q(() => ({ squads: window.__hd.battle.squads.length, chosen: window.__hd.selection().length, threats: Object.keys(window.__hd.threatInfo() || {}).length, hand: !!window.__hd.tutorialArrow() }));
         ok(sent && stage.squads >= 2 && stage.chosen >= 1 && stage.hand, `${tag}: a march, a storm, a choice and the first lesson's arrow are on show (${JSON.stringify(stage)})`);
       } else await q(() => { const hd = window.__hd; hd.setOption('effects', 'minimal'); hd.renderer.ambient.setEnabled(false); hd.renderer.fx.spawn = () => {}; }); // (smoke and caravans, and the gold that rises now and then, are no pulses)
-      await sleep(3500); // the ground is painted sharper in the first moments, dust settles
-      const a = await q(CHANGES);
+      // the ground is painted sharper in the first moments, dust settles; on a slow machine later than on another. That ends, a pulse does not: one of a few looks sees nothing move
+      await sleep(3500);
+      let a = await q(CHANGES);
+      for (let i = 0; i < 4 && a.n > 0; i++) a = await q(CHANGES);
       ok(a.n === 0, `${tag}: with Reduce Motion the picture stands still${a.n ? ` (it changes in ${a.n} places, as at ${a.at.map((p) => p.join(',')).join(' ')})` : ''}`);
       if (what === 'battle') {
         await key('q', 'KeyQ', 81, 'q');

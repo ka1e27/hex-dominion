@@ -39,6 +39,7 @@ import {
 import { tickStreak, onStreakDefenseWon } from './streak.js';
 import { recordDeed, deedBonuses } from './deeds.js';
 import { leaderFor } from './leaders.js';
+import { chronicleOnLoss } from './chronicle.js';
 import { boonMods } from './boonsState.js'; // the leaf (PLAN-PHASE7): Oathkeeper, the Black Pennant
 import { offerChampionEye } from './boons.js';
 import { edictMods, commanderFor } from './edicts.js'; // the leaf (PLAN-PHASE5): Iron Frontier, Peace of the Crowns, Overrun, Lone Banner
@@ -748,6 +749,7 @@ export function resolveAway(state, world, awayMs, nowMs, opts = {}) {
     const canLose = !home && report.lost.length < maxLosses && (lastLoss === null || ev.atMs - lastLoss >= cfg.lossWindowMs);
     if (roll >= chance && canLose) {
       occupy(state, world, pair.to, ev.faction, at);
+      chronicleOnLoss(state, world, pair.to, { faction: ev.faction, t: at });
       lastLoss = ev.atMs;
       report.lost.push(pair.to);
       report.raids.push({ faction: ev.faction, fromRegionId: pair.from, toRegionId: pair.to, atMs: at, result: 'occupied', winChance: chance });

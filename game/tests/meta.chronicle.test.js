@@ -5,7 +5,7 @@ import { PLAYER_FACTION, createGame, resetRegions } from '../meta/state.js';
 import { conquer, foundDynasty } from '../meta/progression.js';
 import {
   createChronicle, ensureChronicle, sanitizeChronicle, recordChronicle, chronicleEntries, lifetimeHighlights,
-  chronicleOnConquest, chronicleOnProsperity, chronicleOnDynasty, chronicleText, chronicleYear, chronicleAgo, chroniclePanelData,
+  chronicleOnConquest, chronicleOnLoss, chronicleOnProsperity, chronicleOnDynasty, chronicleText, chronicleYear, chronicleAgo, chroniclePanelData,
 } from '../meta/chronicle.js';
 import { leaderFor } from '../meta/leaders.js';
 import { awardCrowns } from '../meta/crowns.js';
@@ -219,7 +219,7 @@ test('a capital toppled is recorded with the decapitation flag, by battle or sur
   assert.equal(yielded.data.surrender, true);
 });
 
-test('a retake is no conquest: a capital won back writes no second throne line and is not counted; its battle still sets records (PLAN-PHASE17 17I)', () => {
+test('a retake is no conquest: a capital won back writes no second throne line, only its own, and is not counted; its battle still sets records (PLAN-PHASE17 17I, PHASE20 20C)', () => {
   const world = makeWorld();
   const a = makeGame(world, {}, T0);
   take(a, 1, T0 + 1000);
@@ -229,15 +229,40 @@ test('a retake is no conquest: a capital won back writes no second throne line a
   const conquests = a.chronicle.conquests;
   const lines = a.chronicle.entries.length;
   take(a, 3, T0 + 9000); // occupied by a raid meanwhile, and won back
-  assert.deepEqual(chronicleOnConquest(a, world, 3, { retaken: true, decapitated: false, crowns: VICTORY, battleSec: 100 }), [], 'the throne fell once');
+  assert.deepEqual(chronicleOnConquest(a, world, 3, { retaken: true, decapitated: false, crowns: VICTORY, battleSec: 100 }).map((e) => e.kind), ['retaken'], 'the throne fell once');
   assert.equal(a.chronicle.conquests, conquests, 'not counted as a conquest');
-  assert.equal(a.chronicle.entries.length, lines);
+  assert.equal(a.chronicle.entries.length, lines + 1);
   const fast = chronicleOnConquest(a, world, 3, { retaken: true, crowns: VICTORY, battleSec: 100 - CHRONICLE.fastestMarginSec - 1 });
-  assert.deepEqual(fast.map((e) => e.kind), ['fastest'], 'a faster battle is still the record');
+  assert.deepEqual(fast.map((e) => e.kind), ['retaken', 'fastest'], 'a faster battle is still the record');
   // the home region held by a raid and won back before any conquest is no "first banner beyond the home hills" either
   const b = makeGame(world, {}, T0);
-  assert.deepEqual(chronicleOnConquest(b, world, 0, { retaken: true, t: T0 + 1000 }), []);
+  assert.deepEqual(chronicleOnConquest(b, world, 0, { retaken: true, t: T0 + 1000 }).map((e) => e.kind), ['retaken']);
   assert.equal(b.chronicle.firsts.conquest, undefined, 'the first conquest is still to come');
+});
+
+test('a region lost to a raid is told with the name of who holds it now, not of whose land it was; and its return (PLAN-PHASE20 20C)', () => {
+  const world = amberWorld();
+  const g = makeGame(world, {}, T0);
+  take(g, 4, T0 + 1000); // an Amber region, now ours; the Crimson Legion takes it
+  const raider = world.factions.findIndex((f) => f && /Crimson/.test(f.name));
+  assert.ok(raider > 1);
+  const who = leaderFor(g.seed, 1, raider).fullName;
+  const texts = new Set();
+  for (let i = 0; i < 40; i++) {
+    const [e] = chronicleOnLoss(g, world, 4, { faction: raider, t: T0 + 2000 + i });
+    assert.equal(e.kind, 'lost');
+    assert.equal(e.t, T0 + 2000 + i, 'dated when it fell');
+    assert.equal(e.hl, false, 'this dynasty only');
+    const text = chronicleText(e);
+    assert.ok(text.includes('Dunspire') && (text.includes('Crimson Legion') || text.includes(who)), text);
+    assert.doesNotMatch(text, /Amber|\{|the the/i, text);
+    texts.add(text);
+  }
+  assert.ok(texts.size === CHRONICLE.templates.lost.length, 'every wording was seen');
+  const [back] = chronicleOnConquest(g, world, 4, { retaken: true, t: T0 + 9000 });
+  assert.match(chronicleText(back), /Dunspire.*(won back|again)/);
+  assert.deepEqual(chronicleOnLoss(g, world, 99, { faction: raider, t: T0 }), [], 'no such region');
+  assert.deepEqual(chronicleOnLoss(g, world, 4, { faction: raider, t: NaN }), [], 'no moment');
 });
 
 test('triple crowns: the first of a dynasty, then only on streak milestones; a plain victory resets the streak; capitals are not doubled', () => {

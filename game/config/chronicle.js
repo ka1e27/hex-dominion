@@ -43,6 +43,8 @@ export const CHRONICLE = Object.freeze({
     surrender: Object.freeze({ icon: 'scroll', minor: true, highlight: 'first' }),
     prosperity3: Object.freeze({ icon: 'star', minor: false, highlight: 'first' }),
     factionFalls: Object.freeze({ icon: 'sword', minor: true, highlight: false }),
+    lost: Object.freeze({ icon: 'lock', minor: true, highlight: false }), // to a raid, watched or not, or while the game was closed (PLAN-PHASE20 20C)
+    retaken: Object.freeze({ icon: 'flag', minor: true, highlight: false }),
     halfway: Object.freeze({ icon: 'map', minor: false, highlight: false }),
     continent: Object.freeze({ icon: 'castle', minor: false, highlight: 'always' }),
     dynasty: Object.freeze({ icon: 'trophy', minor: false, highlight: 'always' }),
@@ -99,6 +101,16 @@ export const CHRONICLE = Object.freeze({
     factionFalls: Object.freeze([
       'No land is left to the {faction}: {region} was the last.',
       'With {region}, the last land of the {faction} is yours.',
+    ]),
+    // {faction}, {leader}, {rival}: who took it, not whose land it once was
+    lost: Object.freeze([
+      '{region} is lost to the {faction}.',
+      '{region} falls to {rival}.',
+      'Your banner comes down at {region}: {leader} holds it now.',
+    ]),
+    retaken: Object.freeze([
+      '{region} is won back.',
+      'Your banner flies over {region} again.',
     ]),
     halfway: Object.freeze([
       'Half the continent now flies your banner.',

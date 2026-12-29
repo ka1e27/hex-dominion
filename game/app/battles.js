@@ -20,7 +20,7 @@ import { TICK_SEC } from '../config/battle.js';
 import { trackerOf, trackBattle, evaluateBattle, awardCrowns, battleSummaryFor } from '../meta/crowns.js';
 import { conquer, revealed, frontier } from '../meta/progression.js';
 import { clearRegionIntel, rememberDefeat } from '../meta/intel.js';
-import { chronicleOnConquest } from '../meta/chronicle.js';
+import { chronicleOnConquest, chronicleOnLoss } from '../meta/chronicle.js';
 import { MAX_SAVED_BATTLES } from '../meta/save.js';
 import { stewardDecide as defaultSteward } from '../battle/steward.js';
 import { defenseReward, occupy, busyFromState } from '../meta/frontier.js';
@@ -288,7 +288,7 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
           crowns: crownResult ? crownResult.crowns : null, // { victory, swift, unbroken }
           battleSec: b.stats.durationSec, // the winning battle's length (a retry only counts the battle that won)
           decapitated: !!result.decapitated,
-          retaken: !!result.retaken, // won back from an occupier: no conquest, no second throne line
+          retaken: !!result.retaken, // won back from an occupier: no conquest, a line of its own
         });
       } catch (err) { console.warn('[chronicle] conquest line skipped:', err); }
       out = { kind: 'attack', regionId, result, crownAward, beforeRevealed, frontierBefore, oldOwner };
@@ -307,6 +307,7 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
         let lost = null;
         try { lost = defenseReward(state, world, run, b.result, nowMs); } catch (err) { console.warn('[battles] defenseReward (lost) failed:', err); }
         occupy(state, world, run.regionId, faction, nowMs);
+        if (!run.vendetta) { try { chronicleOnLoss(state, world, run.regionId, { faction, t: nowMs }); } catch (err) { console.warn('[chronicle] the line of a lost region skipped:', err); } } // (a Vendetta writes its own: app/goals.js)
         out = { kind: 'defense', regionId: run.regionId, won: false, occupiedBy: faction, reward: lost };
       }
     } else if (run.kind === 'duel' && b.result) {

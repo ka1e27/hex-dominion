@@ -192,6 +192,9 @@ export async function defenseScenario(open, BASE, ok, sleep, allErrors, { width,
     }, T);
     ok(cardIncome === incomeNow, `defense ${name}: the victory card's income is what the region pays once retaken ("${cardIncome}", now "${incomeNow}")`);
 
+    const told = await q((to) => window.__hd.state.chronicle.entries.filter((e) => e.data.regionId === to && /^(lost|retaken)$/.test(e.kind)).map((e) => e.kind).join(', '), T);
+    ok(told === 'lost, retaken', `defense ${name}: the Chronicle tells both, once each (${told}) (PLAN-PHASE20 20C)`);
+
     // g. lost and retaken again: the region keeps the crowns it holds (DESIGN 4.8), and the victory card shows those, not awarded
     const kept = await q((to) => JSON.stringify(window.__hd.state.crowns[to] || null), T);
     ok(kept !== 'null', `defense ${name}: the region holds the crowns of its retake (${kept})`);

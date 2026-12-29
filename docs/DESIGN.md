@@ -496,6 +496,7 @@ for the moments worth remembering, e.g.:
 - a new fastest battle
 - the first Prosperity III
 - surrenders accepted
+- a region lost to a raid, and won back
 - the dynasty founded
 
 Each dynasty keeps its own chapter, of at most about 40 entries; lifetime highlights carry over.

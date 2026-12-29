@@ -19,8 +19,9 @@
 // stored IN the entry (`data.region`, `data.leader`, `data.faction`) when it is recorded, so a highlight from a dynasty long
 // gone still names the right rival even though the leaders are re-seeded every dynasty.
 //
-// The integration layer calls three helpers at the right moments (docs/briefs/keepsakes-hookup.md):
+// The integration layer calls these helpers at the right moments (docs/briefs/keepsakes-hookup.md):
 //   chronicleOnConquest(state, world, regionId, { crowns, battleSec, surrender, decapitated, t })   right after conquer()
+//   chronicleOnLoss(state, world, regionId, { faction, t })                                        right after occupy() (meta/frontier.js does it for an absence)
 //   chronicleOnProsperity(state, world, levelUps, { t })                                           with updateProsperity's result
 //   chronicleOnDynasty(state, world, { t })                                                        right after the new dynasty exists
 import { CHRONICLE } from '../config/chronicle.js';
@@ -105,8 +106,7 @@ export function recordChronicle(state, entry) {
 
 // --- event detection -----------------------------------------------------------------------------
 
-function namesFor(state, world, region) {
-  const factionId = region.faction;
+function namesFor(state, world, region, factionId = region.faction) {
   const faction = world.factions[factionId];
   const leader = hasLeader(factionId) ? leaderFor(state.seed, state.dynasty ? state.dynasty.level : 1, factionId) : null;
   const names = { region: region.name, regionId: region.id, factionId };
@@ -135,6 +135,7 @@ function begin(c, state, world, t) {
  *   firstConquest  the first region taken this dynasty
  *   capital        a rival capital toppled (this is also the decapitation: `data.decapitated`)
  *   surrender      a surrender accepted (when nothing bigger happened)
+ *   retaken        a region won back from an occupier
  *   tripleCrown    all three crowns: the dynasty's first, then on streak milestones (config `streakMilestones`)
  *   fastest        a new fastest battle, beating the old record by `fastestMarginSec`
  *   factionFalls   the last region of a rival faction taken
@@ -148,7 +149,7 @@ function begin(c, state, world, t) {
  *           decapitated?: boolean, retaken?: boolean, t?: number }} [opts]
  *   `t` ms timestamp (default: `state.conqueredAt[regionId]`, which `conquer()` just set); `decapitated` is
  *   `conquer()`'s result flag (default: true for a capital). `retaken` is `conquer()`'s too: a region won back from an occupier is
- *   no conquest, so it has no headline and is not counted, though its battle still counts for the records (PLAN-PHASE17 17I: a
+ *   no conquest, so it has no headline but its own and is not counted, though its battle still counts for the records (PLAN-PHASE17 17I: a
  *   capital retaken wrote its throne line again, the leader deposed at the first conquest deposed once more).
  * @returns {ChronicleEntry[]}
  */
@@ -174,7 +175,7 @@ export function chronicleOnConquest(state, world, regionId, opts = {}) {
     if (region.isCapital) rec('capital', { surrender, decapitated: opts.decapitated != null ? !!opts.decapitated : true });
     else if (isFirst) rec('firstConquest', { surrender });
     else if (surrender) rec('surrender');
-  }
+  } else rec('retaken');
 
   // how it was won (a surrender has no battle to speak of)
   const crowns = !surrender ? opts.crowns : null;
@@ -212,6 +213,18 @@ export function chronicleOnConquest(state, world, regionId, opts = {}) {
     rec('halfway', { n: owned });
   }
   return out;
+}
+
+/**
+ * A region of the realm fell to a raid (PLAN-PHASE20 20C). A Vendetta's has a line of its own (app/goals.js).
+ * @param {{ faction: number, t: number }} opts  who holds it now, and since when
+ * @returns {ChronicleEntry[]}
+ */
+export function chronicleOnLoss(state, world, regionId, { faction, t }) {
+  const region = world.regions[regionId];
+  if (!region) return [];
+  const e = recordChronicle(state, { kind: 'lost', t, data: namesFor(state, world, region, faction) });
+  return e ? [e] : [];
 }
 
 /**

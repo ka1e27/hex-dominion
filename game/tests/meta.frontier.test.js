@@ -406,6 +406,7 @@ test('away: no region is lost unless the absence is longer than 3 h', () => {
 });
 
 test('away: at most one region per 4 h of absence, and never two within 4 h of each other', () => {
+  let told = 0;
   for (const seed of [4, 5, 6, 7]) {
     const { world, state } = realm(seed, 2);
     const report = resolveAway(state, world, 3.5 * HOUR, 100 * HOUR, LOSE_ALL);
@@ -414,8 +415,11 @@ test('away: at most one region per 4 h of absence, and never two within 4 h of e
     const long = resolveAway(r2.state, r2.world, 7.9 * HOUR, 100 * HOUR, LOSE_ALL);
     const falls = long.raids.filter((r) => r.result === 'occupied').map((r) => r.atMs);
     for (let i = 1; i < falls.length; i++) assert.ok(falls[i] - falls[i - 1] >= FRONTIER.away.lossWindowMs, 'four hours apart');
+    assert.deepEqual(r2.state.chronicle.entries.filter((e) => e.kind === 'lost').map((e) => [e.data.regionId, e.t]), long.lost.map((id, i) => [id, falls[i]]), 'the Chronicle tells each, dated when it fell (PLAN-PHASE20 20C)');
+    told += falls.length;
     assert.ok(falls.length <= 2);
   }
+  assert.ok(told >= 3, `${told} were told`);
 });
 
 test('away: at most two regions per absence, however long', () => {
