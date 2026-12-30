@@ -296,6 +296,8 @@ const OUT = 'screenshots/phase15';
 
 /** Until the region's card has slid in: on a busy machine its first frame alone may take longer than any fixed wait. */
 const slidIn = (q) => q(() => Promise.all(document.querySelector('.hd-dock').getAnimations().map((a) => a.finished.catch(() => {}))));
+/** Four frames drawn: what measures itself after a change of size (the names under a battle's powers) does so a frame or two later, and Safari's engine without a graphics card draws only two in 320 ms. */
+const drawn = (q) => q(() => new Promise((done) => { let n = 4; const frame = () => { n -= 1; if (n) requestAnimationFrame(frame); else done(); }; requestAnimationFrame(frame); }));
 
 /** The longest names the game can give (world/names.js, config/generals.js): a region to attack, one of the player's own, and the best General there is to send. */
 const longNames = async () => {
@@ -360,7 +362,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
   const waitShown = (sel, ms = 5000) => t.waitFor((s) => { const e = document.querySelector(s); return !!e && !e.hidden && !e.closest('[hidden]') && e.getClientRects().length > 0; }, ms, sel);
   /** Audits one panel root and reports it: the text whole and on screen, every control reachable. */
   const audit = async (what, rootSel, shotName, wordsSel = rootSel) => {
-    await sleep(350);
+    await Promise.all([sleep(350), drawn(q)]);
     const a = await q(auditPanel, rootSel);
     if (!ok(a.found > 0, tag(`${what} is open`))) return a;
     const cut = [['clipped', a.clipped], ['over one another', a.over], ['broken', a.broken], ['off screen', a.off], ['wider than its place', a.sideways], ['out of its button', a.spill], ['at the edge of its box', a.flush], ['a dot that begins a line', a.dots], ['too small', a.tiny]].filter(([, list]) => list.length).map(([why, list]) => `; ${why}: ${list.slice(0, 4).join(' | ')}`);
@@ -779,7 +781,7 @@ async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
   let size = 'normal';
   const tag = (s) => `region card ${width}x${height} ${size}: ${s}`;
   const audit = async (what, root = '.region-card') => {
-    await sleep(320);
+    await Promise.all([sleep(320), drawn(q)]);
     await slidIn(q);
     const a = await q(auditPanel, root);
     const bad = Object.keys(a).filter((k) => Array.isArray(a[k])).flatMap((k) => a[k].slice(0, 3).map((x) => `${k} ${x}`));

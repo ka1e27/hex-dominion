@@ -63,7 +63,7 @@ html.reduce-motion .tray-row.is-threatened .tray-chip { animation: none; box-sha
   .battle-tray-list { flex-direction: row; overflow-x: auto; }
   .tray-row { flex: 1 1 0; min-width: 150px; }
   .tray-chip { padding: 4px 8px; }
-  .tray-chip-name { font-size: max(min(var(--fs-sm), 4.1vw), var(--fs-floor)); } /* the longest name beside the longest General's: whole on 360 px at the largest text */
+  .tray-chip-name { font-size: max(min(var(--fs-sm), 4vw), var(--fs-floor)); } /* the longest name beside the longest General's: whole on 360 px at the largest text, in Safari's engine too (4.1vw: 0.6 px short) */
   /* phone battle: a strip under the timer pill; toasts start under it */
   #ui[data-battle][data-battle] .battle-tray { top: 116px; }
   #ui[data-battle][data-battle][data-tray][data-tray] .toasts { top: 172px; }
