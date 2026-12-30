@@ -63,7 +63,7 @@ function strictRoute(battle, terr, owner, fromId, toId) {
   return route;
 }
 
-/** True when the player has no legal route from any owned settlement to any settlement that is not theirs. */
+/** True when the player has no legal attack: no route from any owned settlement to any settlement that is not theirs and may be attacked. */
 function playerDeadlocked(battle, terr) {
   if (terr.deadlock !== null) return terr.deadlock;
   let found = false;
@@ -71,7 +71,7 @@ function playerDeadlocked(battle, terr) {
     if (found) break;
     if (s.owner !== PLAYER_OWNER) continue;
     for (const t of battle.sites) {
-      if (t.owner === PLAYER_OWNER) continue;
+      if (t.owner === PLAYER_OWNER || gateBlocks(battle, PLAYER_OWNER, t.id)) continue; // (a keep behind its Gate cannot be attacked: a road to it is no attack, PLAN-PHASE22 22H)
       if (strictRoute(battle, terr, PLAYER_OWNER, s.id, t.id)) { found = true; break; }
     }
   }
@@ -133,4 +133,15 @@ export function canRoute(battle, owner, fromSiteId, toSiteId) {
 export function routeCost(battle, owner, fromSiteId, toSiteId) {
   const route = routeFor(battle, owner, fromSiteId, toSiteId);
   return route ? route.cost : Infinity;
+}
+
+/** Can no settlement of the player's reach one that is not theirs, nor be reached from one? (Then nothing on this field can end the fight for it: resolve.js.) */
+export function cutOffForGood(battle) {
+  for (const s of battle.sites) {
+    if (s.owner !== PLAYER_OWNER) continue;
+    for (const t of battle.sites) {
+      if (t.owner !== PLAYER_OWNER && (routeFor(battle, PLAYER_OWNER, s.id, t.id) || routeFor(battle, t.owner, t.id, s.id))) return false;
+    }
+  }
+  return true;
 }

@@ -9,6 +9,7 @@ import {
 import { squadPosition } from './position.js';
 import { tileAt } from './runtime.js';
 import { checkShrines } from './features.js';
+import { cutOffForGood } from './routing.js';
 import { damageDragon } from './dragon.js';
 import { onAssaultTrade, onClash } from './fallen.js';
 import { throneDefMult, usurperStands } from './throne.js';
@@ -220,7 +221,7 @@ export function applyGrowth(battle, dt) {
 }
 
 /**
- * Lose: the player has no sites and no squads left in the arena.
+ * Lose: the player has no sites and no squads left in the arena, or only sites that nobody can leave or reach (checkCutOff).
  * Defense mode (ARCHITECTURE §10.3) also ends in a WIN when the siege timer runs out with the player's keep still held
  * (`battle.t >= battle.siegeSec`), or when the attackers (the arena's enemy faction) have no sites and no squads left.
  */
@@ -241,7 +242,9 @@ export function checkEndConditions(battle, t) {
     if (checkShrines(battle, t)) { // Raid (DESIGN §10.13): every Shrine held long enough
       battle.events.push({ type: 'surrender', sites: cascade(battle, PLAYER_OWNER) });
       endBattle(battle, 'win', t);
+      return;
     }
+    checkCutOff(battle, t);
     return;
   }
   const foe = battle.arena.enemyFaction;
@@ -250,6 +253,18 @@ export function checkEndConditions(battle, t) {
     return;
   }
   if (t + 1e-9 >= battle.siegeSec && keepHeld(battle)) endBattle(battle, 'win', t);
+}
+
+/**
+ * An attack that nothing would ever end (PLAN-PHASE22 22H): the War Camp and every squad are gone, and what is left of the player's stands behind mountains (DESIGN
+ * 4.4: "fights from where it stands"), where no road leads out and none in. It is lost once that has lasted BATTLE.cutOffSec. `battle.cutOffAt` is there only then.
+ */
+function checkCutOff(battle, t) {
+  const cut = !battle.squads.some((q) => q.owner === PLAYER_OWNER)
+    && !battle.sites.some((s) => s.owner === PLAYER_OWNER && (s.type === 'camp' || s.type === 'shrine')) && cutOffForGood(battle);
+  if (!cut) { delete battle.cutOffAt; return; }
+  battle.cutOffAt ??= t;
+  if (t - battle.cutOffAt + 1e-9 >= BATTLE.cutOffSec) endBattle(battle, 'lose', t);
 }
 
 /** True while the player holds the target region's keep (a defense arena always has one). */

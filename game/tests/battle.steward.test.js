@@ -12,7 +12,7 @@ import { createGame } from '../meta/state.js';
 import { playerBattleStats } from '../meta/progression.js';
 import { raidEnemyStats, raidDepth, borderingRivals } from '../meta/frontier.js';
 import { canBuildDefenseArena } from '../battle/defenseArena.js';
-import { STEWARD } from '../config/frontier.js';
+import { STEWARD, STEWARD_PATIENCE } from '../config/frontier.js';
 import { TICK_SEC } from '../config/battle.js';
 
 const SQ3 = Math.sqrt(3);
@@ -85,6 +85,55 @@ test('attack battles: holds what it has and attacks only with overwhelming odds 
   assert.deepEqual(sends(stewardDecide(make(50), 0, {}, 'stalwart')), [], '50 against 30 is not overwhelming');
   const big = sends(stewardDecide(make(100), 0, {}, 'stalwart'));
   assert.ok(big.some((c) => c.to === 1), '100 against 30 is');
+});
+
+// --- PLAN-PHASE22 22J: an attack led alone is finished, not watched ---------------------------------------------------------------------------------------------
+
+/** What the steward sends at each look of an attack in which nothing moves, by battle time: [[t, target, troops], ...]. */
+function looks(battle, toSec, style = 'stalwart') {
+  const memo = {};
+  const out = [];
+  for (let t = 0; t < toSec; t += 0.5) for (const c of sends(stewardDecide(battle, t, memo, style))) out.push([t, c.to, Math.floor(battle.sites[c.from[0]].troops * c.fraction)]);
+  return out;
+}
+const { afterSec, rampSec } = STEWARD_PATIENCE;
+const stand = (camp, keep, over = {}) => createBattle(line({ mode: 'attack', sites: [[0, 'camp', 0, camp], [11, 'keep', 3, keep]], ...over }), PLAYER, RAIDER);
+
+test('attack: after a while of standing still it takes smaller odds, its reserves with them, but no losing fight', () => {
+  // the keep at 60 behind its walls (x1.6) is 96: 2 : 1 is 192, and 1.1 : 1 about 106
+  const at = (camp) => looks(stand(camp, 60), 200)[0];
+  assert.ok(at(250)[0] < 1, 'overwhelming odds: at once');
+  const smaller = at(125);
+  assert.ok(smaller && smaller[0] > afterSec && smaller[0] <= afterSec + rampSec + STEWARD.stalwart.thinkSec + 1, `odds of 1.3 : 1 in the end (${smaller})`);
+  assert.ok(smaller[2] > 125 * (1 - STEWARD.stalwart.reserve), `the reserve goes too (${smaller})`);
+  assert.equal(at(100), undefined, '1.04 : 1 is no fight it wins');
+});
+
+test('attack: patience starts anew with each attack and while anything of its own is threatened', () => {
+  const b = stand(125, 60);
+  const memo = { lastAct: 0, nextThink: 0 };
+  const late = afterSec + rampSec + 5;
+  assert.ok(sends(stewardDecide(b, late, memo, 'stalwart')).length, 'it attacks');
+  assert.equal(memo.lastAct, late);
+  memo.nextThink = 0;
+  assert.deepEqual(sends(stewardDecide(b, late + 2, memo, 'stalwart')), [], 'and then waits for better odds again');
+  const threatened = stand(125, 60);
+  threatened.squads.push({ id: 900, owner: 3, count: 400, from: 1, to: 0, path: [1, 0], seg: 0, prog: 0, state: 'march', foe: null });
+  const m = { lastAct: 0, nextThink: 0 };
+  stewardDecide(threatened, late, m, 'stalwart');
+  assert.equal(m.lastAct, late, 'a war party on its way to the camp');
+});
+
+test('attack: an enemy its settlements outgrow is worn down; one that outgrows them is not', () => {
+  const at = (growth) => { const b = stand(100, 60); b.sites[0].growth = growth; b.sites[1].growth = 1; return looks(b, 200)[0]; };
+  assert.ok(at(4)[0] > afterSec + rampSec, '1.04 : 1, but four times its growth; and only when waiting has brought nothing better');
+  assert.equal(at(1.2), undefined, 'the keep\'s walls make its growth worth more');
+});
+
+test('defense: patience changes nothing, however long it stands', () => {
+  const b = createBattle(line({ sites: [[0, 'camp', 3, 0], [4, 'village', 3, 30], [6, 'town', 0, 50], [11, 'keep', 0, 50]] }), PLAYER, RAIDER);
+  const memo = { lastAct: 0, nextThink: 0 };
+  assert.deepEqual(sends(stewardThink(b, 100, memo, { ...STEWARD.stalwart, consolidate: false })).filter((c) => c.to === 1), []);
 });
 
 test('powers: Bulwark when the bulk of an attack lands on a site that would fall, Levy when ready', () => {

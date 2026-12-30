@@ -586,7 +586,7 @@ export function createWorldScene(services) {
     const inc = services.frontier ? services.frontier.incomingOn(regionId) : null;
     if (!inc) return null;
     const odds = inc.estimate && inc.estimate.label ? ` (${inc.estimate.label} to hold)` : '';
-    return { text: `${inc.byName.charAt(0).toUpperCase()}${inc.byName.slice(1)} arrive in ${inc.secondsLeft} s${odds}.`, button: 'Go', buttonLabel: 'Go: be taken to this defense when it starts' };
+    return { text: `${inc.byName.charAt(0).toUpperCase()}${inc.byName.slice(1)} ${inc.waiting ? 'wait at the border until a battle ends' : `arrive in ${inc.secondsLeft} s`}${odds}.`, button: 'Go', buttonLabel: 'Go: be taken to this defense when it starts' };
   }
 
   /** An occupied region of yours (DESIGN 10.2; state.occupation, ARCHITECTURE 10.2), as the card and the map show it, or null. */

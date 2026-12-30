@@ -7,7 +7,9 @@
 //
 // "Active" is the game open on the map or in a battle, not paused and with no dialog open: the raid clock then stands still as the battles do.
 import { touchesOpenSea } from '../world/archipelago.js';
+import { canBuildDefenseArena } from '../battle/defenseArena.js';
 import { theFaction } from '../core/format.js';
+import { PLAYER_FACTION } from '../meta/state.js';
 import { FEATURES } from './features.js';
 import { FRONTIER } from '../config/frontier.js';
 import { nearestFreeGeneral, freeGenerals, commanderName } from '../meta/generals.js';
@@ -26,16 +28,23 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
 
   const secondsLeft = (raid) => Math.max(0, Math.ceil(raid.arriveAt - (getState().frontier ? getState().frontier.activeSec : 0)));
 
+  const nameOf = (regionId) => getWorld().regions[regionId]?.name || 'your land';
+  const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+  const isPlural = (who) => /s$/i.test(who) && !/host$/i.test(who); // "the Sea Kings" take a plural verb
+  /** The band stands at the border while a battle is in its way (meta/frontier.js processArrivals): its countdown would start over every five seconds. */
+  const waitText = (who, raid) => `${capital(who)} ${isPlural(who) ? 'wait' : 'waits'} outside ${nameOf(raid.toRegionId)} until a battle ends${goFor.has(raid.id) ? '. You will be taken there.' : ''}`;
+
   function raidText(raid) {
     const world = getWorld();
+    if (raid.waiting) return waitText(theFaction(world.factions[raid.faction]), raid);
     const to = world.regions[raid.toRegionId];
     const left = secondsLeft(raid);
     const go = goFor.has(raid.id);
     const who = theFaction(world.factions[raid.faction]);
     // PLAN-PHASE12: a raid by sea "sails on" (it lands on the coast); a plural name ("the Sea Kings") takes a plural verb
-    const plural = /s$/i.test(who) && !/host$/i.test(who);
+    const plural = isPlural(who);
     const verb = raid.landing ? (plural ? 'sail on' : 'sails on') : (plural ? 'march on' : 'marches on');
-    return `${who.charAt(0).toUpperCase()}${who.slice(1)} ${verb} ${to ? to.name : 'your land'}: ${raid.landing ? 'they land' : 'arrives'} in ${left} s${go ? '. You will be taken there.' : ''}`;
+    return `${capital(who)} ${verb} ${to ? to.name : 'your land'}: ${raid.landing ? 'they land' : 'arrives'} in ${left} s${go ? '. You will be taken there.' : ''}`;
   }
 
   /** Go on an incoming raid: the map flies to the region now (when the map is up), and the defense opens when the band arrives. */
@@ -57,6 +66,7 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
   /** "Khan Bokbek swears vengeance: Ashford, in 1:30" (PLAN-PHASE4 §4D) */
   function vendettaText(raid) {
     const world = getWorld();
+    if (raid.waiting) return waitText(raid.vendetta.leader || 'A rival leader', raid);
     const to = world.regions[raid.toRegionId];
     const left = secondsLeft(raid);
     const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
@@ -87,9 +97,8 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     services.pacer?.introduce(raid.vendetta ? 'vendetta' : 'raids'); // Phase 10A: urgent, never waits; the next new system waits behind it
     const world = getWorld();
     try {
-      const reserved = new Set(commanderFor.values());
-      const g = nearestFreeGeneral(getState(), world, raid.toRegionId, Date.now());
-      if (g && !reserved.has(g.id || g)) commanderFor.set(raid.id, g.id || g);
+      const id = defenders(raid).get(raid.id);
+      if (id) commanderFor.set(raid.id, id);
     } catch { /* no General: the Militia Captain */ }
     const to = world.regions[raid.toRegionId];
     // the warning first (on a phone a toast waits while a leader banner shows; the banner slides in under a toast already up), then the leader's line
@@ -103,12 +112,43 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     services.onRaidAnnounced?.(raid, to);
   }
 
-  /** Who would hold against this raid if it arrived now: the General assigned at the announcement, if still free; else the nearest free one; else (null) the Militia Captain. */
-  function defenderNow(raid) {
+  /** The band turned back: its faction has no way into the region any more. Its notice says so, closed or not. */
+  function onCalledOff(raid) {
+    const world = getWorld();
+    for (const kept of [goFor, commanderFor, closed]) kept.delete(raid.id);
+    const taken = getState().owner[raid.fromRegionId] === PLAYER_FACTION;
+    const who = theFaction(world.factions[raid.faction]);
+    const why = taken ? `${nameOf(raid.fromRegionId)}, the way in, is yours` : 'there is no way in any more';
+    ui.toasts.dismissId?.(`raid-${raid.id}`); // (updated in place it would keep its "Go")
+    ui.toasts.update({
+      id: `raid-off-${raid.id}`, type: 'success', icon: 'shield', duration: 8000,
+      message: raid.vendetta ? `${raid.vendetta.leader || 'A rival leader'} gives up the Vendetta on ${nameOf(raid.toRegionId)}: ${why}.`
+        : `${capital(who)} ${isPlural(who) ? 'turn' : 'turns'} back from ${nameOf(raid.toRegionId)}: ${why}.`,
+    });
+  }
+
+  /**
+   * Which General holds against which band if they arrived now (raid id -> General id), `raid` and the others on the march: each keeps the one it was
+   * given at the announcement while that one is free; then, first to arrive first, the free one nearest its region that no other band has.
+   */
+  function defenders(raid) {
     const state = getState();
-    const want = commanderFor.get(raid.id);
-    const g = freeGenerals(state, Date.now()).some((x) => x.id === want) ? want : nearestFreeGeneral(state, getWorld(), raid.toRegionId, Date.now())?.id;
-    return edictCommander(state, g); // Lone Banner: the Militia Captain holds every defense
+    const now = Date.now();
+    const bands = [raid, ...((state.frontier && state.frontier.incoming) || []).filter((r) => r.id !== raid.id)].sort((a, b) => a.arriveAt - b.arriveAt || a.id - b.id);
+    const free = new Set(freeGenerals(state, now).map((g) => g.id));
+    const out = new Map();
+    for (const r of bands) if (free.has(commanderFor.get(r.id))) out.set(r.id, commanderFor.get(r.id));
+    for (const r of bands) {
+      if (out.has(r.id)) continue;
+      const g = nearestFreeGeneral(state, getWorld(), r.toRegionId, now, new Set(out.values()));
+      if (g) out.set(r.id, g.id);
+    }
+    return out;
+  }
+
+  /** Who would hold against this raid if it arrived now: a General, or (null) the Militia Captain. */
+  function defenderNow(raid) {
+    return edictCommander(getState(), defenders(raid).get(raid.id)); // Lone Banner: the Militia Captain holds every defense
   }
 
   function onArrive(raid) {
@@ -157,6 +197,7 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     const { announced, arrived } = res;
     for (const raid of announced) onAnnounce(raid);
     for (const raid of arrived) onArrive(raid);
+    for (const raid of res.calledOff) onCalledOff(raid);
     if (res.streakEnded) services.goals?.onStreakEnded(res.streakEnded); // PLAN-PHASE4 §4B: the window ran out
     // the countdown in each incoming toast, once a second
     const sec = Math.floor(state.frontier ? state.frontier.activeSec : 0);
@@ -166,14 +207,14 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     }
   }
 
-  /** The incoming raid on a region (for its card), or null: { raid, secondsLeft, text, estimate }. */
+  /** The incoming raid on a region (for its card), or null: { raid, secondsLeft, waiting, byName, estimate }. */
   function incomingOn(regionId) {
     const state = getState();
     const raid = ((state.frontier && state.frontier.incoming) || []).find((r) => r.toRegionId === regionId);
     if (!raid) return null;
     let estimate = null;
     try { estimate = estimateDefense(state, getWorld(), regionId, raid, { general: defenderNow(raid), nowMs: Date.now() }); } catch { estimate = null; }
-    return { raid, secondsLeft: secondsLeft(raid), byName: theFaction(getWorld().factions[raid.faction]), estimate };
+    return { raid, secondsLeft: secondsLeft(raid), waiting: !!raid.waiting, byName: theFaction(getWorld().factions[raid.faction]), estimate };
   }
 
   /**
@@ -187,7 +228,7 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
     let pair = null;
     let faction = null;
     for (const r of rivals) {
-      const p = r.pairs.find((x) => toRegionId == null || x.to === toRegionId);
+      const p = r.pairs.find((x) => (toRegionId == null || x.to === toRegionId) && canBuildDefenseArena(world, state.owner, x.to, r.faction));
       if (p) { pair = p; faction = r.faction; break; }
     }
     if (!pair) return null;

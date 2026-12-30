@@ -67,6 +67,13 @@ test('a tower is arrows; a lost War Camp is a retake', () => {
   assert.match(defeatTip(c, world, all), /^Your troops fell retaking your War Camp: all 30 of them\. Leave troops at home/);
 });
 
+test('an attack cut off for good (PLAN-PHASE22 22H) says so before anything else', () => {
+  const b = battleWith(['camp', 'keep'], [-1, 0]);
+  casualty(b, 0, 64, 2, 1);
+  b.cutOffAt = 40;
+  assert.match(defeatTip(b, world, all), /^With the War Camp gone no road led out/);
+});
+
 test('with no site standing out, the tip falls back to the battle\'s shape', () => {
   const spread = battleWith(['camp', 'keep', 'village', 'hamlet'], [-1, 0, 2, 3]);
   for (const id of [1, 2, 3]) casualty(spread, 0, 20, 2, id);

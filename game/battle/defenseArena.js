@@ -181,25 +181,29 @@ function placeCamp(world, owners, region, attacker, fromRegionId, halo, pocketIn
 
 const buildableCache = new WeakMap();
 
+function hasWayIn(world, owners, regionId, attacker, busy) {
+  try {
+    const region = world.regions[regionId];
+    if (!region || owners[regionId] !== PLAYER_OWNER || !Array.isArray(world.tiles) || !world.tiles.length) return false;
+    const pocket = keepPocket(world, region);
+    return !!landingCamp(world, region, attacker, pocket) || !!placeCamp(world, owners, region, attacker, -1, raiderHalo(world, owners, region, attacker, busy), pocket, busy);
+  } catch { return false; }
+}
+
 /**
  * Can a raid by `attacker` on the player's region be fought here at all? True when the region is the player's and the raider has
  * land touching it (or within a short strip over mountains). Cached per world, ownership and raider: the scheduler asks often.
+ * `busy` (optional: what other battles hold, see busyKey): the raider's regions being fought over are no way in; that answer is not cached.
  * @returns {boolean}
  */
-export function canBuildDefenseArena(world, owners, regionId, attacker) {
+export function canBuildDefenseArena(world, owners, regionId, attacker, busy = null) {
+  const held = normalizeBusy(busy);
+  if (held.regions.size) return hasWayIn(world, owners, regionId, attacker, held);
   let perWorld = buildableCache.get(world);
   if (!perWorld) buildableCache.set(world, (perWorld = new Map()));
   const key = `${regionId}|${attacker}|${owners.join(',')}`;
   if (perWorld.has(key)) return perWorld.get(key);
-  let ok = false;
-  try {
-    const region = world.regions[regionId];
-    if (region && owners[regionId] === PLAYER_OWNER && Array.isArray(world.tiles) && world.tiles.length) {
-      const busy = normalizeBusy(null);
-      const pocket = keepPocket(world, region);
-      ok = !!landingCamp(world, region, attacker, pocket) || !!placeCamp(world, owners, region, attacker, -1, raiderHalo(world, owners, region, attacker, busy), pocket, busy);
-    }
-  } catch { ok = false; }
+  const ok = hasWayIn(world, owners, regionId, attacker, held);
   if (perWorld.size > 4000) perWorld.clear();
   perWorld.set(key, ok);
   return ok;

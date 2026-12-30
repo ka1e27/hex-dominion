@@ -73,11 +73,13 @@ function centroidDist(world, a, b) {
 /**
  * The free General nearest the region (a defense's commander when the raid is announced, DESIGN §10.11): by the distance from
  * where each last fought (the start region if it has not), ties to the higher level. null when none is free.
+ * `except` (a Set of ids): Generals already promised to another defense.
  */
-export function nearestFreeGeneral(state, world, regionId, nowMs) {
+export function nearestFreeGeneral(state, world, regionId, nowMs, except = null) {
   let best = null;
   let bestKey = null;
   for (const g of freeGenerals(state, nowMs)) {
+    if (except && except.has(g.id)) continue;
     const from = g.regionId != null && world.regions[g.regionId] ? g.regionId : world.startRegion ?? 0;
     const key = [isStranded(g, world, regionId) ? Infinity : centroidDist(world, from, regionId), -g.level];
     if (!bestKey || key[0] < bestKey[0] - 1e-9 || (Math.abs(key[0] - bestKey[0]) <= 1e-9 && key[1] < bestKey[1])) { best = g; bestKey = key; }

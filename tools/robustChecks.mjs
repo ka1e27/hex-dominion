@@ -1374,8 +1374,12 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       await t.page.eval(() => { window.__hd.state.settings.leaderVoices = false; });
       ok(await news() === 'merchant' && await t.waitFor(() => !!document.querySelector('.toast.is-event:not(.is-out) .toast-action'), 6000), 'robust 12: a merchant makes an offer');
       const goldDot = () => !!document.querySelector('.hud-council .hud-dot')?.getClientRects().length; // (PLAN-PHASE21 21B)
-      await t.page.eval(() => window.__hd.away(1));
-      ok(await t.waitFor(() => !window.__hd.services.ui.welcome.el.hidden, 4000) && await t.clickSel('.welcome-collect') && await t.waitFor(goldDot, 4000), 'robust 12: back from an hour away, the gold waits for the War Council');
+      // locked while a Relic's moment played: the card waits for its end (PLAN-PHASE22 22I: both were written over one another)
+      const early = await t.page.eval(() => { const { ui } = window.__hd.services; ui.relicClaim.play({ name: 'Seer', text: 'A trial' }); window.__hd.away(1); return { card: !ui.welcome.el.hidden, claim: ui.relicClaim.playing }; });
+      const both = () => { const { ui } = window.__hd.services; return !ui.welcome.el.hidden && ui.relicClaim.playing; };
+      let over2 = early.card; for (let k = 0; k < 10 && !over2; k++) { over2 = await t.page.eval(both); await sleep(150); }
+      ok(early.claim && !over2, 'robust 12: back from an hour away in the middle of a Relic\'s moment, the Welcome card is not under it');
+      ok(await t.waitFor(() => !window.__hd.services.ui.welcome.el.hidden, 12000) && await t.clickSel('.welcome-collect') && await t.waitFor(goldDot, 4000), 'robust 12: back from an hour away, the gold waits for the War Council');
       await t.page.eval(async () => { await window.__hd.challenge.loadKit(); await window.__hd.challenge.play('scenario', 'gatekeeper'); });
       ok(await t.waitFor(() => window.__hd.challenge.active && window.__hd.scene === 'world', 15000), 'robust 12: a challenge begins');
       const rich = await t.page.eval(async () => { const hd = window.__hd; hd.grantGold(5000); const { levelsInReach } = await import(new URL('game/app/bestValue.js', document.baseURI).href); return levelsInReach(hd.state, hd.world); });

@@ -428,7 +428,20 @@ function swearVendettas(state, world, t, announced) {
   }
 }
 
-function processArrivals(state, world, t, arrived) {
+/**
+ * A band on the march whose faction no longer has a way into the region (the player took the land it came from) turns back: it was never fought, so the
+ * realm's gentle first raid is still to come, the region is not at rest, and a band thinned by Deserters is still owed. A Vendetta's Grudge cools by
+ * itself (tickGrudges).
+ */
+function callOff(state, raid) {
+  const f = ensureFrontier(state);
+  f.stats.raids = Math.max(0, f.stats.raids - 1);
+  if (raid.vendetta) f.stats.vendettas = Math.max(0, (f.stats.vendettas || 0) - 1);
+  delete f.cooldown[raid.toRegionId];
+  if (raid.deserted && state.worldEvents && !state.worldEvents.deserters) state.worldEvents.deserters = { faction: raid.faction };
+}
+
+function processArrivals(state, world, t, arrived, calledOff) {
   const f = ensureFrontier(state);
   if (!f.incoming.length) return;
   const busy = busyFromState(state, world);
@@ -441,12 +454,16 @@ function processArrivals(state, world, t, arrived) {
   for (const r of arrived) busy.regions.add(r.toRegionId);
   const keep = [];
   for (const raid of [...f.incoming].sort((a, b) => a.arriveAt - b.arriveAt || a.id - b.id)) {
+    if (state.owner[raid.toRegionId] !== PLAYER_FACTION) continue; // the region fell or changed hands: nothing left to raid
+    if (!canBuildDefenseArena(world, state.owner, raid.toRegionId, raid.faction)) { callOff(state, raid); calledOff.push(raid); continue; }
     if (raid.arriveAt > t + 1e-9) { keep.push(raid); continue; }
-    if (state.owner[raid.toRegionId] !== PLAYER_FACTION) continue; // the region fell or changed hands: the raid is called off
     const region = world.regions[raid.toRegionId];
     const keepBusy = region && busy.sites.has(busyKey(world, region.keep));
-    if (running >= FRONTIER.maxBattles || busy.regions.has(raid.toRegionId) || keepBusy) {
+    // PLAN-PHASE22 22F: nor while the only land it could come from is itself being fought over (its battle could not be built, and the band was gone without a word)
+    if (running >= FRONTIER.maxBattles || busy.regions.has(raid.toRegionId) || keepBusy
+      || !canBuildDefenseArena(world, state.owner, raid.toRegionId, raid.faction, busy)) {
       raid.arriveAt = t + FRONTIER.holdRetrySec; // waits at the border until there is room
+      raid.waiting = true;
       keep.push(raid);
       continue;
     }
@@ -463,25 +480,27 @@ function processArrivals(state, world, t, arrived) {
  * incoming-or-fought raids and FRONTIER.maxBattles battles, and the per-region cooldown.
  *   - `announced`: raids that set out (show the toast, the marching war band); each is now in `state.frontier.incoming`
  *   - `arrived`: raids at the border: call defenseRunFor and manager.start for each (they are no longer in `incoming`). A raid
- *     whose region is busy or with 3 battles running waits FRONTIER.holdRetrySec and arrives later.
+ *     whose region is busy, whose only way in is being fought over, or with 3 battles running waits FRONTIER.holdRetrySec and arrives later (`waiting`).
+ *   - `calledOff`: bands that turned back because their faction has no way into the region any more (PLAN-PHASE22 22F): tell the player
  * @param {import('./state.js').GameState} state MUTATED (state.frontier)
  * @param {import('../world/generate.js').World} world
  * @param {number} nowMs wall clock (the scheduler runs on active seconds; militia fill for target choice is read at nowMs)
  * @param {number} activeDt active seconds since the last call
  * @param {{ holdRaids?: boolean, holdVendettas?: boolean }} [opts] Phase 10A (the shell's pacer): no NEW raid / Vendetta sets out while held (the first of
  *   each waits for its turn among the first hour's new systems); everything else (arrivals, Grudges, the streak) runs as usual
- * @returns {{ announced: import('./frontierState.js').Raid[], arrived: import('./frontierState.js').Raid[] }}
+ * @returns {{ announced: import('./frontierState.js').Raid[], arrived: import('./frontierState.js').Raid[], calledOff: import('./frontierState.js').Raid[] }}
  */
 export function tickFrontier(state, world, nowMs, activeDt, opts = {}) {
   const f = ensureFrontier(state);
   const announced = [];
   const arrived = [];
+  const calledOff = [];
   const end = f.activeSec + Math.max(0, Number.isFinite(activeDt) ? activeDt : 0);
   for (let guard = 0; f.nextCheckAt <= end && guard < 2000; guard++) {
     const at = Math.max(f.nextCheckAt, f.activeSec);
     f.activeSec = at;
     tickGrudges(state, world); // PLAN-PHASE4 §4D: Grudges cool with active time; a Vendetta whose target fell is called off
-    processArrivals(state, world, at, arrived);
+    processArrivals(state, world, at, arrived, calledOff);
     if (edictMods(state).raids && !opts.holdVendettas) swearVendettas(state, world, at, announced); // Peace of the Crowns: no Vendettas either
     if (!opts.holdRaids) rollRaids(state, world, at, announced, nowMs);
     f.nextCheckAt = at + FRONTIER.checkSec;
@@ -489,9 +508,9 @@ export function tickFrontier(state, world, nowMs, activeDt, opts = {}) {
   if (f.nextCheckAt <= end) f.nextCheckAt = end + FRONTIER.checkSec;
   f.activeSec = end;
   tickGrudges(state, world);
-  processArrivals(state, world, end, arrived);
+  processArrivals(state, world, end, arrived, calledOff);
   const streakEnded = tickStreak(state); // PLAN-PHASE4 §4B: the streak runs out on the same active clock ({ was, reason } or null)
-  return { announced, arrived, streakEnded };
+  return { announced, arrived, calledOff, streakEnded };
 }
 
 // --- Defense runs ---------------------------------------------------------------------------------------------------------
@@ -722,17 +741,21 @@ export function resolveAway(state, world, awayMs, nowMs, opts = {}) {
   }
   events.sort((a, b) => a.atMs - b.atMs || a.faction - b.faction);
   const maxLosses = away > cfg.lossAfterMs ? Math.min(cfg.maxLossesPerAbsence, Math.ceil(away / cfg.lossWindowMs)) : 0;
+  // PLAN-PHASE22 22E: the battles running at the departure stand still until the player is back, and what they hold is not raided (as in processArrivals)
+  const { sites } = busyFromState(state, world);
+  const fought = new Set((Array.isArray(state.battles) ? state.battles : []).filter(Boolean).map((r) => r.regionId));
+  const free = (id) => !fought.has(id) && !(world.regions[id] && sites.has(busyKey(world, world.regions[id].keep)));
   const cooldownMs = {}; // the rest of a region just raided (DESIGN 10.1): what was left of it at the departure counts, and what is left of it now
   for (const [id, until] of Object.entries(f.cooldown)) cooldownMs[id] = (until - f.activeSec) * 1000;
   let lastLoss = null;
   for (const ev of events.slice(0, cfg.maxRaidsPerAbsence)) {
     let pair = null;
-    if (ev.fixed && state.owner[ev.fixed.toRegionId] === PLAYER_FACTION && state.owner[ev.fixed.fromRegionId] === ev.faction) {
+    if (ev.fixed && free(ev.fixed.toRegionId) && state.owner[ev.fixed.toRegionId] === PLAYER_FACTION && state.owner[ev.fixed.fromRegionId] === ev.faction) {
       pair = { from: ev.fixed.fromRegionId, to: ev.fixed.toRegionId };
     } else {
       const rival = borderingRivals(state, world).find((x) => x.faction === ev.faction);
       if (!rival) continue;
-      const ok = rival.pairs.filter((p) => !((cooldownMs[p.to] ?? -Infinity) > ev.atMs) && canBuildDefenseArena(world, state.owner, p.to, ev.faction));
+      const ok = rival.pairs.filter((p) => free(p.to) && !((cooldownMs[p.to] ?? -Infinity) > ev.atMs) && canBuildDefenseArena(world, state.owner, p.to, ev.faction));
       if (!ok.length) continue;
       const tos = [...new Set(ok.map((p) => p.to))].sort((a, b) => a - b);
       const to = pickTarget(state, tos, departMs + ev.atMs);

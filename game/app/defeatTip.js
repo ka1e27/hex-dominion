@@ -81,6 +81,7 @@ export function afterActionLine(battle, world, usable) {
  * @returns {string|undefined}
  */
 export function defeatTip(battle, world, usable, { canBuy = true } = {}) {
+  if (battle.cutOffAt != null) return 'With the War Camp gone no road led out of what you still held. Leave troops in the War Camp when you send.'; // PLAN-PHASE22 22H
   const line = afterActionLine(battle, world, usable);
   if (line) return line;
   // the forts' line only when forts did cost a share of the losses (a fort elsewhere in the region is not why the attack failed)

@@ -187,6 +187,7 @@ export function sanitizeFrontier(raw) {
       };
       if (r.deserted === true) raid.deserted = true; // Phase 8: the Deserters event weakened this raid
       if (r.landing === true) raid.landing = true; // PLAN-PHASE12: a raider's war band coming by sea
+      if (r.waiting === true) raid.waiting = true; // PLAN-PHASE22 22F: held at the border by a battle
       // a Vendetta (PLAN-PHASE4 §4D) keeps its flag: { faction, leader }
       if (r.vendetta && typeof r.vendetta === 'object' && r.vendetta.faction === r.faction) {
         raid.vendetta = { faction: r.faction, leader: typeof r.vendetta.leader === 'string' ? r.vendetta.leader.slice(0, 60) : '' };

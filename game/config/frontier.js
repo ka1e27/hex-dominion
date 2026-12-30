@@ -205,3 +205,9 @@ export const STEWARD = Object.freeze({
     powers: Object.freeze(['bulwark', 'levy', 'firestorm', 'march']), reserve: 0.2,
   }),
 });
+
+// An ATTACK the steward leads that stands still (PLAN-PHASE22 22J). A full keep behind its walls never gives 2 : 1, so four Generals in ten stood before the last
+// one for ever. `afterSec` after its last attack, with nothing of its own threatened, it begins to count its reserves in and to take smaller odds: `odds` after
+// `rampSec` more, and `wearOdds` when its settlements bring up more strength than theirs (a wave that breaks on the walls then still wins the war).
+// 446 fights of 24 campaigns led alone for up to 15 minutes: won 44 % -> 74 %, lost 15 % -> 17 %, never decided 41 % -> 9 %.
+export const STEWARD_PATIENCE = Object.freeze({ afterSec: 20, rampSec: 30, odds: 1.1, wearOdds: 0.7 });

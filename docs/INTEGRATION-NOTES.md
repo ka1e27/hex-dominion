@@ -1695,3 +1695,15 @@ number that floats up once). The section `still` compares pictures dot for dot: 
 ## The page itself never zooms (PLAN-PHASE21 21D)
 `body, body * { touch-action: pan-x pan-y; }` (base.css) is the whole rule. A `touch-action: auto` or `manipulation` anywhere lets two fingers zoom the page; the section `phone` looks for one.
 The other way to a zoomed page is an iPhone's own: a touched field with letters under 16 px. On a touch screen of 320 px or more every `textarea` and `select` has at least 16 (a11y.css, last in the cascade); a list's longest entry has to fit at that size (`textaudit` narrow, upright, sideways); a new text field goes on that list, and `phone` looks.
+
+## Raids that wait or turn back, absences, and battles left alone (PLAN-PHASE22 22C, 22E-22J)
+- `tickFrontier` returns `calledOff` beside `announced` and `arrived`: bands whose faction has no way into the region any more; `app/frontierLoop.js` tells of them under an id of their own (`raid-off-<id>`: a notice updated in place keeps its
+  old button). A band held up by a battle has `raid.waiting` (saved); `incomingOn(regionId)` passes it on to the card.
+- `canBuildDefenseArena(world, owners, regionId, attacker, busy)`: with `busy` it answers for this moment and is not cached.
+- Which General stands against which band is decided in one place, `defenders(raid)` in `app/frontierLoop.js`: ask it, not `nearestFreeGeneral`, or two bands count on the same one.
+- `resolveAway` spares what `state.battles` holds. Whoever starts another kind of battle: put it there, with its `regionId`.
+- `mendClock(state, nowMs)` (`meta/clockGuard.js`) runs at the start of `runProsperity` (boot, return, every 5 s). A new wall-clock moment in the state belongs there too.
+- `battle.cutOffAt` is there only while an attack is cut off for good (`battle/routing.js cutOffForGood`); the defeat card reads it. `rallyForNothing` (`battle/powers.js`) is asked by the interface only: the sim still spends such a Rally,
+  so that saved battles and scripted ones go as they went.
+- The steward's scratch state (`battle.steward`) has `lastAct`, the time of its last attack: with none it starts to count from the first look.
+- What comes up by itself and locks the page waits for `services.pendingWelcome`'s conditions in `settleAbsence` (main.js): the replay, the ending, a Relic's and a Duo Boon's moment. A new full-screen moment belongs on that list.

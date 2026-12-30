@@ -15,6 +15,7 @@ import {
 import { militiaFill } from '../meta/militia.js';
 import { generalById, recruitChampion } from '../meta/generalsState.js';
 import { FRONTIER, FORTS } from '../config/frontier.js';
+import { canBuildDefenseArena } from '../battle/defenseArena.js';
 import { createBattle, step, issue } from '../battle/sim.js';
 import { think } from '../battle/ai.js';
 import { stewardDecide } from '../battle/steward.js';
@@ -237,6 +238,77 @@ test('a raid on a region that fell meanwhile is called off', () => {
   for (let i = 0; i < 200; i++) arrived = arrived.concat(tickFrontier(state, world, 0, 1).arrived);
   assert.ok(!arrived.some((r) => r.id === raid.id));
   assert.ok(!state.frontier.incoming.some((r) => r.id === raid.id));
+});
+
+/** A realm with a band on the march to a region that its faction can reach out of one region only: { world, state, raid, from, to }. */
+function oneWayIn(extra = {}) {
+  const { world, state } = realm(5);
+  for (const { faction, pairs } of borderingRivals(state, world)) for (const { from, to } of pairs) {
+    if (!canBuildDefenseArena(world, state.owner, to, faction) || canBuildDefenseArena(world, state.owner, to, faction, { regions: [from] })) continue;
+    const t = state.frontier.activeSec;
+    const raid = { id: 7, faction, fromRegionId: from, toRegionId: to, announcedAt: t, arriveAt: t + 45, strength: 10, depth: 2, first: true, ...extra };
+    if (extra.vendetta) raid.vendetta = { faction, leader: 'Khan Bokbek' };
+    state.frontier.incoming = [raid];
+    state.frontier.cooldown[to] = t + 45 + FRONTIER.regionCooldownSec;
+    state.frontier.stats.raids = 1;
+    return { world, state, raid, from, to };
+  }
+  throw new Error('no such region in the world of seed 5');
+}
+
+test('a band whose only way in is being fought over waits until that battle is over: it was gone without a word (PLAN-PHASE22 22F)', () => {
+  const { world, state, raid, from, to } = oneWayIn();
+  state.frontier.nextCheckAt = 1e9; // no other raid
+  state.battles = [{ id: 1, kind: 'attack', regionId: from, battle: { arena: { sites: [] } } }];
+  for (let i = 0; i < 90; i++) {
+    const r = tickFrontier(state, world, i, 1);
+    assert.deepEqual([r.arrived.length, r.calledOff.length], [0, 0], `second ${i}`);
+    assert.equal(!!raid.waiting, i >= 44, 'it waits from its arrival on');
+  }
+  assert.deepEqual(state.frontier.incoming.map((r) => [r.id, r.waiting]), [[7, true]], 'it stands at the border');
+  assert.equal(sanitizeFrontier(JSON.parse(JSON.stringify(state.frontier))).incoming[0].waiting, true, 'after a reload too');
+  state.battles = [];
+  let come = [];
+  for (let i = 0; i < 6 && !come.length; i++) come = tickFrontier(state, world, 90 + i, 1).arrived;
+  assert.deepEqual(come.map((r) => r.id), [7], 'the battle lost: it comes');
+  assert.equal(defenseRunFor(state, world, raid, undefined, { nowMs: 0 }).regionId, to, 'and its battle can be built');
+});
+
+test('a band with no way in any more turns back at once and is told: nothing it stood for is used up (PLAN-PHASE22 22F)', () => {
+  const { world, state, raid, from, to } = oneWayIn({ deserted: true });
+  conquer(state, world, from, 0);
+  state.frontier.nextCheckAt = 1e9; // no new raid in the same tick
+  const r = tickFrontier(state, world, 0, 1);
+  assert.deepEqual([r.arrived, r.calledOff, state.frontier.incoming], [[], [raid], []]);
+  assert.equal(state.frontier.stats.raids, 0, "the realm's gentle first raid is still to come");
+  assert.equal(state.frontier.cooldown[to], undefined, 'a region that was not attacked is not at rest');
+  assert.deepEqual(state.worldEvents.deserters, { faction: raid.faction }, 'the band thinned by Deserters is still owed');
+  const second = oneWayIn({ first: false, vendetta: true });
+  second.state.frontier.stats.raids = 4;
+  second.state.frontier.stats.vendettas = 2;
+  second.state.frontier.nextCheckAt = 1e9;
+  conquer(second.state, second.world, second.from, 0);
+  assert.equal(tickFrontier(second.state, second.world, 0, 1).calledOff.length, 1);
+  assert.deepEqual([second.state.worldEvents.deserters, second.state.frontier.stats.raids, second.state.frontier.stats.vendettas], [null, 3, 1]);
+});
+
+test('every band that arrives has a battle to fight, whatever the player attacks or takes meanwhile (PLAN-PHASE22 22F)', () => {
+  let fought = 0; let waited = 0; let back = 0;
+  for (const taken of [false, true]) {
+    const { world, state: base } = realm(5);
+    for (const { faction, pairs } of borderingRivals(base, world)) for (const { from, to } of pairs) {
+      if (!canBuildDefenseArena(world, base.owner, to, faction)) continue;
+      const state = structuredClone(base);
+      const t = state.frontier.activeSec;
+      state.frontier.nextCheckAt = 1e9;
+      state.frontier.incoming = [{ id: 7, faction, fromRegionId: from, toRegionId: to, announcedAt: t, arriveAt: t + 1, strength: 10, depth: 2, first: false }];
+      if (taken) conquer(state, world, from, 0); else state.battles = [{ id: 1, kind: 'attack', regionId: from, battle: { arena: { sites: [] } } }];
+      const r = tickFrontier(state, world, 0, 2);
+      waited += state.frontier.incoming.length; back += r.calledOff.length;
+      for (const raid of r.arrived) { assert.equal(defenseRunFor(state, world, raid, undefined, { nowMs: 0 }).regionId, to); fought += 1; }
+    }
+  }
+  assert.ok(fought > 10 && waited > 0 && back > 0, `${fought} fought, ${waited} waited, ${back} turned back`);
 });
 
 test('determinism: the same seed and the same calls announce the same raids (also with big time steps)', () => {
@@ -473,6 +545,30 @@ test('away: raids still marching when the game closed are resolved first; the re
   assert.equal(awayReportText(fell, world),
     `While you were away: 2 attacks repelled at ${world.regions[3].name} and ${world.regions[4].name}. ${world.regions[2].name} was occupied by the ${world.factions[3].name}: retake it.`);
   assert.equal(awayReportText({ raids: [] }, world), '');
+});
+
+test('away: what a battle still running holds is not raided (PLAN-PHASE22 22E): the region being defended was occupied while its defense stood in the tray', () => {
+  const { world, state: base } = realm(5);
+  const busy = new Set();
+  for (const { faction, pairs } of borderingRivals(base, world)) for (const { from, to } of pairs) {
+    if (busy.has(to) || world.regions[to].tier === 0 || !canBuildDefenseArena(world, base.owner, to, faction)) continue;
+    busy.add(to);
+    let raided = 0; let lostFree = 0;
+    for (const [n, battle] of [[0, null], [1, {}], [2, { result: 'win' }], [3, 'keep']]) for (let k = 0; k < 6; k++) {
+      const state = structuredClone(base);
+      state.frontier.rng = 100 * k;
+      if (k % 2) state.frontier.incoming.push({ id: 99, faction, fromRegionId: from, toRegionId: to, depth: 2, arriveAt: state.frontier.activeSec + 10 }); // a band already on its way there
+      const run = defenseRunFor(state, world, { id: 1, faction, fromRegionId: from, toRegionId: to, depth: 2, first: false }, undefined, { nowMs: 0 });
+      if (n) state.battles = [{ ...run, id: 1, battle: { ...run.battle, result: battle.result ?? null }, regionId: n === 3 ? from : run.regionId }]; // (3: an attack next door whose arena holds this region's keep)
+      const report = resolveAway(state, world, 8 * HOUR, 8 * HOUR, { odds: () => 0 });
+      const hits = report.raids.filter((r) => r.toRegionId === to).length;
+      if (!n) { raided += hits; lostFree += report.lost.includes(to) ? 1 : 0; continue; }
+      assert.deepEqual([hits, state.owner[to]], [0, 0], `${world.regions[to].name}, ${n === 1 ? 'being defended' : n === 2 ? 'its defense won, the card not yet closed' : 'its keep in another battle'}`);
+    }
+    if (busy.size === 1) assert.ok(raided > 0, 'with no battle there it is raided');
+    if (busy.size >= 4) break;
+  }
+  assert.ok(busy.size >= 3);
 });
 
 test('away: a region just raided has its rest on both sides of the absence too (DESIGN 10.1, PLAN-PHASE20 20B)', () => {

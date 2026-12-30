@@ -84,6 +84,7 @@ import { offlineCapHours } from './app/income.js';
 import { CROWN_TEXTS } from './app/crownCopy.js';
 import { createLeaderVoice } from './meta/leaders.js';
 import { baselineProsperity, updateProsperity } from './meta/prosperity.js';
+import { mendClock } from './meta/clockGuard.js';
 import { chronicleOnProsperity } from './meta/chronicle.js';
 import { PLAYER_FACTION } from './meta/state.js';
 import { archipelagoFor } from './world/archipelago.js'; // dev: __hd.seaRealm (Phase 12)
@@ -123,6 +124,7 @@ function getStorage() {
 /** The one door every prosperity tick goes through: the level-ups, and the realm's story hears about a first Prosperity III (Keepsakes). The story can never break the tick. */
 let prosperityHook = null; // Phase 4: the Bounty Board hears every level-up (app/goals.js onProsperity), once the services exist
 function runProsperity(state, world, now) {
+  mendClock(state, now); // PLAN-PHASE22 22G: a clock put back
   const ups = updateProsperity(state, world, now);
   if (ups.length) {
     try { chronicleOnProsperity(state, world, ups, { t: now }); } catch (err) { console.warn('[chronicle] prosperity line skipped:', err); }
@@ -1449,7 +1451,8 @@ function boot() {
       };
       // PLAN-PHASE20 20D: never over the ending or "Watch your conquest", which hide this whole layer (styles/components/crown.css): the card could not be seen,
       // and nothing else could be pressed. It waits until the map is back (scenes/world.js showHeldWelcome).
-      if (sceneManager.name === 'world' && !document.documentElement.hasAttribute('data-ending')) worldScene.showWelcome(w);
+      // Nor under a Relic's or a Duo Boon's moment, which lies over it for four seconds, the words of both on one another (PLAN-PHASE22 22I).
+      if (sceneManager.name === 'world' && !document.documentElement.hasAttribute('data-ending') && !ui.relicClaim.playing && !ui.duoReveal.playing) worldScene.showWelcome(w);
       // PLAN-PHASE17 17I: a card still waiting for the map (Continue went into a battle) takes this absence too; it used to be replaced by it
       else services.pendingWelcome = services.pendingWelcome && services.pendingWelcome.epoch === w.epoch ? mergeWelcome(services.pendingWelcome, w) : w;
     } else if (ups.length) {

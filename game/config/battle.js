@@ -62,6 +62,8 @@ export const BATTLE = Object.freeze({
   // 2.5% of frontier regions (16% of conquest states have one) cannot be attacked until another neighbour is taken. Measured over
   // 20,064 conquest states: blocked frontier regions 3815 of 146187 (off) against about 0.1% (on).
   approachCrossesMountains: true,
+  // An attack whose War Camp and squads are gone, and whose last settlements no road leads to or from, is lost after this long (it would never end)
+  cutOffSec: 10,
   corridorKeepPenalty: 40,   // and a foreign tile on the keep's tile or next to it costs this much more: a strip hugging the keep reads as a highway
 });
 

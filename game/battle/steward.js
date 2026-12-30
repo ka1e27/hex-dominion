@@ -8,12 +8,13 @@
 //      itself threatened; a small site it cannot save is evacuated into the keep instead of thrown away (stalwart and up)
 //   3. pull surplus troops from small settlements into the keep and forts while it is quiet (stalwart and up)
 //   4. retake / attack only with clear odds: style.retake (1.5x) in a defense, style.attackOdds (2x) in an attack, so it never
-//      sends into a losing fight; in a defense the keep never leaves its walls
+//      sends into a losing fight; in a defense the keep never leaves its walls. An ATTACK that has stood still takes smaller odds
+//      (config STEWARD_PATIENCE), or a General sent out alone would stand before the last keep for ever
 //   5. it never retreats (only the player can)
 // Styles (FRONTIER STEWARD table in config/frontier.js): 'captain' (the weak Militia Captain: slow, short-sighted, no evacuation),
 // 'stalwart' (the strong default), and the Phase-2 variants 'bold', 'cunning', 'swift'.
 import { BATTLE, POWERS, SITE_TYPES } from '../config/battle.js';
-import { STEWARD } from '../config/frontier.js';
+import { STEWARD, STEWARD_PATIENCE } from '../config/frontier.js';
 import { GENERALS } from '../config/generals.js';
 import { abilityAdvice } from './abilities.js';
 import { towerRangeMult, powersBlocked } from './features.js';
@@ -173,6 +174,17 @@ function threats(battle, t) {
   return { threat: out, enRoute };
 }
 
+/** Do our settlements bring up more strength than theirs? Then a wave that breaks on the walls still wins the war. */
+function outgrows(battle) {
+  let ours = 0;
+  let theirs = 0;
+  for (const s of battle.sites) {
+    if (s.owner === PLAYER_OWNER) ours += s.growth * unitOf(battle, s.owner);
+    else theirs += s.growth * unitOf(battle, s.owner) * siteDefence(s);
+  }
+  return ours > theirs;
+}
+
 function canUse(battle, power, t) {
   const level = battle.player.powers?.[power] || 0;
   return level >= 1 && t >= (battle.cooldowns[power] ?? 0) && !powersBlocked(battle); // Holy Ground: no powers
@@ -231,9 +243,13 @@ export function stewardThink(battle, t, memo, p) {
     const deficit = (th.strength * margin) / unit - garrison;
     if (deficit > 0) need.set(site.id, deficit);
   }
+  // An attack that stands still is safe and never won: with nothing threatened and no attack sent for a while, the steward counts its reserves in and takes
+  // smaller odds (PLAN-PHASE22 22J). `still` 0..1 is how far that has gone.
+  if (memo.lastAct == null || need.size > 0) memo.lastAct = t;
+  const still = defense ? 0 : Math.max(0, Math.min(1, (t - memo.lastAct - STEWARD_PATIENCE.afterSec) / STEWARD_PATIENCE.rampSec));
   const holdBack = (site) => {
     if (defense && keep && site.id === keep.id) return site.troops; // the keep never leaves its walls
-    let hold = p.reserve * site.troops;
+    let hold = p.reserve * (1 - still) * site.troops;
     const th = threat.get(site.id);
     if (th && th.eta <= p.lookahead) {
       hold = Math.max(hold, Math.min(site.troops, (th.strength * 1.05) / defUnit(battle, site, t + th.eta)));
@@ -343,7 +359,9 @@ export function stewardThink(battle, t, memo, p) {
   }
 
   // 4. Retake / attack with clear odds -----------------------------------------------------------------------------------
-  const odds = defense ? p.retake : p.attackOdds;
+  let odds = defense ? p.retake : p.attackOdds;
+  if (still > 0) odds += (Math.min(odds, STEWARD_PATIENCE.odds) - odds) * still;
+  if (still >= 1 && outgrows(battle)) odds = Math.min(odds, STEWARD_PATIENCE.wearOdds);
   const sources = mine.filter((s) => !need.has(s.id) && avail(s) >= MIN_SQUAD);
   if (sources.length && battle.squads.filter((s) => s.owner === PLAYER_OWNER).length < 12) {
     let best = null;
@@ -372,6 +390,7 @@ export function stewardThink(battle, t, memo, p) {
         if (left <= 0) break;
         left -= send(commands, spent, x.s, best.target, Math.min(avail(x.s), left));
       }
+      memo.lastAct = t; // an attack; help sent home and a power that comes back every 40 s do not count
     }
   }
   return commands;

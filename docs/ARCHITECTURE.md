@@ -508,7 +508,7 @@ The other new state:
 
 ### 10.4 Meta (pure, `game/meta/*`, owned by the sim engineer)
 **`frontier.js`:**
-- `tickFrontier(state, world, nowMs, activeDt) → { announced: [raid], arrived: [raid] }`. It is
+- `tickFrontier(state, world, nowMs, activeDt) → { announced: [raid], arrived: [raid], calledOff: [raid] }`. It is
   seeded and deterministic, and respects grace, rates, caps and cooldowns (DESIGN §10.1).
 - `defenseRunFor(state, world, raid, stats) → BattleRun`.
 - `defenseReward(state, world, run, result) → { gold, renown }`. Renown lands in Phase 2;

@@ -57,20 +57,23 @@
 
 .results-body { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-4); width: 100%; }
 
+/* Two columns as wide as their words (halves of the card broke "+1.16K crown bonus" in two on every phone), their icons under each other (PLAN-PHASE22 22D). */
 .results-stats-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-2) var(--sp-4);
+  grid-template-columns: auto auto;
+  justify-content: space-evenly;
+  gap: var(--sp-2) var(--sp-3);
 }
 .results-stat {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   font-weight: 700;
   font-size: var(--fs-sm);
-  justify-content: center;
+  text-align: left;
 }
-.results-stat:last-child:nth-child(odd) { grid-column: 1 / -1; } /* one left over stands in the middle, not under the left column */
+.results-stat:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; } /* one left over stands in the middle, not under the left column */
 
 .results-tip {
   display: flex;
@@ -90,7 +93,9 @@
 
 @media (max-width: 480px) {
   .results-banner { font-size: var(--fs-2xl); }
-  .results-stats-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 380px) {
+  .results-stats-grid { margin-inline: calc(-1 * var(--sp-2)); }
 }
 
 /* Crowns on the victory card (crownRow.js, size lg) and the first-victory explanation. */
@@ -99,11 +104,6 @@
   font-size: var(--fs-xs);
   color: var(--text-muted);
   text-align: center;
-}
-/* Phones: keep the stat grid two-up so the crown row, the tip and six stats fit on screen. */
-@media (max-width: 480px) {
-  .results-stats-grid { grid-template-columns: 1fr 1fr; gap: var(--sp-2) var(--sp-3); }
-  .results-stat { min-width: 0; }
 }
 
 /* Zero stats ("0 lost", "0 killed") are neutral and muted, never red. */

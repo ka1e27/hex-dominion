@@ -1,4 +1,4 @@
-# Phase 22: Two rules put right
+# Phase 22: Two rules put right, and what could not end
 
 Status: **in work** (branch `claude/phase22-next`, on top of Phase 21, which is live). Lead: the Claude session.
 
@@ -45,3 +45,65 @@ Win chance added by two steps, on the same 3,475 attacks out of 24 campaigns (fo
   fast. Over four dynasties the same: 296 minutes against 284.
 - Also tried: cutting the regrowth as well. Stronger everywhere (+17 points near the start, where nobody asked for it), so not taken.
 - The guide's page "Choosing a fight" says it. Tests: balance.structure (what is cut, what is not, and what the card counts, for every kind of cut on eight worlds).
+- **Unrest was looked at for the same thing and left.** It thins a region the way Sabotage does now, and the card counts it in full. In 120 more campaigns only 84 of 13,584 fights were fought in a thinned region; the card had promised 65 %
+  on average and 83 % were won (five battles each), so nobody is promised too much there.
+
+## 22C. Two war bands never count on the same General
+A Vendetta marches for 90 s and a raid for 45, so a band announced second can arrive first. The General sent when the Vendetta was announced was kept for it in the announcement only: the second band's card counted the same General
+(66 % where the Militia Captain has 48 %, in the test's realm), and if it came first it took them, with another General free farther off. Now each band on the march has a General of its own: the one it was given while that one
+is free, else the free one nearest its region that no other band has, else the Militia Captain; the card and the battle ask the same function (`defenders`, app/frontierLoop.js).
+Tests: app.raidNotice (another General free; none; the game closed in between; a promised General wounded meanwhile); five ways of breaking it, each caught.
+
+## 22D. The victory card's figures stand on one line
+On a phone "+1.16K crown bonus" broke into two lines beside "+2.32K bounty": two equal columns, each as wide as the longer of all the words. The columns are as wide as their own words now and share out what is left. Two lines remain
+only at 320 px and at the "Larger" text size. The text audit looks at it (`textaudit`, 360 px and wider).
+
+## 22E. What a battle holds is not raided in an absence
+A battle stands still while the game is closed. The raids of the absence did not know of it: a region whose defense was running, or won with its card not yet closed, could be "occupied while you were away", and the defense went on in a
+region the player no longer held. In 240 absences of eight hours from such a battle 85 regions fell so; now none does. The same for a region whose keep stands in another battle's arena.
+
+## 22F. A war band never vanishes without a word
+Announced with a countdown and a "Go", 92 of 409 bands in the measurement never came, and nobody was told: the attack the player was fighting next door held the land they would have come from (46 of 215), or the player had taken it
+(46 of 194), and the defense could not be built.
+- The way in is being fought over: the band waits at the border, as it always did for a battle in the region itself, and the notice says "waits outside X until a battle ends". So far it said "arrives in 5 s" over and over.
+- The way in is the player's: the band turns back at once, "The Amber Horde turns back from Lowshire: Fenwall, the way in, is yours." The realm's gentle first raid is still to come, the region is not at rest, a band thinned by Deserters is
+  still owed. A Vendetta ends the same way: a player who sees the way in can take it in 90 s, and that is a fair answer.
+
+## 22G. A clock put back
+Wounds, the militia's refill, a region's tenure and a Harvest Festival are kept as moments of the device's clock. Written while it ran a day ahead, they lay a day in the future once it was right again, and a General "wounded for ten
+minutes" was gone for a day. `mendClock` (meta/clockGuard.js) brings back whatever lies further ahead than it can.
+
+## 22H. Fights that could not end
+- **Cut off.** With the War Camp lost, a hamlet behind mountains can be all that is left: no road out, none in, no troops lost, no end. The battle ran for ever, held one of the three places, and only Retreat ended it. It is lost now after 10 s
+  (`BATTLE.cutOffSec`), and the card says why.
+- **Siege.** When no attack is possible the player's squads may take the plain shortest way, so that a battle can always be won. A road to the keep counted as an attack although its Gate forbids it, so the rule never came in, and the Gate
+  could not be reached. In the two random battles that showed it the player now attacks 8 and 6 times instead of never.
+- **Rally on nothing.** Half of one troop is none: with the other settlements just emptied the horn was blown, nobody marched and 30 s were gone. It is refused now, as with no other settlement at all.
+- The same 1,953 attacks out of 24 campaigns with and without the three: not one ends otherwise. (The test player knows them all; a stuck fight ran into its patience.)
+- **Looked at and left: the enemy's last strike.** A losing enemy throws everything at the player's weakest settlement (Phase 0's `counterpunch`), but often picks one no road leads to, and then does nothing: in a third of the fights it loses.
+  Put right it turned one of 1,952 attacks of the first two dynasties, but in the third a strong army won Penhold 2 times of 5 instead of 5, and "Hold the Line" lost its third star. The odds on the cards are measured without it. Not without a new
+  calibration of them.
+
+## 22I. A Welcome-back card under another one
+Found by the random player (seed 206): the phone wakes while a Relic's or a Duo Boon's moment plays, and the Welcome card opened under it, its words and the moment's on one another for four seconds. It waits now, as it does for the replay and the ending.
+
+## 22J. A General finishes the attack you leave to them
+A player who goes back to the map leaves the battle to its General. In an attack they asked for 2 : 1 odds, and a full keep behind its walls never gives those: with all else taken they stood before it for ever, and the battle held its place in the tray
+until the player came back. Now an attack that has stood still for 20 s, with nothing of its own threatened, is pressed: the reserves come too, the odds asked for fall to 1.1 : 1 in 30 s, and below that when the General's settlements bring up
+more strength than the enemy's. A defense is led as before.
+
+The same 446 fights of 24 campaigns (two dynasties, a patient player's choice of regions), led alone from the first second for up to 15 minutes:
+
+| | won | lost | never decided |
+|---|---|---|---|
+| a General, before | 44.2 % | 15.0 % | 40.8 % |
+| a General, now | 74.0 % | 16.6 % | 9.4 % |
+| the Militia Captain, before | 24.4 % | 32.2 % | 43.4 % |
+| the Militia Captain, now | 45.1 % | 35.9 % | 19.1 % |
+
+- The card promises 89 % for the player's own hand, so leading it oneself is still better. The guide's page on the Steward says so.
+- What stays undecided is still being fought over, or hopeless with one hamlet left; a General never retreats (only the player can).
+- Tried and dropped: gathering everything in the settlement nearest the target first (73.8 % without it, 74.0 % with it); more haste (10 s and 20 s) wins no more and loses Fair fights.
+- The gentlest rule that works, because the user asked for Generals who keep their troops alive: nothing changes while a clear chance is there, or while anything is threatened.
+
+Tests: battle.endings, battle.steward, meta.frontier, app.raidNotice, meta.clockGuard, app.defeatTip; 47 ways of breaking 22E to 22J, each caught by its own check.

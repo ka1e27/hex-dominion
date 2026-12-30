@@ -1148,3 +1148,11 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - Deployed on the user's word (`main` ffa4211, Actions run 52641125669, every check passed at the first attempt): Phase 21 is live since 2026-12-30 01:20 UTC. All 361 files of the live address are those of ffa4211;
     `desktop`, `phone`, `playtest`, the replay on a phone and `robust` part 12 pass on it.
 
+## Round fourteen (Phase 22), begun 2026-12-30: two rules put right, and what could not end (docs/PLAN-PHASE22.md), branch claude/phase22-next
+- The user: "yes, make both changes and keep working". On a branch of its own on top of Phase 21; the live game is not touched.
+  - A squad with no troops leaves the field at once (22A), and Sabotage is worth its price on the deep regions too (22B): both measured on the same fights with and without.
+  - Two war bands never count on the same General (22C); an announced band never vanishes without a word, it waits or turns back and says so (22F, live too: 92 of 409 in the measurement).
+  - A region whose battle was still running could fall in an absence (22E, live too); a clock put back froze wounds and militia for a day (22G, live too).
+  - Attacks that could not end are lost after 10 s, and the way out of a Siege without an attack opens again (22H, live too).
+  - **A General finishes the attack you leave to them** (22J, live too): four in ten stood before the last keep for ever. Of the same 446 fights 74 % are won instead of 44 %.
+  - The Welcome card waits for a Relic's and a Duo Boon's moment (22I); the victory card's figures stand on one line on a phone (22D).

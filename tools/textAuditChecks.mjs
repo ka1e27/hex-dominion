@@ -660,7 +660,13 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
     await t.clickSel('.modal-actions .btn-secondary');
     await sleep(400);
     await q(() => window.__hd.winBattle());
-    if (await waitShown('.results-card', 20000)) { await sleep(1600); await audit('the victory card', '.results-card', '20-victory'); } else ok(false, tag('the victory card'));
+    if (await waitShown('.results-card', 20000)) {
+      await sleep(1600);
+      await audit('the victory card', '.results-card', '20-victory');
+      const figures = await q(() => [...document.querySelectorAll('.results-stat span')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { text: e.textContent, lines: new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size }; }));
+      const broken = figures.filter((f) => f.lines > 1);
+      if (await q(() => innerWidth >= 360 && getComputedStyle(document.documentElement).fontSize === '16px')) ok(figures.length >= 4 && !broken.length, tag(`the victory card: each of its ${figures.length} figures on one line${broken.length ? ` (${broken.map((f) => f.text).join(' | ')})` : ''}`)); // PLAN-PHASE22 22D
+    } else ok(false, tag('the victory card'));
     await t.clickSel('.results-card .results-action');
     if (await waitShown('.is-recruit .modal-panel', 1500)) { // a capital fell: its champion joins
       await audit('the card of a General who joins', '.is-recruit .modal-panel', '22-recruit');

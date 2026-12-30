@@ -16,6 +16,7 @@ import { buildArena } from '../battle/arena.js';
 import {
   createBattle, issue, previewSend, canRoute, routeFor,
 } from '../battle/sim.js';
+import { rallyForNothing } from '../battle/powers.js';
 import { tileAt } from '../battle/runtime.js';
 import { siteKindName } from '../battle/features.js';
 import { PLAYER_OWNER, FREE_FOLK_OWNER } from '../battle/owner.js';
@@ -803,7 +804,8 @@ export function createBattleScene(services) {
     if (siteId == null) { targeting = null; return; }
     const site = battle.sites[siteId];
     if (power === 'bulwark' && site.owner !== PLAYER_OWNER) { refusedPower('Bulwark protects your own settlements.'); return; }
-    if (power === 'rally' && battle.sites.every((s) => s.owner !== PLAYER_OWNER || s.id === siteId)) { refusedPower('Nobody else to call: this is your only settlement.'); return; } // (it would be spent on nothing)
+    const nobody = power === 'rally' && rallyForNothing(battle, PLAYER_OWNER, siteId); // (it would be spent on nothing)
+    if (nobody) { refusedPower(nobody === 'alone' ? 'Nobody else to call: this is your only settlement.' : 'Nobody can march there yet: too few troops.'); return; }
     issue(battle, { type: 'power', owner: PLAYER_OWNER, power, target: siteId });
     targeting = null;
   }
@@ -2365,7 +2367,7 @@ export function createBattleScene(services) {
     switchTo,
     get runId() { return run ? run.id : null; },
     forceWin() {
-      if (!battle || battle.result || phase !== 'live') return;
+      if (!active || !battle || battle.result || phase !== 'live') return; // (left for the map: the view shows no end of a battle there)
       const nowMs = performance.now();
       lastOwnerSnapshot = battle.sites.map((s) => s.owner);
       const flipped = [];
@@ -2378,7 +2380,7 @@ export function createBattleScene(services) {
       beginEndSequence('win', nowMs);
     },
     forceLose() {
-      if (!battle || battle.result || phase !== 'live') return;
+      if (!active || !battle || battle.result || phase !== 'live') return; // (left for the map: the view shows no end of a battle there)
       for (const site of battle.sites) if (site.owner === PLAYER_OWNER) site.owner = -1;
       battle.squads = battle.squads.filter((sq) => sq.owner !== PLAYER_OWNER);
       battle.result = 'lose';

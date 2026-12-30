@@ -175,7 +175,7 @@ export const CODEX_TOPICS = [
     lines: ['Each region you hold keeps a militia that stands in its settlements when it is raided.', 'Losses refill slowly; Muster (Renown) fills a militia at once.'],
     numbers: [['Keep militia', String(FRONTIER.militia.perType.keep)], ['Refills over', mins(FRONTIER.militia.refillMs / 1000)], ['Muster', `${RENOWN.cost.muster} Renown`]] },
   { id: 'steward', group: 'defense', title: 'The Steward', icon: 'gear', seen: raids,
-    lines: ['A defense you do not watch is fought by a Steward: your General if one is posted there, else a militia captain.', 'A better General defends better; you can always jump in and take over.'],
+    lines: ['A battle you do not watch is led by a Steward: your General if one is posted there, else a militia captain. They win less often than you would.', 'A better General does better; you can always jump in and take over.'],
     numbers: [] },
 
   // --- People and rivals ---

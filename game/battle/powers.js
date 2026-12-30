@@ -50,6 +50,17 @@ function anchorPosition(battle, owner) {
 }
 
 /**
+ * Whom a Rally to `target` would call, for the interface to ask before it is spent (PLAN-PHASE22 22H): 'alone' (no other settlement), 'empty' (a road leads there, but
+ * nobody on it has a troop to send), or null: it does something, or no road leads there, which the sim refuses at no cost and says itself.
+ */
+export function rallyForNothing(battle, owner, target) {
+  const others = battle.sites.filter((s) => s.owner === owner && s.id !== target);
+  if (!others.length) return 'alone';
+  const roads = others.filter((s) => canRoute(battle, owner, s.id, target));
+  return roads.length && roads.every((s) => Math.floor(s.troops * POWERS.rally.share) < 1) ? 'empty' : null;
+}
+
+/**
  * Applies a `{type:'power', owner, power, target}` command at time `t`. No-ops silently
  * (locked power, on cooldown, invalid target, or an owner with no power stats) — a rejected
  * power command is not an error, it just does nothing, so replay stays deterministic

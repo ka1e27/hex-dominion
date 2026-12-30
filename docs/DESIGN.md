@@ -230,7 +230,7 @@ better attack and defence; it does not grow faster, so that a siege can still be
     take a closer settlement first".
   - **Rally:** sends only from settlements that have a route.
   - **A battle can always be won:** should no attack at all be possible by this rule, your squads (never the enemy's) take the
-    plain shortest way until one is.
+    plain shortest way until one is. A keep behind its Gate (Siege) may not be attacked, so a road to it does not count as one.
   - **Border marches:** where a region would otherwise leave you no soft target (only the keep
     reachable, or villages walled in behind it), the battle opens a short strip of **neutral
     no-man's-land** (drawn untinted with a dashed edge) so that at least one ordinary
@@ -247,7 +247,7 @@ better attack and defence; it does not grow faster, so that a siege can still be
   and storms nothing.
 - **Win:** capture the enemy keep — every remaining enemy settlement in the region
   surrenders and flips to you in a cascade. **Lose:** you have no settlements and no squads
-  left in the arena. **Retreat** is always available: it ends the battle at once and counts as a lost battle (it breaks the
+  left in the arena, or, for 10 s, only settlements behind mountains that no road leaves or reaches, with the War Camp gone (PLAN-PHASE22 22H). **Retreat** is always available: it ends the battle at once and counts as a lost battle (it breaks the
   Conquest Streak, wounds the commanding General, and costs whatever else a loss costs; PLAN-PHASE17 17J).
 
 ### 4.5 Powers (active abilities)
@@ -266,7 +266,7 @@ Rally is owned from the start (the tutorial teaches it). The rest are unlocked w
 
 A power with a target waits for it after its button was pressed: a press on the target casts it (with a finger, the first tap shows where a Firestorm would fall, the second
 lets it fall). It is put away by its button, Esc, a press on open ground (but for Firestorm, which falls there), or a drag from one of your settlements, which sends troops
-instead and says so. Moving or zooming the map leaves it waiting. A target that makes no sense (Bulwark on a rival's settlement, Rally with no other settlement to call) is
+instead and says so. Moving or zooming the map leaves it waiting. A target that makes no sense (Bulwark on a rival's settlement, Rally with no other settlement to call, or none with a troop to send) is
 refused with a word and costs nothing.
 
 ### 4.6 The enemy
@@ -839,6 +839,8 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
   - a decapitated faction attacks half as often
   - at most 2 incoming or ongoing defenses at once
   - a 15 min cooldown per region after it's attacked; a Vendetta (§10.14) keeps to it too
+- **A band that cannot come** (PLAN-PHASE22 22F): while a battle holds the region, or the only land the band could come from, it waits at the border and says so. If you take
+  that land, it turns back, the notice says why, and nothing it stood for is used up. (Taking the way in is an answer to a raid, and to a Vendetta.)
 - **Grace:**
   - none during the tutorial or the first 20 min of a realm or dynasty
   - none before you hold 4 regions
@@ -918,7 +920,9 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
   - never send into a losing fight
   - retake a site only with clear odds (≥ 1.5×; a Bold General ≥ 1.3×)
   - use defensive powers (Bulwark, Levy) when they're ready
-  - in an attack it holds what it has and attacks only with overwhelming odds (≥ 2×; a Bold General ≥ 1.7×)
+  - in an attack it holds what it has and attacks only with overwhelming odds (≥ 2×; a Bold General ≥ 1.7×). A full keep behind its walls never gives those, so an attack that has
+    stood still for 20 s, with nothing of its own threatened, is pressed: over the next 30 s it sends its reserves too and takes smaller odds, down to 1.1×, and less when its settlements bring up more
+    strength than theirs, for then every wave costs them more than it costs you (PLAN-PHASE22 22J)
   - it never retreats a battle (only you can)
 - The commander's style (§10.8) changes how well and how it holds.
 
@@ -979,6 +983,7 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
   Until PLAN-PHASE19 19G the Captain held every one of them. Over 8 hours away a Marshal of level 1 brings the regions
   lost from about 0.8 to 0.5.
 - A war band already on the march when the game closes stays what it is: the gentle first raid, or one thinned by Deserters (19G).
+- **A battle left running stands still** until you are back; what it holds is not raided meanwhile (PLAN-PHASE22 22E).
 - An absence starts at a minute (the welcome-back card's): a tab switch or a quick reload resolves nothing, and the raids
   and a Vendetta on the march keep marching (PLAN-PHASE17 17I).
 - **Limits on losses:**
@@ -1021,7 +1026,8 @@ sixth level). "Steward thinks faster" counts again each time.
 - Each battle has a commander slot; a General commands one battle at a time.
 - **Attacks:** pick on the region card ("Commander: Marshal Edric ▾"); the default is the best free General (the Admiral,
   whose skills need the sea, comes last for a region without a coast; so too for a defense).
-- **Defenses:** the free General nearest the region is assigned when the attack is announced; change it from the tray chip.
+- **Defenses:** the free General nearest the region is assigned when the attack is announced; change it from the tray chip. Two bands on the march
+  never count on the same General: the second gets the next nearest, or the Militia Captain (PLAN-PHASE22 22C).
 - With no free General, the Militia Captain commands.
 - **You** command when you watch a battle, and the General's passive and active still apply.
 - **Wounds:** losing a battle wounds its General for 10 min; a retreat is a lost battle, a Duel lost is not. Renown heals them at once.
