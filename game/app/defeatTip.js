@@ -5,6 +5,7 @@
 import { SITE_TYPES, AFTER_ACTION } from '../config/battle.js';
 import { siteKindName } from '../battle/features.js';
 import { costliestSite, lostAgainst } from '../battle/casualties.js';
+import { UPGRADES } from '../meta/upgrades.js';
 
 const mult = (type) => `${SITE_TYPES[type].def}×`;
 
@@ -72,6 +73,34 @@ export function afterActionLine(battle, world, usable) {
   return null;
 }
 
+/** The powers, the one that is worth the most first (config/meta.js DIFFICULTY.powerWeight), and what each would have done. */
+const WOULD_HAVE = Object.freeze([
+  ['levy', 'it brings fresh troops to every settlement you hold'],
+  ['firestorm', 'it burns a garrison down before your squads arrive'],
+  ['rally', 'it sends half of all you hold at one target together'],
+  ['bulwark', 'it keeps a settlement of yours standing under attack'],
+  ['march', 'your squads arrive before the garrison has grown'],
+]);
+
+/**
+ * The powers that were ready all battle long and never used (PLAN-PHASE23 23B), or '' : the commonest reason for a lost fight. (Measured: an army that wins 92 % of its
+ * fights with them wins 34 % without.) A power that was never cast has its cooldown at 0 still.
+ * Rally is named only after a capture, Bulwark only when the enemy struck a settlement of yours.
+ * @param {object} battle  the finished BattleState
+ * @param {(power: string) => boolean} usable
+ * @returns {string}
+ */
+export function idlePowersLine(battle, usable) {
+  if (battle.t < AFTER_ACTION.idleSec || !battle.stats.sent) return ''; // (who sent nobody needs another word first: defeatTip's "Drag from your War Camp")
+  const { captured, lostHome = 0 } = battle.stats;
+  const useless = { rally: !captured, bulwark: !lostHome }; // there was nobody to call, nothing to hold
+  const idle = WOULD_HAVE.filter(([id]) => usable(id) && !battle.cooldowns[id] && !useless[id]);
+  if (!idle.length) return '';
+  const names = idle.map(([id]) => UPGRADES[id].name);
+  if (idle.length === 1) return `${names[0]} was ready and never used: ${idle[0][1]}.`;
+  return `Never used: ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}. Powers decide most battles: use each as soon as it is ready.`;
+}
+
 /**
  * The defeat card's tip: the after-action line, or advice from the battle's shape.
  * @param {object} battle  the finished BattleState
@@ -84,6 +113,7 @@ export function defeatTip(battle, world, usable, { canBuy = true } = {}) {
   if (battle.cutOffAt != null) return 'With the War Camp gone no road led out of what you still held. Leave troops in the War Camp when you send.'; // PLAN-PHASE22 22H
   const line = afterActionLine(battle, world, usable);
   if (line) return line;
+  if (idlePowersLine(battle, usable)) return undefined; // the card says that instead (23B): what follows is a guess beside it
   // the forts' line only when forts did cost a share of the losses (a fort elsewhere in the region is not why the attack failed)
   if (battle.stats.lost > 0 && lostAgainst(battle, 'fort') / battle.stats.lost >= AFTER_ACTION.fortShare) {
     return `Forts defend at ${mult('fort')}: ${usable('firestorm') ? 'soften them with Firestorm first.' : 'take the settlements around one first, then hit it with one big send.'}`;

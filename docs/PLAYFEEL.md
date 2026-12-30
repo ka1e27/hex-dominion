@@ -128,13 +128,16 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 | B1 | battle 1, flight landed | desktop: "Drag from your War Camp to a settlement. The arrow turns green and says 'capture' if you'll take it." touch: "Drag from your War Camp to a settlement. Green: you'll take it." (short, so that it covers no settlement on a small phone; animated hand from the camp to the comfortable target) | War Camp | first player send |
 | B2 | from battle 2 on | "Choose how much to send: press 1–4 or tap the bar." | send-size bar | size changed |
 | B3 | the first capture | "Captured settlements grow troops for you. Take their keep (the castle) to win." | enemy keep | first capture or 10 s |
-| B4 | from battle 2 on, player owns ≥ 2 sites | desktop: "Click your settlements to select several (or shift-drag to lasso, A for all), then click a target." touch: "Tap your settlements to select several, then tap a target." | two of your settlements | a send from ≥ 2 sources |
+| B4 | from battle 2 on, player owns ≥ 2 sites | desktop: "Attack together: click several of your settlements (or shift-drag to lasso, A for all), then a target." touch: "Attack together: tap several of your settlements, then a target." | two of your settlements | a send from ≥ 2 sources |
 | B5 | from battle 2 on, Rally ready, t ≥ 15 s | "Rally: every settlement you own sends half its troops to one place at once. Press Q or tap Rally, then pick the target." | Rally button, then the keep | Rally used |
 | C1 | from battle 2 on, after the first capture in it | "Set up a supply line: Ctrl-drag (or long-press, or switch on Auto) and troops keep flowing on their own." | Auto toggle and a settlement | a supply line created |
 | C2 | from battle 2 on, first "No route" or 20 s | "You can only attack where your land touches theirs. Take the near settlements first." | a blocked settlement | 6 s or click |
 | C3 | from battle 2 on, after C1, t ≥ 8 s | "Space pauses. The speed button runs the battle faster." | pause and speed buttons | pause or speed used |
 | P1 | first battle with Firestorm unlocked | "Firestorm: press W (or tap it), then click where it should land. Powers recharge; watch the ring." | Firestorm button | Firestorm used |
 | P2 | battle with ≥ 2 selected | "Right-click or Esc clears your selection." | selection | cleared |
+| P3 | Levy ready (it comes before P1) | "Levy: fresh troops in every settlement you hold, at once. Press T or tap it, each time it is ready." | Levy button | Levy used |
+| P4 | Forced March ready, squads of yours on the road (and 4 s after) | "Forced March: your squads on the road march much faster for a few seconds. Press R or tap it." | March button | Forced March used |
+| P5 | Bulwark ready, a settlement of yours under attack (and 4 s after) | "You are under attack. Bulwark makes a settlement hold out far better: press E or tap it, then click the settlement." | Bulwark button | Bulwark used |
 | M1 | world, after the first victory | "Spend gold in the War Council to grow stronger." | Council button | council opened |
 | M2 | an unscouted frontier card, after the first victory | "Scout a region to see its garrisons and weak point." | Scout button | scouted |
 | M3 | after the 3rd conquest | "Build Works in your regions: Barracks and Stables help the battles next to them."; its card open: "Tap Build"; the list open: "Pick Barracks" | an owned frontier region, its Build button, Barracks | a Work built |
@@ -142,7 +145,7 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 
 These are the first tutorial's; the later systems' hints and every exact condition are in `game/scenes/timing.js` (texts) and `game/app/tutorialRules.js` (when).
 
-B2, B4, B5, C1, C3, P1 and P2 also end after 25 s on the screen, and then no other of them comes in that battle; M2 ends after 25 s, M3 after 40 s, over all visits together (PLAN-PHASE18 18L).
+B2, B4, B5, C1, C3 and P1 to P5 also end after 25 s on the screen, and then no other of them comes in that battle; M2 ends after 25 s, M3 after 40 s, over all visits together (PLAN-PHASE18 18L).
 
 The `?` button in the battle HUD shows a one-screen controls card (mouse/keyboard and touch
 columns) covering every control above.

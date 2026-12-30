@@ -34,7 +34,8 @@ import {
   trackerOf, evaluateBattle, crownBonus, swiftDeadlineSec, getCrowns,
 } from '../meta/crowns.js';
 import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
-import { defeatTip, afterActionLine } from '../app/defeatTip.js';
+import { defeatTip, afterActionLine, idlePowersLine } from '../app/defeatTip.js';
+import { createMoments } from '../app/tutorialRules.js';
 import { chanceWords } from '../app/chanceWords.js';
 import { costliestSite } from '../battle/casualties.js';
 import { sabotageBattleNote, sabotageLevel, rememberDefeat, chanceAgain } from '../meta/intel.js';
@@ -52,7 +53,7 @@ import { effectiveRegionIncome, incomeAfterConquest } from '../app/income.js';
 import { createModal } from '../ui/modal.js';
 import { h } from '../ui/dom.js';
 import {
-  BATTLE_ENTER, VICTORY, DEFEAT, DRAG_ARROW, STUCK_HINT, NO_ROUTE_TEXT,
+  BATTLE_ENTER, VICTORY, DEFEAT, DRAG_ARROW, STUCK_HINT, NO_ROUTE_TEXT, HINT_PACE,
 } from './timing.js';
 import { stuckHintDue } from './stuckHint.js';
 import { showControls } from '../ui/controls.js';
@@ -421,6 +422,7 @@ export function createBattleScene(services) {
       if (ev.owner === PLAYER_OWNER) tutorial.notify('bulwark');
     } else if (ev.power === 'march') {
       sfx.play('march');
+      if (ev.owner === PLAYER_OWNER) tutorial.notify('march');
     } else if (ev.power === 'levy') {
       for (const s of battle.sites) {
         if (s.owner !== ev.owner) continue;
@@ -428,6 +430,7 @@ export function createBattleScene(services) {
         fx.spawn('levy', p.x, p.y, {});
       }
       sfx.play('levy');
+      if (ev.owner === PLAYER_OWNER) tutorial.notify('levy');
     }
   }
 
@@ -550,13 +553,13 @@ export function createBattleScene(services) {
   const usablePower = (id) => (battle.player.powers[id] || 0) >= 1 && !noPowers() && !feat.powerFlags(id).holy;
 
   function situationalTip() {
+    const canBuy = paysGold(container.get().state);
     if (lastResult === 'retreat') {
       // a retreat is a lost battle, ended at once (PLAN-PHASE17 17J): the card said "No harm done." while it wounded the General, broke the streak and
       // took Fortune Favours' gold; those are told by their toasts after the card
-      const line = afterActionLine(battle, world, usablePower);
-      return line || (paysGold(container.get().state) ? 'Spend gold in the War Council and come back stronger.' : undefined); // undefined: one of the card's own tips
+      return afterActionLine(battle, world, usablePower) || (idlePowersLine(battle, usablePower) || !canBuy ? undefined : 'Spend gold in the War Council and come back stronger.'); // undefined: one of the card's own tips
     }
-    return defeatTip(battle, world, usablePower, { canBuy: paysGold(container.get().state) }); // PLAN-PHASE17: names the settlement that broke the attack when one did
+    return defeatTip(battle, world, usablePower, { canBuy }); // PLAN-PHASE17: names the settlement that broke the attack when one did
   }
 
   /**
@@ -642,6 +645,7 @@ export function createBattleScene(services) {
         troopsLost: battle.stats.lost,
         troopsKilled: battle.stats.killed,
         tip: [end, situationalTip()].filter(Boolean).join(' ') || undefined, // (the advice still helps whoever plays the challenge again)
+        idle: idlePowersLine(battle, usablePower), // PLAN-PHASE23 23B: the powers that stood ready all along
         again: end ? '' : againText(), // no Retry, no odds of one
       });
       const worst = costliestSite(battle, AFTER_ACTION);
@@ -1455,8 +1459,9 @@ export function createBattleScene(services) {
   const siteBoxOf = (site) => (site ? siteBox(siteScreenPos(site), camera.zoom) : null);
   const boxOfEl = (e) => (isUp(e) ? boxOfRect(e.getBoundingClientRect()) : null);
 
+  /** Could the player cast it now? (Not under Iron Will or on Holy Ground: the hints named powers there that every press refused, 23B.) */
   function powerReady(id) {
-    return battle.player.powers[id] >= 1 && battle.t >= (battle.cooldowns[id] || 0);
+    return usablePower(id) && battle.t >= (battle.cooldowns[id] || 0);
   }
 
   /** A settlement none of ours may send to right now (the front-line rule), the one nearest the War Camp: what step C2 points at. */
@@ -1476,6 +1481,8 @@ export function createBattleScene(services) {
     return best;
   }
 
+  const lately = createMoments(HINT_PACE.momentSec);
+
   function hintFacts() {
     const { state } = container.get();
     const own = battle.sites.filter((s) => s.owner === PLAYER_OWNER);
@@ -1490,6 +1497,11 @@ export function createBattleScene(services) {
       captured: battle.stats.captured,
       rallyReady: powerReady('rally'),
       firestormReady: powerReady('firestorm'),
+      levyReady: powerReady('levy'),
+      marchReady: powerReady('march'),
+      bulwarkReady: powerReady('bulwark'),
+      onRoad: lately(battle, 'road', battle.squads.some((q) => q.owner === PLAYER_OWNER && q.state === 'march' && !q.auto)),
+      underAttack: lately(battle, 'attack', own.some((s) => s.assault && s.assault.owner !== PLAYER_OWNER)),
       selectedCount: selection.size,
       aiming: !!targeting && targeting.power === 'rally',
       noRouteSeen,
@@ -1504,7 +1516,7 @@ export function createBattleScene(services) {
       raid: feat.twist() === 'raid' && !!feat.anchors().shrine,
       telegraph: !!feat.anchors().telegraph,
       borrowTelegraph: !!throne.anchors().telegraph, // PLAN-PHASE13: U2, the Usurper's first borrowed weapon
-      bulwarkUnlocked: (battle.player.powers.bulwark || 0) >= 1 && feat.twist() !== 'holy',
+      bulwarkUnlocked: usablePower('bulwark'),
       features: FEATURES,
     };
   }
@@ -1567,7 +1579,7 @@ export function createBattleScene(services) {
           key: 'pause',
         };
       }
-      case 'firestorm': return { target: { find: () => powerBtnEl('firestorm') }, prefer: 'above' };
+      case 'firestorm': case 'levy': case 'march': case 'bulwark': return { target: { find: () => powerBtnEl(def.anchor) }, prefer: 'above' };
       case 'selection': {
         return {
           target: {

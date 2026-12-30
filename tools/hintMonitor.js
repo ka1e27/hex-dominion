@@ -72,7 +72,7 @@ export function installHintMonitor() {
     if (/war camp to a settlement/i.test(text)) return list(siteT(camp));
     if (/how much to send/i.test(text)) return list(sel('.send-fraction-selector'));
     if (/captured settlements grow|keep \(the castle\)|take the enemy keep/i.test(text)) return list(siteT(enemyKeep));
-    if (/select several|tap your settlements/i.test(text)) {
+    if (/attack together/i.test(text)) {
       const others = own.filter((s) => camp && s.id !== camp.id).sort((a, b) => Math.hypot(a.x - camp.x, a.y - camp.y) - Math.hypot(b.x - camp.x, b.y - camp.y));
       if (!camp || !others.length) return list(siteT(camp));
       return [{ box: unionBox(siteBox({ x: camp.x, y: camp.y }, zoom), siteBox({ x: others[0].x, y: others[0].y }, zoom)) }, siteT(others[0]), siteT(camp)];
@@ -84,6 +84,8 @@ export function installHintMonitor() {
       const b = first('.battle-speed');
       return a && b ? [{ box: unionBox(boxOfRect(a.getBoundingClientRect()), boxOfRect(b.getBoundingClientRect())), el: a }, uiTarget(a), uiTarget(b)] : null;
     }
+    // the other powers (P3 to P5, PLAN-PHASE23 23B)
+    for (const [says, n] of [[/^levy:/i, 4], [/^forced march:/i, 3], [/bulwark makes/i, 2]]) if (says.test(text)) return list(uiTarget([...document.querySelectorAll('.power-btn')].filter(isVisible)[n]));
     if (/firestorm:/i.test(text) || /stuck\?/i.test(text)) return list(...[...document.querySelectorAll('.power-btn')].filter(isVisible).slice(0, 2).map(uiTarget));
     if (/clears your selection|clear your selection|empty (ground|spot)/i.test(text)) {
       const sel = (hd.selection ? hd.selection() : []).map((id) => sites.find((s) => s.id === id)).filter(Boolean);

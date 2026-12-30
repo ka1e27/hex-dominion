@@ -149,6 +149,7 @@ async function runViewport(vp) {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }, selector, text);
   const click = async (selector, text) => { const c = await centerOf(selector, text); if (c) await tap(c.x, c.y); return !!c; };
+  const tapPower = async (n) => { const p = await ev((k) => { const b = document.querySelectorAll('.power-btn')[k]; const r = b && b.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; }, n); if (p) await tap(p.x, p.y); };
 
   // ---- boot ---------------------------------------------------------------------------------------------------------------------
   await page.goto(`${BASE}/index.html?dev=1&seed=${SEED}`);
@@ -292,7 +293,19 @@ async function runViewport(vp) {
           return ids.length ? window.__hd.regionScreenPos(ids[0]) : null;
         });
         if (pick) { await tap(pick.x, pick.y); await sleep(1400); await click('.region-card-action:not([hidden])'); }
-      } else if (!t && s.won >= 2 && since > 5 && !acted.has('end')) {
+      } else if (!t && s.won >= 2 && since > 5 && !s.cardOpen && !acted.has('b3go')) {
+        // battle 3, with every power bought: Levy, Firestorm, Forced March and Bulwark (PLAN-PHASE23 23B)
+        acted.add('b3go');
+        await ev(() => { Object.assign(window.__hd.state.upgrades, { firestorm: 1, bulwark: 1, march: 1, levy: 1 }); });
+        const pick = await ev(async () => {
+          const { world, state } = window.__hd;
+          const { difficulty } = await import(new URL('game/meta/progression.js', document.baseURI).href);
+          const ids = world.regions.filter((r) => state.owner[r.id] !== 0 && r.neighbors.some((n) => state.owner[n] === 0)).map((r) => r.id);
+          ids.sort((x, y) => difficulty(state, world, y).ratio - difficulty(state, world, x).ratio);
+          return ids.length ? window.__hd.regionScreenPos(ids[0]) : null;
+        });
+        if (pick) { await tap(pick.x, pick.y); await sleep(1400); await click('.region-card-action:not([hidden])'); }
+      } else if (!t && s.won >= 3 && since > 5 && !acted.has('end')) {
         acted.add('end');
         await ev(() => { window.__hd.conquerRegions(999); });
         await sleep(3500);
@@ -303,7 +316,6 @@ async function runViewport(vp) {
       if (s.phase === 'live' && battleStartWall === 0) { battleStartWall = Date.now(); battleNo += 1; }
       if (s.results) { await click('.results-action'); battleStartWall = 0; await sleep(1500); continue; }
       if (s.phase !== 'live') { if (s.phase === 'victory' || s.phase === 'defeat') battleStartWall = battleStartWall || Date.now(); continue; }
-      if (battleNo === 2 && !acted.has('fire')) { acted.add('fire'); await ev(() => { window.__hd.state.upgrades.firestorm = 1; }); }
       if (battleNo === 2 && s.t > 12 && !acted.has('sel2') && !t) {
         acted.add('sel2');
         const two = await ev(() => window.__hd.siteInfo().filter((x) => x.owner === 0).slice(0, 2));
@@ -330,7 +342,7 @@ async function runViewport(vp) {
       } else if (/how much to send/i.test(t) && since > 1) {
         if (touch) await click('.send-fraction-btn', '75%'); else await key('3', 'Digit3', 51);
         await sleep(500);
-      } else if (/select several|tap your settlements/i.test(t) && since > 1.2) {
+      } else if (/attack together/i.test(t) && since > 1.2) {
         const pair = await ev(async (vw, vh) => {
           const { previewSend } = await import(new URL('game/battle/sim.js', document.baseURI).href);
           const hd = window.__hd; const info = hd.siteInfo(); const b = hd.battle;
@@ -363,6 +375,15 @@ async function runViewport(vp) {
         await sleep(500);
         const foe = await ev((vw, vh) => { const f = window.__hd.siteInfo().filter((x) => x.owner !== 0 && x.x > 10 && x.x < vw - 10 && x.y > (vh < 520 ? 84 : 110) && x.y < vh - (vh < 520 ? 130 : 190)).sort((a, b) => b.troops - a.troops)[0]; return f ? { x: f.x, y: f.y } : null; }, W, H);
         if (foe) { await tap(foe.x, foe.y); if (touch) { await sleep(400); await tap(foe.x, foe.y); } }
+      } else if (/^levy:|^forced march:/i.test(t) && since > 1.2) {
+        const march = /march/i.test(t);
+        if (touch) await tapPower(march ? 3 : 4); else await key(march ? 'r' : 't', march ? 'KeyR' : 'KeyT', march ? 82 : 84);
+        await sleep(400);
+      } else if (/bulwark makes/i.test(t) && since > 1.2) {
+        if (touch) await tapPower(2); else await key('e', 'KeyE', 69);
+        await sleep(400);
+        const own = await ev(() => { const hit = window.__hd.siteInfo().find((x) => x.owner === 0 && window.__hd.battle.sites[x.id].assault) || window.__hd.siteInfo().find((x) => x.owner === 0); return hit ? { x: hit.x, y: hit.y } : null; });
+        if (own) await tap(own.x, own.y);
       } else if (/clear/i.test(t) && since > 1.2) {
         if (touch) { await tap(W * 0.5, H * 0.45); } else await key('Escape', 'Escape', 27);
       } else if (Date.now() - lastBotSend > 2500) {

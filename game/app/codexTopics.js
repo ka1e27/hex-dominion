@@ -115,6 +115,7 @@ export const CODEX_TOPICS = [
   { id: 'sending', group: 'battles', title: 'Sending troops', icon: 'swords', seen: () => true,
     lines: ['Drag from one of your settlements to another to send troops. The arrow turns green when they will take it, red when they will not.',
       'Squads that meet on the road fight there; what arrives attacks the garrison. Take the enemy keep to win the battle.',
+      'A squad that arrives alone often just feeds a garrison: select several of your settlements and send them together.',
       'Ctrl-drag (a long press on touch) sets up a supply line that keeps sending on its own.'],
     numbers: [['Send sizes', BATTLE.sendFractions.map(pct).join(' · ')], ['Supply line', `${pct(SUPPLY.fraction)} every ${secs(SUPPLY.intervalSec)}`]] },
   { id: 'odds', group: 'battles', title: 'Choosing a fight', icon: 'eye', seen: () => true, // PLAN-PHASE18 18F
@@ -127,7 +128,7 @@ export const CODEX_TOPICS = [
     lines: ['Rally sends troops from every settlement you hold to one target at once.', 'Use it to land one big blow where a trickle would be beaten piecemeal.'],
     numbers: [['Each site sends', pct(rally.share)], ['Cooldown', secs(rally.cooldown)]] },
   { id: 'powers', group: 'battles', title: 'Battle powers', icon: 'flame', seen: (s) => later(s) || Object.keys(o(s.upgrades)).some((k) => k !== 'rally' && (s.upgrades[k] | 0) > 0) || seenHint(s, 'P1'),
-    lines: ['Powers are bought in the War Council and recharge during a battle.', 'Firestorm burns a spot after a short delay, Bulwark hardens a settlement, March speeds your squads and Levy adds troops everywhere.'],
+    lines: ['Powers are bought in the War Council and recharge during a battle. They decide most battles: use each as soon as it is ready.', 'Firestorm burns a spot after a short delay, Bulwark hardens a settlement, March speeds your squads and Levy adds troops everywhere.'],
     numbers: [['Firestorm', `${fs.damage} damage, ${secs(fs.cooldown)}`], ['Bulwark', `×${bul.mult} defence for ${secs(bul.duration)}`], ['March', `×${mar.mult} speed for ${secs(mar.duration)}`], ['Levy', `+${levy.troops} troops a site, ${secs(levy.cooldown)}`]] },
   { id: 'crowns', group: 'battles', title: 'Crowns', icon: 'crown', seen: (s) => won(s),
     lines: [`Every battle has ${CROWN_KEYS.length} crowns: Victory for winning, Swift for winning inside the par time, Unbroken for never losing a settlement you started with.`,

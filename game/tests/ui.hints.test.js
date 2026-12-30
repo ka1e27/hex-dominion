@@ -8,8 +8,9 @@ import { siteBox, siteHalf, regionLabelBox, unionBox, distPointBox, overlapArea,
 import { migrateTutorial } from '../meta/save.js';
 import { CONTROLS, liveKey } from '../ui/controls.js';
 import { KEY_ACTIONS, defaultBindings, keyLabel, setBindings, withKeys } from '../ui/keymap.js';
-import { TUTORIAL_STEPS } from '../scenes/timing.js';
-import { RULES } from '../app/tutorialRules.js';
+import { TUTORIAL_STEPS, HINT_PACE } from '../scenes/timing.js';
+import { RULES, createMoments } from '../app/tutorialRules.js';
+import { POWER_IDS } from '../meta/upgrades.js';
 
 const VIEWPORTS = [[1280, 720], [1440, 900], [1920, 1080], [1339, 863], [390, 844], [844, 390], [768, 1024]];
 const BUBBLES = [{ w: 280, h: 58 }, { w: 232, h: 84 }, { w: 190, h: 110 }, { w: 156, h: 150 }];
@@ -167,6 +168,7 @@ test('a hint that names a key names the player\'s own', () => {
     assert.match(said('B5'), / Press Q or tap Rally, /);
     assert.match(said('C3'), /^Space pauses\. /);
     assert.match(said('P1'), /^Firestorm: press W /);
+    for (const [id, key] of [['P3', 'T'], ['P4', 'R'], ['P5', 'E']]) assert.ok(said(id).includes(`ress ${key} or tap it`), `${id}: ${said(id)}`);
     assert.match(said('G1'), /: press G or tap the ability /);
     for (const { id, scene, text } of words) {
       assert.doesNotMatch(withKeys(text), /[{}]/, `${id}: every key it asks for exists`);
@@ -184,6 +186,31 @@ test('a hint that names a key names the player\'s own', () => {
     assert.equal(withKeys('nothing to say {here}'), 'nothing to say {here}', 'only the names of the key map mean a key');
     assert.equal(withKeys('{power1}, then {power2}'), 'X, then C', 'every one of a sentence');
   } finally { setBindings(defaultBindings()); }
+});
+
+// PLAN-PHASE23 23B: only Rally and Firestorm had a hint; the powers decide most battles, and a player could own all five and never be told what three of them are for.
+test('every power is told of in the first battle where it helps, Levy before the others, and each moment outlasts a blink', () => {
+  const taught = Object.fromEntries(POWER_IDS.map((id) => [id, TUTORIAL_STEPS.find((s) => s.anchor === id && s.seenOn.includes(id) && s.lesson)]));
+  for (const id of POWER_IDS) assert.ok(taught[id], `${id} has a lesson, which ends once it is cast`);
+  const at = (id) => TUTORIAL_STEPS.indexOf(taught[id]);
+  assert.ok(at('levy') < at('firestorm') && at('firestorm') < at('march') && at('march') < at('bulwark'));
+  const ready = { live: true, levyReady: true, marchReady: true, bulwarkReady: true };
+  const due = (id, c) => !!RULES[taught[id].id]({ ...ready, ...c });
+  assert.ok(due('levy'), 'any moment is right for a Levy');
+  assert.ok(!due('levy', { levyReady: false }));
+  assert.ok(!due('march') && due('march', { onRoad: true }) && !due('march', { onRoad: true, marchReady: false }), 'Forced March while squads are on the road');
+  assert.ok(!due('bulwark') && due('bulwark', { underAttack: true }) && !due('bulwark', { underAttack: true, bulwarkReady: false }), 'Bulwark while something of yours is attacked');
+  for (const id of ['levy', 'march', 'bulwark']) assert.ok(!due(id, { live: false, onRoad: true, underAttack: true }));
+  const lately = createMoments(HINT_PACE.momentSec);
+  const b = { t: 10 };
+  assert.ok(!lately(b, 'road', false) && lately(b, 'road', true) && !lately(b, 'attack', false), 'each moment for itself');
+  b.t += 2;
+  assert.ok(lately(b, 'road', false), 'the last squad arrived two seconds ago: the hint stands');
+  assert.ok(!lately({ t: 12 }, 'road', false), 'another battle, another moment');
+  const c = { t: 0 };
+  lately(c, 'road', true);
+  c.t = 30;
+  assert.ok(!lately(c, 'road', false), 'long past');
 });
 
 // PLAN-PHASE18 18O: "Ctrl-drag (or long-press, or switch on Auto)" told a player with a mouse to do what only a finger can (input/pointer.js: a mouse has no long press).

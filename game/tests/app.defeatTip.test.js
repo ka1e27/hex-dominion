@@ -1,7 +1,9 @@
 // PLAN-PHASE17: the defeat card names the settlement that broke the attack, or the settlements of your own a counterattack overran (app/defeatTip.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defeatTip, afterActionLine, siteLabel } from '../app/defeatTip.js';
+import { defeatTip, afterActionLine, idlePowersLine, siteLabel } from '../app/defeatTip.js';
+import { createBattle, step, issue } from '../battle/sim.js';
+import { POWER_IDS } from '../meta/upgrades.js';
 import { casualty, garrisonCasualty } from '../battle/casualties.js';
 import { SITE_TYPES, AFTER_ACTION } from '../config/battle.js';
 
@@ -15,6 +17,7 @@ function battleWith(types, settlements) {
     sites,
     arena: { sites: sites.map((s, i) => ({ id: s.id, settlement: settlements[i] })) },
     stats: { sent: 100, lost: 0, killed: 0, captured: 1 },
+    t: 90, cooldowns: { rally: 31, firestorm: 26, bulwark: 31, march: 36, levy: 46 }, // every power used once
   };
 }
 const all = () => true;
@@ -146,4 +149,48 @@ test('afterActionLine (the retreat card uses it too) is the after-action line al
   casualty(b, 0, 50, 2, 2);
   assert.equal(afterActionLine(b, world, all), defeatTip(b, world, all));
   assert.match(afterActionLine(b, world, all), /^Your troops fell at the village of Oakmere: all 50 of them\./);
+});
+
+// PLAN-PHASE23 23B. Measured: an army that wins 92 % of its fights with its powers wins 34 % without them, and no card ever said so.
+test('the powers that stood ready all along are named, the one worth most first; each only where it would have done something', () => {
+  const b = { t: 90, cooldowns: { rally: 0, firestorm: 0, bulwark: 0, march: 0, levy: 0 }, stats: { sent: 80, captured: 2, lostHome: 12 } };
+  const own = (...ids) => (id) => ids.includes(id);
+  assert.equal(idlePowersLine(b, none), '', 'none bought, Iron Will, Holy Ground');
+  assert.equal(idlePowersLine(b, all), 'Never used: Levy, Firestorm, Rally, Bulwark and Forced March. Powers decide most battles: use each as soon as it is ready.');
+  assert.match(idlePowersLine(b, own('levy', 'march')), /^Never used: Levy and Forced March\. /);
+  assert.equal(idlePowersLine(b, own('levy')), 'Levy was ready and never used: it brings fresh troops to every settlement you hold.');
+  // one cast is enough, however long ago (its cooldown has run out since)
+  assert.match(idlePowersLine({ ...b, cooldowns: { ...b.cooldowns, levy: 45, rally: 31 } }, all), /^Never used: Firestorm, Bulwark and Forced March\. /);
+  // Rally with nobody to call and Bulwark with nothing to hold would have changed nothing
+  assert.equal(idlePowersLine({ ...b, stats: { ...b.stats, captured: 0 } }, own('rally')), '');
+  assert.equal(idlePowersLine({ ...b, stats: { ...b.stats, lostHome: undefined } }, own('bulwark')), '');
+  assert.equal(idlePowersLine({ ...b, t: AFTER_ACTION.idleSec - 1 }, all), '', 'an attack given up at once was not lost for want of a power');
+  assert.equal(idlePowersLine({ ...b, stats: { ...b.stats, sent: 0 } }, all), '', 'who sent nobody is told how to send');
+});
+
+test('a power cast in a real battle is not called unused, and one the battle refused is not called used', () => {
+  const site = (id, type, owner, x) => ({ id, settlement: -1, tile: id, type, owner, troops: 30, x, y: 0 });
+  const tiles = [0, 1, 2, 3].map((i) => ({ i, q: i, r: 0, x: i, y: 0, cost: 1, passable: true, region: 0, owner: i < 2 ? 0 : 2 }));
+  const arena = { regionId: 0, tiles, sites: [site(0, 'camp', 0, 0), site(1, 'village', 0, 1), site(2, 'village', 2, 2), site(3, 'keep', 2, 3)], focus: { minX: 0, maxX: 3, minY: 0, maxY: 0 }, enemyFaction: 2 };
+  const player = { atk: 1, def: 1, growth: 1, speed: 1, capBonus: 0, cooldownMult: 1, powers: { rally: 1, firestorm: 0, bulwark: 0, march: 1, levy: 1 } };
+  const enemy = { atk: 1, def: 1, growth: 1, speed: 1, troopMult: 1, thinkSec: 2, graceSec: 20, personality: 'defensive', factionId: 2 };
+  const b = createBattle(arena, player, enemy);
+  const usable = (id) => player.powers[id] >= 1;
+  issue(b, { type: 'power', owner: 0, power: 'levy', target: null });
+  issue(b, { type: 'power', owner: 0, power: 'firestorm', target: { q: 3, r: 0 } }); // not bought: refused
+  step(b, 0.05);
+  assert.deepEqual(POWER_IDS.filter((id) => b.cooldowns[id] > 0), ['levy']);
+  assert.equal(idlePowersLine({ ...b, t: 60, stats: { ...b.stats, sent: 9 } }, usable), 'Forced March was ready and never used: your squads arrive before the garrison has grown.');
+});
+
+test('beside the unused powers the card guesses at nothing else, but still names the settlement that broke the attack', () => {
+  const shaped = (more) => ({ ...battleWith(['camp', 'village'], [-1, 2]), cooldowns: { rally: 9, firestorm: 0, bulwark: 9, march: 9, levy: 0 }, ...more });
+  const lopsided = { sent: 100, lost: 100, killed: 10, captured: 1 };
+  assert.match(defeatTip(shaped({ stats: lopsided, cooldowns: { levy: 5, firestorm: 5, rally: 5, march: 5, bulwark: 5 } }), world, all), /trading troops badly/, 'nothing left unused: the guess');
+  assert.equal(defeatTip(shaped({ stats: lopsided }), world, all), undefined);
+  assert.match(defeatTip(shaped({ stats: { ...lopsided, sent: 0 } }), world, all), /^Drag from your War Camp/);
+  const b = shaped();
+  casualty(b, 0, 50, 2, 1);
+  assert.match(defeatTip(b, world, all), /^Your troops fell at the village of Oakmere/);
+  assert.match(idlePowersLine(b, all), /^Never used: Levy and Firestorm\. /);
 });

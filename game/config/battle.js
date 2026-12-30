@@ -178,4 +178,6 @@ export const AFTER_ACTION = Object.freeze({
   minShare: 0.4,
   badTrade: 2,
   fortShare: 0.25,
+  // PLAN-PHASE23 23B: "Never used: Levy and Firestorm" once a battle has lasted this long (a power left alone in a shorter one is not why it was lost)
+  idleSec: 30,
 });

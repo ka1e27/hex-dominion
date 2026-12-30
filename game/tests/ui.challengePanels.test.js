@@ -147,6 +147,14 @@ test('a region that beat you: the odds of the same attack again stand under the 
     assert.match(words(results.el), /Take the fort first\. Chance to win the same way again: about 1 in 8/);
     results.update({ ...lost, result, again: '' });
     assert.doesNotMatch(words(results.el), /same way/);
+    // PLAN-PHASE23 23B: the powers that stood ready are a line of their own, after the tip about the settlement and before the odds
+    results.update({ ...lost, result, again: 'about 1 in 8', idle: 'Never used: Levy and Firestorm.' });
+    assert.match(words(results.el), /Take the fort first\. Never used: Levy and Firestorm\. Chance to win/);
+    results.update({ ...lost, tip: undefined, result, idle: 'Never used: Levy and Firestorm.' });
+    assert.deepEqual(find(results.el, 'results-tip').map((e) => e.textContent), ['Never used: Levy and Firestorm.'], 'one of the card\'s own tips would only weaken it');
+    results.update({ ...lost, tip: undefined, result, idle: '' });
+    assert.equal(find(results.el, 'results-tip').length, 1);
+    assert.doesNotMatch(words(results.el), /Never used/);
   }
 });
 

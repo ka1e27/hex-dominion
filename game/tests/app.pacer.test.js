@@ -181,12 +181,12 @@ test('tutorial: the first war band is explained once, on the map or in a battle,
 // PLAN-PHASE18 18L. A player who only drags had "Choose how much to send" over every battle from the second one on, for all of it: no Rally, no supply lines, no pause, no Firestorm was ever
 // taught, and on the map "Build Works" stood for good and none of the systems after it was named.
 const fight = (battle, more) => ({
-  scene: 'battle', battle, live: true, t: 30, battlesBefore: battle, ownSites: 3, enemySites: 3, captured: 1, rallyReady: true, firestormReady: true, selectedCount: 2,
+  scene: 'battle', battle, live: true, t: 30, battlesBefore: battle, ownSites: 3, enemySites: 3, captured: 1, rallyReady: true, firestormReady: true, levyReady: true, marchReady: true, bulwarkReady: true, onRoad: true, underAttack: true, selectedCount: 2,
   features: { supply: true, frontier: true }, ...more,
 });
 test('tutorial: a lesson nobody follows leaves the battle to the player, and the next battle brings the next one', () => {
   const lessons = TUTORIAL_STEPS.filter((d) => d.lesson).map((d) => d.id);
-  assert.deepEqual(lessons, ['B2', 'B4', 'B5', 'C1', 'C3', 'P1', 'P2'], 'the controls of a battle');
+  assert.deepEqual(lessons, ['B2', 'B4', 'B5', 'C1', 'C3', 'P3', 'P1', 'P2', 'P4', 'P5'], 'the controls of a battle');
   const { state, tut } = teach(...lessons, 'C2');
   lessons.forEach((id, i) => {
     const facts = fight(i + 1);

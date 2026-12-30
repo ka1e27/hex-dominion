@@ -4,10 +4,24 @@
 //
 // World facts:  { scene: 'world', panelsClosed, cardOpen, cardAttackable, cardUnscouted, frontierCount, battlesWon, conquests, realmComplete,
 //                 ownedFrontierCount, worksDue, worksRegion, seen(id), features } (and for the controller's own rules: calmSec, ownCard)
-// Battle facts: { scene: 'battle', live, t, battlesBefore, ownSites, enemySites, captured, rallyReady, firestormReady, selectedCount,
+// Battle facts: { scene: 'battle', live, t, battlesBefore, ownSites, enemySites, captured, rallyReady, firestormReady, levyReady, marchReady, bulwarkReady, onRoad, underAttack, selectedCount,
 //                 noRouteSeen, hasBlocked, seen(id), features }
 
 import { HINT_PACE } from '../scenes/timing.js';
+
+/**
+ * What a hint waits for may come and go (squads arrive one by one); the hint must not blink with it (PLAN-PHASE23 23B). Returns
+ * `lately(battle, name, now)`: is it so `now`, or was it within the last `keepSec` battle seconds of this battle?
+ */
+export function createMoments(keepSec) {
+  let of = null;
+  let at = {};
+  return (battle, name, now) => {
+    if (of !== battle) { of = battle; at = {}; }
+    if (now) at[name] = battle.t;
+    return battle.t - (at[name] ?? -Infinity) <= keepSec;
+  };
+}
 
 export const RULES = Object.freeze({
   W0: (c) => c.panelsClosed,
@@ -31,6 +45,10 @@ export const RULES = Object.freeze({
   C3: (c) => c.live && c.battlesBefore >= 1 && c.t >= 8 && (!c.features.supply || c.seen('C1')),
   P1: (c) => c.live && c.firestormReady,
   P2: (c) => c.live && c.selectedCount >= 2,
+  // PLAN-PHASE23 23B: Levy whenever it is ready, Forced March while squads of yours are on the road, Bulwark while a settlement of yours is under attack
+  P3: (c) => c.live && c.levyReady,
+  P4: (c) => c.live && c.marchReady && c.onRoad,
+  P5: (c) => c.live && c.bulwarkReady && c.underAttack,
   M1: (c) => c.panelsClosed && c.battlesWon >= 1,
   H1: (c) => !!c.settingsBtn && c.panelsClosed && c.battlesWon >= 1 && !c.cardOpen, // Phase 8: the Codex, after the first battle (the HUD's gear on screen)
   M2: (c) => c.panelsClosed && c.cardOpen && c.cardUnscouted && c.battlesWon >= 1,

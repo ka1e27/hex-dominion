@@ -55,6 +55,7 @@ export const HINT_PACE = Object.freeze({
   hereSec: 20,             // ... and on the map its time runs only while somebody is there: the last press, key or moved mouse is no longer ago than this
   // W2 flies to its region once the map has stood still this long, no finger on it; a flight the player's own hand cut short is made once more, after a longer rest
   frameRestSec: Object.freeze([0.5, 2.5]),
+  momentSec: 4,            // Forced March's and Bulwark's hints stay this long after their moment has passed (battle seconds): squads arrive one by one, and the hint must not blink
 });
 
 // Phase 10A: post-battle news posted with `digest: true` within this window is merged into one toast (main.js flushDigest)
@@ -150,8 +151,8 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'B3', scene: 'battle', text: 'Captured settlements grow troops for you. Take their keep (the castle) to win.', anchor: 'enemyKeep', after: ['B1'], seenOn: ['capture'], activeOnly: true, timeoutSec: 10 },
   {
     id: 'B4', scene: 'battle', anchor: 'twoSites', after: ['B1'], seenOn: ['multiSend'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
-    text: 'Click your settlements to select several (or shift-drag to lasso, {selectAll} for all), then click a target.',
-    textTouch: 'Tap your settlements to select several, then tap a target.',
+    text: 'Attack together: click several of your settlements (or shift-drag to lasso, {selectAll} for all), then a target.',
+    textTouch: 'Attack together: tap several of your settlements, then a target.',
   },
   {
     id: 'B5', scene: 'battle', anchor: 'rally', after: ['B1'], seenOn: ['rally'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
@@ -170,6 +171,13 @@ export const TUTORIAL_STEPS = Object.freeze([
     text: '{pause} pauses. The speed button runs the battle faster.',
     textTouch: 'Tap pause to stop the battle. The speed button runs it faster.',
   },
+  // PLAN-PHASE23 23B: every power is told of in the first battle where it helps (P3, P1, P4, P5): the same army wins a third as many fights without them. Levy first: it is worth
+  // the most, and any moment is the right one. Forced March and Bulwark wait for theirs (squads on the road, a settlement under attack).
+  {
+    id: 'P3', scene: 'battle', anchor: 'levy', seenOn: ['levy'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
+    text: 'Levy: fresh troops in every settlement you hold, at once. Press {power5} or tap it, each time it is ready.',
+    textTouch: 'Levy: fresh troops in every settlement you hold, at once. Tap it each time it is ready.',
+  },
   {
     id: 'P1', scene: 'battle', anchor: 'firestorm', seenOn: ['firestorm'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
     text: 'Firestorm: press {power2} (or tap it), then click where it should land. Powers recharge; watch the ring.',
@@ -179,6 +187,16 @@ export const TUTORIAL_STEPS = Object.freeze([
     id: 'P2', scene: 'battle', anchor: 'selection', after: ['B4'], seenOn: ['selectionCleared'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
     text: 'Right-click or Esc clears your selection.',
     textTouch: 'Tap an empty spot to clear your selection.',
+  },
+  {
+    id: 'P4', scene: 'battle', anchor: 'march', seenOn: ['march'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
+    text: 'Forced March: your squads on the road march much faster for a few seconds. Press {power4} or tap it.',
+    textTouch: 'Forced March: your squads on the road march much faster for a few seconds. Tap it.',
+  },
+  {
+    id: 'P5', scene: 'battle', anchor: 'bulwark', seenOn: ['bulwark'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
+    text: 'You are under attack. Bulwark makes a settlement hold out far better: press {power3} or tap it, then click the settlement.',
+    textTouch: 'You are under attack. Bulwark makes a settlement hold out far better: tap it, then tap the settlement.',
   },
   { id: 'M1', scene: 'world', calm: true, text: 'Spend gold in the War Council to grow stronger.', anchor: 'council', seenOn: ['councilOpened'] },
   { id: 'M2', scene: 'world', intro: 'scout', text: 'Scout a region to see its garrisons and weak point.', anchor: 'scout', after: ['M1'], seenOn: ['scouted'], timeoutSec: HINT_PACE.lessonSec },
