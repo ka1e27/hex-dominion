@@ -67,6 +67,7 @@
   .ceremony-title { font-size: min(var(--fs-lg), 5.5vw); } /* "The House of Thistleborough", beside its two buttons */
   .ch-day-label { font-size: min(var(--fs-xs), 4.4vw); } /* a day of the calendar is 31 px wide */
   .keepsake-watch { padding-inline: var(--sp-2); } /* "Watch your conquest" at Larger text */
+  .results-stat.results-stat { min-width: min-content; } /* the victory card's columns are never narrower than a word: "Timberland" was cut at Larger text (PLAN-PHASE22 22D) */
   .grudge-meter { display: grid; grid-template-columns: 1fr auto; } /* the word and the number, the bar under them */
   .grudge-track { order: 1; grid-column: 1 / -1; }
 }
