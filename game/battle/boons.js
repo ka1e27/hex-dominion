@@ -14,7 +14,7 @@ import { tileAt } from './runtime.js';
 import { squadPosition } from './position.js';
 import { worldDist, hexRadiusToWorld } from './geom.js';
 import { twistOf } from './features.js';
-import { casualty, clearFallen } from './casualties.js';
+import { casualty } from './casualties.js';
 
 const NONE = Object.freeze({});
 const ROUGH = new Set(['forest', 'pine', 'marsh']);
@@ -344,7 +344,6 @@ export function processBoons(battle, dt, t) {
     q.count = Math.max(0, q.count - q.burn.dps * dt);
     casualty(battle, q.owner, before - q.count, PLAYER_OWNER); // Fire Arrows: only the player's towers set them burning
   }
-  clearFallen(battle);
   if (b.martyrSurge > 0 && !fx.martyrDone) {
     const camp = warCamp(battle);
     if (camp && camp.owner !== PLAYER_OWNER) {

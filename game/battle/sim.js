@@ -19,6 +19,7 @@ import { processRising } from './fallen.js';
 import { processSea } from './sea.js';
 import { initialThrone, processThrone, afterThrone, usurperSquadRef } from './throne.js';
 import { processBoons } from './boons.js';
+import { clearFallen } from './casualties.js';
 import { FEATURES } from '../config/features.js';
 import { sendFromSite } from './squads.js';
 import { advanceMovement, mergeSquads } from './movement.js';
@@ -258,6 +259,7 @@ export function step(battle, dt) {
   resolveCombat(battle, dt, t);
   resolveTowerVolleys(battle, getRuntime(battle), t);
   processBoons(battle, dt, t); // Boons and Relics (PLAN-PHASE7, battle/boons.js): scorched ground, fire arrows, Martyr's Crown
+  clearFallen(battle); // PLAN-PHASE22: a squad that arrows, a Firestorm or flames wore down to nothing is off the field in the same step
   applyGrowth(battle, dt);
   checkEndConditions(battle, t);
   if (battle.champion) processChampion(battle, t, champion); // launches it on time; its fall cuts the war band's attack

@@ -39,6 +39,7 @@ import { think } from '../game/battle/ai.js';
 import { decide, decideDefense } from '../game/battle/bot.js';
 import { stewardDecide } from '../game/battle/steward.js';
 import { pausedCooldownTick } from '../game/battle/boons.js';
+import { DEATH_THRESHOLD } from '../game/battle/casualties.js';
 import { createBattleManager } from '../game/app/battles.js';
 import { defeatTip } from '../game/app/defeatTip.js';
 import { trackerOf, trackBattle } from '../game/meta/crowns.js';
@@ -301,6 +302,7 @@ function look(battle, was, quiet, bad) {
     if (!Number.isFinite(q.count) || q.count < 0) bad(`squad ${q.id} counts ${q.count}`);
     if (!sites[q.to] || !Number.isFinite(q.prog) || !(q.seg >= 0) || !(q.seg <= q.path.length)) bad(`squad ${q.id} is nowhere: to ${q.to}, seg ${q.seg}, prog ${q.prog}`);
     if (battle.result) continue; // what stands at the end stands as it was
+    if (q.count < DEATH_THRESHOLD) bad(`squad ${q.id} counts ${q.count.toFixed(2)} and is still on the field`); // PLAN-PHASE22 22A
     if (q.state === 'assault' && !(sites[q.to].assault && sites[q.to].assault.squads.includes(q.id))) bad(`squad ${q.id} stands at site ${q.to} and no assault counts it`);
     if (q.state === 'fight') { const foe = byId.get(q.foe); if (foe && (foe.foe !== q.id || foe.state !== 'fight')) bad(`squad ${q.id} fights ${q.foe}, which does not fight it`); }
   }

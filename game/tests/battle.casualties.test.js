@@ -164,13 +164,13 @@ test('the last fraction of a squad that arrows or flames wore down falls with it
   const s3 = Math.sqrt(3);
   const tiles = [0, 1, 2].map((q) => ({ i: q, q, r: 0, x: q * s3, y: 0, cost: 1, terrain: 'grass', region: 0 }));
   tiles.push({ i: 3, q: 2, r: 1, x: 2.5 * s3, y: 1.5, cost: 1, terrain: 'grass', region: 0 }); // the tower stands beyond the village
-  const run = (from, to, tower) => {
+  const run = (from, to, tower, boons) => {
     const sites = [
       { id: 0, settlement: -1, tile: 0, type: 'camp', owner: from, troops: 3 },
       { id: 1, settlement: 0, tile: 2, type: 'village', owner: to, troops: 40 },
       { id: 2, settlement: 1, tile: 3, type: 'tower', owner: tower, troops: 40, volleyKills: 2.7, volleySec: 30, range: 9 },
     ];
-    const battle = createBattle({ regionId: 0, enemyFaction: 2, tiles, sites, focus: { minX: 0, maxX: 2.5 * s3, minY: 0, maxY: 1.5 } }, { ...PLAYER, boons: { plunder: true, plunderSec: 5 } }, ENEMY, { seed: 1 });
+    const battle = createBattle({ regionId: 0, enemyFaction: 2, tiles, sites, focus: { minX: 0, maxX: 2.5 * s3, minY: 0, maxY: 1.5 } }, { ...PLAYER, ...boons }, ENEMY, { seed: 1 });
     issue(battle, { type: 'send', owner: from, from: [0], to: 1, fraction: 1.0 });
     let shot = false;
     for (let k = 0; k < 10; k++) { step(battle, 0.05); shot = shot || battle.events.some((e) => e.type === 'arrow'); }
@@ -178,10 +178,69 @@ test('the last fraction of a squad that arrows or flames wore down falls with it
     assert.equal(battle.squads.length, 0, 'three troops less 2.7 is no squad');
     return battle.stats;
   };
-  const yours = run(0, 2, 2);
-  assert.ok(Math.abs(yours.lost - 3) < 1e-6, `yours: all three are lost, not ${yours.lost}`);
-  const theirs = run(2, 0, 0);
-  assert.ok(Math.abs(theirs.killed - 3) < 1e-6, `theirs: all three are killed, not ${theirs.killed}`);
+  for (const boons of [{ boons: { plunder: true, plunderSec: 5 } }, {}]) { // with a Boon and without one (PLAN-PHASE22: only a Boon took it off the field)
+    const yours = run(0, 2, 2, boons);
+    assert.ok(Math.abs(yours.lost - 3) < 1e-6, `yours: all three are lost, not ${yours.lost}`);
+    const theirs = run(2, 0, 0, boons);
+    assert.ok(Math.abs(theirs.killed - 3) < 1e-6, `theirs: all three are killed, not ${theirs.killed}`);
+  }
+});
+
+test('a squad worn down to nothing leaves the field in that very step, whatever did it, and holds nobody up (PLAN-PHASE22 22A)', () => {
+  const s3 = Math.sqrt(3);
+  const tiles = Array.from({ length: 9 }, (_, q) => ({ i: q, q, r: 0, x: q * s3, y: 0, cost: 1, terrain: 'grass', region: 0 }));
+  tiles.push({ i: 9, q: 1, r: 6, x: 4 * s3, y: 9, cost: 1, terrain: 'grass', region: 0 }); // far from the road: a tower beside it would close it
+  const field = (towers = []) => createBattle({
+    regionId: 0, enemyFaction: 2, tiles, focus: { minX: 0, maxX: 8 * s3, minY: 0, maxY: 0 },
+    sites: [
+      { id: 0, settlement: -1, tile: 0, type: 'camp', owner: 0, troops: 40 },
+      { id: 1, settlement: 0, tile: 8, type: 'keep', owner: 2, troops: 60 },
+      ...towers.map((t, i) => ({ id: 2 + i, settlement: 1 + i, type: 'tower', troops: 40, volleySec: 30, range: 20, ...t })),
+    ],
+  }, PLAYER, ENEMY, { seed: 1 });
+  const alive = (b) => b.squads.every((q) => q.count >= 0.5);
+
+  // arrows: two on the road towards each other, and yours shoots theirs down before they meet: yours marches on as if nobody had been there
+  const shot = field([{ tile: 9, owner: 0, volleyKills: 50 }]);
+  const alone = field();
+  issue(shot, { type: 'send', owner: 2, from: [1], to: 0, fraction: 0.5 });
+  for (const b of [shot, alone]) issue(b, { type: 'send', owner: 0, from: [0], to: 1, fraction: 0.5 });
+  let clashes = 0;
+  for (let k = 0; k < 150; k++) {
+    for (const b of [shot, alone]) step(b, 0.05);
+    clashes += shot.events.filter((e) => e.type === 'clash').length;
+    assert.ok(alive(shot), `${shot.t.toFixed(2)} s: ${shot.squads.map((q) => q.count)}`);
+  }
+  assert.deepEqual([shot.stats.killed, clashes], [30, 0], 'it fell to the first volley, and nobody fights the empty squad');
+  assert.deepEqual(shot.squads.map((q) => [q.state, q.seg, q.prog, q.count]), alone.squads.map((q) => [q.state, q.seg, q.prog, q.count]), 'yours is where it would have been');
+
+  // a Firestorm
+  const fire = field();
+  issue(fire, { type: 'send', owner: 2, from: [1], to: 0, fraction: 0.1 }); // six troops
+  step(fire, 0.05);
+  issue(fire, { type: 'power', owner: 0, power: 'firestorm', target: { q: 7, r: 0 } });
+  let landed = 0;
+  for (let k = 0; k < 60; k++) { step(fire, 0.05); landed += fire.events.filter((e) => e.type === 'firestorm').length; assert.ok(alive(fire), 'burnt out and still marching'); }
+  assert.deepEqual([landed, fire.squads.length], [1, 0]);
+
+  // an enemy's empty squad storms nothing: the settlement it was sent to is never under assault
+  const storm = field([{ tile: 9, owner: 0, volleyKills: 50 }]);
+  issue(storm, { type: 'send', owner: 2, from: [1], to: 0, fraction: 0.5 });
+  let stormed = 0;
+  for (let k = 0; k < 200; k++) { step(storm, 0.05); stormed += storm.events.filter((e) => e.type === 'assault').length; }
+  assert.deepEqual([stormed, storm.squads.length], [0, 0]);
+
+  // one that falls to arrows in the middle of a clash lets the other go
+  const duel = field([{ tile: 9, owner: 0, volleyKills: 50 }]);
+  duel.sites[2].nextVolley = Infinity;
+  issue(duel, { type: 'send', owner: 0, from: [0], to: 1, fraction: 0.5 });
+  issue(duel, { type: 'send', owner: 2, from: [1], to: 0, fraction: 0.5 });
+  for (let k = 0; k < 400 && !duel.squads.some((q) => q.state === 'fight'); k++) step(duel, 0.05);
+  assert.equal(duel.squads.filter((q) => q.state === 'fight').length, 2);
+  duel.sites[2].nextVolley = 0;
+  step(duel, 0.05);
+  step(duel, 0.05);
+  assert.deepEqual(duel.squads.map((q) => [q.owner, q.state, q.foe]), [[0, 'march', null]]);
 });
 
 test('costliestSite names a site only when it stands out', () => {

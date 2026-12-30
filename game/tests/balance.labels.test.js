@@ -62,8 +62,10 @@ test('tutorial fight: a first-timer wins the easiest neighbour in about a minute
 // The synthetic ladder (armies of every size against every region of a half-owned D1 map, no Generals) is not a campaign state: it
 // judges the fitted estimate itself, the RAW label (PLAN-PHASE15). The calibrated card is judged on campaign states (the audit below).
 test('labels tell the truth: bot win rate per label lands in its band (small sweep)', () => {
+  // Twelve worlds, a third of their regions each. (It was half of six worlds: 89 Hard fights, which sit at the floor by the luck of the draw, 26 % won, where
+  // 24 worlds say 32 %. PLAN-PHASE22 22A moved two of the 89 and none of the big sample.)
   const rows = sweepRows({
-    seeds: [1, 2, 3, 4, 5, 6], own: 'half', regionStride: 2,
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], own: 'half', regionStride: 3,
     ladder: [-3, 0, 2, 4, 5, 6, 7, 8, 9, 10, 12, 14, 17, 20, 24, 28],
   });
   const by = (label) => rows.filter((r) => r.rawLabel === label);

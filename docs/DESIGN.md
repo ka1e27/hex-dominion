@@ -243,6 +243,8 @@ better attack and defence; it does not grow faster, so that a siege can still be
 - **Interception:** opposing squads that meet in the field stop and fight. You can catch a
   march before it reaches your village.
 - **Towers** loose an arrow volley every 0.5 s at the nearest enemy squad in range.
+- **A squad worn down to nothing**, by arrows, a Firestorm or flames, is gone at once: it fights nobody, holds nobody up
+  and storms nothing.
 - **Win:** capture the enemy keep — every remaining enemy settlement in the region
   surrenders and flips to you in a cascade. **Lose:** you have no settlements and no squads
   left in the arena. **Retreat** is always available: it ends the battle at once and counts as a lost battle (it breaks the
