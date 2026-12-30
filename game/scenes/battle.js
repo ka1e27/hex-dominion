@@ -1193,14 +1193,14 @@ export function createBattleScene(services) {
     return true;
   }
 
-  /** Back to the map with this battle still running (DESIGN 10.5): its commander holds it, the tray brings you back. */
+  /** Back to the map with this battle still running (DESIGN 10.5): its commander leads it, the tray brings you back. */
   function leaveToMap() {
     if (!active || !run || phase !== 'live' || leaving) return;
     const name = world.regions[regionId].name;
     leave(() => {
       manager.focus(null);
       goto.world({ cameFromBattle: true, fromBattleView: true });
-      ui.toasts.update({ id: 'battle-running', type: 'info', icon: 'sword', message: `The battle for ${name} goes on: your commander holds it. Pick it in the tray to return.`, duration: 3600 });
+      ui.toasts.update({ id: 'battle-running', type: 'info', icon: 'sword', message: `The battle for ${name} goes on: your commander leads it. Pick it in the tray to return.`, duration: 3600 });
     });
   }
 
