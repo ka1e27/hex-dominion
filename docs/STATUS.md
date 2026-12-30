@@ -1157,3 +1157,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - Attacks that could not end are lost after 10 s, and the way out of a Siege without an attack opens again (22H, live too).
   - **A General finishes the attack you leave to them** (22J, live too): four in ten stood before the last keep for ever. Of the same 446 fights 74 % are won instead of 44 %.
   - The Welcome card waits for a Relic's and a Duo Boon's moment (22I); the victory card's figures stand on one line on a phone (22D).
+  - Done and checked at 13:20 UTC (PLAN-PHASE22, "What was measured besides"): the whole gate, then what the last corrections touch, Safari's engine, twelve random games, speed against the live version. The gate found a word cut on a folded
+    phone (this round's own), Safari's engine a name in the list of battles 0.6 px too wide (live too). Not deployed: `main` is Phase 21 (ffa4211).

@@ -1,6 +1,6 @@
 # Phase 22: Two rules put right, and what could not end
 
-Status: **in work** (branch `claude/phase22-next`, on top of Phase 21, which is live). Lead: the Claude session.
+Status: **built and checked, 2026-12-30** (branch `claude/phase22-next`, on top of Phase 21, which is live). Not deployed: that waits for the user's word. Lead: the Claude session.
 
 **Why this phase.** The user said yes to two rule changes that earlier rounds had found and left for them to decide: squads without troops leave the field at once, and Sabotage is worth its price on the deep regions too.
 Both change how battles go, so both were measured on the same fights with and without the change before they were built.
@@ -57,6 +57,8 @@ Tests: app.raidNotice (another General free; none; the game closed in between; a
 ## 22D. The victory card's figures stand on one line
 On a phone "+1.16K crown bonus" broke into two lines beside "+2.32K bounty": two equal columns, each as wide as the longer of all the words. The columns are as wide as their own words now and share out what is left. Two lines remain
 only at 320 px and at the "Larger" text size. The text audit looks at it (`textaudit`, 360 px and wider).
+The whole gate found what that did to a folded phone (280 px) at Larger text: a column could become narrower than its longest word, and "Timberland" was cut. There a column is never narrower than a word now.
+Safari's engine found one more, live too: "Brambleborough" in the map's list of battles lacked 0.6 px beside the longest General's name (360 px, Larger) and ended in dots. Its letters are 4 % of the screen's width now instead of 4.1.
 
 ## 22E. What a battle holds is not raided in an absence
 A battle stands still while the game is closed. The raids of the absence did not know of it: a region whose defense was running, or won with its card not yet closed, could be "occupied while you were away", and the defense went on in a
@@ -110,3 +112,15 @@ The same 446 fights of 24 campaigns (two dynasties, a patient player's choice of
 - The gentlest rule that works, because the user asked for Generals who keep their troops alive: nothing changes while a clear chance is there, or while anything is threatened.
 
 Tests: battle.endings, battle.steward, meta.frontier, app.raidNotice, meta.clockGuard, app.defeatTip; 53 ways of breaking 22E to 22J, each caught by its own check.
+
+## What was measured besides
+- **The checks at the end:** 1720 unit tests; the whole gate on a frozen copy (60 parts, 10020 checks): 59 passed, and the one that did not had found the cut "Timberland" above. With that mended, the ten parts that this and the next point touch and the unit tests again: all passed.
+  Of 22E to 22J every rule was undone on a copy, 53 ways, and its own check noticed each time.
+- **Safari's engine:** `textaudit` (the cards, and the narrow phones), `robust`, `frontier`, `generals`, `battleline`, `codex`, `powers` and `playtest` pass, after "Brambleborough" above. One check of a desktop battle failed once of four runs
+  ("Forced March" in dots): the names under the powers refit two or three frames after a change of text size, and without a graphics card this engine draws no more in the 320 ms the audit waited. It waits for four frames as well now.
+- **The random player**, interrupted in one action of five: twelve games on the final code, 1568 actions, 356 panels read, nothing to look at; twelve more (1993 actions) just before the second reading's corrections, nothing either. The twelve
+  before those had found 22I.
+- **Random battles:** 700 on the final code, every rule held.
+- **Speed against the live version:** 5 KB more to load; title and map are up as fast (3.4 and 3.7 s against 3.3 and 3.7; 5.9 and 6.2 s against 5.5 and 6.1). A step of a battle's rules costs the same (4 to 5 µs), and nothing of what draws was
+  changed. The big battle came out 20 % slower in two runs of `tools/perf.mjs`, so it was measured by itself, twelve times each by turns: 183 ms a frame against 179, single runs from 164 to 198. No difference that this machine, without a
+  graphics card, can show.
