@@ -189,9 +189,9 @@ test('a band that a battle holds up says that it waits, not "arrives in 5 s" ove
   s.loop.go(raid.id);
   for (let i = 0; i < 12; i++) { s.wait(1); assert.match(s.text(id), new RegExp(`waits outside ${world.regions[to].name} until a battle ends\\. You will be taken there\\.`)); }
   assert.equal(s.loop.incomingOn(to).waiting, true);
-  raid.vendetta = { faction: raid.faction, leader: 'Khan Bokbek' };
+  raid.vendetta = { faction: raid.faction, leader: 'Warlord Drakus' };
   s.wait(1);
-  assert.match(s.text(id), /^Khan Bokbek waits outside /, 'a Vendetta by its leader\'s name');
+  assert.match(s.text(id), /^Warlord Drakus waits outside /, 'a Vendetta by its leader\'s name, who is one person whatever it ends in');
   s.state.battles = [];
   s.wait(5);
   assert.match(s.text(id) || 'gone', /is under attack|gone/, 'and then it comes');

@@ -61,6 +61,7 @@ only at 320 px and at the "Larger" text size. The text audit looks at it (`texta
 ## 22E. What a battle holds is not raided in an absence
 A battle stands still while the game is closed. The raids of the absence did not know of it: a region whose defense was running, or won with its card not yet closed, could be "occupied while you were away", and the defense went on in a
 region the player no longer held. In 240 absences of eight hours from such a battle 85 regions fell so; now none does. The same for a region whose keep stands in another battle's arena.
+A band that such a battle holds up (22F) goes on waiting through the absence. The first version of this sent it to another region or lost it: found by the second reading, before anything was deployed.
 
 ## 22F. A war band never vanishes without a word
 Announced with a countdown and a "Go", 92 of 409 bands in the measurement never came, and nobody was told: the attack the player was fighting next door held the land they would have come from (46 of 215), or the player had taken it
@@ -70,8 +71,9 @@ Announced with a countdown and a "Go", 92 of 409 bands in the measurement never 
   still owed. A Vendetta ends the same way: a player who sees the way in can take it in 90 s, and that is a fair answer.
 
 ## 22G. A clock put back
-Wounds, the militia's refill, a region's tenure and a Harvest Festival are kept as moments of the device's clock. Written while it ran a day ahead, they lay a day in the future once it was right again, and a General "wounded for ten
-minutes" was gone for a day. `mendClock` (meta/clockGuard.js) brings back whatever lies further ahead than it can.
+Wounds and the militia's refill are kept as moments of the device's clock. Written while it ran a day ahead, they lay a day in the future once it was right again, and a General "wounded for ten minutes" was gone for a day.
+`mendClock` (meta/clockGuard.js) brings back whatever lies further ahead than it can. A region's tenure and a Harvest Festival, kept the same way, are left alone: the game cannot know which of two clocks was the wrong one, and one that is
+behind for a moment would have given every region the Prosperity of years, for good (the second reading again). Those two only start later by themselves.
 
 ## 22H. Fights that could not end
 - **Cut off.** With the War Camp lost, a hamlet behind mountains can be all that is left: no road out, none in, no troops lost, no end. The battle ran for ever, held one of the three places, and only Retreat ended it. It is lost now after 10 s
@@ -104,6 +106,7 @@ The same 446 fights of 24 campaigns (two dynasties, a patient player's choice of
 - The card promises 89 % for the player's own hand, so leading it oneself is still better. The guide's page on the Steward says so.
 - What stays undecided is still being fought over, or hopeless with one hamlet left; a General never retreats (only the player can).
 - Tried and dropped: gathering everything in the settlement nearest the target first (73.8 % without it, 74.0 % with it); more haste (10 s and 20 s) wins no more and loses Fair fights.
+- The count starts when the General takes over, and again when the player has led in between: whoever leaves with a plan does not find the reserves gone a second later (the second reading).
 - The gentlest rule that works, because the user asked for Generals who keep their troops alive: nothing changes while a clear chance is there, or while anything is threatened.
 
-Tests: battle.endings, battle.steward, meta.frontier, app.raidNotice, meta.clockGuard, app.defeatTip; 47 ways of breaking 22E to 22J, each caught by its own check.
+Tests: battle.endings, battle.steward, meta.frontier, app.raidNotice, meta.clockGuard, app.defeatTip; 53 ways of breaking 22E to 22J, each caught by its own check.

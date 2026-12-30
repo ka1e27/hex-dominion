@@ -1153,6 +1153,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - A squad with no troops leaves the field at once (22A), and Sabotage is worth its price on the deep regions too (22B): both measured on the same fights with and without.
   - Two war bands never count on the same General (22C); an announced band never vanishes without a word, it waits or turns back and says so (22F, live too: 92 of 409 in the measurement).
   - A region whose battle was still running could fall in an absence (22E, live too); a clock put back froze wounds and militia for a day (22G, live too).
+  - Read once more by a fresh reader: four faults of this round's own, all mended before anything was deployed (a band that waits and an absence; a clock that is behind for a moment; a General who takes over again; a word).
   - Attacks that could not end are lost after 10 s, and the way out of a Siege without an attack opens again (22H, live too).
   - **A General finishes the attack you leave to them** (22J, live too): four in ten stood before the last keep for ever. Of the same 446 fights 74 % are won instead of 44 %.
   - The Welcome card waits for a Relic's and a Duo Boon's moment (22I); the victory card's figures stand on one line on a phone (22D).

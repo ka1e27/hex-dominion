@@ -32,7 +32,7 @@ export function createFrontierLoop({ getState, getWorld, manager, ui, services, 
   const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
   const isPlural = (who) => /s$/i.test(who) && !/host$/i.test(who); // "the Sea Kings" take a plural verb
   /** The band stands at the border while a battle is in its way (meta/frontier.js processArrivals): its countdown would start over every five seconds. */
-  const waitText = (who, raid) => `${capital(who)} ${isPlural(who) ? 'wait' : 'waits'} outside ${nameOf(raid.toRegionId)} until a battle ends${goFor.has(raid.id) ? '. You will be taken there.' : ''}`;
+  const waitText = (who, raid) => `${capital(who)} ${!raid.vendetta && isPlural(who) ? 'wait' : 'waits'} outside ${nameOf(raid.toRegionId)} until a battle ends${goFor.has(raid.id) ? '. You will be taken there.' : ''}`;
 
   function raidText(raid) {
     const world = getWorld();

@@ -220,6 +220,7 @@ function nearestArenaTileQR(battle, pos) {
 export function stewardThink(battle, t, memo, p) {
   if (battle.result) return [];
   if (t < (memo.nextThink || 0)) return [];
+  const away = memo.nextThink != null && t - memo.nextThink > p.thinkSec; // somebody else has led since its last look: the player
   memo.nextThink = t + p.thinkSec;
   const mine = battle.sites.filter((s) => s.owner === PLAYER_OWNER);
   if (mine.length === 0) return [];
@@ -245,7 +246,7 @@ export function stewardThink(battle, t, memo, p) {
   }
   // An attack that stands still is safe and never won: with nothing threatened and no attack sent for a while, the steward counts its reserves in and takes
   // smaller odds (PLAN-PHASE22 22J). `still` 0..1 is how far that has gone.
-  if (memo.lastAct == null || need.size > 0) memo.lastAct = t;
+  if (memo.lastAct == null || away || need.size > 0) memo.lastAct = t;
   const still = defense ? 0 : Math.max(0, Math.min(1, (t - memo.lastAct - STEWARD_PATIENCE.afterSec) / STEWARD_PATIENCE.rampSec));
   const holdBack = (site) => {
     if (defense && keep && site.id === keep.id) return site.troops; // the keep never leaves its walls

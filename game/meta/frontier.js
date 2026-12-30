@@ -718,8 +718,13 @@ export function resolveAway(state, world, awayMs, nowMs, opts = {}) {
   const departMs = nowMs - away;
   // a Vendetta never happens away (PLAN-PHASE4 §4D): one still marching is called back and sworn again once the player is back
   for (const r of f.incoming) if (r.vendetta) { const g = grudgeOf(state, r.vendetta.faction); g.vendettaAt = null; g.orphanSince = null; }
-  const pending = f.incoming.filter((r) => !r.vendetta);
-  f.incoming = [];
+  // PLAN-PHASE22 22E: the battles running at the departure stand still until the player is back. What they hold is not raided, and a band they hold up goes on waiting
+  const { sites } = busyFromState(state, world);
+  const fought = new Set((Array.isArray(state.battles) ? state.battles : []).filter(Boolean).map((r) => r.regionId));
+  const free = (id) => !fought.has(id) && !(world.regions[id] && sites.has(busyKey(world, world.regions[id].keep)));
+  const waits = (r) => !r.vendetta && (r.waiting || !free(r.toRegionId));
+  const pending = f.incoming.filter((r) => !r.vendetta && !waits(r));
+  f.incoming = f.incoming.filter(waits);
   if (away <= 0 || (inGrace(state) && pending.length === 0)) {
     f.lastAwayReport = report;
     return report;
@@ -741,16 +746,12 @@ export function resolveAway(state, world, awayMs, nowMs, opts = {}) {
   }
   events.sort((a, b) => a.atMs - b.atMs || a.faction - b.faction);
   const maxLosses = away > cfg.lossAfterMs ? Math.min(cfg.maxLossesPerAbsence, Math.ceil(away / cfg.lossWindowMs)) : 0;
-  // PLAN-PHASE22 22E: the battles running at the departure stand still until the player is back, and what they hold is not raided (as in processArrivals)
-  const { sites } = busyFromState(state, world);
-  const fought = new Set((Array.isArray(state.battles) ? state.battles : []).filter(Boolean).map((r) => r.regionId));
-  const free = (id) => !fought.has(id) && !(world.regions[id] && sites.has(busyKey(world, world.regions[id].keep)));
   const cooldownMs = {}; // the rest of a region just raided (DESIGN 10.1): what was left of it at the departure counts, and what is left of it now
   for (const [id, until] of Object.entries(f.cooldown)) cooldownMs[id] = (until - f.activeSec) * 1000;
   let lastLoss = null;
   for (const ev of events.slice(0, cfg.maxRaidsPerAbsence)) {
     let pair = null;
-    if (ev.fixed && free(ev.fixed.toRegionId) && state.owner[ev.fixed.toRegionId] === PLAYER_FACTION && state.owner[ev.fixed.fromRegionId] === ev.faction) {
+    if (ev.fixed && state.owner[ev.fixed.toRegionId] === PLAYER_FACTION && state.owner[ev.fixed.fromRegionId] === ev.faction) {
       pair = { from: ev.fixed.fromRegionId, to: ev.fixed.toRegionId };
     } else {
       const rival = borderingRivals(state, world).find((x) => x.faction === ev.faction);

@@ -571,6 +571,26 @@ test('away: what a battle still running holds is not raided (PLAN-PHASE22 22E): 
   assert.ok(busy.size >= 3);
 });
 
+test('away: a band that a battle holds up goes on waiting through an absence, whole; it is not sent elsewhere or lost (PLAN-PHASE22 22E, 22F)', () => {
+  const { world, state: base } = realm(5);
+  const [rival] = borderingRivals(base, world);
+  const { from, to } = rival.pairs.find((p) => world.regions[p.to].tier > 0 && canBuildDefenseArena(world, base.owner, p.to, rival.faction));
+  const band = { id: 9, faction: rival.faction, fromRegionId: from, toRegionId: to, depth: 2, first: true, deserted: true, arriveAt: 0 };
+  for (const [what, battles, waiting, stays] of [
+    ['the region is fought over', [{ id: 1, kind: 'defense', regionId: to, battle: { arena: { sites: [] } } }], false, true],
+    ['held up by another battle', [], true, true],
+    ['on the march, nothing in its way', [], false, false],
+  ]) for (const away of [2 * 60e3, 8 * HOUR]) {
+    const state = structuredClone(base);
+    state.battles = battles;
+    const raid = { ...band, arriveAt: state.frontier.activeSec + 5, ...(waiting ? { waiting } : {}) };
+    state.frontier.incoming = [structuredClone(raid)];
+    const report = resolveAway(state, world, away, away, { odds: () => 1 });
+    assert.deepEqual(state.frontier.incoming, stays ? [raid] : [], what);
+    if (!stays) assert.equal(report.raids[0].toRegionId, to, 'it was fought while the player was away');
+  }
+});
+
 test('away: a region just raided has its rest on both sides of the absence too (DESIGN 10.1, PLAN-PHASE20 20B)', () => {
   const rest = FRONTIER.regionCooldownSec;
   const before = rest / 3; // what was left of every region's rest when the game was closed

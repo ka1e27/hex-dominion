@@ -111,17 +111,29 @@ test('attack: after a while of standing still it takes smaller odds, its reserve
 
 test('attack: patience starts anew with each attack and while anything of its own is threatened', () => {
   const b = stand(125, 60);
-  const memo = { lastAct: 0, nextThink: 0 };
   const late = afterSec + rampSec + 5;
+  const memo = { lastAct: 0, nextThink: late }; // asked at every tick, as battles.js does
   assert.ok(sends(stewardDecide(b, late, memo, 'stalwart')).length, 'it attacks');
   assert.equal(memo.lastAct, late);
-  memo.nextThink = 0;
+  memo.nextThink = late + 2;
   assert.deepEqual(sends(stewardDecide(b, late + 2, memo, 'stalwart')), [], 'and then waits for better odds again');
   const threatened = stand(125, 60);
   threatened.squads.push({ id: 900, owner: 3, count: 400, from: 1, to: 0, path: [1, 0], seg: 0, prog: 0, state: 'march', foe: null });
-  const m = { lastAct: 0, nextThink: 0 };
+  const m = { lastAct: 0, nextThink: late };
   stewardDecide(threatened, late, m, 'stalwart');
   assert.equal(m.lastAct, late, 'a war party on its way to the camp');
+});
+
+test('attack: led by the player meanwhile, the steward counts from the moment it is asked again', () => {
+  // it led for the first look, the player came back for a minute, and leaves again
+  const b = stand(125, 60);
+  const memo = {};
+  stewardDecide(b, 0, memo, 'stalwart');
+  const back = 63;
+  for (let t = back; t < back + afterSec; t += 0.5) assert.deepEqual(sends(stewardDecide(b, t, memo, 'stalwart')), [], `${t - back} s after it took over`);
+  let first = null;
+  for (let t = back + afterSec; t < back + 200 && first === null; t += 0.5) if (sends(stewardDecide(b, t, memo, 'stalwart')).length) first = t - back;
+  assert.ok(first > afterSec && first <= afterSec + rampSec + STEWARD.stalwart.thinkSec + 1, `it attacks ${first} s after`);
 });
 
 test('attack: an enemy its settlements outgrow is worn down; one that outgrows them is not', () => {
@@ -132,7 +144,7 @@ test('attack: an enemy its settlements outgrow is worn down; one that outgrows t
 
 test('defense: patience changes nothing, however long it stands', () => {
   const b = createBattle(line({ sites: [[0, 'camp', 3, 0], [4, 'village', 3, 30], [6, 'town', 0, 50], [11, 'keep', 0, 50]] }), PLAYER, RAIDER);
-  const memo = { lastAct: 0, nextThink: 0 };
+  const memo = { lastAct: 0, nextThink: 100 };
   assert.deepEqual(sends(stewardThink(b, 100, memo, { ...STEWARD.stalwart, consolidate: false })).filter((c) => c.to === 1), []);
 });
 

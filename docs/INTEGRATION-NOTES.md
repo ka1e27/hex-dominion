@@ -1701,9 +1701,9 @@ The other way to a zoomed page is an iPhone's own: a touched field with letters 
   old button). A band held up by a battle has `raid.waiting` (saved); `incomingOn(regionId)` passes it on to the card.
 - `canBuildDefenseArena(world, owners, regionId, attacker, busy)`: with `busy` it answers for this moment and is not cached.
 - Which General stands against which band is decided in one place, `defenders(raid)` in `app/frontierLoop.js`: ask it, not `nearestFreeGeneral`, or two bands count on the same one.
-- `resolveAway` spares what `state.battles` holds. Whoever starts another kind of battle: put it there, with its `regionId`.
-- `mendClock(state, nowMs)` (`meta/clockGuard.js`) runs at the start of `runProsperity` (boot, return, every 5 s). A new wall-clock moment in the state belongs there too.
+- `resolveAway` spares what `state.battles` holds, and leaves the bands it holds up in `frontier.incoming`. Whoever starts another kind of battle: put it there, with its `regionId`.
+- `mendClock(state, nowMs)` (`meta/clockGuard.js`) runs at the start of `runProsperity` (boot, return, every 5 s) and mends wounds and militia only. A new wall-clock moment belongs there only if it does no harm when it is the clock of NOW that is wrong.
 - `battle.cutOffAt` is there only while an attack is cut off for good (`battle/routing.js cutOffForGood`); the defeat card reads it. `rallyForNothing` (`battle/powers.js`) is asked by the interface only: the sim still spends such a Rally,
   so that saved battles and scripted ones go as they went.
-- The steward's scratch state (`battle.steward`) has `lastAct`, the time of its last attack: with none it starts to count from the first look.
+- The steward's scratch state (`battle.steward`) has `lastAct`, the time of its last attack: with none, or after a gap in which the player led, it starts to count from that look. Ask it at every tick, as `app/battles.js` does.
 - What comes up by itself and locks the page waits for `services.pendingWelcome`'s conditions in `settleAbsence` (main.js): the replay, the ending, a Relic's and a Duo Boon's moment. A new full-screen moment belongs on that list.

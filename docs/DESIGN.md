@@ -983,7 +983,7 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
   Until PLAN-PHASE19 19G the Captain held every one of them. Over 8 hours away a Marshal of level 1 brings the regions
   lost from about 0.8 to 0.5.
 - A war band already on the march when the game closes stays what it is: the gentle first raid, or one thinned by Deserters (19G).
-- **A battle left running stands still** until you are back; what it holds is not raided meanwhile (PLAN-PHASE22 22E).
+- **A battle left running stands still** until you are back; what it holds is not raided meanwhile, and a band it holds up goes on waiting (PLAN-PHASE22 22E).
 - An absence starts at a minute (the welcome-back card's): a tab switch or a quick reload resolves nothing, and the raids
   and a Vendetta on the march keep marching (PLAN-PHASE17 17I).
 - **Limits on losses:**
