@@ -120,7 +120,7 @@ Tests: battle.endings, battle.steward, meta.frontier, app.raidNotice, meta.clock
   ("Forced March" in dots): the names under the powers refit two or three frames after a change of text size, and without a graphics card this engine draws no more in the 320 ms the audit waited. It waits for four frames as well now.
 - **The random player**, interrupted in one action of five: twelve games on the final code, 1568 actions, 356 panels read, nothing to look at; twelve more (1993 actions) just before the second reading's corrections, nothing either. The twelve
   before those had found 22I.
-- **Random battles:** 700 on the final code, every rule held.
+- **Random battles:** 671 on the final code, every rule held.
 - **Speed against the live version:** 5 KB more to load; title and map are up as fast (3.4 and 3.7 s against 3.3 and 3.7; 5.9 and 6.2 s against 5.5 and 6.1). A step of a battle's rules costs the same (4 to 5 µs), and nothing of what draws was
   changed. The big battle came out 20 % slower in two runs of `tools/perf.mjs`, so it was measured by itself, twelve times each by turns: 183 ms a frame against 179, single runs from 164 to 198. No difference that this machine, without a
   graphics card, can show.
