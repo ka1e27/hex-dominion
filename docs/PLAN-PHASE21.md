@@ -1,6 +1,6 @@
 # Phase 21: Coming back, and being interrupted
 
-Status: **done and checked 2026-12-29, not deployed** (branch `claude/phase21-next`, on top of Phase 20, which is live). Lead: the Claude session.
+Status: **done and checked 2026-12-29, live since 2026-12-30 01:20 UTC** (`main` ffa4211; branch `claude/phase21-next`, on top of Phase 20). Lead: the Claude session.
 
 **Why this phase.** The checks and the first-hour runs play a game that nobody disturbs. A phone is turned, locked, put away for eight hours and taken out again, and two fingers land wherever there is room. This round looks at the game
 from there: what a returning player sees, and what happens when something comes in between.
