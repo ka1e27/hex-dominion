@@ -160,11 +160,14 @@ export const DIFFICULTY = Object.freeze({
   growthExp: 0.5,
   strengthScale: 0.0681,     // band fit on sweep rows plus every frontier fight of 36 + 16 x 3 campaigns, with battles that outlast PATIENCE_SEC lost (config/battle.js)
   overCapCredit: 2,          // troops above 2x a site's cap bleed off before they matter
-  // What is cut from a garrison (Sabotage, a Plague, a fallen capital, Kingslayer) counts in full while it starts within its cap, and only this much
+  // What is cut from a garrison (a Plague, a fallen capital, Kingslayer; Sabotage and Unrest cut its cap too) counts in full while it starts within its cap, and only this much
   // of it from cutCreditFrom x the cap on, where most of it would have bled off by itself. Measured (PLAN-PHASE17 17O): 3404 fights of 48 campaigns
   // with and without a 30% cut, bot and patient player: +14 points of win chance within the cap, +6 beyond, however far (the full cut would be +16).
   cutCredit: 0.4,
   cutCreditFrom: 1.25,
+  // The same for Sabotage, which cuts what the settlement can hold with it. Measured on worlds of its own (PLAN-PHASE22 22B, 3082 fights of 19 campaigns): beyond the
+  // cap one step moved the odds of winning by .21 and two by .39 (log-odds); the card says .19 and .39 at 0.6, .31 and .69 counted in full.
+  sabotageCredit: 0.6,
   horizonSec: 90,            // a garrison regrows while you fight: this many seconds of growth
   // PLAN-PHASE6: an 'undying' capital (the Barrow Keep: Gate + the Rising + The Fallen Rise) reads this much stronger on the card
   undyingCapital: 1.45, // 1.3: Fair Barrow Keeps were won 7 of 13

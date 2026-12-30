@@ -66,8 +66,8 @@ export function defeatsAt(state, regionId) {
 }
 
 /**
- * Multiplier on the region's enemy `troopMult` (and therefore on every starting garrison,
- * the difficulty label and the surrender check): `1 - step x level`, i.e. 1, 0.85, 0.7.
+ * Multiplier on the region's enemy `troopMult` and `capMult` (every starting garrison and what each
+ * settlement can hold, so the difficulty label and the surrender check too): `1 - step x level`, i.e. 1, 0.85, 0.7.
  * Balance applies it once, inside `enemyBattleStats`.
  * @param {{ intel?: IntelTable }} state
  * @param {number} regionId

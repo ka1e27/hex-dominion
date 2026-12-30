@@ -229,9 +229,10 @@ export function enemyBattleStats(world, state, regionId) {
   if (faction.personality === 'passive') troopMult *= ENEMY_SCALING.freeFolkTroopMult;
   if (region.isCapital) troopMult *= ENEMY_SCALING.capitalMult;
   const cutMult = (decapitated ? ENEMY_SCALING.decapitationMult : 1)
-    * sabotageTroopMult(state, regionId) // DESIGN §5.7: 1, 0.85, 0.70 (garrisons only: growth, atk and def stay)
     * plagueMult(state, factionId); // a Plague on the faction (DESIGN §10.13): -20% for a while
   troopMult *= cutMult;
+  const sabotaged = sabotageTroopMult(state, regionId); // DESIGN §5.7: 1, 0.85, 0.70, garrisons and caps alike (PLAN-PHASE22 22B); growth, atk and def stay
+  troopMult *= sabotaged;
   troopMult *= unrestTroopMult(state, regionId); // Unrest (PLAN-PHASE11b): a walled frontier region thins, down to -30%
   const holy = region.twist === 'holy' ? holyGarrisonMult(state) : 1; // Holy Ground: no powers, garrisons smaller in proportion
   troopMult *= holy;
@@ -247,6 +248,7 @@ export function enemyBattleStats(world, state, regionId) {
     * (region.isCapital ? ENEMY_SCALING.capitalCapMult : 1)
     * (faction.personality === 'passive' ? ENEMY_SCALING.freeFolkCapMult : 1)
     * holy // Holy Ground: smaller garrisons and caps
+    * sabotaged // a garrison far above its cap bleeds down to it: cutting only what it starts with was worth little on the deeper regions
     * unrestTroopMult(state, regionId); // Unrest thins the caps too
 
   const graceTable = ENEMY_SCALING.graceSecByTier;
@@ -275,6 +277,7 @@ export function enemyBattleStats(world, state, regionId) {
     speed: em.enemySpeedMult, // The Last Age (Ascension 10): +10%
     troopMult,
     cutMult, // the part of troopMult that was cut from its garrisons and not from their caps: read wherever a garrison is clipped to its cap
+    sabotageMult: sabotaged, // the part of troopMult and of capMult that Sabotage took: the card counts it (countedTroops)
     capMult,
     thinkSec,
     graceSec,
@@ -541,12 +544,15 @@ function estimatePower(state, world, region, player) {
  * The troops the card counts of a garrison that starts with `troops` at a site of `cap`: at most DIFFICULTY.overCapCredit x its cap, as the rest
  * bleeds off within seconds. What was cut from it (`cut` < 1, in `troops` already) counts in full while the garrison is within its cap, and
  * DIFFICULTY.cutCredit of it from cutCreditFrom x the cap on: much of what is cut there would have bled off by itself. `clipped`: Holy
- * Ground's garrisons start at no more than the card counts (arena.js), so there every cut is a real one.
+ * Ground's garrisons start at no more than the card counts (arena.js), so there every cut is a real one. `sabotaged` < 1 (in `troops` and `cap`
+ * already) is a cut of both, counted in the same way but by DIFFICULTY.sabotageCredit: what bleeds off stops lower too (PLAN-PHASE22 22B).
  */
-function countedTroops(troops, cap, cut, clipped = false) {
-  const whole = troops / cut;
-  const beyond = clipped ? 0 : Math.min(1, Math.max(0, whole / cap - 1) / (DIFFICULTY.cutCreditFrom - 1));
-  return Math.min(whole, DIFFICULTY.overCapCredit * cap) * (1 - (1 - (1 - DIFFICULTY.cutCredit) * beyond) * (1 - cut));
+function countedTroops(troops, cap, cut, clipped = false, sabotaged = 1) {
+  const whole = troops / (cut * sabotaged);
+  const room = cap / sabotaged;
+  const beyond = clipped ? 0 : Math.min(1, Math.max(0, whole / room - 1) / (DIFFICULTY.cutCreditFrom - 1));
+  const left = (credit, share) => 1 - (1 - (1 - credit) * beyond) * (1 - share);
+  return Math.min(whole, DIFFICULTY.overCapCredit * room) * left(DIFFICULTY.cutCredit, cut) * left(DIFFICULTY.sabotageCredit, sabotaged);
 }
 
 /** What a region's feature sites add to its strength (the arena places them: arena.js addFeatureSites). */
@@ -556,7 +562,7 @@ function featureStrength(region, enemy, siteValue, world = null) {
   const capped = (type, troops) => {
     const cfg = SITE_TYPES[type];
     const cap = cfg.cap * (enemy.capMult ?? 1) * (region.throne ? THRONE.capMult : 1); // the Throne's sites hold more (PLAN-PHASE13)
-    return (countedTroops(troops, cap, enemy.cutMult ?? 1) + cfg.growth * enemy.growth * DIFFICULTY.horizonSec) * cfg.def * unit;
+    return (countedTroops(troops, cap, enemy.cutMult ?? 1, false, enemy.sabotageMult ?? 1) + cfg.growth * enemy.growth * DIFFICULTY.horizonSec) * cfg.def * unit;
   };
   let sum = 0;
   if (region.type === 'bandit') sum += capped('bandit', FEATURES.bandit.troops * tm) * FEATURES.bandit.vet * FEATURES.bandit.vet;
@@ -612,7 +618,7 @@ function estimateStrength(world, region, enemy, captured = null, scouted = false
     const cap = cfg.cap * (neutral ? ENEMY_SCALING.freeFolkCapMult : (enemy.capMult ?? 1)) * capK;
     const fortMult = !neutral && (type === 'tower' || type === 'fort') ? (enemy.fortTroopMult ?? 1) : 1; // Merchant Princes
     const keepMult = !neutral && type === 'keep' ? (enemy.keepTroopMult ?? 1) : 1; // Kingslayer (PLAN-PHASE7)
-    const start = countedTroops((BATTLE.enemyStart[type] ?? 0) * mult * fortMult * keepMult, cap, neutral ? 1 : (enemy.cutMult ?? 1) * keepMult, !!enemy.startCapCredit);
+    const start = countedTroops((BATTLE.enemyStart[type] ?? 0) * mult * fortMult * keepMult, cap, neutral ? 1 : (enemy.cutMult ?? 1) * keepMult, !!enemy.startCapCredit, neutral ? 1 : enemy.sabotageMult ?? 1);
     return (start + growth * DIFFICULTY.horizonSec) * cfg.def * defMult * unit;
   };
   for (const siteId of region.settlements) {

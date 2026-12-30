@@ -167,19 +167,20 @@ function candidates(state, world, spec) {
   return out.sort((a, b) => b.score - a.score || a.id - b.id);
 }
 
-function attackRun(state, world, id, label, busy) {
+function attackRun(state, world, id, label, busy, army = 1) {
   const cmd = commander(state);
   const player = playerBattleStats(state, world, id, cmd ? { commander: cmd } : {});
   const enemy = enemyBattleStats(world, state, id);
   const arena = buildArena(world, state.owner, id, player, enemy, Frontier.attackArenaOpts(state, world, id, busy));
   const battle = createBattle(arena, player, enemy);
+  battle.sites[0].troops *= army;
   return { id: 0, kind: 'attack', regionId: id, battle, commander: cmd, labelAtAttack: label, cap: Math.min(BATTLE_CAP_SEC, patienceFor(world.regions[id], 1)) };
 }
 
 /**
  * Plays a challenge game to its end. Returns `{ result, log, sec, progress }` (result: challengeResult).
  * @param {{ state, world }} game createChallengeGame's
- * @param {{ concurrent?: number, maxSec?: number }} [opts]
+ * @param {{ concurrent?: number, maxSec?: number, army?: number }} [opts] army: every War Camp starts with so many times its troops (a run a hair apart from another)
  */
 export function playChallenge(game, opts = {}) {
   const { state, world } = game;
@@ -196,7 +197,7 @@ export function playChallenge(game, opts = {}) {
     for (const c of cands.slice(0, opts.concurrent || 1)) {
       try {
         const busy = Frontier.busyFromState({ battles: runs }, world); // the attacks already started this round
-        runs.push(attackRun(state, world, c.id, c.label, busy));
+        runs.push(attackRun(state, world, c.id, c.label, busy, opts.army));
       } catch { /* not buildable (a mountain edge, or busy): skip it */ }
     }
     if (!runs.length) { state.challenge.stuck += 1; advance(state, world, IDLE_SEC, 'idle', log); continue; }

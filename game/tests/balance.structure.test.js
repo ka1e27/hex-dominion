@@ -110,21 +110,21 @@ test('caps: the simulated site holds base x capMult, and loses the bonus once th
   assert.equal(effectiveCap(enemySite.type, enemySite.owner, player, enemySite.capMult), enemySite.cap);
 });
 
-test('sabotage: cuts the garrisons and the card, leaves growth, attack and defence alone; conquest forgets it', () => {
+test('sabotage: cuts the garrisons, what the settlements can hold and the card, leaves growth, attack and defence alone; conquest forgets it', () => {
   const found = frontierRegion(4, () => true);
   const { world, state, id } = found;
   const before = enemyBattleStats(world, state, id);
   const ratioBefore = difficulty(state, world, id).ratio;
   state.intel = { [id]: { scouted: true, sabotage: 2 } };
   const after = enemyBattleStats(world, state, id);
-  assert.ok(Math.abs(after.troopMult - before.troopMult * (1 - 2 * INTEL.sabotage.step)) < 1e-12);
-  for (const k of ['atk', 'def', 'growth', 'capMult']) assert.equal(after[k], before[k], `${k} untouched`);
+  for (const k of ['troopMult', 'capMult']) assert.ok(Math.abs(after[k] - before[k] * (1 - 2 * INTEL.sabotage.step)) < 1e-12, k); // the caps too since PLAN-PHASE22 22B
+  for (const k of ['atk', 'def', 'growth', 'cutMult']) assert.equal(after[k], before[k], `${k} untouched`);
   assert.ok(difficulty(state, world, id).ratio > ratioBefore, 'the card reads the sabotage at once');
   conquer(state, world, id, 0);
   assert.equal(Intel.intelOf(state, id).scouted, false, 'a conquered region forgets its intel');
 });
 
-test('what you cut from a garrison moves the card: in full on one within its cap, by DIFFICULTY.cutCredit of it from cutCreditFrom x the cap on (PLAN-PHASE17 17O)', () => {
+test('what you cut from a garrison moves the card: in full on one within its cap, by DIFFICULTY.cutCredit of it from cutCreditFrom x the cap on (PLAN-PHASE17 17O); Sabotage cuts the cap with it and has a credit of its own (PLAN-PHASE22 22B)', () => {
   /** The sites the card counts in a region: [type, troops at a troop multiplier of 1, weight], its feature sites last. */
   const sitesOf = (world, region, enemy) => [
     ...region.settlements.map((id) => [world.settlements[id].type, BATTLE.enemyStart[world.settlements[id].type], 1]),
@@ -135,7 +135,7 @@ test('what you cut from a garrison moves the card: in full on one within its cap
   ];
   /** The strength the card counts, without the way to the region (a fallen capital can open a shorter one). */
   const strength = (state, world, id) => { const d = difficulty(state, world, id); return d.rawStrength / (1 + DIFFICULTY.approachPerTile * d.approach); };
-  const sabotage = (level) => [`Sabotage ${level}`, (s, id) => { s.intel = { [id]: { scouted: true, sabotage: level } }; }, () => 1 - level * INTEL.sabotage.step];
+  const sabotage = (level) => [`Sabotage ${level}`, (s, id) => { s.intel = { [id]: { scouted: true, sabotage: level } }; }, () => 1 - level * INTEL.sabotage.step, DIFFICULTY.sabotageCredit];
   const CUTS = [sabotage(1), sabotage(2),
     ['a Plague', (s, id, f) => { s.worldEvents.plague = { faction: f.id, until: s.worldEvents.activeSec + 60 }; }, () => EVENTS.plague.strength],
     ['its fallen capital', (s, id, f) => { s.owner[f.capitalRegion] = PLAYER_FACTION; }, () => ENEMY_SCALING.decapitationMult],
@@ -153,15 +153,15 @@ test('what you cut from a garrison moves the card: in full on one within its cap
       if (sites.some((x) => over(x) > 1 && over(x) < DIFFICULTY.cutCreditFrom)) continue; // in between, part of each
       for (const x of sites) seen[over(x) <= 1 ? 'within' : over(x) < DIFFICULTY.overCapCredit ? 'barely' : 'beyond'] += 1;
       if (region.type || region.twist) seen.features += 1;
-      const worth = (left) => sites.reduce((n, x) => n + (Math.min(x.troops, DIFFICULTY.overCapCredit * x.cap) * (1 - (over(x) <= 1 ? 1 : DIFFICULTY.cutCredit) * (1 - left(x.type)))
+      const worth = (left, credit = DIFFICULTY.cutCredit) => sites.reduce((n, x) => n + (Math.min(x.troops, DIFFICULTY.overCapCredit * x.cap) * (1 - (over(x) <= 1 ? 1 : credit) * (1 - left(x.type)))
         + SITE_TYPES[x.type].growth * enemy.growth * DIFFICULTY.horizonSec) * SITE_TYPES[x.type].def * x.weight, 0);
       const before = strength(state, world, region.id);
-      for (const [what, change, left] of CUTS) {
+      for (const [what, change, left, credit] of CUTS) {
         if (what === 'its fallen capital' && region.faction === 1) continue; // the Free Folk have none
         const s = structuredClone(state);
         change(s, region.id, world.factions[region.faction]);
         const got = strength(s, world, region.id) / before;
-        const want = worth(left) / worth(() => 1);
+        const want = worth(left, credit) / worth(() => 1);
         assert.ok(want < 0.99, 'a cut one can see');
         assert.ok(Math.abs(got - want) < 1e-9, `${what}, region ${region.id} of seed ${seed} (${region.type} ${region.twist}, ${sites.map((x) => over(x).toFixed(1)).join(' ')} x cap): strength x${got.toFixed(3)} on the card, x${want.toFixed(3)} meant`);
       }

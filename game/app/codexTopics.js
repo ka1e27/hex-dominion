@@ -119,7 +119,7 @@ export const CODEX_TOPICS = [
     numbers: [['Send sizes', BATTLE.sendFractions.map(pct).join(' · ')], ['Supply line', `${pct(SUPPLY.fraction)} every ${secs(SUPPLY.intervalSec)}`]] },
   { id: 'odds', group: 'battles', title: 'Choosing a fight', icon: 'eye', seen: () => true, // PLAN-PHASE18 18F
     lines: ['A region’s card weighs your Power against its Strength: Easy, Fair, Hard or Deadly, and your chance to win in words. A region far weaker than your army surrenders: accept, and it is yours without a battle, or fight for more crowns.',
-      'Scout a region to see its settlements, how its defenders fight and what to strike first. Sabotage then thins its garrisons.',
+      'Scout a region to see its settlements, how its defenders fight and what to strike first. Sabotage then thins its garrisons, and what its settlements can hold.',
       'A region that beat you also says how often the same attack would win. That is far less than its chance, until your army is clearly stronger.'],
     numbers: [['Easy', `${pct(edge.Easy)} or more to win`], ['Fair', `${pct(edge.Fair)} to ${pct(edge.Easy)}`], ['Hard', `${pct(edge.Hard)} to ${pct(edge.Fair)}`], ['Deadly', `under ${pct(edge.Hard)}`],
       ['Sabotage', `−${pct(INTEL.sabotage.step)} garrisons, ${INTEL.sabotage.maxLevel} times at most`]] },

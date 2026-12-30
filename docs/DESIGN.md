@@ -449,13 +449,13 @@ regions keep off them. The badges of the region that is looked at show however f
 react with a line (trigger `scouted`).
 
 **Sabotage** (only after scouting; at most 2 times per region).
-- Pay gold to cut that region's starting garrisons by 15% each time (−30% at most). Growth
-  and stats are unaffected.
+- Pay gold to cut that region's starting garrisons, and what its settlements can hold, by 15% each time
+  (−30% at most). Growth and stats are unaffected.
 - **What a cut is worth.** All of it while a garrison starts within its cap. On the deeper regions garrisons
-  start above their cap and bleed down to it in the first seconds, so there a cut is worth about 40% of its
-  size (measured over 3,404 fights). The card counts it that way, whatever cut the garrison: Sabotage, a
-  Plague, a fallen capital or Kingslayer. On Holy Ground, where a garrison starts at twice its cap at most, a
-  cut comes off that start and counts in full.
+  start above their cap and bleed down to it in the first seconds, so there a Plague, a fallen capital or
+  Kingslayer, which cut the start alone, are worth about 40% of their size (measured over 3,404 fights), and
+  Sabotage, which lowers the cap with it, about 60% (3,082 fights). The card counts them that way. On Holy
+  Ground, where a garrison starts at twice its cap at most, a cut comes off that start and counts in full.
 - **The button says what you pay for:** "Chance then: about 3 in 4", or "still about 2 in 3" when a step
   does not move the odds by a whole notch. Once it is paid for, the card says just that. When gold is short
   the same line says how much is missing. It sits inside the button, so a phone's card is no taller for it.

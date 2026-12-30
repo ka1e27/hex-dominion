@@ -19,10 +19,11 @@ export const INTEL = Object.freeze({
   //                               incomeSeconds[level] x incomePerSec).
   //
   // Why these numbers (see docs/briefs/intel-hookup.md for the worked example):
-  //  * One sabotage step removes 15 % of the region's starting garrisons. For ONE region, once,
-  //    that is worth about +7 points of win chance where they start within their caps (the first
-  //    two rings) and on Holy Ground, and +3 to +5 on the deeper regions, where most of what is
-  //    cut would have bled off by itself (DIFFICULTY.cutCredit, measured: PLAN-PHASE17 17O).
+  //  * One sabotage step removes 15 % of the region's starting garrisons and of what its settlements can
+  //    hold (the caps since PLAN-PHASE22 22B: far above its cap a garrison bleeds down to it, and a cut
+  //    of the start alone was worth half as much there). For ONE region, once, that is worth +2 to +9
+  //    points of win chance, +11 to +15 for both steps near the start and +6 to +9 on the deepest regions
+  //    (3,475 fights of 24 campaigns: PLAN-PHASE22 22B; what the card counts of it: DIFFICULTY.sabotageCredit).
   //    A Steel level is +5 % attack for every region, forever.
   //  * Tying the price to the next Steel level makes it follow the upgrade curve (it gets
   //    2.15x dearer with every Steel level you buy), so the deeper you are the more a
@@ -34,9 +35,10 @@ export const INTEL = Object.freeze({
   //    cheapest upgrade) is +5 / -3 / +4 %, the "heavy" policy (whenever it reaches Fair) is +19 / +11 / +18 % slower.
   //    3x/6x was the brief's first choice: there heavy was only +3 % to 20 regions and the finisher +12 % to the end, so
   //    this is the nearest setting that passes both. Do not go below 0.75x/1.5x (the intel engineer's dominance floor).
+  //    With the caps cut too (22B, 36 seeds): the finisher as fast as the plain run, heavy +6 / +10 / +9 %.
   sabotage: Object.freeze({
     maxLevel: 2,
-    step: 0.15,                         // each level cuts starting garrisons by this fraction
+    step: 0.15,                         // each level cuts starting garrisons and caps by this fraction
     steelMult: Object.freeze([4.5, 9]), // index = current level (cost of going level -> level+1)
     incomeSeconds: Object.freeze([270, 675]),
   }),
