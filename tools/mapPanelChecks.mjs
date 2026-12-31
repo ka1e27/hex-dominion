@@ -964,7 +964,8 @@ async function lessons(open, BASE, ok, sleep, allErrors) {
       await stage(t, ['F1', 'F2'], { F1: 9, F2: 9 });
       await p.eval(() => window.__hd.raid(null, { sec: 90 }));
       const told = await says(t, 'A war band is coming!', 5000);
-      ok(told && await quiet(t, 6000) && await p.eval(() => window.__hd.battlePhase === 'live'), say(`a war band comes during a battle: its hint says so there, and ends (it says "${await p.eval(words)}")`));
+      const over = await t.waitFor(() => { const c = document.querySelector('.coach'); return c.hidden || !/^A war band/.test(c.querySelector('.coach-text').textContent); }, 6000); // ("Stuck?" may come next, as above)
+      ok(told && over && await p.eval(() => window.__hd.battlePhase === 'live'), say(`a war band comes during a battle: its hint says so there, and ends (it says "${await p.eval(words)}")`));
       await t.clickSel('.battle-map');
       const map = await t.waitFor(() => window.__hd.scene === 'world' && !!document.querySelector('.toast .toast-action'), 8000);
       let again = '';
@@ -991,7 +992,7 @@ async function lessons(open, BASE, ok, sleep, allErrors) {
       await sleep(11000);
       ok(came && await says(t, 'Some regions hold a treasure', 100) && !await p.eval(read), say(`a hint waits on a map that nobody touches, however long (it says "${await p.eval(words)}")`));
       await p.mouse('mouseMoved', 700, 600, 'none', 0);
-      ok(await t.waitFor(read, 5000) && await quiet(t, 1000), say('the mouse moves: its last 3 s run, and it has been read'));
+      ok(await t.waitFor(read, 12000) && await quiet(t, 4000), say('the mouse moves: its last 3 s run, and it has been read'));
       ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
     } finally {
       allErrors.push(...t.unexpected());

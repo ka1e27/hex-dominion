@@ -246,6 +246,7 @@ async function beside(open, BASE, ok, sleep, allErrors, width, height, mobile) {
     await sleep(1200);
     const wrong = [];
     let tried = 0;
+    let slow = false;
     for (const [i, from] of PANELS.entries()) {
       const own = await at(from);
       const to = PANELS[(i + 1) % PANELS.length];
@@ -272,13 +273,18 @@ async function beside(open, BASE, ok, sleep, allErrors, width, height, mobile) {
         if (await shown() !== '') wrong.push(`${from}'s own button, pressed again, leaves "${await shown()}"`);
       }
       await close();
-      // a double tap on the button opens the panel, once
+      // a double tap on the button opens the panel, once (Safari's engine does one thing at a time: there the first try shows that it cannot press so fast, BURST_MS in game/ui/press.js)
       await sleep(900);
-      await t.press(own.x, own.y);
-      await sleep(60);
-      await t.press(own.x, own.y);
-      await sleep(400);
-      if (await shown() !== from) wrong.push(`a double press on ${from}'s button leaves "${await shown()}"`);
+      if (!slow) {
+        await q(() => { window.__downs = []; window.__downsOn ??= addEventListener('pointerdown', () => window.__downs.push(performance.now()), true) ?? true; });
+        await t.press(own.x, own.y);
+        await sleep(60);
+        await t.press(own.x, own.y);
+        await sleep(400);
+        slow = await q(() => window.__downs[1] - window.__downs[0]) >= 390;
+        if (!slow && await shown() !== from) wrong.push(`a double press on ${from}'s button leaves "${await shown()}"`);
+      }
+      if (slow) { await close(); await press(own); }
       // beside it, on the map: closed, and no region's card for that press
       const spot = await q(() => { for (let y = innerHeight - 6; y > 80; y -= 14) for (const x of [6, innerWidth / 2, innerWidth - 6]) if (document.elementFromPoint(x, y)?.className === 'dialog-beside') return { x, y }; return null; });
       if (spot) {
@@ -289,7 +295,7 @@ async function beside(open, BASE, ok, sleep, allErrors, width, height, mobile) {
       }
       await close();
     }
-    ok(tried >= 11 && !wrong.length, tag(`${tried} presses beside the five panels: another button of the bar opens its panel, its own and the map only close it${wrong.length ? `; ${wrong.slice(0, 4).join('; ')}` : ''}`));
+    ok(tried >= 11 && !wrong.length, tag(`${tried} presses beside the five panels: another button of the bar opens its panel, its own and the map only close it${slow ? ' (double presses not tried: too slow here)' : ''}${wrong.length ? `; ${wrong.slice(0, 4).join('; ')}` : ''}`));
     // a battle: only the X closes it (a stray tap would set the battle going again)
     const id = await q(() => { const hd = window.__hd; return hd.world.regions.find((r) => hd.state.owner[r.id] !== 0 && r.neighbors.some((n) => hd.state.owner[n] === 0)).id; });
     await q((i) => window.__hd.startBattle(i), id);

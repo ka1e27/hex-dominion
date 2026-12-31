@@ -1,6 +1,6 @@
 # Phase 23: The game teaches what wins, and battles start at once
 
-Status: **in work** (branch `claude/phase23-next`, on top of Phase 22, which waits for the user's word). Not deployed. Lead: the Claude session.
+Status: **done and checked** (2026-12-31, branch `claude/phase23-next`, on top of Phase 22). Not deployed: both phases wait for the user's word. Lead: the Claude session.
 
 **Why this phase.** The user asked for ten more hours of work. Before anything was built, the game was asked what decides a fight, by playing the same battles with one thing taken away at a time, and two fresh critics played it: one the first
 hour on a phone, one the middle and the late game.
@@ -154,3 +154,13 @@ battle of two minutes are many times those it starts with: even four times as ma
 - **Left for a round of its own** (docs/BACKLOG.md): the strength formula would have to count what the army makes (as it does for the enemy, `horizonSec`), which moves every odd in the game and the Challenges' cards, and asks for the whole
   measurement again. And Levy is only worth that much to somebody who casts it whenever it is ready.
 
+## What was measured besides
+- **The checks at the end:** 1749 unit tests; the whole gate on a frozen copy (57 parts, about 9,600 checks): 52 passed. Four of the others held checks that did not know the new rules (an offer over a battle; the keep that strikes back at a Shrine; an
+  army without a single upgrade, before which nothing reads Hard any more), and one had found 23I. With the checks brought up to date and 23I mended, those five and ten more parts that it could touch: all passed. Every rule of 23D to 23I was
+  undone on a copy, and its own check noticed each time.
+- **Safari's engine:** `panels`, `dialogs`, `phone`, `marks`, `battleline`, `frontier`, `powers`, `playtest`, `goals`, the phone's part of `variety`, the narrowest sideways phone of `sideways` and `toplane`, and the cards of `textaudit` pass. It cannot
+  press twice within 0.4 s, so double presses beside a panel were tried in Chrome only; four checks were unfair to an engine this slow and were mended, the game was not at fault.
+- **The random player**, interrupted in one action of five: twelve games on the final code, 1761 actions, 383 panels read, nothing to look at.
+- **Random battles:** 2,380 on the final code and 2,863 before the second reading's corrections, every rule held.
+- **Speed against the live version:** 16 KB more to load (1,294 instead of 1,278); title and map are up as fast (3.1 and 5.0 s against 3.1 and 5.1 on a slow phone's line). Drawing by turns, three times each: no difference that this machine, without a
+  graphics card, can show.

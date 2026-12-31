@@ -1169,3 +1169,8 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - **A power's wait stops at half; from there it grows stronger** (23G): late in a dynasty the powers were a drum roll.
   - What the newcomer stumbled over on the phone (23E): the map's home view keeps the odds in sight, one press beside a panel does what the button there says, offers wait for the map, an attack begun by mistake can be called off, "Region lost" says why.
   - **Something new in every dynasty** (23H): the first archipelago comes for certain with dynasty 3, the Crown of Ages is offered from dynasty 5 instead of 7.
+  - **23I:** on a phone held sideways with Larger text a rival's words stood partly over a long notice; they wait for it now.
+  - Measured, nothing changed: Muster wins next to nothing in an attack though the card and "Best value" count it high (docs/BACKLOG.md, "From balance").
+  - The machine stood still from about 23:27 UTC to 06:24 UTC of these ten hours; the round was finished on 2026-12-31.
+  - **Done and checked, not deployed:** 1749 unit tests, the whole gate, Safari's engine, the random player and 2,380 random battles (PLAN-PHASE23, "What was measured besides"). `main` is still ffa4211 (Phase 21). Phases 22 and 23 go live together
+    when the user says so: this branch holds both.

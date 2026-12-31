@@ -842,6 +842,7 @@ async function still(open, BASE, ok, sleep, allErrors, { width, height, mobile }
     if (low) { // long news and a rival's words, for which there is no room together at Larger text: the words wait until the news has gone
       await q(() => { window.__hd.setOption('textSize', 'larger'); window.__hd.state.settings.leaderVoices = true; });
       await clear();
+      await t.page.mouse('mouseMoved', 2, height - 2, 'none', 0); // (Safari's engine has a mouse for a finger here, and news stays while that lies on it)
       await say('st-news', { duration: 3500, message: '+2 Renown · Marshal Osric reaches level 4: choose a skill · Contract fulfilled: three battles won in a row pay 1,250 gold' });
       await up('st-news');
       await q(() => window.__hd.services.ui.leaderBanner.el.style.setProperty('--leader-banner-top', '40px')); // (where the last words stood, in a battle: they slide from there to their place)
