@@ -1,6 +1,6 @@
 # Phase 23: The game teaches what wins, and battles start at once
 
-Status: **done and checked** (2026-12-31, branch `claude/phase23-next`, on top of Phase 22). Not deployed: both phases wait for the user's word. Lead: the Claude session.
+Status: **done and checked 2026-12-31, live since 14:01 UTC that day** together with Phase 22 (`main` dc262d5; branch `claude/phase23-next`, on top of Phase 22). Lead: the Claude session.
 
 **Why this phase.** The user asked for ten more hours of work. Before anything was built, the game was asked what decides a fight, by playing the same battles with one thing taken away at a time, and two fresh critics played it: one the first
 hour on a phone, one the middle and the late game.

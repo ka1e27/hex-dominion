@@ -1,6 +1,6 @@
 # Phase 22: Two rules put right, and what could not end
 
-Status: **built and checked, 2026-12-30** (branch `claude/phase22-next`, on top of Phase 21, which is live). Not deployed: that waits for the user's word. Lead: the Claude session.
+Status: **built and checked 2026-12-30, live since 2026-12-31 14:01 UTC** together with Phase 23 (`main` dc262d5; branch `claude/phase22-next`, on top of Phase 21). Lead: the Claude session.
 
 **Why this phase.** The user said yes to two rule changes that earlier rounds had found and left for them to decide: squads without troops leave the field at once, and Sabotage is worth its price on the deep regions too.
 Both change how battles go, so both were measured on the same fights with and without the change before they were built.

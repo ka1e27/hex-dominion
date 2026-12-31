@@ -1172,5 +1172,6 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - **23I:** on a phone held sideways with Larger text a rival's words stood partly over a long notice; they wait for it now.
   - Measured, nothing changed: Muster wins next to nothing in an attack though the card and "Best value" count it high (docs/BACKLOG.md, "From balance").
   - The machine stood still from about 23:27 UTC to 06:24 UTC of these ten hours; the round was finished on 2026-12-31.
-  - **Done and checked, not deployed:** 1749 unit tests, the whole gate, Safari's engine, the random player and 2,380 random battles (PLAN-PHASE23, "What was measured besides"). `main` is still ffa4211 (Phase 21). Phases 22 and 23 go live together
-    when the user says so: this branch holds both.
+  - **Done and checked:** 1749 unit tests, the whole gate, Safari's engine, the random player and 2,380 random battles (PLAN-PHASE23, "What was measured besides").
+  - Deployed on the user's word (`main` dc262d5, Actions run 52966429105, every check passed at the first attempt): Phases 22 and 23 are live since 2026-12-31 14:01 UTC.
+    All 378 files of the live address (the game, the root pages and icons; without docs, tools, tests and v1) are those of dc262d5; `playtest`, `desktop`, `phone`, `goals`, `frontier` and `toplane` at 740x310 pass on it.
