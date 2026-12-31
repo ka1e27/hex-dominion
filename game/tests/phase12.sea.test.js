@@ -9,7 +9,9 @@ import { rivalsFor, sanitizeRivals, rivalsInWorld, seaLines, fordsOnFrontier } f
 import { worldOptsFor, lateRivals } from '../meta/edicts.js';
 import { createGame } from '../meta/state.js';
 import { migrate } from '../meta/save.js';
-import { difficulty } from '../meta/progression.js';
+import { archipelagoNext, difficulty, foundDynasty } from '../meta/progression.js';
+import { recordDeed } from '../meta/deeds.js';
+import { createDynasty } from '../app/dynasty.js';
 import { borderingRivals } from '../meta/frontier.js';
 import { buildDefenseArena, canBuildDefenseArena } from '../battle/defenseArena.js';
 import { buildArena } from '../battle/arena.js';
@@ -61,6 +63,31 @@ test('archipelagoFor: never before dynasty 3, about one founding in three after,
     assert.deepEqual(sanitizeRivals(r), r);
     for (const d of [3, 5]) assert.ok(!rivalsFor(seed, d).includes(SEA_FACTION));
   }
+});
+
+// PLAN-PHASE23 23H: by the roll alone three players in ten had not seen the sea by the end of their fifth dynasty.
+test('the first archipelago comes for certain with Dynasty 3; after it the seeded roll decides', () => {
+  const at = (level, over = {}) => {
+    const world = generateWorld(1); const state = createGame(1, world, 0);
+    state.dynasty.level = level; state.owner = state.owner.map(() => 0);
+    return Object.assign(state, over);
+  };
+  const seeds = Array.from({ length: 40 }, (_, i) => i + 1); const rolls = (s) => seeds.map((seed) => archipelagoNext(s, seed)); const rolled = (level) => seeds.map((seed) => archipelagoFor(seed, level));
+  assert.ok(rolls(at(1)).every((x) => x === false), 'never Dynasty 2');
+  assert.ok(rolls(at(2)).every((x) => x === true), 'Dynasty 3: always');
+  assert.ok(rolls(at(5)).every((x) => x === true), 'and later for whoever has not seen one yet');
+  const seen = at(4); recordDeed(seen, `capital:${SEA_FACTION}`, 1);
+  assert.deepEqual(rolls(seen), rolled(5), 'their capital toppled in any dynasty before: the roll');
+  assert.deepEqual(rolls(at(3, { archipelago: true })), rolled(4), 'the continent that ends was one: the roll');
+  const other = at(2); recordDeed(other, 'capital:2', 1);
+  assert.equal(archipelagoNext(other, 2), true, 'another rival\'s capital says nothing about the sea');
+  // the founding and the ceremony before it agree, also on a seed whose roll says land
+  const dry = seeds.find((s) => !archipelagoFor(s, 3)); const ends = at(2);
+  const next = foundDynasty(ends, dry, undefined, generateWorld(1), {});
+  assert.equal(next.archipelago, true); assert.ok(next.rivals.includes(SEA_FACTION), 'with the Sea Kings in it');
+  assert.equal(archipelagoNext(next, dry), archipelagoFor(dry, 4), 'and the one after it is rolled');
+  const said = (s, seed) => createDynasty({ getState: () => s, getWorld: () => generateWorld(1), ui: {}, services: {} }).ceremonyData(seed).voyage;
+  assert.match(said(ends, dry), /archipelago/); assert.equal(said(at(1), dry), '');
 });
 
 test('archipelago worlds: 3-5 islands, the start island largest, fords on the straits, harbours, lanes', () => {

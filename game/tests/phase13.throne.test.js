@@ -113,6 +113,21 @@ test('the borrowing cycles Rising, Tide, Plague every 30 s (x2/3 at Ascension 9)
   assert.equal(throneDefMult(fresh, fresh.sites[arena.throne.gate], 0), 1 + 3 * THRONE.championGateDef, 'three Champions harden the Gate');
 });
 
+test('a Throne battle saved before PLAN-PHASE23 23D (its keep began far above its cap) borrows a Rising no larger than a new one', () => {
+  const rising = (times) => {
+    const { arena, player, enemy } = setup(2, 8);
+    arena.throne.keepTroops *= times;
+    const b = createBattle(arena, player, enemy);
+    b.sites[arena.throne.gate].owner = 0;
+    b.sites[arena.throne.gate].troops = 5;
+    for (let i = 0; i < 1400 && !b.result; i++) { step(b, TICK_SEC); const e = b.events.find((x) => x.type === 'send' && x.borrowed); if (e) return [e.count, b.sites[arena.throne.keep].cap]; }
+    return null;
+  };
+  const [now, cap] = rising(1);
+  assert.ok(now <= Math.round(THRONE.borrow.risingShare * cap), `${now} of a keep that holds ${cap}`);
+  assert.equal(rising(1000)[0], Math.round(THRONE.borrow.risingShare * cap));
+});
+
 test('the borrowed Tide drowns squads on its tiles, but never yours with the Drowned Crown (PLAN-PHASE17 17M)', () => {
   const { arena, player, enemy } = setup(2, 8);
   const caught = (boons) => {

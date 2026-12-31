@@ -17,6 +17,7 @@ import { BATTLE, POWERS, SITE_TYPES } from '../config/battle.js';
 import { STEWARD, STEWARD_PATIENCE } from '../config/frontier.js';
 import { GENERALS } from '../config/generals.js';
 import { abilityAdvice } from './abilities.js';
+import { marchMultOf, firestormDamage } from './powerLevels.js';
 import { towerRangeMult, powersBlocked } from './features.js';
 import { ownerStats, siteDefence, PLAYER_OWNER } from './combat.js';
 import { routeFor } from './routing.js';
@@ -74,7 +75,7 @@ function commanderParams(c) {
 
 function speedOf(battle, owner, t) {
   const stats = ownerStats(owner, battle.player, battle.arena.enemyFaction, battle.enemy);
-  const march = owner === PLAYER_OWNER && t < battle.effects.marchUntil ? POWERS.march.mult : 1;
+  const march = owner === PLAYER_OWNER && t < battle.effects.marchUntil ? marchMultOf(battle) : 1;
   return Math.max(0.01, BATTLE.baseSpeed * (stats.speed ?? 1) * march);
 }
 
@@ -289,7 +290,7 @@ export function stewardThink(battle, t, memo, p) {
   }
   if (powers.has('firestorm') && canUse(battle, 'firestorm', t)) {
     const level = battle.player.powers.firestorm;
-    const damage = POWERS.firestorm.damage + POWERS.firestorm.damagePerLevel * (level - 1);
+    const damage = firestormDamage(level);
     let best = null;
     for (const sq of battle.squads) {
       if (sq.owner === PLAYER_OWNER) continue;

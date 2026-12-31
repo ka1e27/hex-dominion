@@ -50,7 +50,7 @@ import { perkDisplay, dynastyStarText } from '../app/perkInfo.js';
 import { bestValueUpgrade, forSale, levelsInReach, offersBuyAll } from '../app/bestValue.js';
 import { copyDue, noteCopy } from '../app/keepCopy.js';
 import { effectiveRegionIncome } from '../app/income.js';
-import { drawRegionLabels } from '../render/labels.js';
+import { drawRegionLabels, SIGN_ZOOM } from '../render/labels.js';
 import { drawBattleMarkers } from '../render/battleMarkers.js';
 import { drawWarBands } from '../render/warBands.js';
 import { createOccupationLayer } from '../render/occupation.js';
@@ -99,6 +99,7 @@ export function createWorldScene(services) {
 
   let hoveredRegionId = null;
   let selectedRegionId = null;
+  let lastBattleRegion = -1; // the region of the battle this scene was entered from: a realm too wide for the screen is shown around it (realmTarget)
   let fogAlpha = 1;
   let enteredAtMs = 0;
   let visualOwners = [];
@@ -1480,13 +1481,13 @@ export function createWorldScene(services) {
     return !!p && p.x > rect.x0 && p.x < rect.x1 && p.y > rect.y0 && p.y < rect.y1;
   }
 
-  /** Frame every owned region plus its nearest frontier regions, centred in the free screen area. */
+  /** Frame every owned region plus its nearest frontier regions (of a realm too wide for the screen, the part around the last battle), centred in the free screen area. */
   function realmTarget() {
     const { state, world } = container.get();
     const phone = services.isPhone();
     const rect = mapRect();
     const opts = { padding: phone ? 18 : 30, maxZoom: phone ? 22 : 32 };
-    const bounds = realmFraming(state, world, camera, rect, { minReadable: phone ? 12 : 19, first: tutorialRegionId(state, world), ...opts });
+    const bounds = realmFraming(state, world, camera, rect, { minReadable: phone ? 12 : 19, first: tutorialRegionId(state, world), near: lastBattleRegion, floor: SIGN_ZOOM, ...opts });
     return frameInRect(camera, bounds, rect, opts);
   }
 
@@ -1534,6 +1535,7 @@ export function createWorldScene(services) {
     refreshDerived(enteredAtMs);
 
     applyCameraLimits();
+    lastBattleRegion = payload.regionId ?? -1;
     if (payload.cameFromBattle) {
       fogAlpha = 1;
       if (payload.conquered) {

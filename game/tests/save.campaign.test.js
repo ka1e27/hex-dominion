@@ -62,7 +62,8 @@ test('a realm saved by the version that was live in December 2026 opens whole, o
       for (const order of [...think(battle, battle.t), ...decide(battle, battle.t, memo)]) issue(battle, order);
       step(battle, TICK_SEC);
     }
-    // (as that version would have ended it: whoever changes the battle's rules on purpose changes these numbers with them)
+    // (as that version would have ended it: whoever changes the battle's rules on purpose changes these numbers with them. PLAN-PHASE23 23G did, for powers past
+    // level 15: the battle of dynasty 7, 318 s, is won after 267.55 s)
     assert.deepEqual([battle.result, +battle.t.toFixed(2)], [ends, atSec], realm);
   }
 });

@@ -5,7 +5,10 @@
 import assert from 'node:assert/strict';
 import { runJobs, BANDS } from '../../tools/labelAudit.mjs';
 
-export const FAST = Object.freeze({ min: 25, bandSlack: 0.1, chanceSlack: 0.15 });
+//
+// The fights of one realm go together (one army, one rival), so a cell of a hundred fights out of six worlds says little: in the full audit of PLAN-PHASE23 (72 worlds)
+// Hard is won 51 % where the card says 49 in dynasty 1 and 46 % where it says 48 in dynasty 2, and in groups of six of those worlds 49 to 63 % and 29 to 56 %. Hence `few`.
+export const FAST = Object.freeze({ min: 25, bandSlack: 0.1, chanceSlack: 0.15, few: 150, fewSlack: 0.2 });
 
 /**
  * Plays and probes D1..maxD of every seed with both policies (the card serves both: the bot retreats at its patience, the human fights on
@@ -33,7 +36,7 @@ export function assertHonest(rows, name) {
     if (c.n < FAST.min) continue;
     judged += 1;
     assert.ok(c.won >= c.lo - FAST.bandSlack && c.won <= c.hi + FAST.bandSlack, `${name} ${c.label}: won ${Math.round(100 * c.won)}% outside its band (${txt})`);
-    assert.ok(Math.abs(c.won - c.said) <= FAST.chanceSlack, `${name} ${c.label}: won ${Math.round(100 * c.won)}%, the card said ${Math.round(100 * c.said)}% (${txt})`);
+    assert.ok(Math.abs(c.won - c.said) <= (c.n < FAST.few ? FAST.fewSlack : FAST.chanceSlack), `${name} ${c.label}: won ${Math.round(100 * c.won)}%, the card said ${Math.round(100 * c.said)}% (${txt})`);
   }
   assert.ok(judged >= 3, `${name}: only ${judged} bands had ${FAST.min}+ fights (${txt})`);
   const rates = cells.filter((c) => c.n >= FAST.min).map((c) => c.won);

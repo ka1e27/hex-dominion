@@ -2,9 +2,8 @@
 import { THRONE } from './crown.js'; // PLAN-PHASE13: the Throne's patience
 export const TICK_SEC = 0.05; // fixed simulation timestep (20 Hz)
 
-// Caps are DESIGN §4.2's table x2 (camp 80 -> 160): ENEMY_SCALING multiplies garrisons per tier, and
-// troops above a site's cap bleed away within seconds, so at the old caps everything past tier 4
-// was clipped to the same strength and the last three tiers were no harder than tier 4.
+// Caps are DESIGN §4.2's table x2 (camp 80 -> 160); an enemy settlement's own is this x ENEMY_SCALING.capPerDepth per depth (and
+// capitalCapMult, freeFolkCapMult), and no garrison starts above it (battle/garrison.js).
 export const SITE_TYPES = Object.freeze({
   hamlet:  { growth: 0.35, cap: 40,  def: 1.0 },
   village: { growth: 0.7,  cap: 80,  def: 1.0 },
@@ -21,6 +20,16 @@ export const SITE_TYPES = Object.freeze({
   // PLAN-PHASE12: an archipelago region's quay (its harbour site when it has no harbour settlement, config/sea.js HARBOUR.quayTroops): a
   // hamlet's numbers, one more soft target that opens the sea lanes to whoever holds it
   harbour: { growth: 0.35, cap: 40, def: 1.0 },
+});
+
+// The Free Folk strike back (PLAN-PHASE23 23F; battle/strikeBack.js): once a battle their keep answers your first capture.
+// Without it nothing in the first twenty minutes of a dynasty could cost you anything (their regions never attack and send no war bands).
+export const STRIKE_BACK = Object.freeze({
+  fromTier: 2,     // the first ring stays without: it teaches the send, not the defence
+  afterSec: 5,     // seconds between your first capture and the call to arms
+  warnSec: 3,      // ... and from the call (float text, horn, the Reeve's line) to the march
+  share: 0.5,      // of the keep's garrison
+  minTroops: 6,    // fewer than this would only feed you the squad: it waits until the keep has more
 });
 
 export const BATTLE = Object.freeze({
@@ -121,7 +130,7 @@ export const FORECAST = Object.freeze({
 // ladder from 1 to the table's last entry, so each conquest is one small step up, in worlds of any size).
 // Troops, settlement caps and per-troop attack/defence all follow depth. Measured with tools/campaign.mjs.
 export const ENEMY_SCALING = Object.freeze({
-  freeFolkTroopMult: 1,      // garrisons of passive (Free Folk) regions x this on top: farmers, not soldiers; they never attack, so their keep is a wait, not a risk
+  freeFolkTroopMult: 1,      // garrisons of passive (Free Folk) regions x this on top: farmers, not soldiers; they never open an attack (STRIKE_BACK: one answer a battle)
   troopAtDepth1: 1.15,       // garrison x this at depth 1 (the tutorial fight: about a minute for a first-timer) ...
   troopPerTier: 2.5,         // ... and x this for every further depth (depth d is troopAtDepth1 x this^(d-1)). Steep on purpose: difficulty comes from
                              // garrison size while atk/def climb gently (below); a strength-trade fight needs troops in proportion to strength
@@ -143,11 +152,13 @@ export const ENEMY_SCALING = Object.freeze({
   graceFloorSec: 8,
   capitalMult: 1.6,          // DESIGN §4.6
   decapitationMult: 0.7,     // DESIGN §3.3 (measured: the campaign barely notices it, 0.7 vs 1.0 moves no milestone)
-  // Settlement caps of enemy sites (DESIGN §4.6): a multiplier on SITE_TYPES[type].cap, fixed per site when the arena
-  // is built (arena.js). Troops above a cap bleed away, so a region's real strength stops growing once its garrisons
-  // are capped. Steeper scaling lengthened the campaign tail but only by walling single regions: at 1.25 per depth
-  // 3-7 seeds of 12 waited over 40 minutes somewhere, so the compromise is gentle.
-  capPerDepth: 1.1,          // x this per depth above 1 (depth 7: x1.8)
+  // Settlement caps of enemy sites (DESIGN §4.6): a multiplier on SITE_TYPES[type].cap, fixed per site when the arena is built (arena.js).
+  // A garrison never starts above it (battle/garrison.js), so from about depth 2 on this, not troopPerTier, is how many troops stand in a region.
+  // PLAN-PHASE23 23D: 1.3 (was 1.1, with garrisons that started at 8 to 19 times their caps and drained for minutes before a fight could begin).
+  // It sets the pace of a dynasty: the patient player's median hours for dynasties 1 to 4 over 8 worlds (tools/campaign.mjs --policy=human) were
+  // 1.12 / 1.38 / 1.36 / 1.40 before; with the powers' floor and the Free Folk's strike 0.96 / 1.20 / 1.16 / 1.24 at 1.25, 0.98 / 1.21 / 1.27 / 1.26
+  // at 1.28 and 1.07 / 1.26 / 1.24 / 1.32 at 1.31, no wait over half an hour in any of them.
+  capPerDepth: 1.3,          // x this per depth above 1 (depth 7: x4.8)
   capitalCapMult: 1.3,       // a rival capital's sites hold this much more on top
   freeFolkCapMult: 0.6,      // Free Folk sites (their own regions and neutral hamlets in rival ones): farmers, not soldiers
   thinkSecByTier: [2.5, 2.4, 2.2, 2.0, 1.8, 1.6, 1.5, 1.4, 1.3, 1.2],
@@ -158,12 +169,16 @@ export const ENEMY_SCALING = Object.freeze({
 // and a level-8 Levy alone out-produced every village the player held, swinging fights at
 // 35-troops-a-site-a-half-minute; powers should sharpen a fight, not carry it.
 export const POWERS = Object.freeze({
-  rally:     { cooldown: 30, share: 0.5 },
+  rally:     { cooldown: 30, share: 0.5, shareMost: 0.85, shareStep: 0.03 }, // each level closes this much of the way from half to shareMost (1 % at first, 79 % at level 57): it never empties a settlement
   firestorm: { cooldown: 25, delay: 0.8, radius: 1.3, damage: 10, damagePerLevel: 3 },
   bulwark:   { cooldown: 30, mult: 2.5, duration: 8, durationPerLevel: 1 },
-  march:     { cooldown: 35, mult: 2.0, duration: 6, durationPerLevel: 0.5 },
+  march:     { cooldown: 35, mult: 2.0, duration: 6, durationPerLevel: 0.5, multPerLevel: 0.03 },
   levy:      { cooldown: 45, troops: 8, troopsPerLevel: 2 },
-  cooldownPerLevel: 0.95,    // each level past 1 multiplies the cooldown by this
+  cooldownPerLevel: 0.95,    // each level past 1 multiplies the cooldown by this ...
+  // ... down to this share of it (level 15); past that a power grows stronger instead (battle/powerLevels.js, PLAN-PHASE23 23G). Measured over the
+  // last third of dynasties 1 to 3 (63 fights, the good player's hands / a hand that casts one power every 6 s): no floor 94 % / 75 % won at 14.0
+  // casts a minute; 0.5: 89 / 83 at 10.4; 0.6: 87 / 79 at 9.4; 0.7: 87 / 79 at 8.1.
+  cooldownFloor: 0.5,
 });
 
 // The defeat card's tip (PLAN-PHASE17, app/defeatTip.js): name the settlement that broke the attack when at least `minLost`
@@ -180,4 +195,5 @@ export const AFTER_ACTION = Object.freeze({
   fortShare: 0.25,
   // PLAN-PHASE23 23B: "Never used: Levy and Firestorm" once a battle has lasted this long (a power left alone in a shorter one is not why it was lost)
   idleSec: 30,
+  bandShare: 1.15, // a lost defense names the war band's strength from this many times the garrisons it met
 });

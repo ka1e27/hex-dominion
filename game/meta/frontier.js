@@ -232,7 +232,7 @@ export function raidEnemyStats(state, world, raid) {
     // The Last Age (Ascension 10): enemy squads +10%, the war bands too (PLAN-PHASE17 17I: they marched at 1, only attacks were faster)
     speed: edictMods(state).enemySpeedMult,
     troopMult,
-    capMult: Math.pow(ENEMY_SCALING.capPerDepth, Math.max(0, depth - 1)) * dynastyMult,
+    capMult: Math.pow(FRONTIER.warBand.capPerDepth, Math.max(0, depth - 1)) * dynastyMult,
     thinkSec: thinkTable[Math.min(tier, thinkTable.length - 1)],
     graceSec: FRONTIER.raidGraceSec,
     personality,

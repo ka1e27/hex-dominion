@@ -14,6 +14,7 @@ export function usurperTroops(enemy) {
   return THRONE.usurperCapShare * SITE_TYPES.keep.cap * (enemy.capMult ?? 1) * THRONE.capMult * (enemy.throneHpMult ?? 1);
 }
 import { hexDistance, buildTileIndex, findPath, hexKey } from './geom.js';
+import { startTroops } from './garrison.js';
 import { hash32 } from '../core/rng.js';
 
 /** Up to three free tiles of the region near the Gate (THRONE.championRing), CHAMPION.gap from every site and from each other. */
@@ -64,7 +65,7 @@ function tideTiles(world, arena, keep) {
 
 /**
  * Turns the Usurper's capital arena into the Throne of Ages (see the header). `enemy` is the EnemyStats (troopMult, capMult,
- * gateTroopMult, throneHpMult). MUTATES the arena (sites, arena.throne). No-op when the region is not the Throne.
+ * startMult, gateTroopMult, throneHpMult); the sites that stand there already hold THRONE.capMult x a capital's (arena.js). MUTATES the arena (sites, arena.throne). No-op when the region is not the Throne.
  */
 export function decorateThrone(world, arena, regionId, enemy) {
   const region = world.regions[regionId];
@@ -72,11 +73,8 @@ export function decorateThrone(world, arena, regionId, enemy) {
   const foe = arena.enemyFaction;
   const keep = arena.sites.find((s) => s.type === 'keep' && s.owner === foe && world.tiles[s.tile].region === regionId);
   if (!keep) return arena;
-  const tm = enemy.troopMult ?? 1;
-  // the Throne's own sites hold THRONE.capMult x a capital's (the card counts it: progression.js estimateStrength)
-  for (const s of arena.sites) if (s.owner === foe && world.tiles[s.tile].region === regionId) s.capMult = (s.capMult ?? 1) * THRONE.capMult;
   const gate = arena.sites.find((s) => s.type === 'gate' && s.owner === foe);
-  if (gate) gate.troops = THRONE.gateTroops * tm * (enemy.gateTroopMult ?? 1); // the realm's last wall (a Siege Gate is 18)
+  if (gate) gate.troops = startTroops('gate', THRONE.gateTroops, enemy, { extra: enemy.gateTroopMult ?? 1, capK: THRONE.capMult }); // the realm's last wall (a Siege Gate is 18)
   const vet = THRONE.championVet * THRONE.championVet;
   const champions = [];
   const tiles = championTiles(world, arena, regionId, gate ? gate.tile : keep.tile);
@@ -84,7 +82,7 @@ export function decorateThrone(world, arena, regionId, enemy) {
     const c = THRONE.champions[n];
     const site = {
       id: arena.sites.length, settlement: -1, tile, type: 'bandit', feature: 'champion', throneChampion: c.kind, owner: foe,
-      troops: THRONE.championTroops * tm, capMult: (enemy.capMult ?? 1) * THRONE.capMult, defMult: vet, squadPower: vet,
+      troops: startTroops('bandit', THRONE.championTroops, enemy, { capK: THRONE.capMult }), capMult: (enemy.capMult ?? 1) * THRONE.capMult, defMult: vet, squadPower: vet,
     };
     arena.sites.push(site);
     champions.push({ site: site.id, kind: c.kind, name: c.name });

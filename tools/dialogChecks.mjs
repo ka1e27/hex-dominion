@@ -230,9 +230,88 @@ async function screen(open, BASE, ok, sleep, allErrors, width, height) {
   } finally { await t.page.close(); }
 }
 
+/** A press beside one of the map's panels (PLAN-PHASE23 23E): it closes the panel, on a button of the gold bar it does what that button does, and in a battle nothing. */
+async function beside(open, BASE, ok, sleep, allErrors, width, height, mobile) {
+  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile });
+  const q = (fn, ...a) => t.page.eval(fn, ...a);
+  const tag = (s) => `dialogs beside a panel, ${width}x${height}: ${s}`;
+  const PANELS = ['generals', 'council', 'regions', 'realm', 'settings'];
+  const shown = () => q((all) => all.filter((k) => !window.__hd.services.ui[k].el.hidden).join('+'), PANELS);
+  const at = (k) => q((key) => { const r = document.querySelector(`.hud-${key}`).getBoundingClientRect(); const x = r.left + r.width / 2; const y = r.top + r.height / 2; const e = document.elementFromPoint(x, y); return { x, y, free: !e || !e.closest('#ui > .glass-panel:not(.hud)') }; }, k);
+  const press = async (p) => { await sleep(900); await t.press(p.x, p.y); await sleep(350); }; // (0.9 s: a press of its own, not the second of a double one)
+  const close = async () => { await q((all) => { for (const k of all) window.__hd.services.ui[k].el.hidden = true; }, PANELS); await sleep(100); };
+  try {
+    ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('the world is up'));
+    await q(() => { const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.conquerRegions(4); hd.state.stats.battlesWon = 8; });
+    await sleep(1200);
+    const wrong = [];
+    let tried = 0;
+    for (const [i, from] of PANELS.entries()) {
+      const own = await at(from);
+      const to = PANELS[(i + 1) % PANELS.length];
+      await press(own);
+      if (await shown() !== from) wrong.push(`${from} did not open (at its place: ${await q((x, y) => { const e = document.elementFromPoint(x, y); return e ? `${e.tagName}.${e.className} in ${e.closest('#ui > *')?.className} "${(e.closest('#ui > *')?.textContent || '').slice(0, 60)}"` : 'nothing'; }, own.x, own.y)})`);
+      const next = await at(to); // (a panel may lie over the bar: Settings on an upright phone)
+      if (next.free) {
+        await press(next);
+        const [now, focus] = [await shown(), await q((k) => !!document.activeElement.closest(`#ui > .${k}, #ui > .${k}-panel`) || window.__hd.services.ui[k].el.contains(document.activeElement), to)];
+        tried += 1;
+        if (now !== to) wrong.push(`from ${from} a press on ${to} shows "${now}"`);
+        else if (!focus) wrong.push(`from ${from} to ${to}: the focus is not in it`);
+        await q((k) => { const b = [...window.__hd.services.ui[k].el.querySelectorAll('button')].find((e) => e.getAttribute('aria-label') === 'Close'); b.click(); }, to);
+        await sleep(150);
+        const back = await q((k) => document.activeElement === document.querySelector(`.hud-${k}`), to);
+        if (back !== mobile) wrong.push(`${to} closed: ${mobile ? 'its button has the focus not back' : 'its button kept the focus of a mouse press'}`);
+      }
+      await close();
+      await press(own);
+      const free = await at(from);
+      if (free.free) {
+        tried += 1;
+        await press(free);
+        if (await shown() !== '') wrong.push(`${from}'s own button, pressed again, leaves "${await shown()}"`);
+      }
+      await close();
+      // a double tap on the button opens the panel, once
+      await sleep(900);
+      await t.press(own.x, own.y);
+      await sleep(60);
+      await t.press(own.x, own.y);
+      await sleep(400);
+      if (await shown() !== from) wrong.push(`a double press on ${from}'s button leaves "${await shown()}"`);
+      // beside it, on the map: closed, and no region's card for that press
+      const spot = await q(() => { for (let y = innerHeight - 6; y > 80; y -= 14) for (const x of [6, innerWidth / 2, innerWidth - 6]) if (document.elementFromPoint(x, y)?.className === 'dialog-beside') return { x, y }; return null; });
+      if (spot) {
+        tried += 1;
+        await press(spot);
+        const card = await q(() => window.__hd.services.ui.regionCard.dock.hidden);
+        if (await shown() !== '' || !card) wrong.push(`a press beside ${from} leaves "${await shown()}"${card ? '' : ' and opens a region'}`);
+      }
+      await close();
+    }
+    ok(tried >= 11 && !wrong.length, tag(`${tried} presses beside the five panels: another button of the bar opens its panel, its own and the map only close it${wrong.length ? `; ${wrong.slice(0, 4).join('; ')}` : ''}`));
+    // a battle: only the X closes it (a stray tap would set the battle going again)
+    const id = await q(() => { const hd = window.__hd; return hd.world.regions.find((r) => hd.state.owner[r.id] !== 0 && r.neighbors.some((n) => hd.state.owner[n] === 0)).id; });
+    await q((i) => window.__hd.startBattle(i), id);
+    await t.waitFor(() => window.__hd.battlePhase === 'live', 20000);
+    await q(() => window.__hd.openSettings());
+    await sleep(500);
+    await press({ x: 4, y: height - 4 });
+    ok(await shown() === 'settings', tag('in a battle a press beside Settings does nothing'));
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs.slice(0, 2).join(' | ')}` : ''}`));
+    allErrors.push(...errs.map((e) => `[dialogs beside ${width}x${height}] ${e}`));
+  } catch (e) {
+    ok(false, tag(`unexpected error: ${e && e.stack}`));
+  } finally { await t.page.close(); }
+}
+
 export async function dialogChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log(`\n== the rare dialogs, the help windows, Quick Conquest, the Duos and a battle's banners, with their longest words, on ${SCREENS.map(([w, h]) => `${w}x${h}`).join(', ')} ==`);
   const open = makeOpen(launch, sleep);
-  const only = process.env.DIALOGS_ONLY; // one screen of them while working on it: 360x740
-  await threeAtATime(SCREENS.filter(([w, h]) => !only || only === `${w}x${h}`).map(([w, h]) => () => screen(open, BASE, ok, sleep, allErrors, w, h)));
+  const only = process.env.DIALOGS_ONLY; // one screen of them while working on it: 360x740; or `beside`
+  await threeAtATime([
+    ...SCREENS.filter(([w, h]) => !only || only === `${w}x${h}`).map(([w, h]) => () => screen(open, BASE, ok, sleep, allErrors, w, h)),
+    ...(!only || only === 'beside' ? [[360, 740, true], [844, 390, true], [1280, 800, false]] : []).map(([w, h, mobile]) => () => beside(open, BASE, ok, sleep, allErrors, w, h, mobile)),
+  ]);
 }

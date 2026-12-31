@@ -192,7 +192,7 @@ async function surfaces(a, tag) {
   // the confirmation dialog: the safe button is focused, Escape dismisses
   await ev(() => document.querySelector('.battle-retreat').click());
   ok(await a.waitFor(() => !!document.querySelector('.modal-backdrop')), 'Retreat asks for confirmation');
-  const rd = await a.find('dialog', /^Retreat\?$/);
+  const rd = await a.find('dialog', /^Call the attack off\?$/); // (nobody has marched yet)
   ok(rd.length === 1, `the confirmation is a dialog named by its title (${snippet(rd)})`);
   ok(await ev(() => document.activeElement?.tagName === 'BUTTON' && /keep fighting/i.test(document.activeElement.textContent)), 'focus starts on the SAFE choice ("Keep fighting")');
   await a.escape();

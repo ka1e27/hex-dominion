@@ -222,6 +222,7 @@ test('a hint tells a mouse only what a mouse can do, and a finger only what a fi
   const c1 = TUTORIAL_STEPS.find((s) => s.id === 'C1');
   assert.match(c1.text, /Ctrl-drag/);
   assert.match(c1.textTouch, /long-press a settlement, then drag/);
+  assert.match(c1.textAim, /^Auto is on: drag /, 'once Auto is on it says what comes next (PLAN-PHASE23 23E)');
 });
 
 test('placeHint: the longer tail passes between two controls where there is room for it (17S: on a narrow phone the gold stands above the five buttons)', () => {

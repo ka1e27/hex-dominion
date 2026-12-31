@@ -471,7 +471,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - **Steps** (`TUTORIAL_STEPS` in scenes/timing.js: id, scene, anchor, text/textTouch/textAim, `after`, `needs`, `seenOn`, `timeoutSec`, `activeOnly`; conditions in
   `game/app/tutorialRules.js` `RULES`, pure functions of the scene's facts): W0 realm/gold, W1 pan+zoom, W2 glowing region, W3 Attack, B1 War Camp drag, B2 send size,
   B3 multi-select / lasso (`activeOnly`: shown only while the player has two or more sites), B4 Rally (button, then aiming), B5 keep, C1 supply lines, C2 blocked (front line),
-  C3 pause/speed, P1 Firestorm, P2 clear selection, P3 Levy, P4 Forced March, P5 Bulwark (PLAN-PHASE23 23B), M1 council, M2 scout, M3 Region Works, M4 Found a Dynasty. `seenOn` lists the events that mark a step seen when the
+  C3 pause/speed, P1 Firestorm, P2 clear selection, P3 Levy, P4 Forced March, P5 Bulwark (PLAN-PHASE23 23B), V6 the Free Folk's strike (23F), M1 council, M2 scout, M3 Region Works, M4 Found a Dynasty. `seenOn` lists the events that mark a step seen when the
   player does the thing: tap, panAndZoom, regionSelected, battleStart, send, sizeChanged, capture, multiSend, rally, supplyCreated, noRouteSeen, pauseOrSpeed, firestorm, levy, march, bulwark,
   selectionCleared, councilOpened, scouted, workBuilt, realmOpened (`tutorial.notify(event)`). Steps whose feature is not built are gated by `needs` in
   `game/app/features.js` (`FEATURES.supply`, `FEATURES.works`).
@@ -859,7 +859,7 @@ its reward, a defense lost -> occupied (forts, works, frozen prosperity moved), 
   no commander (no wound). The battle scene treats a Duel like a defense (Hold timer, "Yield the duel?") with its own result card (`duelWon` / `duelLost`).
 - **Deeds:** `onDeeds` also toasts Dragonscale (and a highlighted Chronicle line) when `result.dragonscale`, and writes the Duel's Chronicle line.
 - **Tutorial:** V1 (a typed or twisted frontier region), V2 (the first Siege: the Gate), V3 (the first Raid: a Shrine; the hold from the config), V4 (the Dragon's
-  warning: the Bulwark button), V5 (a world event's toast). `hintMonitor` resolves them.
+  warning: the Bulwark button), V5 (a world event's toast), V6 (the settlement the Free Folk march on). `hintMonitor` resolves them.
 - **Checks:** `check.mjs --only=variety` (`tools/varietyChecks.mjs`, seed 9), desktop and phone; `game/tests/integration.phase3.test.js` (save round-trip,
   card income parity, the manager's Duel branch, the steps). Gallery: `tools/phase3shots.mjs` -> `screenshots/phase3/`. Dev hooks: `__hd.offerEvent(kind)`,
   `__hd.events`, `__hd.featureInfo()`.
@@ -1382,7 +1382,7 @@ Under `?dev=1` with `window.__HD_TEST_NO_PACING` (set by `tools/check.mjs`, `too
 `calmSec` is Infinity on a quiet map (with a card, a panel or a dialog open it is 0, as for a player: PLAN-PHASE18 18K), the hint gap is 0 and leader lines use the normal gap (`services.noPacing()`).
 The flag is read live: a check can set it to false in the page and see what a player sees (`panels`, parts `hints` and `lessons`).
 
-**Hints** (`HINT_PACE` in `scenes/timing.js`): a NEW step becomes current at most once per `newHintGapSec` (10) of play, except `urgent` steps (F1, F3, V2-V5, U2, Q2);
+**Hints** (`HINT_PACE` in `scenes/timing.js`): a NEW step becomes current at most once per `newHintGapSec` (10) of play, except `urgent` steps (F1, F3, V2-V6, U2, Q2);
 `calm` steps (M1 and the map's system hints) wait for `calmSec` (6) of quiet on the map (no card, panel or dialog; world facts `calmSec`); W3 "Attack!" waits until the
 card has been open `attackHintDelaySec` (2.5: a player who presses Attack on their own never sees it); B2 (send size), B4 (multi-select) and B5 (Rally) moved to the
 second battle (the tutorial battle teaches the drag and the keep). An `urgent` step that is due goes first and takes the turn of one that is not, which comes back after it
@@ -1471,7 +1471,7 @@ over two shackles and their chain: one evenodd path, `CROWN_CHAINS_D`, the same 
 picker when `ascensionInfo().unlocked`; merged into `dynasty.ceremonyData`), `realm()` (the ladder, `crownPips = ascensionHighest`), `title()` (`crownLine`),
 `tick(nowMs, calm)` and `playEnding()`. `stateContainer.tryFoundDynasty` passes `crownOfAges` and `ascension` to `foundDynasty`.
 
-**The ceremony** (`ui/ceremony.js`): the Found page carries "A final choice" at a dynasty 7+ founding: two radio cards, "A new continent" and the regal
+**The ceremony** (`ui/ceremony.js`): the Found page carries "A final choice" from the founding of dynasty 5 on (`CROWN.fromDynasty`; 7 until PLAN-PHASE23 23H): two radio cards, "A new continent" and the regal
 wine-and-gold "Seek the Crown of Ages" (its lines, a warning, the panel's rim and the Found button turn wine). The Challenges page carries the Ascension
 picker after the ending (Off, 1..maxChoice; the level's modifier, every one below it, and "+N% Legacy at the next founding"). The choice is
 `{ edict, challenges, crownOfAges, ascension }`. Arrival toast: `CROWN.copy.ceremony` (+ "Ascension N."). Dev: `ceremony.pickCrown(on)`, `pickAscension(n)`.
@@ -1707,3 +1707,22 @@ The other way to a zoomed page is an iPhone's own: a touched field with letters 
   so that saved battles and scripted ones go as they went.
 - The steward's scratch state (`battle.steward`) has `lastAct`, the time of its last attack: with none, or after a gap in which the player led, it starts to count from that look. Ask it at every tick, as `app/battles.js` does.
 - What comes up by itself and locks the page waits for `services.pendingWelcome`'s conditions in `settleAbsence` (main.js): the replay, the ending, a Relic's and a Duo Boon's moment. A new full-screen moment belongs on that list.
+
+## What a battle starts with, the Free Folk's strike, and the powers' levels (PLAN-PHASE23 23D, 23F, 23G)
+- **A garrison's troops at the start** come from `startTroops(type, base, enemy, { extra, capK })` (`battle/garrison.js`) for every attack: the attack arenas (land, sea, Throne), the odds and the Scout report ask it. The defense arena does not: the raider's own settlements beside the
+  region (`battle/defenseArena.js`) keep the old formula, since raids keep their numbers. `arena.rising.keepTroops` and `arena.throne.keepTroops` may be far above the cap in an old save: whoever takes a share of them caps it first. What only thins or raises a garrison
+  (Sabotage, Plague, the Kingslayer) goes into `enemy.startMult` or `extra`, which count after the cap; what makes the region itself stronger goes into `troopMult` and `capMult`.
+- **The strike** (`battle/strikeBack.js`) runs once a tick inside `step()`, before the sea, only where `enemy.strikesBack` is set (`enemyBattleStats`, passive regions from `STRIKE_BACK.fromTier` on). Its state `battle.strikeBack` is plain JSON and
+  saved with the battle; a battle saved before it existed has no `strikesBack` and plays on as it was. It sends through `sendFromSite`, so every rule of a squad holds for it.
+- What the player sees of it is `scenes/battleStrike.js` (float text, waves, horn, the Reeve's line, `target()` for hint V6's anchor); the events are `strikeBack` and a `send` with `strikeBack: true`.
+- **What a power does at a level** is asked of `battle/powerLevels.js`: the sim, the War Council's text, the HUD's rings, the Codex and the three bots. A number of `POWERS` read directly is the number of level 1.
+- `services.leaderLine` (main.js, the lines leaders say inside a battle) is silent with "Leader voices" off and while a hint is up: whoever adds such a line goes through it.
+
+## The map's home view, a press beside a panel, offers, and an attack called off (PLAN-PHASE23 23E)
+- **`realmFraming(…, { near, floor })`** (`scenes/worldLayers.js`): with `floor` (the zoom from which signs are drawn, `SIGN_ZOOM` in `render/labels.js`) a realm too wide for the screen is framed around `near`, else around the region won last. The map
+  scene takes `near` from `payload.regionId`: whoever leads from a battle to the map passes `regionId` along with `cameraFromBattle`. Without `floor` the function frames as it always did.
+- **A dialog's `beside`** (`ui/dialogs.js`): asked whenever the dialog comes to lie on top; it returns what a press beside it does, by its place, or null for nothing. An invisible sheet under the dialog takes those presses. The panels of the map scene
+  get theirs from `besidePanel(key)` (main.js, null outside the map), which asks `hud.buttonAt(x, y)`. A new HUD button needs nothing more than its place in `buttonAt`.
+- **`tickEvents(…, { hold })`** (`meta/events.js`): while `hold` is true (a battle on the screen, and `EVENTS.afterBattleSec` after it) no offer comes up, and the time of one already there stands still.
+- **`battles.canCallOff(id)` / `callOff(id)`** (`app/battles.js`): an attack in which nobody was sent, nothing is ordered and no power was cast ends without a result: no loss, no streak lost, no wounded General, and the region's Unrest goes on (`run.stirred`, the idle clock `calmUnrest` returned, goes back through `stirAgain`). The scene asks it before every
+  retreat; a check that wants a real retreat sends a squad first (or sets `battle.stats.sent`).

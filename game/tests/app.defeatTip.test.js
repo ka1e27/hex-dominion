@@ -1,7 +1,7 @@
 // PLAN-PHASE17: the defeat card names the settlement that broke the attack, or the settlements of your own a counterattack overran (app/defeatTip.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defeatTip, afterActionLine, idlePowersLine, siteLabel } from '../app/defeatTip.js';
+import { defeatTip, afterActionLine, idlePowersLine, lostDefenseLine, siteLabel } from '../app/defeatTip.js';
 import { createBattle, step, issue } from '../battle/sim.js';
 import { POWER_IDS } from '../meta/upgrades.js';
 import { casualty, garrisonCasualty } from '../battle/casualties.js';
@@ -193,4 +193,27 @@ test('beside the unused powers the card guesses at nothing else, but still names
   casualty(b, 0, 50, 2, 1);
   assert.match(defeatTip(b, world, all), /^Your troops fell at the village of Oakmere/);
   assert.match(idlePowersLine(b, all), /^Never used: Levy and Firestorm\. /);
+});
+
+// PLAN-PHASE23 23E: "Region lost" said what it costs and never why.
+test('a lost defense says why: the powers that stood unused, else attackers who were plainly more', () => {
+  const lost = (own, band, more = {}) => {
+    const b = battleWith(['camp', 'keep', 'village'], [-1, 0, 2]);
+    b.arena.mode = 'defense';
+    b.arena.sites = [{ id: 0, owner: 2, troops: band }, { id: 1, owner: 0, troops: own * 0.75 }, { id: 2, owner: 0, troops: own * 0.25 }];
+    b.stats = { ...b.stats, sent: 0, captured: 0, lostHome: 40 };
+    return { ...b, ...more };
+  };
+  assert.equal(lostDefenseLine(lost(180, 320), all), 'They were more: 320 troops against your 180. Fortifications hold the next war band up, and a free General would lead the defense.');
+  assert.equal(lostDefenseLine(lost(180, 320), all, { led: true }), 'They were more: 320 troops against your 180. Fortifications hold the next war band up.', 'a General led: no advice to send one');
+  assert.match(lostDefenseLine(lost(1800, 32000), all), /32\.0K troops against your 1\.80K\./, 'written as the game writes such numbers');
+  assert.equal(lostDefenseLine(lost(200, 200), all), '', 'as strong as yours: no such claim');
+  assert.equal(lostDefenseLine(lost(200, 200 * AFTER_ACTION.bandShare), all).slice(0, 14), 'They were more');
+  // a defender who sent nobody has a use for every power, Rally too: the settlements are the player's from the start
+  const never = { rally: 0, firestorm: 0, bulwark: 0, march: 0, levy: 0 };
+  assert.match(lostDefenseLine(lost(180, 320, { cooldowns: never }), all), /^Never used: Levy, Firestorm, Rally, Bulwark and Forced March\./);
+  assert.match(lostDefenseLine(lost(180, 320, { cooldowns: { ...never, levy: 9, firestorm: 9, rally: 9, march: 9 } }), all), /^Bulwark was ready and never used/);
+  assert.match(lostDefenseLine(lost(180, 320, { cooldowns: never }), none), /^They were more/, 'none he could have used');
+  // an attack in which nobody was sent still wants another word first
+  assert.equal(idlePowersLine({ ...lost(180, 320, { cooldowns: never }), arena: { sites: [] } }, all), '');
 });

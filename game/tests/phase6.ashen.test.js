@@ -143,6 +143,16 @@ test('the Barrow Keep Rising: telegraphed, then a free squad marches on the near
   assert.ok(!later.some((e) => e.type === 'send' && e.rising));
 });
 
+test('a Barrow Keep battle saved before PLAN-PHASE23 23D (its keep began far above its cap) raises no more than a new one', () => {
+  const arena = line([[0, 'camp', 0, 50], [5, 'village', 0, 20], [11, 'keep', 5, 100]]);
+  const cap = createBattle(arena, BASE, enemy('undying')).sites[2].cap;
+  arena.sites[2].troops = cap * 12;
+  arena.rising = { site: 2, keepTroops: cap * 12 };
+  const events = [];
+  run(createBattle(arena, BASE, enemy('undying')), ASHEN.rising.everySec + 0.2, (ev) => events.push(...ev));
+  assert.equal(events.find((e) => e.type === 'send' && e.rising).count, Math.round(ASHEN.rising.troopsShare * cap));
+});
+
 test('the Gravewarden: config, passive copy, Raise the Fallen copy and the capital-topple mapping', () => {
   assert.equal(CHAMPION_OF_FACTION[5], 'gravewarden');
   const g = { id: 'champion:5', kind: 'gravewarden', name: 'x', style: 'stalwart', level: 1, xp: 0, skills: [] };

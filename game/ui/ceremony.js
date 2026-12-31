@@ -71,7 +71,7 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onWat
   let page = 0;
   let edict = null;
   const challenges = new Set();
-  let crownPick = false; // PLAN-PHASE13: "Seek the Crown of Ages" chosen on the last page (dynasty 7+)
+  let crownPick = false; // PLAN-PHASE13: "Seek the Crown of Ages" chosen on the last page (CROWN.fromDynasty on)
   let ascension = 0; // PLAN-PHASE13 §13C: the Ascension level picked on the Challenges page (after the ending)
 
   // --- the stepper -------------------------------------------------------------------------------------------------------------------------
@@ -141,7 +141,7 @@ export function createCeremony({ onBuyLegacy, onFound, onClose, onSaveMap, onWat
   const recap = h('ul.ceremony-recap');
   const foundBtnLabel = h('span', {}, 'Found the House');
   const foundBtn = h('button.btn.btn-primary.btn-block.ceremony-found', { type: 'button', onClick: () => found() }, icon('crown', 18), foundBtnLabel);
-  // PLAN-PHASE13 §13A: at a dynasty 7+ founding, a distinct final choice in a regal frame: an ordinary new continent, or the Crown of Ages
+  // PLAN-PHASE13 §13A: from the founding of CROWN.fromDynasty on, a distinct final choice in a regal frame: an ordinary new continent, or the Crown of Ages
   const crownWarn = h('p.crown-choice-warning', { role: 'note' }, icon('flame', 14), h('span', {}, ''));
   const crownLines = h('ul.crown-choice-lines');
   const pathNew = h('button.crown-path.is-new', { type: 'button', role: 'radio', 'data-path': 'new', onClick: () => pickCrown(false) },

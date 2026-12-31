@@ -160,7 +160,7 @@ test('every level of an upgrade reads better than the one before, before the coo
     for (let l = 1; l < 12; l += 1) {
       assert.notEqual(UPGRADES[id].effectText(l), UPGRADES[id].effectText(l + 1), `${id} ${l}`);
       assert.doesNotMatch(UPGRADES[id].effectText(l), /\.\d\d/, 'no more than tenths');
-      if (id !== 'rally') assert.notEqual(effect(id, l), effect(id, l + 1), `${id} ${l}: ${effect(id, l)}`); // (a Rally comes more often: its share stays)
+      assert.notEqual(effect(id, l), effect(id, l + 1), `${id} ${l}: ${effect(id, l)}`); // (Rally's share grows with its level since PLAN-PHASE23 23G)
     }
   }
   assert.deepEqual([1, 2, 3].map((l) => effect('march', l)), ['Speed ×2 for 6s', 'Speed ×2 for 6.5s', 'Speed ×2 for 7s']);

@@ -7,6 +7,7 @@
 // Browser only: plain data in (app/boons.js).
 import { h, setText } from './dom.js';
 import { icon } from './icons.js';
+import { BOONS } from '../config/boons.js';
 
 const RARITY_WORD = { common: 'Common', rare: 'Rare', legendary: 'Legendary', cursed: 'Cursed', duo: 'Duo', relic: 'Relic' };
 
@@ -29,7 +30,7 @@ export function createBoonStrip({ onOpenDraft } = {}) {
   const pendingBtn = h('button.btn.btn-secondary.btn-sm.boon-strip-pending', { type: 'button', onClick: () => onOpenDraft?.() }, icon('boonCard', 14), 'Choose your Boon');
   pendingBtn.hidden = true;
   const rowEl = h('div.boon-strip-row', { role: 'list', 'aria-label': 'Boons held' });
-  const emptyEl = h('p.boon-strip-empty', {}, 'Win a battle to choose your first Boon. They last the dynasty, and stack.');
+  const emptyEl = h('p.boon-strip-empty', {}, `Win a battle marked ${BOONS.draftLabels[0]} or harder to choose your first Boon. They last the dynasty, and stack.`);
   const detailName = h('strong', {}, '');
   const detailText = h('span', {}, '');
   const detailEl = h('p.boon-strip-detail', { 'aria-live': 'polite' }, detailName, detailText);

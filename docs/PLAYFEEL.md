@@ -129,8 +129,8 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 | B2 | from battle 2 on | "Choose how much to send: press 1–4 or tap the bar." | send-size bar | size changed |
 | B3 | the first capture | "Captured settlements grow troops for you. Take their keep (the castle) to win." | enemy keep | first capture or 10 s |
 | B4 | from battle 2 on, player owns ≥ 2 sites | desktop: "Attack together: click several of your settlements (or shift-drag to lasso, A for all), then a target." touch: "Attack together: tap several of your settlements, then a target." | two of your settlements | a send from ≥ 2 sources |
-| B5 | from battle 2 on, Rally ready, t ≥ 15 s | "Rally: every settlement you own sends half its troops to one place at once. Press Q or tap Rally, then pick the target." | Rally button, then the keep | Rally used |
-| C1 | from battle 2 on, after the first capture in it | "Set up a supply line: Ctrl-drag (or long-press, or switch on Auto) and troops keep flowing on their own." | Auto toggle and a settlement | a supply line created |
+| B5 | from battle 2 on, Rally ready, t ≥ 15 s | "Rally: every settlement you own sends troops to one place at once. Press Q or tap Rally, then pick the target." | Rally button, then the keep | Rally used |
+| C1 | from battle 2 on, after the first capture in it | "Set up a supply line: Ctrl-drag (or long-press, or switch on Auto) and troops keep flowing on their own."; with Auto on: "Auto is on: drag from a settlement of yours to a target, and its troops keep flowing there." | Auto toggle and a settlement; with Auto on, the War Camp | a supply line created |
 | C2 | from battle 2 on, first "No route" or 20 s | "You can only attack where your land touches theirs. Take the near settlements first." | a blocked settlement | 6 s or click |
 | C3 | from battle 2 on, after C1, t ≥ 8 s | "Space pauses. The speed button runs the battle faster." | pause and speed buttons | pause or speed used |
 | P1 | first battle with Firestorm unlocked | "Firestorm: press W (or tap it), then click where it should land. Powers recharge; watch the ring." | Firestorm button | Firestorm used |
@@ -138,6 +138,7 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 | P3 | Levy ready (it comes before P1) | "Levy: fresh troops in every settlement you hold, at once. Press T or tap it, each time it is ready." | Levy button | Levy used |
 | P4 | Forced March ready, squads of yours on the road (and 4 s after) | "Forced March: your squads on the road march much faster for a few seconds. Press R or tap it." | March button | Forced March used |
 | P5 | Bulwark ready, a settlement of yours under attack (and 4 s after) | "You are under attack. Bulwark makes a settlement hold out far better: press E or tap it, then click the settlement." | Bulwark button | Bulwark used |
+| V6 | the Free Folk's keep calls its men to arms, first time only | "They strike back! Send troops here to hold it, or storm their keep while half its men are out." (urgent: it takes the place of a lesson that is up) | the settlement they march on | the strike is over, or 8 s |
 | M1 | world, after the first victory | "Spend gold in the War Council to grow stronger." | Council button | council opened |
 | M2 | an unscouted frontier card, after the first victory | "Scout a region to see its garrisons and weak point." | Scout button | scouted |
 | M3 | after the 3rd conquest | "Build Works in your regions: Barracks and Stables help the battles next to them."; its card open: "Tap Build"; the list open: "Pick Barracks" | an owned frontier region, its Build button, Barracks | a Work built |

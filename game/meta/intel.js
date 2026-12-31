@@ -15,6 +15,7 @@ import { levelOf, upgradeCost } from './upgrades.js';
 import { playerBattleStats, enemyBattleStats, difficulty, isScoutedOrFree } from './progression.js';
 import { buildArena, canBuildArena } from '../battle/arena.js';
 import { ownerStats, effectiveGrowth, effectiveCap } from '../battle/combat.js';
+import { startTroops } from '../battle/garrison.js';
 import { siteKindName, towerRangeMult } from '../battle/features.js';
 import { PLAYER_OWNER, FREE_FOLK_OWNER } from '../battle/owner.js';
 import { hexDistance, lineBetween } from '../core/hex.js';
@@ -291,7 +292,9 @@ function formulaSites(world, owners, regionId, enemy) {
     out.push({
       id: out.length + 1, settlement: s.id, tile: s.tile, type: s.type,
       owner: neutral ? FREE_FOLK_OWNER : owners[regionId],
-      troops: BATTLE.enemyStart[s.type] * (neutral ? 1 : enemy.troopMult),
+      troops: neutral ? BATTLE.enemyStart[s.type] : startTroops(s.type, BATTLE.enemyStart[s.type], enemy, {
+        extra: s.type === 'keep' ? enemy.keepTroopMult ?? 1 : s.type === 'tower' || s.type === 'fort' ? enemy.fortTroopMult ?? 1 : 1,
+      }),
       capMult: neutral ? ENEMY_SCALING.freeFolkCapMult : (enemy.capMult ?? 1),
     });
   }
@@ -555,7 +558,7 @@ export function scoutReport(state, world, regionId, playerStats, enemyStats) {
     },
     personality,
     leader: leaderFor(state.seed ?? 0, state.dynasty ? state.dynasty.level : 1, faction.id)?.fullName ?? null,
-    personalityLine: INTEL.personalityLines[personality] || '',
+    personalityLine: INTEL.personalityLines[enemy.strikesBack ? 'strikesBack' : personality] || '',
     weakPoint: weak.site.id,
     weakPointType: weak.site.type,
     weakPointName: siteKindName(weak.site),

@@ -83,7 +83,7 @@ capital.
 | id | name | colour | emblem | personality |
 |---|---|---|---|---|
 | 0 | **You** (player realm) | Azure `#3d7ef0` | star | — |
-| 1 | **Free Folk** | Stone `#a19c92` | wheat | passive: never attacks, grows slowly, reinforces |
+| 1 | **Free Folk** | Stone `#a19c92` | wheat | passive: never opens an attack, grows slowly, reinforces; from tier 2 on its keep strikes back once a battle (§4.6) |
 | 2 | **Crimson Legion** | Crimson `#c63932` | sword | aggressive: attacks early, commits everything it has |
 | 3 | **Violet Covenant** | Violet `#6d1b99` | eye | defensive: extra forts & towers, counterattacks when you overextend |
 | 4 | **Amber Horde** | Amber `#f29e38` | sun | swarm: decides fastest and strikes first, many small raids one after another (its troops grow and march like everyone's) |
@@ -185,7 +185,7 @@ with your colour in place.
 
 The table shows the design's starting proportions. Live caps and rates are tuned in
 `game/config/battle.js`: caps are roughly double these, and enemy caps scale with depth
-(§4.6). Growth only happens below cap; above cap a garrison slowly bleeds back down. Growth, attack,
+(§4.6). Growth only happens below cap; above cap (reinforcements, a Rally) a garrison slowly bleeds back down. Growth, attack,
 defence and speed are multiplied by the owner's stats (upgrades for you). A deeper region has more troops, higher caps and
 better attack and defence; it does not grow faster, so that a siege can still be won.
 
@@ -264,6 +264,11 @@ readable, satisfying moment.
 
 Rally is owned from the start (the tutorial teaches it). The rest are unlocked with gold.
 
+**Levels** (PLAN-PHASE23 23G). Every level brings a power back 5% sooner, down to half its first wait (level 15). From there it comes
+back no sooner and grows stronger instead, by as much as the shorter wait would have been worth: a late battle is about choosing the moment,
+not about pressing five buttons as fast as they fill. Besides, a level adds about 1% to Rally's share (less and less, 85% at most: it never empties a settlement), +3 to Firestorm's damage, +2 to the Levy,
+1 s to Bulwark; Forced March lasts 0.5 s longer up to level 15, and past it each level adds 0.03 to its ×2 pace, so that it never lasts for ever.
+
 A power with a target waits for it after its button was pressed: a press on the target casts it (with a finger, the first tap shows where a Firestorm would fall, the second
 lets it fall). It is put away by its button, Esc, a press on open ground (but for Firestorm, which falls there), or a drag from one of your settlements, which sends troops
 instead and says so. Moving or zooming the map leaves it waiting. A target that makes no sense (Bulwark on a rival's settlement, Rally with no other settlement to call, or none with a troop to send) is
@@ -278,7 +283,15 @@ refused with a word and costs nothing.
   so every conquest makes the next one a little harder, whatever the world's size.
 - Deeper regions' settlements hold more: enemy settlement caps scale with depth, so late
   regions and capitals are real sieges, not just higher numbers against the same walls.
+- **A garrison starts full, never overfull** (PLAN-PHASE23 23D). It grows with depth until it reaches what its settlement holds;
+  from about the third tier on every garrison starts at its cap, and depth goes on in the caps and in attack and defence.
+  (Before, late garrisons started at 8 to 19 times their cap and drained for minutes before a fight could begin.) Only a raider's own
+  settlements beside a region under attack still start as they did.
 - Free Folk settlements cap lower (they are farmers, not soldiers).
+- **The Free Folk strike back** (PLAN-PHASE23 23F). They never open an attack, but from tier 2 on their keep answers your first
+  capture, once a battle: 5 s after it a call to arms (words over the keep, a horn, the Reeve's line), 3 s later half the keep's
+  garrison marches on the weakest settlement you took that it can reach. Hold it, or storm the keep while its men are out. A keep
+  that is being stormed, or has too few men, keeps them. The first ring stays without it: it teaches the send, not the defence.
 - Rival AIs hold off attacking your settlements for a short opening grace (longer at shallow
   tiers), so you can read the field.
 - Exact numbers live in `game/config/battle.js` and are tuned with the balance harness.
@@ -298,7 +311,7 @@ Winning a region's battle awards up to three crowns:
 
 - **Par time** comes from the tier band, calibrated by the balance harness to each band's
   median winning battle, so a competent player earns Swift about half the time: 0:43 in tier 1,
-  1:54 in tier 2, 2:16 in tiers 3–5, 2:44 from tier 6 on, 3:27 for a capital (`game/config/crowns.js`).
+  1:54 in tier 2, 1:55 in tiers 3–5, 2:10 from tier 6 on, 2:55 for a capital (`game/config/crowns.js`).
 - **Reward:** each crown adds +25% of the conquest bounty, which is realm-sized (§5.1).
 - **Surrender:** accepting a surrender (§5.3) awards Victory only. That makes it a real
   choice: the instant win, or fight for the full bounty. So the card offers both, "Accept
@@ -377,7 +390,7 @@ always happens.
 - **The bar shows your chance of winning**, not a raw power ratio. It's derived from the same
   calibration as the labels (e.g. "about 1 in 5"), so a Deadly region never looks like a close
   fight. Your Army Power and their Strength stay as small numbers beside it.
-- **The chance is measured, not guessed.** It's fitted to about 108,000 fights from simulated campaigns on
+- **The chance is measured, not guessed.** It's fitted to about 111,000 fights from simulated campaigns on
   72 worlds, by a hasty and by a patient player, and checked on worlds the fit had never seen
   (`tools/labelAudit.mjs`, `tools/labelFit.mjs`). Every kind of region can read Easy once your army
   is strong enough, Holy Ground included. What only some regions have counts too: the Risings of
@@ -400,12 +413,18 @@ contracts and the streak start over on a **new continent** with tougher enemies.
 
 **Pacing philosophy:** waits stay short (no wait over about 40 min between conquests), and
 length comes from the dynasty loop, not from walls. The first continent is a fast hook of
-about 1.1 h of play. The next dynasties run somewhat longer (1.4 h and 1.3 h: tougher enemies), with
+about 1 h of play. The next dynasties run somewhat longer (1.2 h each: tougher enemies), with
 stars and open surrenders making their early regions fast. (Medians of 8 worlds at a person's pace, December 2026:
-`node tools/campaign.mjs --policy=human --seeds=1,2,3,4,5,6,7,8 --dynasties=3`; the longest wait was 27 minutes.)
+`node tools/campaign.mjs --policy=human --seeds=1,2,3,4,5,6,7,8 --dynasties=3`; the longest wait was 23 minutes.)
 
 Each star: about +3% income and +3% bounty (one clear effect; the numbers are in config).
 Stars earned = 3 + the dynasty level just completed.
+
+**What each dynasty brings** (PLAN-PHASE23 23H; no continent before the end should be "the same again, bigger"):
+- Dynasty 2: a new rival, the Ashen Host.
+- Dynasty 3: the first archipelago, with the Sea Kings. It comes for certain; after it one founding in three is one.
+- From Dynasty 5: the founding offers the **Crown of Ages**, the last continent and the end of the tale (docs/PLAN-PHASE13.md). It is a choice, and it stays open.
+- After the Crown: Ascension, ten levels, each with a rule of its own.
 
 ### 5.5 Records
 A Realm panel shows lifetime stats (battles won/lost, regions conquered, gold earned, troops
@@ -451,11 +470,8 @@ react with a line (trigger `scouted`).
 **Sabotage** (only after scouting; at most 2 times per region).
 - Pay gold to cut that region's starting garrisons, and what its settlements can hold, by 15% each time
   (−30% at most). Growth and stats are unaffected.
-- **What a cut is worth.** All of it while a garrison starts within its cap. On the deeper regions garrisons
-  start above their cap and bleed down to it in the first seconds, so there a Plague, a fallen capital or
-  Kingslayer, which cut the start alone, are worth about 40% of their size (measured over 3,404 fights), and
-  Sabotage, which lowers the cap with it, about 60% (3,082 fights). The card counts them that way. On Holy
-  Ground, where a garrison starts at twice its cap at most, a cut comes off that start and counts in full.
+- **What a cut is worth.** What it says, at any depth: a garrison starts full at most (§4.6), so a cut comes off what
+  stands there. A Plague, a fallen capital or Kingslayer cut the start alone, and it grows back; Sabotage lowers the cap with it.
 - **The button says what you pay for:** "Chance then: about 3 in 4", or "still about 2 in 3" when a step
   does not move the odds by a whole notch. Once it is paid for, the card says just that. When gold is short
   the same line says how much is missing. It sits inside the button, so a phone's card is no taller for it.
@@ -668,6 +684,9 @@ Everything is drawn procedurally on canvas: no image assets.
 - **What hangs under the gold bar** (a challenge's line with its Leave button, the streak's flame, a Boon or an offer left for later) takes a
   second row where one is too short for it. The running battles, the notices and an open region card start under whatever hangs above
   them, at every text size.
+- **The map comes back where the front is.** Its first view shows the whole realm only while the signs (how hard a region is) can be read; a larger realm is shown around the region just fought for, with as many attackable regions as fit
+  (PLAN-PHASE23 23E). Pinch out, or "Watch your conquest", for the whole of it.
+- **A panel is no wall.** With a panel open, one press on a button of the gold bar beside it closes the panel and does what the button says; a press anywhere else beside it only closes it.
 - **The region a card is about stays in sight beside it.** On a phone held upright the card covers more than half of the map: the map moves until the region
   stands above it, at the edge of the land too, and again when the card grows. It moves under no finger, and not once the player has taken it elsewhere.
   The keyboard's cursor stays in sight beside an open card as well.
@@ -954,7 +973,7 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
   (default: the best one free). Defenses: the free General closest to the region is assigned
   when the attack is announced; change it in the tray.
   - A battle with no free General gets a Militia Captain (weak steward, no passive).
-- **Losses:** losing a battle, a retreat included, **wounds** its General for 10 min. A Duel lost costs nothing.
+- **Losses:** losing a battle, a retreat included, **wounds** its General for 10 min. A Duel lost costs nothing. An attack left before anybody marched or a power was used is called off: it was no battle, costs nothing and leaves a region in Unrest as it was (PLAN-PHASE23 23E).
 - **Persistence:** Generals carry across dynasties, so their levels and skills are long-term
   progress.
 - Their names, portraits and voices tie into the rival leaders and factions (§3.6).
@@ -1095,7 +1114,7 @@ commit, and revealed in full by Scouting.
 | **Siege** | a **Gate** site stands before the keep; the keep can't be assaulted until the Gate falls. The Gate is a wall: it holds with its own garrison and is never reinforced from the keep. **All rival capitals have Siege** (this also gives capital fights a second phase, from the backlog) |
 | **Raid** | 3 Shrine sites appear, always three (PLAN-PHASE20 20B); take and hold all 3 at once for 10 s to win, or take the keep as usual |
 
-**World events** (opt-in; about every 15 min of active play; at most one pending; never in the tutorial):
+**World events** (opt-in; about every 15 min of active play; at most one pending; never in the tutorial, and never during a battle: an open offer waits there with its time standing still, one that falls due comes once the map is back, PLAN-PHASE23 23E):
 - **Merchant:** a caravan offers one deal for 90 s, e.g. a free fortification level in a region of your choice for gold, or gold for Renown.
 - **Plague:** a rival faction's regions are −20% strength for 10 min. A window to strike, shown on their regions with a sickly tint.
 - **Duel:** a rival leader challenges you: a short no-powers battle against their champion's war band in a contested region, for +3 Renown (more with the Duellist deed; the offer and the card show what a win pays), or no shame in declining.

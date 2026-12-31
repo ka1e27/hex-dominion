@@ -111,7 +111,7 @@ function strike(battle, kind, t) {
   if (kind === 'rising') {
     const from = homeSite(battle);
     const to = from ? targetFrom(battle, from) : null;
-    const count = Math.max(B.risingMin, Math.round(B.risingShare * (battle.arena.throne.keepTroops || 0)));
+    const count = Math.max(B.risingMin, Math.round(B.risingShare * Math.min(battle.arena.throne.keepTroops || 0, battle.sites[keep].cap))); // (at most what the keep holds: fallen.js risingTroops)
     const squad = from && to ? launch(battle, from, to, count, { risen: true, borrowed: true }) : null;
     battle.events.push({ type: 'usurperBorrow', kind, stage: 'strike', site: from ? from.id : keep, ...pos(battle, from ? from.id : keep) });
     if (squad) battle.events.push({ type: 'send', owner: squad.owner, from: from.id, to: to.id, count, squad: squad.id, rising: true, borrowed: true });

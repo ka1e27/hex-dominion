@@ -1159,3 +1159,13 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - The Welcome card waits for a Relic's and a Duo Boon's moment (22I); the victory card's figures stand on one line on a phone (22D).
   - Done and checked at 13:20 UTC (PLAN-PHASE22, "What was measured besides"): the whole gate, then what the last corrections touch, Safari's engine, twelve random games, speed against the live version. The gate found a word cut on a folded
     phone (this round's own), Safari's engine a name in the list of battles 0.6 px too wide (live too). Not deployed: `main` is Phase 21 (ffa4211).
+
+## Round fifteen (Phase 23), begun 2026-12-30: the game teaches what wins, and battles start at once (docs/PLAN-PHASE23.md), branch claude/phase23-next
+- The user: "Continue working for the next 10 hours" (after the Phase 22 report; no word on putting Phase 22 live). On a branch of its own on top of Phase 22; the live game is not touched.
+  - What decides a fight was measured by taking one habit away at a time: several settlements at one target, and every power as soon as it is ready. The hints, the guide and the defeat card now teach both (23B). Rally stays as it is (23A).
+  - Two fresh critics played (23C): one the first hour on a phone, one the middle and late game.
+  - **Garrisons start full, never overfull** (23D): deep battles began with one to two minutes in which nothing could be done.
+  - **The Free Folk strike back once a battle** (23F), so that something of the player's is in danger before the first rival.
+  - **A power's wait stops at half; from there it grows stronger** (23G): late in a dynasty the powers were a drum roll.
+  - What the newcomer stumbled over on the phone (23E): the map's home view keeps the odds in sight, one press beside a panel does what the button there says, offers wait for the map, an attack begun by mistake can be called off, "Region lost" says why.
+  - **Something new in every dynasty** (23H): the first archipelago comes for certain with dynasty 3, the Crown of Ages is offered from dynasty 5 instead of 7.

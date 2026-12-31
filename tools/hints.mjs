@@ -108,6 +108,11 @@ async function runViewport(vp) {
       await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: b.x, y: b.y, button: 'left', buttons: 0, clickCount: 1, modifiers: m });
     }
   };
+  // a line from the camp to a settlement of the player's or the nearest one, drawn by `gesture`
+  const supplyLine = async (gesture) => {
+    const plan = await ev(async () => { const { canRoute } = await import(new URL('game/battle/sim.js', document.baseURI).href); const hd = window.__hd; const info = hd.siteInfo(); const camp = info.find((x) => x.type === 'camp' && x.owner === 0); const to = info.filter((x) => x.owner !== 0 && canRoute(hd.battle, 0, camp.id, x.id)).sort((a, b) => Math.hypot(a.x - camp.x, a.y - camp.y) - Math.hypot(b.x - camp.x, b.y - camp.y))[0]; return to ? { from: { x: camp.x, y: camp.y + 4 }, to: { x: to.x, y: to.y + 4 } } : null; });
+    if (plan) await gesture(plan.from, plan.to);
+  };
   const zoomBy = async (x, y, dir) => {
     if (touch) {
       const s0 = 60;
@@ -316,6 +321,7 @@ async function runViewport(vp) {
       if (s.phase === 'live' && battleStartWall === 0) { battleStartWall = Date.now(); battleNo += 1; }
       if (s.results) { await click('.results-action'); battleStartWall = 0; await sleep(1500); continue; }
       if (s.phase !== 'live') { if (s.phase === 'victory' || s.phase === 'defeat') battleStartWall = battleStartWall || Date.now(); continue; }
+      if (battleNo === 3 && !acted.has('strike')) { acted.add('strike'); await ev(() => { window.__hd.battle.enemy.strikesBack = true; }); } // whoever holds it: the Free Folk's answer (V6, PLAN-PHASE23 23F)
       if (battleNo === 2 && s.t > 12 && !acted.has('sel2') && !t) {
         acted.add('sel2');
         const two = await ev(() => window.__hd.siteInfo().filter((x) => x.owner === 0).slice(0, 2));
@@ -337,8 +343,14 @@ async function runViewport(vp) {
         if (flags.debug && arrow) console.log(' after', JSON.stringify(await ev(() => { const hd = window.__hd; const c = hd.siteInfo()[0]; return { camp: [Math.round(c.x), Math.round(c.y)], troops: hd.siteInfo().filter((s) => s.owner === 0).map((s) => Math.round(s.troops)), squads: hd.battle.squads.length, cam: [hd.camera.x, hd.camera.y, hd.camera.zoom].map((v) => +v.toFixed(2)) }; })));
       } else if (/set up a supply line/i.test(t) && since > 1.2 && !acted.has(`supply${battleNo}`)) {
         acted.add(`supply${battleNo}`);
-        const plan = await ev(async () => { const { canRoute } = await import(new URL('game/battle/sim.js', document.baseURI).href); const hd = window.__hd; const info = hd.siteInfo(); const camp = info.find((x) => x.type === 'camp' && x.owner === 0); const to = info.filter((x) => x.owner !== 0 && canRoute(hd.battle, 0, camp.id, x.id)).sort((a, b) => Math.hypot(a.x - camp.x, a.y - camp.y) - Math.hypot(b.x - camp.x, b.y - camp.y))[0]; return to ? { from: { x: camp.x, y: camp.y + 4 }, to: { x: to.x, y: to.y + 4 } } : null; });
-        if (plan) await supplyDrag(plan.from, plan.to);
+        // a finger goes by the Auto button: the hint's second step then asks for the drag (PLAN-PHASE23 23E); the mouse by the Ctrl-drag
+        if (touch) await click('.battle-auto');
+        else await supplyLine(supplyDrag);
+      } else if (/^auto is on/i.test(t) && since > 1.2 && !acted.has(`auto${battleNo}`)) {
+        acted.add(`auto${battleNo}`);
+        await supplyLine(drag);
+        await sleep(300);
+        await click('.battle-auto'); // off again: every later drag of the tour is a plain send
       } else if (/how much to send/i.test(t) && since > 1) {
         if (touch) await click('.send-fraction-btn', '75%'); else await key('3', 'Digit3', 51);
         await sleep(500);

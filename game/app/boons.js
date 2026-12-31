@@ -291,7 +291,7 @@ export function createBoons({ getState, getWorld, ui, services, sfx, tutorial })
     const duos = duoInfo(st).filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, frame: 'duo', icon: boonIcon(d.id, d.icon), text: d.text }));
     const relics = ownedRelics(st).map((r) => ({ id: `relic:${r.id}`, name: r.name, frame: 'relic', icon: relicIcon(r.id, r.icon), text: r.text }));
     const q = reliquary(st);
-    // (a challenge deals none: without one of its own, the strip would promise "Win a battle to choose your first Boon", PLAN-PHASE17 17AF)
+    // (a challenge deals none: without one of its own, the strip would promise a first Boon, PLAN-PHASE17 17AF)
     const unlocked = boons.length > 0 || !!pendingBoons(st) || (!st.challenge && ((st.dynasty && st.dynasty.level > 1) || (st.stats && st.stats.battlesWon >= 2)));
     return {
       boonStrip: unlocked || relics.length ? { owned: [...boons, ...duos, ...relics], pending: !!pendingBoons(st) } : null,

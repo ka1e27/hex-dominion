@@ -45,7 +45,7 @@ function toggleRow({ label, iconOn, iconOff, checked, onToggle }) {
  */
 export function createSettings({
   onToggleSound, onToggleReduceMotion, onToggleHints, onToggleSlowBattles, onToggleLeaderVoices, onToggleMusic, onMusicVolume, onSfxVolume,
-  onReplayTutorial, onExport, onImport, onReset, onClose, onCodex, onChallenges, onBanner, onOption, onKeyboard, isTouch, forgets = null,
+  onReplayTutorial, onExport, onImport, onReset, onClose, onCodex, onChallenges, onBanner, onOption, onKeyboard, isTouch, beside, forgets = null,
 } = {}) {
   // Phase 14 (Play your way): Display, the audio extras and Controls (ui/optionsPanel.js); onOption(key, value, final), onKeyboard()
   const opts = createOptionsSection({ onChange: (k, v, final) => onOption?.(k, v, final), onKeyboard: () => onKeyboard?.() });
@@ -206,7 +206,7 @@ export function createSettings({
   );
 
   // a dialog while it is visible: focus moves in, Tab is trapped, Escape closes, focus returns to the Settings button (ui/dialogs.js)
-  watchDialog(el, { onEscape: () => onClose?.() });
+  watchDialog(el, { onEscape: () => onClose?.(), beside });
 
   function confirmReset() {
     const modal = createModal({

@@ -23,6 +23,7 @@
 // below is phrased as "my faction vs a target site", so an enemy powers pass would be additive.
 import { BATTLE, SITE_TYPES, POWERS } from '../config/battle.js';
 import { FRONTIER } from '../config/frontier.js';
+import { marchMultOf } from './powerLevels.js';
 import { ownerStats, siteDefence, PLAYER_OWNER } from './combat.js';
 import { getRuntime } from './runtime.js';
 import { routeCost, canRoute, routeFor } from './routing.js';
@@ -58,7 +59,7 @@ const PERSONALITY = {
   undying: UNDYING_AI.tuning, // the Ashen Host (PLAN-PHASE6): holds thickly, counterattacks once you've spent troops (attritionWindow)
   raider: RAIDER_AI.tuning, // the Sea Kings (PLAN-PHASE12): holds lightly, evacuates a lost coastal site by sea (longships)
   usurper: USURPER_AI.tuning, // the Usurper (PLAN-PHASE13): guards his keep like the Covenant, strikes in two waves like the Legion
-  passive: {
+  passive: { // no waves of its own; from the second ring on its keep answers the first capture once (battle/strikeBack.js, PLAN-PHASE23)
     reserve: 0.6, keepGuard: 1.6, margin: 1.2, maxCommit: 1.0, waves: 0, thinkMult: 1.1, open: 0,
     extend: 1, softOnly: true, neutrals: false, losing: 0, sources: 3,
   },
@@ -134,7 +135,7 @@ function buildContext(battle, t) {
   const me = arena.enemyFaction;
   const myStats = ownerStats(me, player, me, enemy);
   const p = tuning(enemy.personality, battle);
-  const marchMult = t < battle.effects.marchUntil ? POWERS.march.mult : 1;
+  const marchMult = t < battle.effects.marchUntil ? marchMultOf(battle) : 1;
   const ctx = {
     battle, t, me, p, myStats,
     myUnit: myStats.atk * myStats.def,

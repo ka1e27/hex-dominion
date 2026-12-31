@@ -1,7 +1,7 @@
 // The Crown of Ages (PLAN-PHASE13 §13A-§13C): when it is offered, the Throne on the card, the ending's record, the lasting crowned marker
 // and Ascension's clearing rules. Pure: no DOM, no Date.now, no Math.random, no storage. Time (ms) is always passed in.
 //
-//   crownOfAgesAvailable(state)            -> boolean   the founding that leaves `state` may Seek the Crown (it makes dynasty 7+)
+//   crownOfAgesAvailable(state)            -> boolean   the founding that leaves `state` may Seek the Crown (it makes dynasty CROWN.fromDynasty or a later one)
 //   isThrone(world, regionId)              -> boolean   the Throne of Ages (the Usurper's capital on a Crown continent)
 //   throneLines(state, world, regionId)    -> string[]  the region card's lines for a Usurper region (the Throne's first)
 //   usurperOnFrontier(state, world)        -> regionId|null   a frontier region held by the Usurper (the tutorial hint's trigger)
@@ -27,7 +27,7 @@ import {
 
 const PLAYER = 0;
 
-/** True when the founding that leaves this dynasty may Seek the Crown of Ages (PLAN 13A: dynasty 7 or later). Never in a challenge. */
+/** True when the founding that leaves this dynasty may Seek the Crown of Ages (from CROWN.fromDynasty on). Never in a challenge. */
 export function crownOfAgesAvailable(state) {
   if (!state || state.challenge) return false;
   const level = (state.dynasty && state.dynasty.level) || 1;

@@ -9,6 +9,7 @@
 //   * it carries `role="dialog"`, `aria-modal` and `aria-labelledby` (its heading);
 //   * while ANY dialog is open `<html data-dialog>` is set, so shortcuts (input/pointer.js, ui/battleHud.js) stand down, and subscribers (the battle scene)
 //     hear the count: a battle pauses itself while a dialog is open and resumes when the last one closes;
+//   * a press beside it goes nowhere, unless the dialog says what it does (`beside`: the map's panels close);
 //   * one that comes up by itself (`byItself`) takes no press that was on its way: the last tap of a battle never presses "Retry" on the card after it, and an
 //     Escape meant for the map never skips the ending.
 //
@@ -35,6 +36,7 @@ let uid = 0;
  * @property {string} [label]            a plain aria-label when there is no heading
  * @property {HTMLElement|string|((el: HTMLElement) => HTMLElement|null)} [initialFocus]
  * @property {(() => void)|null} [onEscape]   what Escape does (default: close this dialog); null = Escape does nothing here
+ * @property {() => ((x: number, y: number) => void)|null} [beside]   asked when it comes to lie on top: what a press beside it does, by its place (null: nothing)
  * @property {boolean} [byItself]        it comes up by itself, over whatever the player is doing (ui/press.js `cameUp`); a panel somebody opens answers at once
  */
 
@@ -66,6 +68,7 @@ function sync() {
   inerted.clear();
   const top = stack[stack.length - 1];
   document.documentElement.toggleAttribute('data-dialog', !!top);
+  layBeside(top);
   if (!top) return;
   let node = top.el;
   while (node && node !== document.body && node.parentElement) {
@@ -77,6 +80,24 @@ function sync() {
     }
     node = node.parentElement;
   }
+}
+
+// What catches a press beside the topmost dialog. Everything behind that is inert, and an iPhone makes no click at all of a tap on nothing: so a sheet of glass
+// lies right under the dialog, over all the rest.
+let glass = null;
+function layBeside(top) {
+  const does = top && top.opts.beside ? top.opts.beside() : null;
+  if (!does) { if (glass) glass.remove(); return; }
+  if (!glass) {
+    glass = document.createElement('div');
+    glass.className = 'dialog-beside';
+    glass.setAttribute('aria-hidden', 'true');
+    glass.setAttribute('data-keep-live', '');
+    glass.addEventListener('click', (e) => glass.does(e.clientX, e.clientY));
+  }
+  glass.does = does;
+  glass.style.zIndex = getComputedStyle(top.el).zIndex;
+  if (glass.nextElementSibling !== top.el) top.el.before(glass);
 }
 
 function notify() {

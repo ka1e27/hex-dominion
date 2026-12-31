@@ -54,6 +54,7 @@ export function sendFromSite(battle, fromSiteId, toSiteId, fraction, opts = null
     type: 'send', owner: squad.owner, from: fromSiteId, to: toSiteId, count, squad: squad.id,
   };
   if (opts && opts.auto) event.auto = true;
+  if (opts && opts.strikeBack) event.strikeBack = true; // PLAN-PHASE23: the Free Folk keep's answer (battle/strikeBack.js)
   if (squad.lane) event.lane = true;
   battle.events.push(event);
   return squad;

@@ -28,7 +28,7 @@ export function generalEmblem(kind, size = 20) {
  * @param {{ onTrain?: (id: string) => void, onHeal?: (id: string) => void, onRespec?: (id: string) => void, onPick?: (id: string, choice: number) => void,
  *           onHire?: () => void, onWatch?: (id: string) => void, onClose?: () => void }} [callbacks]
  */
-export function createGeneralsPanel({ onTrain, onHeal, onRespec, onPick, onHire, onWatch, onClose } = {}) {
+export function createGeneralsPanel({ onTrain, onHeal, onRespec, onPick, onHire, onWatch, onClose, beside } = {}) {
   const renownEl = h('span.generals-renown.nums', {}, '0');
   const listEl = h('div.generals-list', { role: 'list' });
   const hireText = h('span.generals-hire-text', {}, 'Hire a mercenary General');
@@ -44,7 +44,7 @@ export function createGeneralsPanel({ onTrain, onHeal, onRespec, onPick, onHire,
     h('div.generals-body.scroll-y', {}, listEl, h('div.generals-hire-row', {}, hireBtn, hireReason)),
   );
   el.hidden = true;
-  watchDialog(el, { onEscape: () => onClose?.() });
+  watchDialog(el, { onEscape: () => onClose?.(), beside });
 
   const cards = new Map(); // id -> entry
   let confirm = null; // { id, tier, choice }

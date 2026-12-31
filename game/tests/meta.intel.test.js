@@ -9,9 +9,10 @@ import { createGame } from '../meta/state.js';
 import { incomePerSec } from '../meta/economy.js';
 import { upgradeCost, levelOf } from '../meta/upgrades.js';
 import { difficulty, frontier, conquer, playerBattleStats, enemyBattleStats } from '../meta/progression.js';
+import { startTroops } from '../battle/garrison.js';
 import { buildArena } from '../battle/arena.js';
 import { PLAYER_OWNER } from '../battle/owner.js';
-import { SITE_TYPES, BATTLE } from '../config/battle.js';
+import { SITE_TYPES, BATTLE, STRIKE_BACK } from '../config/battle.js';
 import { INTEL } from '../config/intel.js';
 import { DIFFICULTY, UPGRADE_TUNING } from '../config/meta.js';
 import { FORTS } from '../config/frontier.js';
@@ -318,6 +319,11 @@ test('scoutReport: rival regions keep neutral Free Folk hamlets at base strength
   assert.equal(report.faction.id, world.regions[rival].faction);
   assert.equal(report.personality, world.factions[world.regions[rival].faction].personality);
   assert.equal(report.personalityLine, INTEL.personalityLines[report.personality]);
+  // the Free Folk past the first ring say that their keep answers a capture (PLAN-PHASE23 23F); the first ring's do not
+  for (const r of world.regions.filter((x) => x.faction === 1 && state.owner[x.id] !== 0)) {
+    const line = I.scoutReport(state, world, r.id, playerBattleStats(state, world), enemyBattleStats(world, state, r.id)).personalityLine;
+    assert.equal(line, r.tier >= STRIKE_BACK.fromTier ? INTEL.personalityLines.strikesBack : INTEL.personalityLines.passive, `${r.name}, tier ${r.tier}`);
+  }
   // the leader who speaks for that rival (PLAN-PHASE19 19H), the one of this dynasty; the Free Folk have a Reeve
   assert.equal(report.leader, leaderFor(state.seed, state.dynasty.level, report.faction.id).fullName);
   const third = structuredClone(state);
@@ -329,7 +335,7 @@ test('scoutReport: rival regions keep neutral Free Folk hamlets at base strength
   assert.equal(I.scoutReport(state, world, folk, player, enemyBattleStats(world, state, folk)).leader, leaderFor(state.seed, state.dynasty.level, 1).fullName);
 });
 
-test('contract: applying sabotageTroopMult to enemyStats.troopMult before buildArena cuts garrisons by 15% and 30%', () => {
+test('contract: applying sabotageTroopMult to enemyStats.troopMult and capMult before buildArena cuts garrisons by 15% and 30%', () => {
   const { world, state, rival } = stateAtRivalBorder(7);
   const region = rival;
   const player = playerBattleStats(state, world);
@@ -340,7 +346,8 @@ test('contract: applying sabotageTroopMult to enemyStats.troopMult before buildA
 
   for (const [level, cut] of [[1, 0.15], [2, 0.30]]) {
     const local = { intel: { [region]: { scouted: true, sabotage: level } } };
-    const enemy = { ...baseEnemy, troopMult: baseEnemy.troopMult * I.sabotageTroopMult(local, region) };
+    const k = I.sabotageTroopMult(local, region);
+    const enemy = { ...baseEnemy, troopMult: baseEnemy.troopMult * k, capMult: baseEnemy.capMult * k };
     const weakened = arenaEnemySites(world, state, region, player, enemy);
     assert.equal(weakened.length, baseline.length);
     weakened.forEach((site, i) => {
@@ -378,7 +385,7 @@ test('scoutReport cache is invalidated by ownership, sabotage and player stats',
   // A real sabotage: emulate what enemyBattleStats will do once Balance applies the multiplier.
   const player = playerBattleStats(state, world);
   const enemy = enemyBattleStats(world, state, id);
-  const cut = I.scoutReport(state, world, id, player, { ...enemy, troopMult: enemy.troopMult * 0.7 });
+  const cut = I.scoutReport(state, world, id, player, { ...enemy, troopMult: enemy.troopMult * 0.7, capMult: enemy.capMult * 0.7 });
   assert.notEqual(cut, first);
   assert.ok(cut.total < first.total);
   const better = I.scoutReport(state, world, id, { ...player, atk: player.atk * 2 }, enemy);
@@ -900,7 +907,7 @@ test('scoutReport falls back to the arena formula for a region buildArena cannot
       const rival = world.regions[id].faction !== 1;
       const expected = world.regions[id].settlements
         .map((sid) => world.settlements[sid]).sort((a, b) => a.id - b.id)
-        .map((st) => BATTLE.enemyStart[st.type] * (rival && st.type === 'hamlet' ? 1 : enemy.troopMult));
+        .map((st) => (rival && st.type === 'hamlet' ? BATTLE.enemyStart.hamlet : startTroops(st.type, BATTLE.enemyStart[st.type], enemy)));
       assert.deepEqual(report.sites.map((x) => x.garrison), expected, `seed ${seed} region ${id}`);
       assert.ok(world.regions[id].settlements.includes(report.sites[0].settlement));
       checked += 1;

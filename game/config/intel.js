@@ -20,10 +20,9 @@ export const INTEL = Object.freeze({
   //
   // Why these numbers (see docs/briefs/intel-hookup.md for the worked example):
   //  * One sabotage step removes 15 % of the region's starting garrisons and of what its settlements can
-  //    hold (the caps since PLAN-PHASE22 22B: far above its cap a garrison bleeds down to it, and a cut
-  //    of the start alone was worth half as much there). For ONE region, once, that is worth +2 to +9
-  //    points of win chance, +11 to +15 for both steps near the start and +6 to +9 on the deepest regions
-  //    (3,475 fights of 24 campaigns: PLAN-PHASE22 22B; what the card counts of it: DIFFICULTY.sabotageCredit).
+  //    hold (PLAN-PHASE22 22B). For ONE region, once, that is worth +2 to +9 points of win chance, +11 to +15
+  //    for both steps near the start and +6 to +9 on the deepest regions (3,475 fights of 24 campaigns:
+  //    PLAN-PHASE22 22B, before garrisons started within their caps; again under PLAN-PHASE23 23D).
   //    A Steel level is +5 % attack for every region, forever.
   //  * Tying the price to the next Steel level makes it follow the upgrade curve (it gets
   //    2.15x dearer with every Steel level you buy), so the deeper you are the more a
@@ -94,6 +93,7 @@ export const INTEL = Object.freeze({
     defensive: 'Defensive: strikes when you overextend',
     swarm: 'Swarm: many small raids, one after another',
     passive: 'Passive: never attacks, only supports its own sites',
+    strikesBack: 'Passive: its keep strikes back once, when you capture', // PLAN-PHASE23: the Free Folk from the second ring on (battle/strikeBack.js)
     undying: 'Undying: holds thickly, strikes once you have spent troops',
     raider: 'Raider: holds lightly, slips away by sea, strikes any coast',
     usurper: 'Usurper: guards his keep and strikes in waves', // PLAN-PHASE13

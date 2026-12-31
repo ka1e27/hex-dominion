@@ -86,6 +86,8 @@ export function installHintMonitor() {
     }
     // the other powers (P3 to P5, PLAN-PHASE23 23B)
     for (const [says, n] of [[/^levy:/i, 4], [/^forced march:/i, 3], [/bulwark makes/i, 2]]) if (says.test(text)) return list(uiTarget([...document.querySelectorAll('.power-btn')].filter(isVisible)[n]));
+    // V6 (PLAN-PHASE23 23F): the settlement the Free Folk's men march on
+    if (/they strike back/i.test(text)) return list(siteT(sites.find((x) => hd.battle.strikeBack && x.id === hd.battle.strikeBack.to)));
     if (/firestorm:/i.test(text) || /stuck\?/i.test(text)) return list(...[...document.querySelectorAll('.power-btn')].filter(isVisible).slice(0, 2).map(uiTarget));
     if (/clears your selection|clear your selection|empty (ground|spot)/i.test(text)) {
       const sel = (hd.selection ? hd.selection() : []).map((id) => sites.find((s) => s.id === id)).filter(Boolean);
@@ -95,6 +97,7 @@ export function installHintMonitor() {
     if (/war council|a good first buy/i.test(text)) return list(sel('.hud-btn[aria-label^="War Council"]'));
     if (/scout a region/i.test(text)) return list(sel('.intel-scout-btn'));
     if (/found a dynasty/i.test(text)) return list(sel('.hud-btn[aria-label="Realm stats"]'));
+    if (/^auto is on/i.test(text)) return list(siteT(camp)); // C1's second step (PLAN-PHASE23 23E)
     if (/supply line/i.test(text)) return list(sel('.battle-auto, .auto-toggle, .supply-toggle'), siteT(camp));
     if (/only attack where your land/i.test(text)) return list(...sites.filter((s) => s.owner !== 0).map(siteT));
     // The Living Frontier (F1-F4): the raid toast's Go; the tray chip of a battle you are not watching; the region to fortify, its Fortifications Build, the Arrow Tower row

@@ -2,6 +2,7 @@
 // typed. Pure data for the UI kit (game/ui/codex.js imports nothing from the game): `codexData(state, world)` -> { groups, topics }.
 // A topic is locked ("Not yet discovered") until the player has met its system: `seen(state)` reads the save, never mutates it.
 import { BATTLE, POWERS, SUPPLY } from '../config/battle.js';
+import { floorLevel } from '../battle/powerLevels.js';
 import { PALETTES, PALETTE_IDS, PALETTE_BAR } from '../config/palettes.js';
 import { TEXT_SIZES, HOLD_CONFIRM_MS, EFFECTS_IDS } from '../config/options.js';
 import { BUY_ALL, ECONOMY, DYNASTY, DIFFICULTY } from '../config/meta.js';
@@ -121,14 +122,15 @@ export const CODEX_TOPICS = [
   { id: 'odds', group: 'battles', title: 'Choosing a fight', icon: 'eye', seen: () => true, // PLAN-PHASE18 18F
     lines: ['A region’s card weighs your Power against its Strength: Easy, Fair, Hard or Deadly, and your chance to win in words. A region far weaker than your army surrenders: accept, and it is yours without a battle, or fight for more crowns.',
       'Scout a region to see its settlements, how its defenders fight and what to strike first. Sabotage then thins its garrisons, and what its settlements can hold.',
+      'The Free Folk never open an attack. Past the first villages around your home their keep answers once: take a settlement, and half its men march out to win it back. Hold it, or storm the keep while they are away.',
       'A region that beat you also says how often the same attack would win. That is far less than its chance, until your army is clearly stronger.'],
     numbers: [['Easy', `${pct(edge.Easy)} or more to win`], ['Fair', `${pct(edge.Fair)} to ${pct(edge.Easy)}`], ['Hard', `${pct(edge.Hard)} to ${pct(edge.Fair)}`], ['Deadly', `under ${pct(edge.Hard)}`],
       ['Sabotage', `−${pct(INTEL.sabotage.step)} garrisons, ${INTEL.sabotage.maxLevel} times at most`]] },
   { id: 'rally', group: 'battles', title: 'Rally', icon: 'horn', seen: (s) => won(s) || seenHint(s, 'B4'),
     lines: ['Rally sends troops from every settlement you hold to one target at once.', 'Use it to land one big blow where a trickle would be beaten piecemeal.'],
-    numbers: [['Each site sends', pct(rally.share)], ['Cooldown', secs(rally.cooldown)]] },
+    numbers: [['Each site sends', pct(rally.share)], ['More with every level, up to', pct(rally.shareMost)], ['Cooldown', secs(rally.cooldown)]] },
   { id: 'powers', group: 'battles', title: 'Battle powers', icon: 'flame', seen: (s) => later(s) || Object.keys(o(s.upgrades)).some((k) => k !== 'rally' && (s.upgrades[k] | 0) > 0) || seenHint(s, 'P1'),
-    lines: ['Powers are bought in the War Council and recharge during a battle. They decide most battles: use each as soon as it is ready.', 'Firestorm burns a spot after a short delay, Bulwark hardens a settlement, March speeds your squads and Levy adds troops everywhere.'],
+    lines: ['Powers are bought in the War Council and recharge during a battle. They decide most battles: use each as soon as it is ready.', `Each level brings a power back sooner, down to ${pct(POWERS.cooldownFloor)} of its first wait (level ${floorLevel()}). From there on it grows stronger instead.`, 'Firestorm burns a spot after a short delay, Bulwark hardens a settlement, March speeds your squads and Levy adds troops everywhere.'],
     numbers: [['Firestorm', `${fs.damage} damage, ${secs(fs.cooldown)}`], ['Bulwark', `×${bul.mult} defence for ${secs(bul.duration)}`], ['March', `×${mar.mult} speed for ${secs(mar.duration)}`], ['Levy', `+${levy.troops} troops a site, ${secs(levy.cooldown)}`]] },
   { id: 'crowns', group: 'battles', title: 'Crowns', icon: 'crown', seen: (s) => won(s),
     lines: [`Every battle has ${CROWN_KEYS.length} crowns: Victory for winning, Swift for winning inside the par time, Unbroken for never losing a settlement you started with.`,
@@ -264,9 +266,9 @@ export const CODEX_TOPICS = [
     numbers: (s, late) => [['Your losses that rise', pct(late.fallenShare)], ['Barrow Keep rises every', secs(late.risingSec)], ['Burning ground', secs(ASHEN.fallen.burnSec)]] },
   // --- The sea (Phase 12) ---
   { id: 'archipelago', group: 'sea', title: 'Archipelagos', icon: 'ford', seen: (s) => !!s.archipelago || metEver(s, SEA.factionId),
-    lines: [`From Dynasty ${['', 'I', 'II', 'III', 'IV', 'V', 'VI'][ARCHIPELAGO.fromDynasty] || ARCHIPELAGO.fromDynasty} a new continent may be an archipelago: islands joined by fords, the pale sandbars across the straits.`,
+    lines: [`From Dynasty ${['', 'I', 'II', 'III', 'IV', 'V', 'VI'][ARCHIPELAGO.fromDynasty] || ARCHIPELAGO.fromDynasty} the House also sails to archipelagos, islands joined by fords: the pale sandbars across the straits. The first comes for certain, later ones by chance.`,
       'Fords are slow to cross. Every island has one or two harbours, and a region on the coast gets a harbour site in its battles.'],
-    numbers: [['Chance per founding', `1 in ${ARCHIPELAGO.chanceOneIn}`], ['Islands', `${ARCHIPELAGO.islands[0]} to ${ARCHIPELAGO.islands[1]}`], ['Ford march cost', `×${FORD.marchMult}`]] },
+    numbers: [['Chance per founding, after the first', `1 in ${ARCHIPELAGO.chanceOneIn}`], ['Islands', `${ARCHIPELAGO.islands[0]} to ${ARCHIPELAGO.islands[1]}`], ['Ford march cost', `×${FORD.marchMult}`]] },
   { id: 'seaLanes', group: 'sea', title: 'Sea lanes', icon: 'seaLane', seen: (s) => !!s.archipelago || metEver(s, SEA.factionId),
     lines: ['Hold two harbours and your troops sail between them by sea lane: the dotted arc along the coast. It is fast, but towers on the coast shoot at the boats.',
       'Take an enemy harbour to cut their lanes.'],

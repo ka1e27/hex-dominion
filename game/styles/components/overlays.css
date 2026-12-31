@@ -413,3 +413,6 @@
 /* the top lane (main.js layoutTopLane): event offers lead the toast column, right under the leader banner, unless that would push a notice with a button down (ui/toasts.js) */
 .toasts > .toast.is-first { order: -1; }
 /* (no transition on the column's push: mid-slide the toasts would pass under the banner) */
+
+/* What a press beside one of the map's panels lands on (ui/dialogs.js): right under the panel, over everything else. */
+.dialog-beside { position: fixed; inset: 0; }

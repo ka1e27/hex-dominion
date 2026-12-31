@@ -33,7 +33,7 @@ const boxesOf = (spec) => Object.entries(spec).flatMap(([kind, sel]) => [...docu
 const RESULTS = {
   'a first conquest': { result: 'victory', regionName: 'Valestead', bounty: 1230, crownBonus: 923, newIncome: 2.6, perk: { icon: 'stone', name: 'Stone Quarry', text: '' }, durationSec: 41, troopsLost: 0, troopsKilled: 312, crowns: { victory: true, swift: true, unbroken: true }, parSec: 136, bonusPct: 25, firstVictory: true },
   'a long conquest': { result: 'victory', regionName: 'Hollowmere Crossing', bounty: 123456, crownBonus: 98765, newIncome: 1234.5, perk: { icon: 'stone', name: 'Stone Quarry', text: '' }, durationSec: 754, troopsLost: 1234, troopsKilled: 23456, tideTook: 1234, crowns: { victory: true, swift: false, unbroken: false }, parSec: 136, bonusPct: 25 },
-  'a defeat': { result: 'defeat', regionName: 'Hollowmere Crossing', durationSec: 41, tip: 'Rally sends half of every settlement\'s troops at once: save it for the final push on the keep, and never before the towers around it have fallen to you.' },
+  'a defeat': { result: 'defeat', regionName: 'Hollowmere Crossing', durationSec: 41, tip: 'Rally sends troops from every settlement at once: save it for the final push on the keep, and never before the towers around it have fallen to you.' },
   'a raid beaten off': { result: 'defended', regionName: 'Hollowmere Crossing', reward: 1234, durationSec: 41, troopsLost: 10, troopsKilled: 312 },
   'a Duel won': { result: 'duelWon', regionName: 'Hollowmere Crossing', renown: 30, champion: 'Kael of the Crimson Legion', durationSec: 41, troopsLost: 10, troopsKilled: 312 },
 };

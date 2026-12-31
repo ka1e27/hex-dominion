@@ -121,7 +121,7 @@ export const DYNASTY = Object.freeze({
 //   power    = (campTroops + supportWeight x border garrisons) x atk x def x growth^growthExp
 //              x (1 + bonus x powerUnits)
 //   strength = strengthScale x personality x tierFactor[tier] x depthPerTier^(tier-3) x
-//              sum over sites of (min(start troops, overCapCredit x cap) + growth x horizonSec)      (less what was cut: cutCredit)
+//              sum over sites of (what it starts with + growth x horizonSec)      (battle/garrison.js)
 //              x site def x atk x def
 export const DIFFICULTY = Object.freeze({
   powerBonusPerUnlocked: 0.08,   // Rally at level 1 (DESIGN §5.3's pinned example)
@@ -159,15 +159,6 @@ export const DIFFICULTY = Object.freeze({
   cooldownCredit: 0.3,
   growthExp: 0.5,
   strengthScale: 0.0681,     // band fit on sweep rows plus every frontier fight of 36 + 16 x 3 campaigns, with battles that outlast PATIENCE_SEC lost (config/battle.js)
-  overCapCredit: 2,          // troops above 2x a site's cap bleed off before they matter
-  // What is cut from a garrison (a Plague, a fallen capital, Kingslayer; Sabotage and Unrest cut its cap too) counts in full while it starts within its cap, and only this much
-  // of it from cutCreditFrom x the cap on, where most of it would have bled off by itself. Measured (PLAN-PHASE17 17O): 3404 fights of 48 campaigns
-  // with and without a 30% cut, bot and patient player: +14 points of win chance within the cap, +6 beyond, however far (the full cut would be +16).
-  cutCredit: 0.4,
-  cutCreditFrom: 1.25,
-  // The same for Sabotage, which cuts what the settlement can hold with it. Measured on worlds of its own (PLAN-PHASE22 22B, 3082 fights of 19 campaigns): beyond the
-  // cap one step moved the odds of winning by .21 and two by .39 (log-odds); the card says .19 and .39 at 0.6, .31 and .69 counted in full.
-  sabotageCredit: 0.6,
   horizonSec: 90,            // a garrison regrows while you fight: this many seconds of growth
   // PLAN-PHASE6: an 'undying' capital (the Barrow Keep: Gate + the Rising + The Fallen Rise) reads this much stronger on the card
   undyingCapital: 1.45, // 1.3: Fair Barrow Keeps were won 7 of 13
@@ -182,37 +173,38 @@ export const DIFFICULTY = Object.freeze({
   tierFactor: [1, 1.5, 1.094], // tier 1: the first ring reads Easy on 28 of 30 seeds (the tutorial pick on 10 of 12) and stays under the surrender ratio (card ratio 1.3-2.7); tier 2 was 0.948 before the ladder cliff was smoothed
   // PLAN-PHASE15 (Honest labels): the card's calibration, read by progression.js calibrateRatio: the label, the chance and the strength bar
   // read factor x raw ratio^exponent (above 1 reads easier); surrender stays on the raw ratio. Before it, Fair fights were won 93 %, Hard 90 %,
-  // Deadly 60 %. Refitted in PLAN-PHASE17 17P by maximum likelihood (tools/labelFit.mjs) on 108,000 fights of tools/labelAudit.mjs: every
-  // attackable frontier region at every third conquest of 72 worlds x {bot, patient player} x {D1-D7, the Crown, D3-D4 at Ascension 0/5/10}. A number is
-  // here only if it made the card more honest on worlds the fit had not seen (Phase 15 fitted 12 worlds: right on those, off on others).
+  // Deadly 60 %. Refitted in PLAN-PHASE23 23D by maximum likelihood (tools/labelFit.mjs) on 110,797 fights of tools/labelAudit.mjs, after garrisons
+  // stopped starting above their caps, the Free Folk began to strike back and powers stopped coming ever sooner: every attackable frontier region at
+  // every third conquest of 72 worlds x {bot, patient player} x {D1-D7, the Crown, D3-D4 at Ascension 0/5/10}. A number is here only if it made the
+  // card more honest on worlds the fit had not seen: on those, 3 of 158 kinds of fight are off target (Phase 15 fitted 12 worlds: right on those, off
+  // on others).
   calibration: Object.freeze({
     // per dynasty [exponent, factor for a rival's region, factor for the Free Folk's]; D7 also serves the Crown and later. The real win rate
     // climbs more slowly with the raw ratio than the label curve (the card over-spreads region strength), and ever more slowly as the patience
     // grows each dynasty (config/battle.js PATIENCE_PER_DYNASTY); the factor rises as the dynasty multiplier over-counts the garrisons. The
-    // Free Folk are easier than a rival at the same strength up to D4, and from D5 on they are not
-    dynasty: Object.freeze([[0.83, 1.23, 1.69], [0.82, 1.57, 2.54], [0.77, 1.7, 3.04], [0.7, 1.79, 2.52], [0.67, 2.04, 1.95], [0.62, 1.97, 1.85], [0.61, 2.08, 1.73]]),
+    // Free Folk are a little easier than a rival at the same strength (their keep's strike back counted, battle/strikeBack.js)
+    dynasty: Object.freeze([[0.83, 1.1, 1.25], [0.79, 1.4, 1.75], [0.75, 1.52, 2.13], [0.72, 1.62, 2.11], [0.72, 1.76, 1.94], [0.71, 1.75, 2.01], [0.66, 1.84, 1.86]]),
     // in the first dynasty depth counts for more than later: a rival's region is this much harder per tier above 3, and easier below it
-    firstDepth: 0.82,
-    freeFolkFar: 0.47,        // the few Free Folk beyond tier 2 start at 4.6x their caps (rivals at tier 3: 1.8x), more than the card counts: won 45 %, they read 74 %
-    islands: 1.09,            // on an archipelago the card counts the fords a little too much (fordWeight)
-    capital: 1.25,            // capitals play easier than their Gate, keep and capital stats say ...
-    // ... but not the Fallen's, the Barrow Keep: [factor, factor per tier above 4]. Every Rising is a share of the keep's whole starting garrison
-    // (battle/fallen.js risingTroops), several times its cap deep in, while the card counts that garrison up to a limit (countedTroops)
-    barrow: Object.freeze([0.8, 0.72]),
-    throne: 0.73,             // the Throne of Ages plays harder than its card (the borrowing, the Champions), on top of THRONE.card.factor
+    firstDepth: 0.89,
+    freeFolkFar: 0.49,        // the few Free Folk beyond tier 2 are won far less often than their size says
+    islands: 1.06,            // on an archipelago the card counts the fords a little too much (fordWeight)
+    capital: 1.28,            // capitals play easier than their Gate, keep and capital stats say ...
+    // ... but the Fallen's, the Barrow Keep, not so much: [factor, factor per tier above 4]. Its Risings (battle/fallen.js) are not on the card
+    barrow: Object.freeze([0.83, 0.88]),
+    throne: 0.65,             // the Throne of Ages plays harder than its card (the borrowing, the Champions), on top of THRONE.card.factor
     // per rival, against the aggressive and the undying ones: the defensive rival is a little softer than its stats say, the others harder
-    personality: Object.freeze({ defensive: 1.1, swarm: 0.92, raider: 0.87, usurper: 0.88 }),
+    personality: Object.freeze({ defensive: 1.12, swarm: 0.93, raider: 0.88, usurper: 0.89 }),
     // Bandit Holds and the Lair (its health is over-counted) play easier; the other types are right as FEATURES.difficulty has them
-    type: Object.freeze({ bandit: 1.21, dragon: 1.66 }),
-    // a twist, [a rival's region, the Free Folk's]: rivals march to take the Shrines of a Raid back, the Free Folk never do, and FEATURES.difficulty
+    type: Object.freeze({ bandit: 1.18, dragon: 1.63 }),
+    // a twist, [a rival's region, the Free Folk's]: rivals march to take the Shrines of a Raid back, the Free Folk do not, and FEATURES.difficulty
     // has one number for both. The other twists are right as they are there
-    twist: Object.freeze({ raid: Object.freeze([0.83, 1.67]) }),
+    twist: Object.freeze({ raid: Object.freeze([0.83, 1.09]) }),
     // per tier, against tier 3 (7+ read as 6): the first ring is won almost always, tier 2 less than its size says
-    tier: Object.freeze({ 1: 1.37, 2: 0.65, 4: 1.17, 5: 1.21, 6: 1.1 }),
+    tier: Object.freeze({ 1: 1.4, 2: 0.71, 4: 1.23, 5: 1.29, 6: 1.16 }),
     // a twist with a line of its own, [exponent, factor, factor per tier above 3, factor for the Free Folk], instead of the dynasty, capital and tier
-    // numbers. Holy Ground (no powers, garrisons at no more than twice their caps) plays the same in every dynasty but the first
-    // (firstDepth). Phase 15 capped its card at 71 %, below Easy: at two to three times its strength it is won 91 % of the time
-    twistLine: Object.freeze({ holy: Object.freeze([0.71, 1.26, 0.84, 1.57]) }),
+    // numbers. Holy Ground (no powers) plays the same in every dynasty but the first (firstDepth). Phase 15 capped its card at 71 %, below Easy: at
+    // two to three times its strength it is won 85 % of the time
+    twistLine: Object.freeze({ holy: Object.freeze([0.71, 1.15, 0.86, 1.31]) }),
   }),
   personality: Object.freeze({ passive: 1.468, defensive: 1.63, aggressive: 1.63, swarm: 2.4, undying: 2.1, raider: 1.63, usurper: 1.63 }), // usurper (PLAN-PHASE13): starts at the classic factions', measured below; // raider (PLAN-PHASE12): starts at aggressive's, measured below; // undying (PLAN-PHASE6): measured with The Fallen Rise live, see below; Free Folk never attack; rival AIs punish a 3-second-cadence player (swarm 2.48 -> 2.4 with Generals and a varied map: its campaign Fair fights were won 93%; 2.3 broke the synthetic ladder)
 });

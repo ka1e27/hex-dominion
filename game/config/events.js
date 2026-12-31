@@ -11,6 +11,7 @@ export const EVENTS = Object.freeze({
   // (merchant 1 in 3.8 events instead of 1 in 2.6) and the new ones read as rarer news
   // Phase 12 adds the Shipwreck, on archipelagos only (meta/events.js leaves it out of a land continent's roll: its schedule is unchanged)
   weights: Object.freeze({ merchant: 1, plague: 0.8, duel: 0.8, deserters: 0.6, harvest: 0.6, shipwreck: 0.6 }),
+  afterBattleSec: 6,           // none comes up during a battle: one that fell due then comes this long after the map is back
   offerSec: 90,                // an offer waits this long for Accept / Decline (DESIGN: "a caravan offers one deal for 90 s")
 
   merchant: Object.freeze({

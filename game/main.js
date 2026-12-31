@@ -432,6 +432,21 @@ function boot() {
     if (services.challenge && !services.challenge.kit) services.challenge.loadKit().catch(() => {});
   }
 
+  /**
+   * On the map, a press beside one of its panels closes it, and on a button of the gold bar does what that button does as well (its own: only closes it).
+   * The bar stands bright above an open panel on a phone, and answered nothing (PLAN-PHASE23 23E). In a battle and on the title a panel is closed by its ✕.
+   */
+  const besidePanel = (key) => () => (sceneManager.name !== 'world' ? null : (x, y) => {
+    const button = ui.hud.buttonAt(x, y);
+    ui[key].el.hidden = true;
+    if (!button || button.matches(`.hud-${key}`)) return;
+    queueMicrotask(() => { // once the panel has let go of the page (ui/dialogs.js hears of it in a microtask of its own)
+      button.focus({ preventScroll: true }); // as a press does: the next panel gives the focus back here
+      button.click();
+      queueMicrotask(() => openedBy(button, !isTouch())); // (and once the next one has taken it)
+    });
+  });
+
   const ui = {
     title: createTitle({
       onContinue: () => titleScene.onContinue(),
@@ -475,13 +490,13 @@ function boot() {
       onBuy: (id) => worldScene.onBuy(id),
       onBuyMax: (id) => worldScene.onBuyMax(id),
       onBuyAll: () => worldScene.onBuyAll(),
-      onClose: () => worldScene.onCouncilClose(),
+      onClose: () => worldScene.onCouncilClose(), beside: besidePanel('council'),
     }),
     realm: createRealm({
       onFoundDynasty: () => worldScene.onFoundDynasty(),
       onSaveMap: () => worldScene.onSaveMap(),
       onWatch: () => worldScene.onWatch(),
-      onClose: () => worldScene.onRealmClose(),
+      onClose: () => worldScene.onRealmClose(), beside: besidePanel('realm'),
       onBuyLegacy: (id) => worldScene.onBuyLegacy(id, 'realm'),
       onOpenDraft: () => services.boons.openPending(),
     }),
@@ -507,7 +522,7 @@ function boot() {
     regions: createRegionsPanel({
       onSelect: (id) => worldScene.onRegionsSelect(id),
       onReroll: (slot) => worldScene.onReroll(slot),
-      onClose: () => worldScene.onRegionsClose(),
+      onClose: () => worldScene.onRegionsClose(), beside: besidePanel('regions'),
     }),
     welcome: createWelcome({ onCollect: () => worldScene.onWelcomeCollect() }),
     battleHud: createBattleHud({
@@ -609,7 +624,7 @@ function boot() {
         closeSettings();
         goto.title({});
       },
-      onClose: () => closeSettings(),
+      onClose: () => closeSettings(), beside: besidePanel('settings'),
     }),
     // The coach is placed at the END of every frame (selfTick: false), against the frame's final camera, and keeps off these panels.
     coach: createCoach({
@@ -646,7 +661,7 @@ function boot() {
     generals: createGeneralsPanel({
       onTrain: (id) => worldScene.onTrain(id), onHeal: (id) => worldScene.onHeal(id), onRespec: (id) => worldScene.onRespec(id),
       onPick: (id, c) => worldScene.onPickSkill(id, c), onHire: () => worldScene.onHire(), onWatch: (id) => worldScene.onWatchGeneral(id),
-      onClose: () => worldScene.onGeneralsClose(),
+      onClose: () => worldScene.onGeneralsClose(), beside: besidePanel('generals'),
     }),
     toasts: createToasts(),
     tooltip: createTooltip(),
@@ -1043,6 +1058,7 @@ function boot() {
     isActive: () => sessionStarted && (sceneManager.name === 'world' || sceneManager.name === 'battle') && !document.hidden
       && !services.battles.paused && !document.documentElement.hasAttribute('data-dialog'),
     inTutorial: () => (cur().state.stats.battlesWon || 0) < 1,
+    inBattle: () => sceneManager.name === 'battle',
   });
 
   // Phase 4, Goals and Rivals (docs/PLAN-PHASE4.md): the streak's window, deeds, the Bounty Board, grudges and Vendettas
@@ -1075,8 +1091,8 @@ function boot() {
   services.inChallenge = () => container.inSandbox;
   // Phase 13 (docs/PLAN-PHASE13.md): the ceremony's Crown choice and Ascension picker, the Realm ladder, the title's Crown, the ending (lazy)
   services.mainState = () => container.main().state;
-  // the Usurper-King's battle lines (scenes/battleThrone.js): shown like any leader line, held while a card is up
-  services.leaderLine = (data) => { if (modalUp()) heldLine = { data, at: performance.now(), epoch: container.epoch }; else ui.leaderBanner.update(data); };
+  // a battle's own lines (scenes/battleThrone.js, battleStrike.js): shown like any leader line, held while a card is up; never with Leader voices off, never over a hint
+  services.leaderLine = (data) => { if (cur().state.settings.leaderVoices === false || !ui.coach.el.hidden) return; if (modalUp()) heldLine = { data, at: performance.now(), epoch: container.epoch }; else ui.leaderBanner.update(data); };
   services.crown = createCrown({
     getState: () => cur().state, getWorld: () => cur().world, ui, services, camera, storage, sfx,
     reduceMotion: () => !!cur().state.settings.reduceMotion,

@@ -8,7 +8,7 @@ import { watchDialog } from './dialogs.js';
 
 const DEFAULT_TIPS = [
   'Try sending from more than one settlement at once — a squad that arrives alone often just feeds the garrison.',
-  'Rally sends half of every settlement\'s troops at once — save it for the final push on the keep.',
+  'Rally sends troops from every settlement at once — save it for the final push on the keep.',
   'Towers snipe squads that pass close by. Route around them, or clear them first.',
   'A bigger opening send is often safer than reinforcing piecemeal into a losing fight.',
 ];
@@ -29,7 +29,7 @@ const DEFAULT_TIPS = [
  * @property {number} [troopsLost]
  * @property {number} [troopsKilled]
  * @property {string} [tip]     shown on defeat/retreat; a default is used if omitted
- * @property {string} [idle]    defeat/retreat: the powers that were ready and never used, in a line of its own; '' or omitted: not said
+ * @property {string} [idle]    occupied: why it was lost; defeat/retreat: the powers that were ready and never used, in a line of its own; '' or omitted: not said
  * @property {string} [again]   defeat/retreat: the odds of the same attack again, in words ("about 1 in 4"); '' or omitted: not said
  * @property {boolean} [final]  defeat/retreat: that loss ended the challenge: no Retry
  * @property {{ victory: boolean, swift: boolean, unbroken: boolean }} [crowns]  victory only: the crowns just earned
@@ -135,6 +135,7 @@ export function createResults({ onContinue, onRetry, onBackToMap, onCrown, crown
   function renderOccupied(data) {
     const tip = data.tip || `${data.regionName || 'The region'} is occupied by ${data.occupier || 'the enemy'}. Retake it from the map: its income, prosperity and buildings come back with it.`;
     bodyEl.appendChild(h('p.results-tip', {}, icon('flag', 16), h('span', {}, tip)));
+    if (data.idle) bodyEl.appendChild(h('p.results-tip.results-idle', {}, icon('flame', 16), h('span', {}, data.idle)));
     footEl.appendChild(h('div.results-actions', {},
       h('button.btn.btn-primary.results-action', { onClick: () => onBackToMap?.() }, icon('map', 16), 'Back to Map'),
     ));

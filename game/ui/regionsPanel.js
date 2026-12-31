@@ -38,7 +38,7 @@ import { renewed } from './press.js';
 /**
  * @param {{ onSelect?: (id: number) => void, onClose?: () => void }} [callbacks]
  */
-export function createRegionsPanel({ onSelect, onClose, onReroll } = {}) {
+export function createRegionsPanel({ onSelect, onClose, onReroll, beside } = {}) {
   const listEl = h('div.regions-list', {});
 
   // --- the Bounty Board (PLAN-PHASE4 §4A): three contract rows, built once per slot and patched (THE CLICK RULE: a Reroll press must survive a refresh) ---
@@ -148,7 +148,7 @@ export function createRegionsPanel({ onSelect, onClose, onReroll } = {}) {
     ),
     h('div.regions-body.scroll-y', {}, board, rivalsEl, h('p.regions-hint', {}, 'Choose a region to open its card. The ones you can attack come first.'), listEl),
   );
-  watchDialog(el, { onEscape: () => onClose?.() });
+  watchDialog(el, { onEscape: () => onClose?.(), beside });
 
   let lastSig = '';
 

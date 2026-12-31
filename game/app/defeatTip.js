@@ -3,9 +3,11 @@
 // A tip never names a power the player cannot use here (`usable`): "soften them with Firestorm" reads as a cruel joke
 // under Iron Will or on Holy Ground.
 import { SITE_TYPES, AFTER_ACTION } from '../config/battle.js';
+import { PLAYER_OWNER } from '../battle/owner.js';
 import { siteKindName } from '../battle/features.js';
 import { costliestSite, lostAgainst } from '../battle/casualties.js';
 import { UPGRADES } from '../meta/upgrades.js';
+import { shortNumber } from '../ui/format.js';
 
 const mult = (type) => `${SITE_TYPES[type].def}×`;
 
@@ -77,7 +79,7 @@ export function afterActionLine(battle, world, usable) {
 const WOULD_HAVE = Object.freeze([
   ['levy', 'it brings fresh troops to every settlement you hold'],
   ['firestorm', 'it burns a garrison down before your squads arrive'],
-  ['rally', 'it sends half of all you hold at one target together'],
+  ['rally', 'it sends troops from all you hold at one target together'],
   ['bulwark', 'it keeps a settlement of yours standing under attack'],
   ['march', 'your squads arrive before the garrison has grown'],
 ]);
@@ -91,14 +93,32 @@ const WOULD_HAVE = Object.freeze([
  * @returns {string}
  */
 export function idlePowersLine(battle, usable) {
-  if (battle.t < AFTER_ACTION.idleSec || !battle.stats.sent) return ''; // (who sent nobody needs another word first: defeatTip's "Drag from your War Camp")
+  const defense = battle.arena?.mode === 'defense';
+  if (battle.t < AFTER_ACTION.idleSec || (!battle.stats.sent && !defense)) return ''; // (who sent nobody needs another word first: defeatTip's "Drag from your War Camp")
   const { captured, lostHome = 0 } = battle.stats;
-  const useless = { rally: !captured, bulwark: !lostHome }; // there was nobody to call, nothing to hold
+  const useless = { rally: !captured && !defense, bulwark: !lostHome }; // there was nobody to call, nothing to hold
   const idle = WOULD_HAVE.filter(([id]) => usable(id) && !battle.cooldowns[id] && !useless[id]);
   if (!idle.length) return '';
   const names = idle.map(([id]) => UPGRADES[id].name);
   if (idle.length === 1) return `${names[0]} was ready and never used: ${idle[0][1]}.`;
   return `Never used: ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}. Powers decide most battles: use each as soon as it is ready.`;
+}
+
+/**
+ * Why a region of the player's was lost (PLAN-PHASE23 23E: the card said that it was, and what it costs, never why): the powers that stood unused, else
+ * attackers who were plainly more; '' when neither was so.
+ * @param {object} battle  the finished defense
+ * @param {(power: string) => boolean} usable
+ * @param {{ led?: boolean }} [opts]  a General led the defense (that advice is not given then)
+ * @returns {string}
+ */
+export function lostDefenseLine(battle, usable, { led = false } = {}) {
+  const idle = idlePowersLine(battle, usable);
+  if (idle) return idle;
+  const at = (mine) => Math.round(battle.arena.sites.reduce((n, s) => n + ((s.owner === PLAYER_OWNER) === mine ? s.troops : 0), 0));
+  const [band, home] = [at(false), at(true)];
+  if (band < home * AFTER_ACTION.bandShare) return '';
+  return `They were more: ${shortNumber(band)} troops against your ${shortNumber(home)}. ${led ? 'Fortifications hold the next war band up.' : 'Fortifications hold the next war band up, and a free General would lead the defense.'}`;
 }
 
 /**

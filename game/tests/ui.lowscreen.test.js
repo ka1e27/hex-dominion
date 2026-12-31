@@ -9,6 +9,8 @@ import { placeHint } from '../ui/coach.js';
 import { createCamera } from '../render/camera.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
+import { frontier } from '../meta/progression.js';
+import { SIGN_ZOOM } from '../render/labels.js';
 import { tutorialRegionId } from '../meta/intel.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -111,4 +113,49 @@ test('a new realm opens with the region its first hint is about in view', () => 
       assert.ok(at.x > free.x0 && at.x < free.x1 && at.y > free.y0 && at.y < free.y1 && seen >= 0.7, `seed ${seed}, ${w}x${h}: its name at ${Math.round(at.x)},${Math.round(at.y)}, ${Math.round(100 * seen)} % of it in view`);
     }
   }
+});
+
+test('the map\'s home view keeps the signs that say how hard a region is, whatever the size of the realm (PLAN-PHASE23 23E)', () => {
+  let parts = 0;
+  for (const seed of [1, 7, 12]) {
+    const world = generateWorld(seed);
+    const label = regionLabelAnchors(world);
+    for (const [w, h] of [[390, 844], [320, 568], [844, 390], [768, 1024], [1280, 720]]) {
+      const phone = w < 768 || h < 500;
+      const state = createGame(seed, world, 1);
+      const camera = createCamera({ minZoom: 0.05, maxZoom: 200 });
+      camera.resize(w, h);
+      openCameraLimits(camera);
+      const rect = freeRect(w, h);
+      const free = freeRect(w, h, { reserveCard: false });
+      const opts = { padding: phone ? 18 : 30, maxZoom: phone ? 22 : 32 }; // world.js realmTarget
+      const shown = (id) => { const p = camera.worldToScreen(label[id].x, label[id].y); return p.x > free.x0 && p.x < free.x1 && p.y > free.y0 && p.y < free.y1; };
+      const frame = (more) => Object.assign(camera, frameInRect(camera, realmFraming(state, world, camera, rect, { minReadable: phone ? 12 : 19, ...opts, ...more }), rect, opts));
+      for (let n = 1; ; n++) {
+        const open = frontier(state, world);
+        if (!open.length) break;
+        const whole = frame({}).zoom;
+        const what = `seed ${seed}, ${w}x${h}, ${n} won`;
+        const zoom = frame({ floor: SIGN_ZOOM }).zoom;
+        assert.ok(zoom >= SIGN_ZOOM, `${what}: the signs show (${zoom.toFixed(1)})`);
+        assert.ok(open.some(shown), `${what}: a region to attack is in view`);
+        if (whole >= SIGN_ZOOM) assert.equal(zoom, whole, `${what}: a realm that fits is shown as before`);
+        else {
+          parts += 1;
+          const last = world.regions.filter((r) => state.owner[r.id] === 0).sort((a, b) => state.conqueredAt[b.id] - state.conqueredAt[a.id])[0].id;
+          const nearest = Math.min(...open.map((id) => Math.hypot(world.regions[id].centroid.x - world.regions[last].centroid.x, world.regions[id].centroid.y - world.regions[last].centroid.y)));
+          if (nearest < 12) assert.ok(shown(last), `${what}: and so is the region won last`);
+          // back from a battle elsewhere it is that place that is shown
+          const other = open.find((id) => !shown(id));
+          if (other != null) { frame({ floor: SIGN_ZOOM, near: other }); assert.ok(shown(other), `${what}: the region of the battle just fought is in view`); }
+        }
+        const next = open[(n * 5 + seed) % open.length];
+        state.owner[next] = 0;
+        state.conqueredAt[next] = 1000 * n;
+      }
+      const all = frame({ floor: SIGN_ZOOM }).zoom;
+      assert.equal(all, frame({}).zoom, 'with nothing left to attack: the whole realm');
+    }
+  }
+  assert.ok(parts > 100, `${parts} views of a part`);
 });

@@ -1,6 +1,7 @@
 // Squad movement: advancing along cached paths, arrivals (assault/reinforce), and merging
 // co-located friendly squads. Split out of sim.js to keep files under the line budget.
-import { BATTLE, POWERS } from '../config/battle.js';
+import { BATTLE } from '../config/battle.js';
+import { marchMultOf } from './powerLevels.js';
 import { ownerStats } from './combat.js';
 import { getRuntime } from './runtime.js';
 import { PLAYER_OWNER } from './owner.js';
@@ -13,7 +14,7 @@ function squadSpeed(battle, squad, t) {
   const marchActive = squad.owner === PLAYER_OWNER && t < battle.effects.marchUntil;
   // Charge squads march faster; Foresight slows every enemy squad for a while (DESIGN §10.11, battle/abilities.js)
   const slowed = squad.owner !== PLAYER_OWNER && t < (battle.effects.slowUntil ?? 0) ? 1 - (battle.effects.slow ?? 0) : 1;
-  return BATTLE.baseSpeed * stats.speed * (marchActive ? POWERS.march.mult : 1) * (squad.speedMult ?? 1) * slowed * marchSpeedMult(battle)
+  return BATTLE.baseSpeed * stats.speed * (marchActive ? marchMultOf(battle) : 1) * (squad.speedMult ?? 1) * slowed * marchSpeedMult(battle)
     * marchBoonMult(battle, squad, t); // Hit and Run (PLAN-PHASE7)
 }
 

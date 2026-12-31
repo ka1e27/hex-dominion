@@ -74,19 +74,19 @@ test('calibrateRatio: an identity calibration returns the raw ratio', () => {
 test('calibrateRatio: Holy Ground has a line of its own, the same in every dynasty but the first; at two or three times its strength it reads Easy, as it is won (PLAN-PHASE17 17P)', () => {
   const holy = (raw, more = {}) => winChance(calibrateRatio(raw, { dynasty: 3, personality: 'aggressive', twist: 'holy', type: null, capital: false, throne: false, tier: 4, ...more }));
   for (const raw of [0.3, 0.8, 1.2, 2.5]) for (let d = 2; d <= 9; d++) assert.equal(holy(raw, { dynasty: d }), holy(raw), `raw ${raw} in dynasty ${d}`);
-  // measured on 84 worlds, 8928 fights: at a raw ratio of 2-3 it is won 91% of the time, under 1.2 (where the old limit already held the card) 61%
-  assert.ok(holy(2.5) >= 0.92, `${holy(2.5)}`);
+  // measured on 72 worlds, 10137 fights (PLAN-PHASE23): at a raw ratio of 2-3 it is won 85% of the time
+  assert.ok(holy(2.5) >= 0.85, `${holy(2.5)}`);
   assert.ok(holy(1) >= 0.45 && holy(1) <= 0.7, `${holy(1)}`);
   assert.ok(holy(1, { tier: 5 }) < holy(1) && holy(1) < holy(1, { tier: 3 }), 'deeper Holy Ground is harder');
   assert.ok(holy(1, { personality: 'swarm' }) < holy(1) && holy(1) < holy(1, { type: 'bandit' }), 'the rival and the kind of region count there too');
   assert.ok(holy(1, { personality: 'passive' }) > holy(1) + 0.1, 'the Free Folk, who never march, are easier there in every dynasty');
 });
 
-test('calibrateRatio: the Free Folk have a column of their own: easier than a rival in the early dynasties, no easier in the late ones, and beyond their two rings much harder (17P)', () => {
+test('calibrateRatio: the Free Folk have a column of their own: a little easier than a rival in most dynasties, never plainly harder, and beyond their two rings much harder (17P; anew in PLAN-PHASE23, since their keep strikes back)', () => {
   const at = (personality, d, tier) => calibrateRatio(1, { dynasty: d, personality, twist: null, type: null, capital: false, throne: false, tier });
   const rel = (d, tier = 2) => at('passive', d, tier) / at('aggressive', d, tier); // aggressive: the rivals' plain column
-  for (const d of [1, 2, 3, 4]) assert.ok(rel(d) > 1.1, `dynasty ${d}: easier than a rival at the same strength (x${rel(d).toFixed(2)})`);
-  for (const d of [5, 6, 7, 9]) assert.ok(rel(d) < 1, `dynasty ${d}: no easier (x${rel(d).toFixed(2)})`);
+  for (const d of [2, 3, 4, 5, 6]) assert.ok(rel(d) > 1.05 && rel(d) < 1.5, `dynasty ${d}: easier than a rival at the same strength (x${rel(d).toFixed(2)})`);
+  for (const d of [1, 7, 9]) assert.ok(rel(d) > 0.95 && rel(d) < 1.05, `dynasty ${d}: about as hard (x${rel(d).toFixed(2)})`);
   for (const d of [2, 4, 7]) {
     assert.ok(Math.abs(rel(d, 1) / rel(d, 2) - 1) < 1e-9, 'their two rings read the same');
     assert.ok(rel(d, 3) < 0.6 * rel(d, 2), `dynasty ${d}: beyond them a card that read 74% was won 45%`);
@@ -99,22 +99,22 @@ const card = (ctx, raw = 1) => calibrateRatio(raw, { dynasty: 4, personality: 'a
 
 test('calibrateRatio: a Raid is easier than its card on the Free Folk, who never march to take a Shrine back, and harder on a rival, who does (17P)', () => {
   const raid = (personality) => card({ personality, twist: 'raid', tier: 2 }) / card({ personality, tier: 2 });
-  assert.ok(raid('passive') > 1.3, `the Free Folk's: x${raid('passive').toFixed(2)}`);
+  assert.ok(raid('passive') > 1.05, `the Free Folk's: x${raid('passive').toFixed(2)}`);
   for (const p of ['aggressive', 'defensive', 'swarm', 'undying', 'raider', 'usurper']) assert.ok(raid(p) < 0.95, `${p}: x${raid(p).toFixed(2)}`);
   for (const twist of TWISTS) if (twist !== 'raid' && twist !== 'holy') assert.equal(card({ twist }), card({}), `${twist}: FEATURES.difficulty has it right`);
 });
 
-test('calibrateRatio: capitals are easier than their stats say, but the Barrow Keep gets harder with every ring: its Risings are a share of the whole garrison (17P)', () => {
+test('calibrateRatio: capitals are easier than their stats say, but the Barrow Keep gets harder with every ring: its Risings are not on the card (17P)', () => {
   const capital = (personality, tier) => card({ personality, tier, twist: 'siege', capital: true }) / card({ personality, tier, twist: 'siege' });
   for (const p of ['aggressive', 'defensive', 'swarm', 'raider']) for (const t of [3, 4, 5, 6]) assert.ok(capital(p, t) > 1.1, `${p}, ring ${t}: x${capital(p, t).toFixed(2)}`);
   const fallen = [3, 4, 5, 6].map((t) => capital('undying', t));
-  for (let i = 1; i < fallen.length; i++) assert.ok(fallen[i] < 0.85 * fallen[i - 1], `the Fallen's by ring: ${fallen.map((x) => x.toFixed(2))}`);
-  assert.ok(fallen[2] < 0.8 && fallen[0] > 1, `harder than their stats say from ring 5 on: ${fallen.map((x) => x.toFixed(2))}`);
+  for (let i = 1; i < fallen.length; i++) assert.ok(fallen[i] < 0.9 * fallen[i - 1], `the Fallen's by ring: ${fallen.map((x) => x.toFixed(2))}`);
+  assert.ok(fallen[2] < 0.95 && fallen[0] > 1, `harder than their stats say from ring 5 on: ${fallen.map((x) => x.toFixed(2))}`);
 });
 
 test('calibrateRatio: in the first dynasty depth counts for more, for rivals and on Holy Ground too; on islands every card is a little easier (17P)', () => {
   const step = (dynasty, ctx = {}) => card({ dynasty, tier: 5, ...ctx }) / card({ dynasty, tier: 3, ...ctx });
-  for (const ctx of [{}, { twist: 'holy' }]) for (const d of [2, 4, 7, 9]) assert.ok(step(1, ctx) < 0.75 * step(d, ctx), `two rings deeper: x${step(1, ctx).toFixed(2)} in the first dynasty, x${step(d, ctx).toFixed(2)} in dynasty ${d}`);
+  for (const ctx of [{}, { twist: 'holy' }]) for (const d of [2, 4, 7, 9]) assert.ok(step(1, ctx) < 0.85 * step(d, ctx), `two rings deeper: x${step(1, ctx).toFixed(2)} in the first dynasty, x${step(d, ctx).toFixed(2)} in dynasty ${d}`);
   assert.equal(step(1, { personality: 'passive' }), step(2, { personality: 'passive' }), 'not for the Free Folk, who hold the first two rings');
   for (const ctx of CTXS) assert.ok(Math.abs(calibrateRatio(1, { ...ctx, islands: true }) / calibrateRatio(1, { ...ctx, islands: false }) - CAL.islands) < 1e-9);
 });

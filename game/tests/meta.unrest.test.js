@@ -63,7 +63,7 @@ test('a region that has thinned until it reads Fair stays so, and is told once',
 });
 
 test('its card says what is going on: thinning, thinned, recovering', () => {
-  const { world, state } = wall(7);
+  const { world, state } = wall(10); // (a wall that takes more than the first step)
   const words = (id) => { const i = unrestInfo(state, id); return i && [i.thinning, i.text.replace(/\d+/, 'N')]; };
   run(state, world, UNREST.idleSec + STEP);
   const id = state.unrest.target;

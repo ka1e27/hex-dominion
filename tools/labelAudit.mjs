@@ -10,9 +10,9 @@
 //   chosen: the battles the policy really fought (tools/campaign.mjs battleDurations): what a player of that kind experiences.
 //
 //   node tools/labelAudit.mjs --seeds=1-12 [--jobs=12] [--probeEvery=2] [--out=rows.json]   plays dyn (D1-D6, D7, the Crown) and asc (D3-D4
-//        at A0/A5/A10 forked after D2) for both policies, in parallel worker processes, then prints the report
+//        at A0/A5/A10 forked after D2; --plans=dyn,asc,crown adds the Crown at the first founding that offers it) for both policies, in parallel worker processes, then prints the report
 //   node tools/labelAudit.mjs --report rows.json [more.json] [--src=probe|chosen|all] [--min=30]
-//   node tools/labelAudit.mjs --worker --seed=S --plan=dyn|asc --policy=bot|human --out=f.json        (one job; used by the parent)
+//   node tools/labelAudit.mjs --worker --seed=S --plan=dyn|asc|crown --policy=bot|human --out=f.json        (one job; used by the parent)
 import { writeFileSync, readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,6 +29,7 @@ import { decide } from '../game/battle/bot.js';
 import { TICK_SEC, patienceFor } from '../game/config/battle.js';
 import { PLAYER_FACTION } from '../game/meta/state.js';
 import { DIFFICULTY } from '../game/config/meta.js';
+import { CROWN } from '../game/config/crown.js';
 
 export const BANDS = Object.freeze([ // [label, promised lo, promised hi]
   ['Easy', DIFFICULTY.winAtLabelEdge.Easy, 1],
@@ -105,7 +106,8 @@ function chosenRows(r, meta) {
 
 /**
  * One audit job: `plan` 'dyn' plays D1..`maxD` (6) then D7 and the Crown forked from the same D6 realm (tools/_p14pace.mjs); 'asc' plays
- * D1-D2, then D3..`ascTo` (4) at each Ascension level in `levels` (forced, crowned or not). `policy` 'bot' or 'human'. Probes every
+ * D1-D2, then D3..`ascTo` (4) at each Ascension level in `levels` (forced, crowned or not); 'crown' plays up to the first founding that offers
+ * the Crown, then the Crown. `policy` 'bot' or 'human'. Probes every
  * `probeEvery`-th conquest (0: none). Returns the rows.
  */
 export function auditJob({ seed, plan = 'dyn', policy = 'bot', probeEvery = 2, maxD = 6, levels = [0, 5, 10], ascTo = 4, flags = {} }) {
@@ -123,7 +125,17 @@ export function auditJob({ seed, plan = 'dyn', policy = 'bot', probeEvery = 2, m
   const stuck = (rs, t, from = 1) => { const i = rs.findIndex((r) => r.stallReason); if (i >= 0) rows.push({ src: 'stalled', tag: t, d: from + i, why: rs[i].stallReason }); return i >= 0; };
   const take = (rs, t, from) => { for (const r of rs) rows.push(...chosenRows(r, { seed, policy, tag: t })); stuck(rs, t, from); };
   try {
-    if (plan === 'dyn') {
+    if (plan === 'crown') { // the Crown as most players meet it: at the first founding that offers it (the dyn plan forks it at D7)
+      const at = CROWN.fromDynasty;
+      const probe = hooks.onConquest;
+      hooks.onConquest = null;
+      const base = runDynasties(seed, at - 1, f);
+      if (stuck(base, 'base')) return rows;
+      const ff = { ...f, crown: at };
+      tag = 'Crown';
+      hooks.onConquest = probe;
+      take(runDynasties(seed, at, ff, { carry: foundNext(base[at - 2], seed, at - 1, ff, structuredClone(base[at - 2].endState)), level: at }), tag, at);
+    } else if (plan === 'dyn') {
       tag = 'base';
       const base = runDynasties(seed, maxD, f);
       take(base, 'base');

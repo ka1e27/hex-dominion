@@ -45,7 +45,7 @@ export function effectDiff(cur, next) {
 /**
  * @param {{ onBuy?: (id: string) => void, onBuyMax?: (id: string) => void, onBuyAll?: () => void, onClose?: () => void }} [callbacks]
  */
-export function createCouncil({ onBuy, onBuyMax, onBuyAll, onClose } = {}) {
+export function createCouncil({ onBuy, onBuyMax, onBuyAll, onClose, beside } = {}) {
   let activeTab = 'army';
   let buyMaxOn = false;
   const cards = new Map(); // id -> { el, update(data), lastLevel }
@@ -142,7 +142,7 @@ export function createCouncil({ onBuy, onBuyMax, onBuyAll, onClose } = {}) {
     statusEl,
   );
 
-  watchDialog(el, { onEscape: () => onClose?.() });
+  watchDialog(el, { onEscape: () => onClose?.(), beside });
 
   function selectTab(tab) {
     activeTab = tab;

@@ -16,12 +16,8 @@ import { buildArena } from '../battle/arena.js';
 import { createBattle } from '../battle/sim.js';
 import { effectiveCap } from '../battle/combat.js';
 import { BATTLE, ENEMY_SCALING, SITE_TYPES } from '../config/battle.js';
-import { DIFFICULTY, ECONOMY } from '../config/meta.js';
+import { ECONOMY } from '../config/meta.js';
 import { INTEL } from '../config/intel.js';
-import { EVENTS } from '../config/events.js';
-import { BOON_LIST } from '../config/boons.js';
-import { FEATURES } from '../config/features.js';
-import { FRONTIER } from '../config/frontier.js';
 import * as Intel from '../meta/intel.js';
 import { runCampaign } from '../../tools/campaign.mjs';
 
@@ -118,56 +114,10 @@ test('sabotage: cuts the garrisons, what the settlements can hold and the card, 
   state.intel = { [id]: { scouted: true, sabotage: 2 } };
   const after = enemyBattleStats(world, state, id);
   for (const k of ['troopMult', 'capMult']) assert.ok(Math.abs(after[k] - before[k] * (1 - 2 * INTEL.sabotage.step)) < 1e-12, k); // the caps too since PLAN-PHASE22 22B
-  for (const k of ['atk', 'def', 'growth', 'cutMult']) assert.equal(after[k], before[k], `${k} untouched`);
+  for (const k of ['atk', 'def', 'growth', 'startMult']) assert.equal(after[k], before[k], `${k} untouched`);
   assert.ok(difficulty(state, world, id).ratio > ratioBefore, 'the card reads the sabotage at once');
   conquer(state, world, id, 0);
   assert.equal(Intel.intelOf(state, id).scouted, false, 'a conquered region forgets its intel');
-});
-
-test('what you cut from a garrison moves the card: in full on one within its cap, by DIFFICULTY.cutCredit of it from cutCreditFrom x the cap on (PLAN-PHASE17 17O); Sabotage cuts the cap with it and has a credit of its own (PLAN-PHASE22 22B)', () => {
-  /** The sites the card counts in a region: [type, troops at a troop multiplier of 1, weight], its feature sites last. */
-  const sitesOf = (world, region, enemy) => [
-    ...region.settlements.map((id) => [world.settlements[id].type, BATTLE.enemyStart[world.settlements[id].type], 1]),
-    ...(region.type === 'bandit' ? [['bandit', FEATURES.bandit.troops, FEATURES.bandit.vet ** 2]] : []),
-    ...(region.type === 'ruins' ? [['tower', FEATURES.ancientTower.troops, 1 + FRONTIER.occupation.towerCredit * 3]] : []),
-    ...(region.twist === 'siege' ? [['gate', FEATURES.gate.troops * enemy.gateTroopMult, 1]] : []),
-    ...(region.twist === 'raid' ? [['shrine', FEATURES.shrine.troops, FEATURES.shrine.count]] : []),
-  ];
-  /** The strength the card counts, without the way to the region (a fallen capital can open a shorter one). */
-  const strength = (state, world, id) => { const d = difficulty(state, world, id); return d.rawStrength / (1 + DIFFICULTY.approachPerTile * d.approach); };
-  const sabotage = (level) => [`Sabotage ${level}`, (s, id) => { s.intel = { [id]: { scouted: true, sabotage: level } }; }, () => 1 - level * INTEL.sabotage.step, DIFFICULTY.sabotageCredit];
-  const CUTS = [sabotage(1), sabotage(2),
-    ['a Plague', (s, id, f) => { s.worldEvents.plague = { faction: f.id, until: s.worldEvents.activeSec + 60 }; }, () => EVENTS.plague.strength],
-    ['its fallen capital', (s, id, f) => { s.owner[f.capitalRegion] = PLAYER_FACTION; }, () => ENEMY_SCALING.decapitationMult],
-    ['Kingslayer', (s) => { s.boons2.owned.push('kingslayer'); }, (type) => (type === 'keep' ? BOON_LIST.find((b) => b.id === 'kingslayer').mods.enemyKeepTroopMult : 1)]];
-  const seen = { within: 0, barely: 0, beyond: 0, features: 0 };
-  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-    const world = generateWorld(seed);
-    const state = createGame(seed, world, 0);
-    for (const r of world.regions) state.intel[r.id] = { scouted: true, sabotage: 0 }; // a scouted Night reads easier: not what is asked here
-    // no capital, no Dragon, no Holy Ground (its own test: phase14.pacing), no neutral hamlet among a rival's settlements
-    for (const region of world.regions.filter((r) => r.faction > 0 && !r.isCapital && r.type !== 'dragon' && r.twist !== 'holy' && !(r.faction > 1 && r.settlements.some((id) => world.settlements[id].type === 'hamlet')))) {
-      const enemy = enemyBattleStats(world, state, region.id);
-      const sites = sitesOf(world, region, enemy).map(([type, troops, weight]) => ({ type, weight, troops: troops * enemy.troopMult, cap: SITE_TYPES[type].cap * enemy.capMult }));
-      const over = (x) => x.troops / x.cap;
-      if (sites.some((x) => over(x) > 1 && over(x) < DIFFICULTY.cutCreditFrom)) continue; // in between, part of each
-      for (const x of sites) seen[over(x) <= 1 ? 'within' : over(x) < DIFFICULTY.overCapCredit ? 'barely' : 'beyond'] += 1;
-      if (region.type || region.twist) seen.features += 1;
-      const worth = (left, credit = DIFFICULTY.cutCredit) => sites.reduce((n, x) => n + (Math.min(x.troops, DIFFICULTY.overCapCredit * x.cap) * (1 - (over(x) <= 1 ? 1 : credit) * (1 - left(x.type)))
-        + SITE_TYPES[x.type].growth * enemy.growth * DIFFICULTY.horizonSec) * SITE_TYPES[x.type].def * x.weight, 0);
-      const before = strength(state, world, region.id);
-      for (const [what, change, left, credit] of CUTS) {
-        if (what === 'its fallen capital' && region.faction === 1) continue; // the Free Folk have none
-        const s = structuredClone(state);
-        change(s, region.id, world.factions[region.faction]);
-        const got = strength(s, world, region.id) / before;
-        const want = worth(left, credit) / worth(() => 1);
-        assert.ok(want < 0.99, 'a cut one can see');
-        assert.ok(Math.abs(got - want) < 1e-9, `${what}, region ${region.id} of seed ${seed} (${region.type} ${region.twist}, ${sites.map((x) => over(x).toFixed(1)).join(' ')} x cap): strength x${got.toFixed(3)} on the card, x${want.toFixed(3)} meant`);
-      }
-    }
-  }
-  assert.ok(Math.min(...Object.values(seen)) >= 10, JSON.stringify(seen));
 });
 
 test('bounty: the realm pays, and a bigger realm pays more', () => {

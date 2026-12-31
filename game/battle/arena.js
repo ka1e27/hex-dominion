@@ -14,6 +14,8 @@ import { FEATURES } from '../config/features.js';
 import { banditTile, ancientTowerTile, gateTile, shrineSites } from '../world/regionFeatures.js';
 import { decorateSea, touchingFords } from './seaArena.js';
 import { decorateThrone } from './throneArena.js'; // PLAN-PHASE13
+import { THRONE } from '../config/crown.js';
+import { startTroops } from './garrison.js';
 
 function isAdjacentToPlayer(world, owners, regionId) {
   return world.regions[regionId].neighbors.some((n) => owners[n] === PLAYER_OWNER);
@@ -320,24 +322,23 @@ export function buildArena(world, owners, regionId, player, enemy, opts = {}) {
     .filter((s) => tileSet.has(s.tile) && !(busy.sites.size && busy.sites.has(busyKey(world, s.id))))
     .sort((a, b) => a.id - b.id);
   const isRivalRegion = owners[regionId] !== FREE_FOLK_OWNER;
+  // PLAN-PHASE13: the Throne's own sites hold THRONE.capMult x a capital's (the card counts it: progression.js estimateStrength)
+  const isThrone = region.throne && enemy.personality === 'usurper' && !opts.noFeatures;
+  const holders = isThrone ? { ...enemy, capMult: (enemy.capMult ?? 1) * THRONE.capMult } : enemy;
   const captured = opts.forts ? fortEffects(opts.forts) : null; // an occupied region's fortifications fight for the occupier
   for (const s of targetSettlements) {
     const isNeutralHamlet = isRivalRegion && s.type === 'hamlet';
     const owner = isNeutralHamlet ? FREE_FOLK_OWNER : owners[regionId];
-    const troopMult = isNeutralHamlet ? 1 : enemy.troopMult;
     // Enemy caps scale with depth, capitals get a bonus, Free Folk sites cap lower (DESIGN §4.6): one number per
     // site, fixed here. `enemy.capMult` already holds depth x capital x Free Folk for the region's own owner.
-    const capMult = isNeutralHamlet ? ENEMY_SCALING.freeFolkCapMult : (enemy.capMult ?? 1);
-    const keepMult = !isNeutralHamlet && s.type === 'keep' ? (enemy.keepTroopMult ?? 1) : 1; // Kingslayer (PLAN-PHASE7)
+    const capMult = isNeutralHamlet ? ENEMY_SCALING.freeFolkCapMult : (holders.capMult ?? 1);
+    const keepMult = s.type === 'keep' ? (enemy.keepTroopMult ?? 1) : 1; // Kingslayer (PLAN-PHASE7)
+    const fortMult = s.type === 'tower' || s.type === 'fort' ? (enemy.fortTroopMult ?? 1) : 1; // Merchant Princes (PLAN-PHASE5)
     const site = {
       id: rest.length + 1, settlement: s.id, tile: s.tile, type: s.type, owner,
-      troops: BATTLE.enemyStart[s.type] * troopMult * (!isNeutralHamlet && (s.type === 'tower' || s.type === 'fort') ? (enemy.fortTroopMult ?? 1) : 1) // Merchant Princes (PLAN-PHASE5)
-        * keepMult,
+      troops: isNeutralHamlet ? BATTLE.enemyStart[s.type] : startTroops(s.type, BATTLE.enemyStart[s.type], holders, { extra: fortMult * keepMult }),
       capMult,
     };
-    // Holy Ground (PLAN-PHASE14): no powers to weather the opening rush of an over-cap garrison, so it starts no higher than the card counts it,
-    // less what was cut from it (a Sabotage paid for, a Plague, a fallen capital, Kingslayer: PLAN-PHASE17 17O)
-    if (!isNeutralHamlet && enemy.startCapCredit) site.troops = Math.min(site.troops, enemy.startCapCredit * (SITE_TYPES[s.type] ? SITE_TYPES[s.type].cap : 0) * capMult * (enemy.cutMult ?? 1) * keepMult);
     if (captured && captured.wallsMult !== 1 && (s.type === 'keep' || s.type === 'fort')) site.defMult = captured.wallsMult;
     rest.push(site);
   }
@@ -347,7 +348,7 @@ export function buildArena(world, owners, regionId, player, enemy, opts = {}) {
     if (tile !== undefined) {
       rest.push({
         id: rest.length + 1, settlement: -1, tile, type: 'tower', owner: owners[regionId], fort: 'tower',
-        troops: BATTLE.enemyStart.tower * enemy.troopMult * (enemy.fortTroopMult ?? 1), capMult: enemy.capMult ?? 1,
+        troops: startTroops('tower', BATTLE.enemyStart.tower, enemy, { extra: enemy.fortTroopMult ?? 1 }), capMult: enemy.capMult ?? 1,
         range: captured.towerRange, volleySec: captured.towerVolleySec, volleyKills: captured.towerKills,
       });
     }
@@ -355,7 +356,7 @@ export function buildArena(world, owners, regionId, player, enemy, opts = {}) {
 
   // A varied map (DESIGN §10.13): the region's type and twist add sites (tiles from world/regionFeatures.js)
   const features = opts.noFeatures ? { type: null, twist: null } : { type: region.type || null, twist: region.twist || null };
-  addFeatureSites(world, region, features, rest, tileSet, owners[regionId], enemy);
+  addFeatureSites(world, region, features, rest, tileSet, owners[regionId], holders);
 
   const haloTileIds = new Set(halo.map((t) => t.i));
   const playerSettlements = world.settlements
@@ -440,7 +441,7 @@ export function buildArena(world, owners, regionId, player, enemy, opts = {}) {
     arena.marches.push({ to: near ? near.id : 0, tiles: stripTiles.map((t) => t.i), approach: true });
   }
   // PLAN-PHASE13: the Throne of Ages (the Usurper's capital): the Gate's three Champions, the borrowed Tide's tiles, the Usurper (throneArena.js)
-  if (region.throne && enemy.personality === 'usurper' && !opts.noFeatures) decorateThrone(world, arena, regionId, enemy);
+  if (isThrone) decorateThrone(world, arena, regionId, enemy);
   // PLAN-PHASE12: on an archipelago, coastal sites, harbours (a quay when the region has none), sea lanes and the Tide Fortress (seaArena.js)
   decorateSea(world, arena, { regionId, owner: owners[regionId], enemy, mode: 'attack' });
   openCorridors(arena, region.tier === 1 ? BATTLE.openingTargetsFirstRing : BATTLE.openingTargets);
@@ -450,12 +451,12 @@ export function buildArena(world, owners, regionId, player, enemy, opts = {}) {
 /**
  * The feature sites a region's type and twist add to its attack arena (DESIGN §10.13), pushed onto `rest` (ids follow on): a
  * Bandit Hold's veteran camp, the Ruins' Ancient Tower, a Siege's Gate, a Raid's three Shrines. Each is held by the region's owner
- * with FEATURES' garrison x the troop multiplier, on its tile from world/regionFeatures.js (skipped when that tile is missing or taken).
+ * with FEATURES' garrison at the region's depth (garrison.js), on its tile from world/regionFeatures.js (skipped when that tile is missing or taken).
  */
 function addFeatureSites(world, region, features, rest, tileSet, owner, enemy) {
   const taken = new Set(rest.map((x) => x.tile));
-  const tm = enemy.troopMult ?? 1;
   const capMult = enemy.capMult ?? 1;
+  const garrison = (type, troops, extra = 1) => startTroops(type, troops, enemy, { extra });
   const put = (tile, site) => {
     if (tile == null || taken.has(tile) || !tileSet.has(tile)) return;
     taken.add(tile);
@@ -463,15 +464,15 @@ function addFeatureSites(world, region, features, rest, tileSet, owner, enemy) {
   };
   if (features.type === 'bandit') {
     const vet = FEATURES.bandit.vet * FEATURES.bandit.vet; // +30% attack and defence
-    put(banditTile(world, region.id), { type: 'bandit', feature: 'bandit', troops: FEATURES.bandit.troops * tm, defMult: vet, squadPower: vet });
+    put(banditTile(world, region.id), { type: 'bandit', feature: 'bandit', troops: garrison('bandit', FEATURES.bandit.troops), defMult: vet, squadPower: vet });
   }
   if (features.type === 'ruins') {
     const a = FEATURES.ancientTower;
-    put(ancientTowerTile(world, region.id), { type: 'tower', feature: 'ancientTower', troops: a.troops * tm, range: a.range, volleySec: a.volleySec, volleyKills: a.kills });
+    put(ancientTowerTile(world, region.id), { type: 'tower', feature: 'ancientTower', troops: garrison('tower', a.troops), range: a.range, volleySec: a.volleySec, volleyKills: a.kills });
   }
-  if (features.twist === 'siege') put(gateTile(world, region.id), { type: 'gate', feature: 'gate', troops: FEATURES.gate.troops * tm * (enemy.gateTroopMult ?? 1) }); // Kingmaker
+  if (features.twist === 'siege') put(gateTile(world, region.id), { type: 'gate', feature: 'gate', troops: garrison('gate', FEATURES.gate.troops, enemy.gateTroopMult ?? 1) }); // Kingmaker
   if (features.twist === 'raid') {
-    for (const tile of shrineSites(world, region.id)) put(tile, { type: 'shrine', feature: 'shrine', troops: FEATURES.shrine.troops * tm });
+    for (const tile of shrineSites(world, region.id)) put(tile, { type: 'shrine', feature: 'shrine', troops: garrison('shrine', FEATURES.shrine.troops) });
   }
 }
 

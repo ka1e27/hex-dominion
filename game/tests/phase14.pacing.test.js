@@ -1,7 +1,7 @@
 // PLAN-PHASE14 §14A (late-game pacing): the levers that took the late walls down, pinned.
 //   - the player bot keeps attacking while Supply Wagons' lines run (supply squads are not squads it manages; re-pointing a line is not a look)
 //   - the tools' patience stops growing at PATIENCE_MAX_SEC (the Throne keeps its own)
-//   - a Holy Ground garrison starts no higher than the card counts it (FEATURES.holy.startCap x its cap)
+//   - what is cut from a Holy Ground garrison is gone when the battle starts (that it starts full at most: battle.garrison.test.js)
 //   - the Throne's card factor (THRONE.card.factor) is the measured 0.25
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,6 @@ import { createBattle } from '../battle/sim.js';
 import { decide } from '../battle/bot.js';
 import { BATTLE, ENEMY_SCALING, patienceFor, PATIENCE_SEC, PATIENCE_MAX_SEC, SITE_TYPES } from '../config/battle.js';
 import { THRONE } from '../config/crown.js';
-import { FEATURES } from '../config/features.js';
 import { DIFFICULTY } from '../config/meta.js';
 import { INTEL } from '../config/intel.js';
 import { EVENTS } from '../config/events.js';
@@ -71,7 +70,7 @@ test('patience grows with the dynasty up to PATIENCE_MAX_SEC; dynasty 1 and the 
   assert.equal(PATIENCE_MAX_SEC, 600);
 });
 
-/** A late campaign at the border of a rival's Holy Ground (no feature of its own, the rival's capital elsewhere): its garrisons are far over their caps. */
+/** A late campaign at the border of a rival's Holy Ground (no feature of its own, the rival's capital elsewhere): its garrisons are full. */
 function lateHolyGround() {
   for (let seed = 1; seed <= 40; seed++) {
     const world = generateWorld(seed);
@@ -87,20 +86,7 @@ function lateHolyGround() {
   return assert.fail('some seed has such a region');
 }
 
-test('a Holy Ground garrison starts at no more than startCap x its cap (the card\'s over-cap credit); other regions are untouched', () => {
-  assert.equal(FEATURES.holy.startCap, DIFFICULTY.overCapCredit, 'the card counts exactly this much, so it reads the same');
-  const { world, state, holy } = lateHolyGround();
-  const enemy = enemyBattleStats(world, state, holy.id);
-  assert.equal(enemy.startCapCredit, FEATURES.holy.startCap);
-  const plain = world.regions.find((r) => !r.twist && r.tier >= 3 && r.faction > 1);
-  if (plain) assert.equal(enemyBattleStats(world, state, plain.id).startCapCredit, undefined);
-  const arena = buildArena(world, state.owner, holy.id, playerBattleStats(state, world, holy.id), enemy);
-  const foes = arena.sites.filter((s) => s.owner !== 0 && s.owner !== 1 && SITE_TYPES[s.type]);
-  assert.ok(foes.length > 0);
-  for (const s of foes) assert.ok(s.troops <= FEATURES.holy.startCap * SITE_TYPES[s.type].cap * s.capMult + 1e-9, `${s.type} starts at ${s.troops}`);
-});
-
-test('what you cut from a Holy Ground garrison comes off the one it starts with, and off the card, however far over its cap it was (PLAN-PHASE17 17O)', () => {
+test('what you cut from a Holy Ground garrison comes off the one it starts with, and off the card (PLAN-PHASE17 17O)', () => {
   const { world, state, holy } = lateHolyGround();
   /** The region as it stands: its own garrisons by site, and its strength on the card against what those garrisons are worth in it. */
   const look = (change = () => {}) => {
@@ -114,7 +100,7 @@ test('what you cut from a Holy Ground garrison comes off the one it starts with,
     return { garrisons: sites.filter(own), worth, card: difficulty(s, world, holy.id).rawStrength };
   };
   const whole = look();
-  assert.ok(whole.garrisons.every((x) => Math.abs(x.troops - FEATURES.holy.startCap * SITE_TYPES[x.type].cap * x.capMult) < 1e-9), 'every one of them starts at the clip');
+  assert.ok(whole.garrisons.every((x) => Math.abs(x.troops - SITE_TYPES[x.type].cap * x.capMult) < 1e-9), 'every one of them starts full');
   const sabotage = (level) => (s) => { s.intel = { [holy.id]: { scouted: true, sabotage: level } }; };
   for (const [what, change, left] of [
     ['Sabotage', sabotage(1), () => 1 - INTEL.sabotage.step],

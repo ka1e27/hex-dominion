@@ -69,6 +69,7 @@ export const FRONTIER = Object.freeze({
     realmLean: 0.5,
     personalityStrength: Object.freeze({ aggressive: 1.0, swarm: 0.75, defensive: 1.1, passive: 1, undying: 0.9, raider: 0.85, usurper: 1.0 }), // usurper (PLAN-PHASE13): a plain band; // raider (PLAN-PHASE12): a light landing party that can strike any coast // undying: a smaller band that grows from the defenders it kills (ASHEN.warBandShare); swarm: more raids, weaker ones
     firstRaidMult: 0.6,        // the first raid of a realm is weak and forgiving (the tutorial's first defense, ARCHITECTURE §10.5)
+    capPerDepth: 1.1,          // the raider's own settlements next door hold x this per depth of the raid above 1 (attack arenas: ENEMY_SCALING.capPerDepth)
     capMult: 1.15,             // the camp's cap is this x its starting war band (or the region's cap, if larger)
     perFortLevel: 0.12,        // siege preparation: x (1 + this x the target's total fortification levels)
   }),

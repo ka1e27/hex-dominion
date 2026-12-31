@@ -129,7 +129,7 @@ export const DEFEAT = Object.freeze({
  * @property {string} [intro]  the system this step introduces: it waits its turn (game/app/pacer.js, PACING.introGapSec; Phase 10A)
  * @property {string} text          the hint on a desktop
  * @property {string} [textTouch]   the hint for touch (tap, pinch, long-press instead of click, scroll, shift-drag)
- * @property {string} [textAim]     B5 only: what it says once Rally is armed and the player has to pick the target
+ * @property {string} [textAim]     what it says once its button is pressed and the next thing is to be done on the field (B5: Rally armed; C1: Auto on)
  * @property {string} anchor        logical target key resolved by the scene that owns the step
  * @property {string[]} [after]     steps that must be seen before this one can show
  * @property {string[]} seenOn      the events that mark it seen (whether or not it is on screen: the player already knows it)
@@ -156,14 +156,15 @@ export const TUTORIAL_STEPS = Object.freeze([
   },
   {
     id: 'B5', scene: 'battle', anchor: 'rally', after: ['B1'], seenOn: ['rally'], lesson: true, timeoutSec: HINT_PACE.lessonSec,
-    text: 'Rally: every settlement you own sends half its troops to one place at once. Press {power1} or tap Rally, then pick the target.',
-    textTouch: 'Rally: every settlement you own sends half its troops to one place at once. Tap Rally, then tap the target.',
+    text: 'Rally: every settlement you own sends troops to one place at once. Press {power1} or tap Rally, then pick the target.',
+    textTouch: 'Rally: every settlement you own sends troops to one place at once. Tap Rally, then tap the target.',
     textAim: 'Now pick where everyone goes: click a settlement.',
   },
   {
     id: 'C1', scene: 'battle', anchor: 'supply', after: ['B1'], seenOn: ['supplyCreated'], needs: 'supply', lesson: true, timeoutSec: HINT_PACE.lessonSec,
     text: 'Set up a supply line: Ctrl-drag (or switch on Auto) and troops keep flowing on their own.',
     textTouch: 'Set up a supply line: long-press a settlement, then drag. Or switch on Auto.',
+    textAim: 'Auto is on: drag from a settlement of yours to a target, and its troops keep flowing there.',
   },
   { id: 'C2', scene: 'battle', text: 'You can only attack where your land touches theirs. Take the near settlements first.', anchor: 'blocked', after: ['B1'], seenOn: [], needs: 'supply', timeoutSec: 6 },
   {
@@ -234,6 +235,8 @@ export const TUTORIAL_STEPS = Object.freeze([
   // PLAN-PHASE13: U2, the Usurper's first borrowed weapon (urgent, like the Dragon's warning: it strikes in a few seconds)
   { id: 'U2', scene: 'battle', urgent: true, anchor: 'borrow', seenOn: ['usurperStrike'], needs: 'frontier', timeoutSec: 6, text: 'The Usurper borrows a weapon: get clear of the warning ring before it strikes.' },
   { id: 'V4', scene: 'battle', urgent: true, anchor: 'telegraph', seenOn: ['bulwark'], needs: 'frontier', timeoutSec: 6, text: 'Bulwark the target!' },
+  // PLAN-PHASE23 23F: the first time the Free Folk's keep answers a capture (battle/strikeBack.js); it marches in a few seconds
+  { id: 'V6', scene: 'battle', urgent: true, anchor: 'strike', seenOn: [], timeoutSec: 8, text: 'They strike back! Send troops here to hold it, or storm their keep while half its men are out.' },
   { id: 'V5', scene: 'world', urgent: true, anchor: 'eventToast', seenOn: ['eventAnswered'], needs: 'frontier', timeoutSec: 12, text: 'A world event: answer it before its time runs out.' },
   // Goals and Rivals (PLAN-PHASE4): the Bounty Board the moment it opens (after M1, so it never crowds the first lessons), and the first Vendetta's warning.
   // Last in the list: an earlier step that is due goes first (an urgent one, like the Vendetta's, before any other).

@@ -38,6 +38,12 @@ function readDeeds(state) {
   return d && typeof d === 'object' && d.progress ? d : null;
 }
 
+/** Whether a capital of this rival's was ever toppled, in any dynasty (the Deeds are lifelong). */
+export function everToppled(state, faction) {
+  const d = readDeeds(state);
+  return !!d && d.progress[`capital:${faction}`] >= 1;
+}
+
 /** The factions whose capital has been toppled, ascending. */
 function toppled(progress) {
   return Object.keys(progress).filter((k) => /^capital:\d+$/.test(k) && progress[k] >= 1).map((k) => Number(k.slice(8))).sort((a, b) => a - b);

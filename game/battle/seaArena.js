@@ -17,6 +17,7 @@ import { touchesOpenSea, seaPath, isOpenSea, quayTile } from '../world/archipela
 import { neighborIndices } from '../world/terrain.js';
 import { hexDistance, hexRadiusToWorld, buildTileIndex, findPath, hexKey } from './geom.js';
 import { PLAYER_OWNER } from './owner.js';
+import { startTroops } from './garrison.js';
 
 /** Fords of other regions touching the target region's tiles (PLAN 12A: an island battle uses its tiles plus the fords touching it). */
 export function touchingFords(world, region, tileSet) {
@@ -36,7 +37,7 @@ function quaySites(world, arena, regionId, owner, enemy) {
   if (tile == null || !arena.tiles.some((t) => t.i === tile) || arena.sites.some((s) => s.tile === tile)) return;
   arena.sites.push({
     id: arena.sites.length, settlement: -1, tile, type: 'harbour', feature: 'harbour', owner,
-    troops: HARBOUR.quayTroops * (enemy.troopMult ?? 1), capMult: enemy.capMult ?? 1, port: true,
+    troops: startTroops('harbour', HARBOUR.quayTroops, enemy), capMult: enemy.capMult ?? 1, port: true,
   });
 }
 

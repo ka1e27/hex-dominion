@@ -42,8 +42,7 @@ export function estimateDifficulty(arena, player, enemy) {
     const cfg = SITE_TYPES[site.type];
     const stats = ownerStats(site.owner, player, arena.enemyFaction, enemy);
     const growth = cfg.growth * stats.growth;
-    const start = Math.min(site.troops, DIFFICULTY.overCapCredit * cfg.cap * (site.capMult ?? 1));
-    strength += (start + growth * DIFFICULTY.horizonSec) * cfg.def * (site.defMult ?? 1) * stats.atk * stats.def;
+    strength += (site.troops + growth * DIFFICULTY.horizonSec) * cfg.def * (site.defMult ?? 1) * stats.atk * stats.def;
   }
   // A varied map (DESIGN §10.13): the Dragon's health, and the measured factor of the arena's type and twist
   if (arena.dragon) strength += arena.dragon.hp * FEATURES.difficulty.dragonHpWeight;

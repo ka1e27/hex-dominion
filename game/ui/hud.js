@@ -108,9 +108,9 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
       generalsBtn,
       councilBtn,
       regionsBtn,
-      h('button.btn.btn-secondary.hud-btn', { onClick: () => onRealm?.(), 'aria-label': 'Realm stats' },
+      h('button.btn.btn-secondary.hud-btn.hud-realm', { onClick: () => onRealm?.(), 'aria-label': 'Realm stats' },
         icon('trophy', 18), h('span.hud-btn-label', {}, 'Realm')),
-      h('button.btn-icon', { onClick: () => onSettings?.(), 'aria-label': 'Settings' },
+      h('button.btn-icon.hud-settings', { onClick: () => onSettings?.(), 'aria-label': 'Settings' },
         icon('gear', 18)),
     ),
     tabsEl,
@@ -290,5 +290,13 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
     clearTimeout(flashTimeout);
   }
 
-  return { el, update, destroy, tabsEl, boonChip };
+  /** The bar's button at a place on the screen, also while an open panel holds the page and nothing behind it can be hit (main.js besidePanel). */
+  function buttonAt(x, y) {
+    return [...el.querySelectorAll('button')].find((b) => {
+      const r = b.getBoundingClientRect();
+      return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }) || null;
+  }
+
+  return { el, update, destroy, tabsEl, boonChip, buttonAt };
 }

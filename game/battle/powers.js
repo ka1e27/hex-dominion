@@ -15,16 +15,12 @@ import { canRoute } from './routing.js';
 import { powersBlocked, firestormMult } from './features.js';
 import { onFirestormLanded } from './fallen.js';
 import { casualty } from './casualties.js';
+import { powerCooldown, rallyShare, firestormDamage, levyTroops, bulwarkSec, marchSec } from './powerLevels.js';
 import { boonsOf, onFirestorm, firestormBoonMult, powerCooldownBoonMult, onPowerCast } from './boons.js';
 
 /** Only the player can act as a caster today (see file header). */
 function statsFor(battle, owner) {
   return owner === PLAYER_OWNER ? battle.player : null;
-}
-
-function cooldownSeconds(power, level, cooldownMult) {
-  const cfg = POWERS[power];
-  return cfg.cooldown * POWERS.cooldownPerLevel ** (level - 1) * cooldownMult;
 }
 
 /** Resolves a power target (siteId, or a free {q,r} hex) to an arena tile, or null. */
@@ -57,7 +53,7 @@ export function rallyForNothing(battle, owner, target) {
   const others = battle.sites.filter((s) => s.owner === owner && s.id !== target);
   if (!others.length) return 'alone';
   const roads = others.filter((s) => canRoute(battle, owner, s.id, target));
-  return roads.length && roads.every((s) => Math.floor(s.troops * POWERS.rally.share) < 1) ? 'empty' : null;
+  return roads.length && roads.every((s) => Math.floor(s.troops * rallyShare((battle.player && battle.player.powers && battle.player.powers.rally) || 1)) < 1) ? 'empty' : null;
 }
 
 /**
@@ -106,7 +102,7 @@ export function applyPower(battle, command, t) {
     const horns = owner === PLAYER_OWNER ? boonsOf(battle).rallyPowerMult || 1 : 1; // Rally Horns (PLAN-PHASE7): Rally's squads hit harder
     for (const site of battle.sites) {
       if (site.owner !== owner || site.id === target) continue;
-      const sq = sendFromSite(battle, site.id, target, cfg.share);
+      const sq = sendFromSite(battle, site.id, target, rallyShare(level));
       if (sq && horns !== 1) sq.power = (sq.power ?? 1) * horns;
     }
   } else if (power === 'firestorm') {
@@ -114,7 +110,7 @@ export function applyPower(battle, command, t) {
     if (!tile) return;
     pos = tile;
     appliedTarget = target;
-    const damage = (cfg.damage + cfg.damagePerLevel * (level - 1)) * firestormMult(battle) * firestormBoonMult(battle); // Blizzard +50%; the Ember Heart (PLAN-PHASE7)
+    const damage = firestormDamage(level) * firestormMult(battle) * firestormBoonMult(battle); // Blizzard +50%; the Ember Heart (PLAN-PHASE7)
     battle.pending.push({
       at: t + cfg.delay, x: tile.x, y: tile.y, owner, power: 'firestorm', damage, radius: cfg.radius,
     });
@@ -122,16 +118,14 @@ export function applyPower(battle, command, t) {
     if (typeof target !== 'number') return;
     const site = battle.sites[target];
     if (!site || site.owner !== owner) return;
-    const duration = cfg.duration + cfg.durationPerLevel * (level - 1);
-    site.bulwarkUntil = t + duration;
+    site.bulwarkUntil = t + bulwarkSec(level);
     appliedTarget = target;
     pos = tileAt(battle, site.tile);
   } else if (power === 'march') {
-    const duration = cfg.duration + cfg.durationPerLevel * (level - 1);
-    battle.effects.marchUntil = t + duration;
+    battle.effects.marchUntil = t + marchSec(level);
     pos = anchorPosition(battle, owner);
   } else if (power === 'levy') {
-    const amount = cfg.troops + cfg.troopsPerLevel * (level - 1);
+    const amount = levyTroops(level);
     for (const site of battle.sites) {
       if (site.owner === owner) site.troops += amount;
     }
@@ -140,7 +134,7 @@ export function applyPower(battle, command, t) {
     return;
   }
 
-  battle.cooldowns[power] = t + cooldownSeconds(power, level, stats.cooldownMult) * powerCooldownBoonMult(battle, power); // the Horn of Ages (PLAN-PHASE7)
+  battle.cooldowns[power] = t + powerCooldown(power, level) * stats.cooldownMult * powerCooldownBoonMult(battle, power); // the Horn of Ages (PLAN-PHASE7)
   battle.events.push({ type: 'power', owner, power, x: pos.x, y: pos.y, target: appliedTarget });
   onPowerCast(battle, owner, t); // War Drums, Thunder Charge (PLAN-PHASE8)
 }

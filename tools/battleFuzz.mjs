@@ -28,6 +28,7 @@ import { defeatsAt } from '../game/meta/intel.js';
 import { recruitChampion, addMercenary, commanderStyle } from '../game/meta/generals.js';
 import { GENERALS, CHAMPION_OF_FACTION } from '../game/config/generals.js';
 import { BOON_LIST } from '../game/config/boons.js';
+import { CROWN } from '../game/config/crown.js';
 import { RELIC_LIST } from '../game/config/relics.js';
 import { EDICT_LIST, CHALLENGE_LIST } from '../game/config/edicts.js';
 import { UPGRADES } from '../game/meta/upgrades.js';
@@ -56,7 +57,7 @@ const worlds = new Map(); // a continent takes longer to make than its battle to
 function continent(rng) {
   const level = rng.pick([1, 1, 2, 3, 3, 4, 5, 7, 8, 9]);
   const seed = rng.int(1, 12);
-  const crownOfAges = level >= 7 && rng.chance(0.4);
+  const crownOfAges = level >= 7 ? rng.chance(0.4) : level >= CROWN.fromDynasty && seed % 3 === 0; // (no draw below 7: the seeds of battle.fuzz.test.js stay the battles they were)
   const archipelago = !crownOfAges && level >= 3 && archipelagoFor(seed, level);
   const meta = {
     dynasty: { level, stars: (level - 1) * DYNASTY.starBase + (level * (level - 1)) / 2 },

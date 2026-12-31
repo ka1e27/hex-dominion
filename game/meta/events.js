@@ -113,13 +113,17 @@ function makeEvent(state, world, kind, t, nowMs) {
 
 /**
  * Advances the events clock by `activeDt` active seconds. Offers an event when one is due (and applies a Plague at once: it is
- * news, not a deal), and lets a pending offer expire.
+ * news, not a deal), and lets a pending offer expire. `hold` (the player is in a battle, PLAN-PHASE23 23E): no offer comes, an open one waits with its
+ * time standing still, and what fell due meanwhile comes a moment after the map is back.
  * @returns {{ offered: object|null, expired: object|null }}
  */
-export function tickEvents(state, world, nowMs, activeDt) {
+export function tickEvents(state, world, nowMs, activeDt, { hold = false } = {}) {
   const e = ensureWorldEvents(state);
-  e.activeSec += Math.max(0, Number.isFinite(activeDt) ? activeDt : 0);
+  const dt = Math.max(0, Number.isFinite(activeDt) ? activeDt : 0);
+  e.activeSec += dt;
   const t = e.activeSec;
+  if (hold && e.pending) e.pending.expiresAt += dt;
+  else if (hold) e.nextAt = Math.max(e.nextAt, t + EVENTS.afterBattleSec);
   let expired = null;
   let offered = null;
   if (e.plague && t >= e.plague.until) e.plague = null;

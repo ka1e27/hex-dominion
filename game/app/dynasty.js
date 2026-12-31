@@ -14,8 +14,8 @@ import { CHALLENGES } from '../config/edicts.js';
 import { DYNASTY } from '../config/meta.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { crownTotals } from '../meta/crowns.js';
+import { archipelagoNext } from '../meta/progression.js';
 import { shortNumber, formatDurationWords } from '../ui/format.js';
-import { archipelagoFor } from '../meta/rivals.js';
 import { ascensionLevel, ascensionLegacyMult } from '../meta/ascension.js';
 import { SEA } from '../config/sea.js';
 
@@ -111,7 +111,7 @@ export function createDynasty({ getState, getWorld, ui, services }) {
     const pts = legacyPointsForFounding(state);
     return {
       house: houseName(),
-      voyage: archipelagoFor(nextSeed, state.dynasty.level + 1) ? voyageLine(houseName()) : '', // PLAN-PHASE12: the next continent is an archipelago
+      voyage: archipelagoNext(state, nextSeed) ? voyageLine(houseName()) : '', // PLAN-PHASE12: the next continent is an archipelago
       level: state.dynasty.level,
       stats: [
         { icon: 'flag', label: 'Regions held', value: `${owned} / ${world.regions.length}` },
@@ -131,7 +131,7 @@ export function createDynasty({ getState, getWorld, ui, services }) {
       challengeBonus: `Tick any number. Each one kept until the next founding adds +${pct(CHALLENGES.legacyBonus)} Legacy points then.`,
       challengeWarning: 'Harder: Challenges cannot be removed until the next founding.',
       save,
-      ...(services.crown ? services.crown.ceremony(houseName()) : {}), // PLAN-PHASE13: the Crown of Ages choice (dynasty 7+) and the Ascension picker
+      ...(services.crown ? services.crown.ceremony(houseName()) : {}), // PLAN-PHASE13: the Crown of Ages choice and the Ascension picker
     };
   }
 

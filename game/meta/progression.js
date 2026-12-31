@@ -3,7 +3,7 @@
 // DOM, no Date.now, no Math.random, no storage globals.
 
 import { PLAYER_BASE, DYNASTY, ECONOMY, DIFFICULTY } from '../config/meta.js';
-import { ENEMY_SCALING, BATTLE, SITE_TYPES } from '../config/battle.js';
+import { ENEMY_SCALING, BATTLE, SITE_TYPES, STRIKE_BACK } from '../config/battle.js';
 import { PLAYER_FACTION, resetRegions } from './state.js';
 import { UPGRADES, POWER_IDS, levelOf, upgradeCost } from './upgrades.js';
 import { perkMultipliers, perkAccumulate } from './perks.js';
@@ -25,7 +25,7 @@ import { earnRenown, defaultRenown } from './renownState.js';
 import { typeBountyMult, typeRewards, ensureBoons, defaultBoons, monasteryScoutsFree } from './featuresState.js';
 import { plagueMult, defaultWorldEvents } from './eventsState.js';
 import { FEATURES } from '../config/features.js';
-import { deedBonuses, recordDeed } from './deeds.js';
+import { deedBonuses, everToppled, recordDeed } from './deeds.js';
 import { projectedStreakMultiplier, onStreakConquest, defaultStreak } from './streak.js';
 import { addGrudge, trophyBonus, defaultGrudges, defaultTrophies } from './grudges.js';
 import { defaultBounties } from './bountiesState.js';
@@ -36,11 +36,12 @@ import { boonMods, boonSimStats, defaultBoons2, defaultRelics } from './boonsSta
 import { offerBoons, boonsUnlocked, titheOnConquest, winDrafts } from './boons.js';
 import { claimRelic, syncRelics } from './relics.js';
 import { quayTile } from '../world/archipelago.js';
-import { HARBOUR } from '../config/sea.js';
+import { ARCHIPELAGO, HARBOUR, SEA_FACTION } from '../config/sea.js';
 import { THRONE } from '../config/crown.js';
 import { onThroneToppled, clearAscension, crownOfAgesAvailable, noteReign } from './crown.js'; // PLAN-PHASE13
 import { crownRivals } from '../world/crown.js';
 import { usurperTroops } from '../battle/throneArena.js';
+import { startTroops } from '../battle/garrison.js';
 import { cleanAscensionChoice } from './ascension.js';
 import { rememberOwner } from './timelineState.js';
 
@@ -248,7 +249,7 @@ export function enemyBattleStats(world, state, regionId) {
     * (region.isCapital ? ENEMY_SCALING.capitalCapMult : 1)
     * (faction.personality === 'passive' ? ENEMY_SCALING.freeFolkCapMult : 1)
     * holy // Holy Ground: smaller garrisons and caps
-    * sabotaged // a garrison far above its cap bleeds down to it: cutting only what it starts with was worth little on the deeper regions
+    * sabotaged // a deep garrison starts full (battle/garrison.js): what cuts it has to cut what its settlement holds
     * unrestTroopMult(state, regionId); // Unrest thins the caps too
 
   const graceTable = ENEMY_SCALING.graceSecByTier;
@@ -276,12 +277,12 @@ export function enemyBattleStats(world, state, regionId) {
     growth,
     speed: em.enemySpeedMult, // The Last Age (Ascension 10): +10%
     troopMult,
-    cutMult, // the part of troopMult that was cut from its garrisons and not from their caps: read wherever a garrison is clipped to its cap
-    sabotageMult: sabotaged, // the part of troopMult and of capMult that Sabotage took: the card counts it (countedTroops)
+    startMult: cutMult * em.enemyGarrisonMult, // the part of troopMult that changes its garrisons and not their caps (battle/garrison.js)
     capMult,
     thinkSec,
     graceSec,
     personality: faction.personality,
+    ...(faction.personality === 'passive' && tier >= STRIKE_BACK.fromTier ? { strikesBack: true } : {}), // PLAN-PHASE23: battle/strikeBack.js
     factionId,
     // PLAN-PHASE5, read by battle/arena.js: Merchant Princes' towers and forts, Kingmaker's capital Gates, Age of Dragons' Dragon
     fortTroopMult: em.enemyFortTroopMult,
@@ -291,7 +292,6 @@ export function enemyBattleStats(world, state, regionId) {
     // PLAN-PHASE13 (Ascension): the Usurper's health, the hazards' interval (the Throne's borrowing, the Rising, the Tide)
     throneHpMult: em.throneHpMult,
     hazardIntervalMult: em.hazardIntervalMult,
-    ...(region.twist === 'holy' && FEATURES.holy.startCap ? { startCapCredit: FEATURES.holy.startCap } : {}), // PLAN-PHASE14 (arena.js)
   };
 }
 
@@ -540,44 +540,27 @@ function estimatePower(state, world, region, player) {
     * (1 + DIFFICULTY.cooldownCredit * (1 / (player.cooldownMult || 1) - 1));
 }
 
-/**
- * The troops the card counts of a garrison that starts with `troops` at a site of `cap`: at most DIFFICULTY.overCapCredit x its cap, as the rest
- * bleeds off within seconds. What was cut from it (`cut` < 1, in `troops` already) counts in full while the garrison is within its cap, and
- * DIFFICULTY.cutCredit of it from cutCreditFrom x the cap on: much of what is cut there would have bled off by itself. `clipped`: Holy
- * Ground's garrisons start at no more than the card counts (arena.js), so there every cut is a real one. `sabotaged` < 1 (in `troops` and `cap`
- * already) is a cut of both, counted in the same way but by DIFFICULTY.sabotageCredit: what bleeds off stops lower too (PLAN-PHASE22 22B).
- */
-function countedTroops(troops, cap, cut, clipped = false, sabotaged = 1) {
-  const whole = troops / (cut * sabotaged);
-  const room = cap / sabotaged;
-  const beyond = clipped ? 0 : Math.min(1, Math.max(0, whole / room - 1) / (DIFFICULTY.cutCreditFrom - 1));
-  const left = (credit, share) => 1 - (1 - (1 - credit) * beyond) * (1 - share);
-  return Math.min(whole, DIFFICULTY.overCapCredit * room) * left(DIFFICULTY.cutCredit, cut) * left(DIFFICULTY.sabotageCredit, sabotaged);
-}
-
 /** What a region's feature sites add to its strength (the arena places them: arena.js addFeatureSites). */
-function featureStrength(region, enemy, siteValue, world = null) {
-  const tm = enemy.troopMult;
+function featureStrength(region, enemy, world = null) {
   const unit = enemy.atk * enemy.def;
-  const capped = (type, troops) => {
+  const capK = region.throne ? THRONE.capMult : 1; // the Throne's sites hold more (PLAN-PHASE13)
+  const site = (type, troops, extra = 1) => {
     const cfg = SITE_TYPES[type];
-    const cap = cfg.cap * (enemy.capMult ?? 1) * (region.throne ? THRONE.capMult : 1); // the Throne's sites hold more (PLAN-PHASE13)
-    return (countedTroops(troops, cap, enemy.cutMult ?? 1, false, enemy.sabotageMult ?? 1) + cfg.growth * enemy.growth * DIFFICULTY.horizonSec) * cfg.def * unit;
+    return (startTroops(type, troops, enemy, { extra, capK }) + cfg.growth * enemy.growth * DIFFICULTY.horizonSec) * cfg.def * unit;
   };
   let sum = 0;
-  if (region.type === 'bandit') sum += capped('bandit', FEATURES.bandit.troops * tm) * FEATURES.bandit.vet * FEATURES.bandit.vet;
-  if (region.type === 'ruins') sum += capped('tower', FEATURES.ancientTower.troops * tm) * (1 + FRONTIER.occupation.towerCredit * 3);
+  if (region.type === 'bandit') sum += site('bandit', FEATURES.bandit.troops) * FEATURES.bandit.vet * FEATURES.bandit.vet;
+  if (region.type === 'ruins') sum += site('tower', FEATURES.ancientTower.troops) * (1 + FRONTIER.occupation.towerCredit * 3);
   const gateTroops = region.throne ? THRONE.gateTroops : FEATURES.gate.troops; // PLAN-PHASE13: the Throne's Gate is the realm's last wall
-  if (region.twist === 'siege') sum += capped('gate', gateTroops * tm * (enemy.gateTroopMult ?? 1)); // Kingmaker
+  if (region.twist === 'siege') sum += site('gate', gateTroops, enemy.gateTroopMult ?? 1); // Kingmaker
   if (region.throne) { // PLAN-PHASE13: the three Champions' posts (veterans) and the Usurper's health
     const vet = THRONE.championVet * THRONE.championVet;
-    sum += capped('bandit', THRONE.championTroops * tm) * vet * THRONE.champions.length;
+    sum += site('bandit', THRONE.championTroops) * vet * THRONE.champions.length;
     sum += usurperTroops(enemy) * THRONE.usurperPower * unit * THRONE.card.usurperWeight;
   }
-  if (region.twist === 'raid') sum += capped('shrine', FEATURES.shrine.troops * tm) * FEATURES.shrine.count;
-  if (region.type === 'dragon') sum += FEATURES.dragon.hp * tm * (enemy.dragonHpMult ?? 1) * FEATURES.difficulty.dragonHpWeight; // Age of Dragons
-  if (world && quayTile(world, region.id) != null) sum += capped('harbour', HARBOUR.quayTroops * tm); // PLAN-PHASE12: the quay (seaArena.js)
-  void siteValue;
+  if (region.twist === 'raid') sum += site('shrine', FEATURES.shrine.troops) * FEATURES.shrine.count;
+  if (region.type === 'dragon') sum += FEATURES.dragon.hp * enemy.troopMult * (enemy.dragonHpMult ?? 1) * FEATURES.difficulty.dragonHpWeight; // Age of Dragons
+  if (world && quayTile(world, region.id) != null) sum += site('harbour', HARBOUR.quayTroops); // PLAN-PHASE12: the quay (seaArena.js)
   return sum;
 }
 
@@ -600,8 +583,8 @@ function featureFactor(region, scouted) {
 }
 
 /**
- * Region Strength: what its garrisons are worth in a real fight. Troops above a site's cap bleed
- * off within seconds (countedTroops); a garrison also regrows while you fight, worth
+ * Region Strength: what its garrisons are worth in a real fight: what they start with (battle/garrison.js, as buildArena
+ * places them); a garrison also regrows while you fight, worth
  * DIFFICULTY.horizonSec seconds of production; and each faction's AI plays a little differently
  * (DIFFICULTY.personality). Neutral Free Folk hamlets inside a rival region are base-stat troops,
  * exactly as buildArena places them.
@@ -612,13 +595,12 @@ function estimateStrength(world, region, enemy, captured = null, scouted = false
   const siteValue = (type, neutral, defMult = 1, capK = 1) => {
     const cfg = SITE_TYPES[type];
     if (!cfg) return 0;
-    const mult = neutral ? 1 : enemy.troopMult;
     const unit = neutral ? 1 : enemy.atk * enemy.def;
     const growth = cfg.growth * (neutral ? BATTLE.freeFolkGrowthMult : enemy.growth);
-    const cap = cfg.cap * (neutral ? ENEMY_SCALING.freeFolkCapMult : (enemy.capMult ?? 1)) * capK;
     const fortMult = !neutral && (type === 'tower' || type === 'fort') ? (enemy.fortTroopMult ?? 1) : 1; // Merchant Princes
     const keepMult = !neutral && type === 'keep' ? (enemy.keepTroopMult ?? 1) : 1; // Kingslayer (PLAN-PHASE7)
-    const start = countedTroops((BATTLE.enemyStart[type] ?? 0) * mult * fortMult * keepMult, cap, neutral ? 1 : (enemy.cutMult ?? 1) * keepMult, !!enemy.startCapCredit, neutral ? 1 : enemy.sabotageMult ?? 1);
+    const base = BATTLE.enemyStart[type] ?? 0;
+    const start = neutral ? base : startTroops(type, base, enemy, { extra: fortMult * keepMult, capK });
     return (start + growth * DIFFICULTY.horizonSec) * cfg.def * defMult * unit;
   };
   for (const siteId of region.settlements) {
@@ -630,7 +612,7 @@ function estimateStrength(world, region, enemy, captured = null, scouted = false
   // worth more per level (FRONTIER.occupation.towerCredit), and its Walls harden the keep and forts (above).
   if (captured && captured.towerLevel > 0) sum += siteValue('tower', false) * (1 + FRONTIER.occupation.towerCredit * captured.towerLevel);
   // A varied map (DESIGN §10.13): the feature sites, then a measured factor per type and twist (Night only while unscouted)
-  sum += featureStrength(region, enemy, siteValue, world);
+  sum += featureStrength(region, enemy, world);
   sum *= featureFactor(region, scouted);
   if (region.isCapital && enemy.personality === 'undying') sum *= DIFFICULTY.undyingCapital; // the Barrow Keep (PLAN-PHASE6)
   if (region.isCapital && enemy.personality === 'raider' && world.archipelago) sum *= DIFFICULTY.tideCapital; // the Tide Fortress (PLAN-PHASE12)
@@ -812,6 +794,18 @@ export function canFoundDynasty(state, world) {
 }
 
 /**
+ * Whether the continent of the next founding is an archipelago (PLAN-PHASE12 §12A). The first one comes for certain, at the first founding that can have one
+ * (Dynasty 3): by the roll alone three players in ten had never seen the sea by the end of their fifth dynasty (PLAN-PHASE23 23H). After that the roll decides.
+ * @param {import('./state.js').GameState} state the dynasty that ends
+ * @param {number} newSeed
+ */
+export function archipelagoNext(state, newSeed) {
+  const level = state.dynasty.level + 1;
+  if (level >= ARCHIPELAGO.fromDynasty && !state.archipelago && !everToppled(state, SEA_FACTION)) return true;
+  return archipelagoFor(newSeed, level);
+}
+
+/**
  * Founds the next dynasty: keeps dynasty stars (plus the newly earned batch),
  * lifetime stats and settings; resets gold, upgrades, tutorial and the
  * in-progress battle. Matches ARCHITECTURE §5's `foundDynasty(state, newSeed)`
@@ -875,11 +869,11 @@ export function foundDynasty(state, newSeed, world, currentWorld, choice = {}) {
   };
   // Phase 5: this dynasty's Edict and Challenges; the lifetime Legacy (inside `generals`) gains the points founding pays
   next.edict = { ...defaultEdict(), id: edictId, challenges };
-  // PLAN-PHASE13: Seek the Crown of Ages (from the dynasty-7 founding) and this dynasty's Ascension level (0..one above the highest cleared)
+  // PLAN-PHASE13: Seek the Crown of Ages (from CROWN.fromDynasty on) and this dynasty's Ascension level (0..one above the highest cleared)
   const crown = !!(choice && choice.crownOfAges) && crownOfAgesAvailable(state);
   next.crownOfAges = crown;
   next.ascension = cleanAscensionChoice(state, choice && choice.ascension);
-  next.archipelago = crown ? false : archipelagoFor(newSeed, next.dynasty.level); // PLAN-PHASE12 §12A: a seeded 1-in-3 archipelago from dynasty 3 (the Crown cuts its own coast)
+  next.archipelago = crown ? false : archipelagoNext(state, newSeed); // (the Crown cuts its own coast)
   next.rivals = crown ? crownRivals(newSeed) : rivalsFor(newSeed, next.dynasty.level, { archipelago: next.archipelago }); // PLAN-PHASE6 §6A (+ the Sea Kings on an archipelago): worldOptsFor passes them on
   noteReign(next); // PLAN-PHASE13: the lasting record of every Edict chosen (the ending scroll)
   const legacy = ensureLegacy(next);

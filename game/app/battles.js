@@ -26,6 +26,7 @@ import { stewardDecide as defaultSteward } from '../battle/steward.js';
 import { defenseReward, occupy, busyFromState } from '../meta/frontier.js';
 import { generalById, commanderStyle, settleCommander } from '../meta/generals.js';
 import { duelReward } from '../meta/events.js';
+import { stirAgain } from '../meta/unrest.js';
 import { boonBattleEnd } from '../meta/boons.js';
 import { pausedCooldownTick } from '../battle/boons.js';
 
@@ -220,6 +221,25 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
     issue(run.battle, { type: 'retreat' });
   }
 
+  /** An attack in which nothing has been ordered yet: nobody marched (or is about to), no power and no ability was used. */
+  function canCallOff(id) {
+    const run = get(id);
+    const b = run && run.battle;
+    return !!b && run.kind === 'attack' && !b.result && !b.stats.sent && !b.commands.length && !b.abilityUsed && !Object.values(b.cooldowns).some((t) => t > 0);
+  }
+
+  /**
+   * Calls such an attack off: it never was a battle, so it is no lost one (no wound, no streak broken, nothing the region remembers; PLAN-PHASE23 23E: a tap on
+   * the wrong region's Attack cost a General his health). False, and nothing done, once something was ordered.
+   */
+  function callOff(id) {
+    if (!canCallOff(id)) return false;
+    const { regionId, stirred } = get(id);
+    remove(id);
+    if (stirred != null) stirAgain(getState(), regionId, stirred);
+    return true;
+  }
+
   function setAuto(id, on) {
     const run = get(id);
     if (run) run.auto = !!on;
@@ -353,7 +373,7 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
   }
 
   return {
-    list, get, focused, resumeTarget, focus, start, remove, tick, retreat, setAuto, setSpeed, setPaused, setDialogHold, busy, on,
+    list, get, focused, resumeTarget, focus, start, remove, tick, retreat, canCallOff, callOff, setAuto, setSpeed, setPaused, setDialogHold, busy, on,
     setGate, alphaOf, recordResult, finish, reset,
     get speed() { return speed; },
     get paused() { return paused; },

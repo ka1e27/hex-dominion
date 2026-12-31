@@ -327,7 +327,7 @@ resultsSlot({ result: 'defeat', regionName: 'Crimson Keep' }, 'defeat');
   mount(s, toasts.el);
   const sample = [
     { type: 'success', message: 'Millbrook conquered! +90 gold' },
-    { type: 'info', message: 'Try Rally — every settlement sends half its troops.' },
+    { type: 'info', message: 'Try Rally — every settlement sends troops at once.' },
     { type: 'warning', message: 'Treasury offline cap almost full.' },
   ];
   let i = 0;

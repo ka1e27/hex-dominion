@@ -98,6 +98,9 @@ function drawOccupiedBadge(ctx, x, y, size, color) {
   ctx.restore();
 }
 
+/** From this zoom on a region's signs (how hard it is, its crowns) travel with its name; further out they would pile onto the neighbours' names. The map's home view stays above it (worldLayers.js realmFraming). */
+export const SIGN_ZOOM = 9;
+
 const NUDGES = [0, 0.25, -0.25, 0.5, -0.5]; // fractions of the label's own height (PLAYFEEL: up to 0.5)
 const FAR_NUDGES = [...NUDGES, 0.75, -0.75, 1, -1]; // off the garrisons scouts report
 const CHOSEN_NUDGES = [...FAR_NUDGES, 1.5, -1.5, 2, -2]; // the selected region's: far out its settlements stand close together
@@ -125,7 +128,7 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
   if (alpha <= 0.01) return [];
 
   const fontPx = Math.max(11, Math.min(23, camera.zoom * 0.66));
-  const showChips = camera.zoom >= 9; // below that the chips would just pile onto neighbouring names
+  const showChips = camera.zoom >= SIGN_ZOOM;
   const nameFont = `700 ${fontPx}px Cinzel, Georgia, serif`;
   const chipFont = Math.max(11, fontPx * 0.56); // never under 11 px (DESIGN 7.5a)
   const chipFontStr = `800 ${chipFont}px Nunito, system-ui, sans-serif`;

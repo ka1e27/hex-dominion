@@ -66,13 +66,26 @@ export function tickUnrest(state, world, dtSec, nowMs = 0) {
   return out;
 }
 
-/** The player attacks `regionId`: if it is the region in Unrest, it calms (it starts to recover) and the idle clock starts over. */
+/**
+ * The player attacks `regionId`: if it is the region in Unrest, it calms (it starts to recover) and the idle clock starts over.
+ * @returns {number|null} the idle clock as it stood (stirAgain wants it should the attack be called off), or null: nothing was calmed
+ */
 export function calmUnrest(state, regionId) {
-  if (state.challenge) return;
+  if (state.challenge) return null;
   const u = ensureUnrest(state);
-  if (u.target !== regionId) return;
+  if (u.target !== regionId) return null;
+  const { idleSec } = u;
   u.target = null;
   u.idleSec = 0;
+  return idleSec;
+}
+
+/** That attack was called off before anybody marched (app/battles.js callOff): the region goes on as it was, unless another has fallen into Unrest since. */
+export function stirAgain(state, regionId, idleSec) {
+  const u = ensureUnrest(state);
+  if (u.target != null) return;
+  u.target = regionId;
+  u.idleSec = Math.max(u.idleSec, idleSec);
 }
 
 /**

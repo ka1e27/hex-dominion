@@ -9,7 +9,8 @@ import { buildArena } from '../battle/arena.js';
 import { createBattle, issue } from '../battle/sim.js';
 import { PLAYER_OWNER } from '../battle/owner.js';
 import { TICK_SEC } from '../config/battle.js';
-import { serialize, deserialize } from '../meta/save.js';
+import { serialize, deserialize, sanitizeBattles } from '../meta/save.js';
+import { calmUnrest } from '../meta/unrest.js';
 import { defeatsAt } from '../meta/intel.js';
 
 const world = generateWorld(7);
@@ -241,6 +242,80 @@ test('a lost or retreated attack changes nothing when finished; retreat() ends i
   assert.equal(manager.finish(run.id), null);
   assert.deepEqual(state.owner, owner0);
   assert.equal(state.battles.length, 0);
+});
+
+// PLAN-PHASE23 23E: a tap on the wrong region's Attack, left again after four seconds, wounded the General and broke the streak.
+test('an attack in which nothing was ordered can be called off: it never was a battle', () => {
+  const { state, manager, fight } = setup();
+  const [a, b] = attackableFrontier(state, world);
+  const realm = () => JSON.stringify({ ...state, frontier: { ...state.frontier, seq: 0 } }); // (all but the counter the battles are numbered by)
+  const before = realm();
+  const heard = [];
+  manager.on('finished', () => heard.push('finished'));
+  const run = manager.start({ kind: 'attack', regionId: a, battle: fight(a), commander: 'someone', powerAtAttack: 80 });
+  manager.focus(run.id);
+  for (let i = 0; i < 100; i++) manager.tick(TICK_SEC);
+  assert.ok(run.battle.t > 4 && manager.canCallOff(run.id), `${run.battle.t} s in`);
+  assert.equal(manager.callOff(run.id), true);
+  assert.equal(manager.get(run.id), null);
+  assert.deepEqual(heard, [], 'no battle was finished');
+  assert.equal(realm(), before, 'nothing in the realm has changed');
+  assert.equal(manager.callOff(run.id), false, 'once');
+  // whatever was ordered makes it a battle, which only a retreat ends
+  const target = (r) => r.battle.sites.find((s) => s.owner !== PLAYER_OWNER);
+  const camp = (r) => r.battle.sites.find((s) => s.type === 'camp');
+  const ORDERS = {
+    'troops, still waiting for the next tick': (r) => issue(r.battle, { type: 'send', owner: PLAYER_OWNER, from: [camp(r).id], to: target(r).id, fraction: 0.5 }),
+    'troops on their way': (r) => { r.battle.stats.sent = 12; },
+    'a power': (r) => { r.battle.cooldowns.levy = 20; },
+    'the ability': (r) => { r.battle.abilityUsed = true; },
+    'its end': (r) => { r.battle.result = 'win'; },
+  };
+  for (const [what, order] of Object.entries(ORDERS)) {
+    const next = manager.start({ kind: 'attack', regionId: b, battle: fight(b) });
+    assert.ok(manager.canCallOff(next.id));
+    order(next);
+    assert.equal(manager.canCallOff(next.id), false, what);
+    assert.equal(manager.callOff(next.id), false, what);
+    assert.ok(manager.get(next.id), what);
+    manager.remove(next.id);
+  }
+  const held = manager.start({ kind: 'defense', regionId: b, battle: fight(b) });
+  assert.equal(manager.canCallOff(held.id), false, 'a region under attack cannot be left like that');
+});
+
+test('calling an attack off leaves a region in Unrest as it was, also after a reload (PLAN-PHASE23 23E)', () => {
+  const { state, manager, fight } = setup();
+  const [a, b] = attackableFrontier(state, world);
+  const restless = () => { state.unrest = { idleSec: 400, target: a, thin: { [a]: 0.2 }, toasted: true }; return JSON.stringify(state.unrest); };
+  // as the battle scene does it (scenes/battle.js enter)
+  const attack = () => { const run = manager.start({ kind: 'attack', regionId: a, battle: fight(a) }); const was = calmUnrest(state, a); if (was != null) run.stirred = was; return run; };
+  const before = restless();
+  const run = attack();
+  assert.equal(state.unrest.target, null, 'attacked: it calms');
+  assert.equal(sanitizeBattles(JSON.parse(JSON.stringify(state)), state.owner)[0].stirred, 400, 'a save keeps it');
+  for (const junk of ['400', -1, null, NaN]) { const s = JSON.parse(JSON.stringify(state)); s.battles[0].stirred = junk; assert.equal('stirred' in sanitizeBattles(s, state.owner)[0], false, String(junk)); }
+  manager.callOff(run.id);
+  assert.equal(JSON.stringify(state.unrest), before, 'called off: as it was');
+  // a retreat is a battle: the region stays calm
+  restless();
+  const fought = attack();
+  fought.battle.stats.sent = 12;
+  manager.retreat(fought.id);
+  assert.equal(state.unrest.target, null);
+  assert.equal(state.unrest.idleSec, 0);
+  // another region has fallen into Unrest since: that one keeps it
+  manager.remove(fought.id);
+  restless();
+  const late = attack();
+  state.unrest.target = b;
+  manager.callOff(late.id);
+  assert.equal(state.unrest.target, b);
+  // and an attack on a region at rest calls nothing up
+  state.unrest = { idleSec: 50, target: null, thin: {}, toasted: false };
+  const calm = attack();
+  manager.callOff(calm.id);
+  assert.deepEqual(state.unrest, { idleSec: 50, target: null, thin: {}, toasted: false });
 });
 
 test('a retreat counts as a lost battle in the lifetime numbers, once (DESIGN 4.4; PLAN-PHASE20 20B)', () => {

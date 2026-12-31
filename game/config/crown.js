@@ -6,10 +6,11 @@
 export const USURPER_FACTION = 7;
 
 export const CROWN = Object.freeze({
-  // PLAN 13A: offered at the founding of dynasty 7 or later (optional: the ceremony's extra choice)
-  fromDynasty: 7,
+  // Offered at the founding of dynasty 5 or later (optional: the ceremony's extra choice). PLAN 13A had 7: measured (PLAN-PHASE23 23H), dynasties 5 and 6 brought
+  // nothing new, for two of the seven hours before the end; every Ascension after it brings a rule of its own
+  fromDynasty: 5,
   // "The largest map (about 34 regions)": at least this many, or the dynasty's own count when that is larger (DYNASTY.regionsPerDynasty).
-  // A normal dynasty 7 continent already has 34 (28 + 6), so the Crown continent is never smaller than the continent it replaces.
+  // A normal dynasty 7 continent has 34 (28 + 6) and later ones more, so the Crown continent is never smaller than the continent it replaces.
   regionCount: 34,
   // Every rival kind (PLAN 13A): the three rival sectors go to two classic factions (seeded from the three) and the Ashen Host; the Sea
   // Kings and the Usurper are carved out of them afterwards (world/crown.js)
@@ -66,9 +67,8 @@ export const THRONE = Object.freeze({
     everySec: 30,         // PLAN 13A: every 30 s (Ascension 9: x hazardIntervalMult)
     telegraphSec: 4,      // each is announced this long before it strikes (the Tide's 4 s)
     order: Object.freeze(['rising', 'tide', 'plague']), // PLAN 13A: the Ashen's Rising, the Sea Kings' Tide, then a Plague, in turn
-    // the Rising: a free squad of this share of the keep's starting garrison marches on the player's nearest site (the Barrow Keep's 5%,
-    // a little more: it comes every 90 s, not every 20)
-    risingShare: 0.08,
+    // the Rising: a free squad of this share of the keep's starting garrison marches on the player's nearest site (as the Barrow Keep's)
+    risingShare: 0.3,
     risingMin: 5,
     // the Tide on the approach routes: tiles on the cheapest paths from every other site to the keep within routeRadius hexes of it, plus
     // keepShore of the keep (seaArena.js's rule without the shore requirement: he borrows the tide, he does not need a sea)
@@ -85,14 +85,13 @@ export const THRONE = Object.freeze({
   wardBorrows: 3,
   // --- Phase 3: the Usurper takes the field ---
   fieldAt: 0.4,           // PLAN 13A: when the keep drops below 40% (of its starting garrison, or its cap if lower) while you assault it
-  // Every Usurper site of the Throne (the Gate, the posts, the keep, its settlements) holds this x a capital's cap. Late garrisons start far
-  // above their caps (35 x the troop multiplier against 180 x the cap multiplier) and bleed down to them within two or three minutes, so
-  // a late battle is really fought at cap scale: this is the lever on how hard the Throne is once the bleeding is done (the card counts it:
-  // progression.js estimateStrength).
-  capMult: 3,
+  // Every Usurper site of the Throne (the Gate, the posts, the keep, its settlements) holds this x a capital's cap, and starts full
+  // (battle/garrison.js): this is the lever on how hard the Throne is (the card counts it: progression.js estimateStrength). PLAN-PHASE23 23D: 1.5,
+  // was 3 with caps that grew x1.1 per depth. The same 130 tries at a Throne, D7: won 42 % before, 36 % at 2, 45 % at 1.5, 56 % at 1.2, and
+  // a won one took 1011, 1113, 890 and 784 s
+  capMult: 1.5,
   // His squad: this share of the Throne keep's (Throne-sized) cap (and at least usurperArmyShare x the troops the player has in the battle,
-  // 0 = off), x throneHpMult (Ascension 7). Sized from the CAP, not the troop multiplier: late garrisons start far above
-  // their caps and bleed down to them within two minutes, so the battle is really fought at cap scale. At 28 x the troop multiplier (the
+  // 0 = off), x throneHpMult (Ascension 7). Sized from the CAP, not the troop multiplier. At 28 x the troop multiplier (the
   // keep's own start) he was 5-10x the player's whole army and phase 3 a fixed 4-8 minute grind against one garrison (a trade runs at the
   // smaller side's rate) that no power shortened; at 1 x the cap he fell to Firestorms in 20-40 s; sized from the army in the battle
   // (usurperArmyShare) more power only made him bigger (a phase-3 timeout). 6 x the cap: phase 3 lasts 1.5-5 minutes

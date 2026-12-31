@@ -163,9 +163,12 @@ function risingState(battle) {
   return f.rising;
 }
 
-/** The size of a Rising: ASHEN.rising.troopsShare of the keep's starting garrison (stamped by arena.js), at least minTroops. */
-export function risingTroops(arenaRising) {
-  return Math.max(ASHEN.rising.minTroops, Math.round(ASHEN.rising.troopsShare * (arenaRising.keepTroops || 0)));
+/**
+ * The size of a Rising: ASHEN.rising.troopsShare of the keep's starting garrison (stamped by arena.js), at least minTroops. Never of more than the keep can
+ * hold: a battle saved before PLAN-PHASE23 23D began with 9 to 24 times that, and the share was a sixth of today's.
+ */
+export function risingTroops(arenaRising, cap = Infinity) {
+  return Math.max(ASHEN.rising.minTroops, Math.round(ASHEN.rising.troopsShare * Math.min(arenaRising.keepTroops || 0, cap)));
 }
 
 /**
@@ -199,7 +202,7 @@ export function processRising(battle, t) {
   if (!best) return;
   const route = routeFor(battle, foe, keep.id, best.s.id);
   if (!route) return;
-  const count = risingTroops(rs);
+  const count = risingTroops(rs, keep.cap);
   const squad = {
     id: battle.nextId++, owner: foe, count, from: keep.id, to: best.s.id, path: route.tiles.slice(),
     seg: 0, prog: 0, state: 'march', foe: null, risen: true,

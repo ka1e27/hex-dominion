@@ -3,7 +3,8 @@
 // slot in BattleState — a real human plays the player side) so its own scratch state lives
 // in `memo`, a plain object the CALLER owns and threads through successive calls; this file
 // never mutates anything except that object. Pure otherwise.
-import { BATTLE, SITE_TYPES, POWERS } from '../config/battle.js';
+import { BATTLE, SITE_TYPES } from '../config/battle.js';
+import { rallyShare } from './powerLevels.js';
 import { ownerStats, siteDefence, PLAYER_OWNER } from './combat.js';
 import { routeFor, canRoute } from './routing.js';
 import { squadPosition } from './position.js';
@@ -368,9 +369,9 @@ export function decide(battle, t, memo = {}) {
   if (keep && canUse(battle, 'rally', t)) {
     const { player, enemy, arena } = battle;
     const myStats = ownerStats(PLAYER_OWNER, player, arena.enemyFaction, enemy);
-    const rallyShare = POWERS.rally.share;
+    const share = rallyShare(player.powers.rally);
     const wouldSend = mySites.filter((s) => s.id !== keep.id && canRoute(battle, PLAYER_OWNER, s.id, keep.id))
-      .reduce((sum, s) => sum + Math.floor(s.troops * rallyShare), 0);
+      .reduce((sum, s) => sum + Math.floor(s.troops * share), 0);
     const attackStrength = wouldSend * myStats.atk * myStats.def;
     if (attackStrength > strengthOf(battle, keep) * MARGIN) {
       commands.push({ type: 'power', owner: PLAYER_OWNER, power: 'rally', target: keep.id });

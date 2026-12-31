@@ -26,6 +26,8 @@
 //   lessons 17. paced as the player has them: "Choose how much to send", left alone, leaves the battle to the player, and the next battle brings the next control; Rally's words
 //               stay while it waits for its target. A hint nobody is there to read waits for somebody to come back (PLAN-PHASE18 18L); a war band explained in a battle is not
 //               explained again on the map (18M)
+//   calloff 18. an attack left before anybody marched, on a phone: it is asked about in those words and costs nothing, a region in Unrest goes on as it was; once a squad has
+//               marched the same button is a retreat, and a defeat. A region lost says why, and advises a General only where none led (PLAN-PHASE23 23E)
 import { makeOpen } from './robustChecks.mjs';
 
 async function begin(open, url, opts, sleep) {
@@ -744,6 +746,88 @@ async function defeat(open, BASE, ok, sleep, allErrors) {
   }
 }
 
+async function calloff(open, BASE, ok, sleep, allErrors) {
+  const t = await begin(open, `${BASE}/index.html?dev=1&seed=7`, { width: 390, height: 844, mobile: true }, sleep);
+  const p = t.page;
+  const say = (s) => `panels calloff: ${s}`;
+  const realm = () => p.eval(() => {
+    const s = window.__hd.state;
+    return JSON.stringify({ lost: s.stats.battlesLost, streak: s.streak.count, wounded: s.generals.roster.filter((g) => g.woundedUntil > 0).length, unrest: s.unrest.target, thin: !!s.unrest.thin[s.unrest.target], beat: Object.keys(s.intel || {}).filter((k) => s.intel[k].lost) });
+  });
+  const retreat = async () => {
+    await t.clickSel('.battle-retreat');
+    await t.waitFor(() => !!document.querySelector('.modal-actions .btn-danger'), 5000);
+    const asks = await p.eval(() => [document.querySelector('.modal-panel')?.querySelector('h2, .modal-title')?.textContent, document.querySelector('.modal-actions .btn-danger')?.textContent]);
+    await sleep(500);
+    await t.clickSel('.modal-actions .btn-danger');
+    return asks;
+  };
+  const live = () => t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000);
+  try {
+    ok(await t.enter(), say('the game starts'));
+    const id = await p.eval(async (base) => {
+      const hd = window.__hd;
+      Object.assign(hd.state.settings, { hints: false, leaderVoices: false });
+      hd.conquerRegions(5);
+      hd.state.stats.battlesWon = 8;
+      const { attackableFrontier } = await import(`${base}/game/meta/progression.js`);
+      const region = attackableFrontier(hd.state, hd.world)[0];
+      hd.state.unrest = { idleSec: 400, target: region, thin: { [region]: 0.2 }, toasted: true };
+      return region;
+    }, BASE);
+    await sleep(900);
+    const before = await realm();
+    await p.eval((i) => window.__hd.startBattle(i), id);
+    ok(await live(), say('a battle in a region that is in Unrest'));
+    const during = JSON.parse(await realm()).unrest;
+    await sleep(1500);
+    const asks = await retreat();
+    ok(await t.waitFor(() => window.__hd.scene === 'world' && window.__hd.state.battles.length === 0, 8000) && /^Call the attack off/.test(asks[0] || ''), say(`nobody has marched: "${asks.join('" / "')}", and back on the map`));
+    await sleep(700);
+    const after = await realm();
+    ok(after === before && during === null, say(`it cost nothing, and the region goes on thinning (${after}, in between ${during})`));
+    await p.eval((i) => window.__hd.startBattle(i), id);
+    await live();
+    await p.eval(async (base) => {
+      const { issue, canRoute } = await import(`${base}/game/battle/sim.js`);
+      const b = window.__hd.battle;
+      const camp = b.sites.find((s) => s.type === 'camp');
+      issue(b, { type: 'send', owner: 0, from: [camp.id], to: b.sites.find((s) => s.owner !== 0 && canRoute(b, 0, camp.id, s.id)).id, fraction: 0.5 });
+    }, BASE);
+    await sleep(900);
+    const asksNow = await retreat();
+    ok(await t.waitFor(() => !!document.querySelector('.results-card')?.getClientRects().length, 8000), say('a squad has marched: the same button ends in a defeat card'));
+    const fought = JSON.parse(await realm());
+    ok(!/^Call/.test(asksNow[0] || '') && fought.lost === JSON.parse(before).lost + 1 && fought.unrest === null, say(`and it asks "${asksNow.join('" / "')}"; battles lost ${fought.lost}, the region calm`));
+    await sleep(700);
+    await t.clickSel('.results-action', 'Back to Map');
+    await t.waitFor(() => window.__hd.scene === 'world', 10000);
+    // a region lost: twice the troops against it, every power used
+    await p.eval(() => { window.__hd.conquerRegions(7); });
+    await sleep(1500);
+    for (const led of [false, true]) {
+      const own = await p.eval(() => { const hd = window.__hd; const r = hd.world.regions.filter((x) => hd.state.owner[x.id] === 0 && x.neighbors.some((n) => hd.state.owner[n] > 1)).at(-1); if (r) hd.raid(r.id, { sec: 1 }); return r ? r.id : null; });
+      ok(own !== null && await t.waitFor(() => window.__hd.battles.list().some((b) => b.kind === 'defense'), 25000), say(`a war band comes${led ? ', and a General leads the defense' : ''}`));
+      await p.eval((lead) => { const hd = window.__hd; const run = hd.battles.list().find((b) => b.kind === 'defense'); run.commander = lead ? hd.state.generals.roster[0].id : null; hd.services.switchToBattle(run.id); }, led);
+      await live();
+      await sleep(900);
+      await p.eval(() => { const b = window.__hd.battle; for (const k of Object.keys(b.cooldowns)) b.cooldowns[k] = b.t + 5; const mine = b.arena.sites.filter((s) => s.owner === 0).reduce((n, s) => n + s.troops, 0); b.arena.sites.find((s) => s.owner !== 0).troops += mine * 2; window.__hd.loseBattle(); });
+      await t.waitFor(() => !!document.querySelector('.results-card')?.getClientRects().length, 15000);
+      await sleep(700);
+      const words = await p.eval(() => document.querySelector('.results-card').textContent);
+      const why = (words.match(/They were more: .*? troops against your .*?\. Fortifications[^.]*\./) || [''])[0];
+      ok(why !== '' && /General would lead/.test(why) === !led, say(`lost${led ? ' under a General' : ''}: "${why || words.slice(0, 160)}"`));
+      await t.clickSel('.results-action', 'Back to Map');
+      await t.waitFor(() => window.__hd.scene === 'world', 10000);
+      await sleep(900);
+    }
+    ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+  } finally {
+    allErrors.push(...t.unexpected());
+    await p.close();
+  }
+}
+
 async function hints(open, BASE, ok, sleep, allErrors) {
   const t = await begin(open, `${BASE}/index.html?dev=1&seed=7`, { width: 390, height: 844, mobile: true }, sleep);
   const p = t.page;
@@ -923,6 +1007,6 @@ export async function mapPanelChecks({ launch, BASE, ok, sleep, allErrors }) {
   const only = process.env.PANELS_ONLY ? process.env.PANELS_ONLY.split(',') : null;
   const wanted = (parts) => parts.filter((part) => !only || only.includes(part.name)).map((part) => part(open, BASE, ok, sleep, allErrors));
   await Promise.all(wanted([desktop, realm, phone]));
-  await Promise.all(wanted([defeat, hints]));
+  await Promise.all(wanted([defeat, hints, calloff]));
   await Promise.all(wanted([lessons]));
 }

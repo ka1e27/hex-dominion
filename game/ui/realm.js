@@ -38,7 +38,7 @@ const STAT_ROWS = [
 /**
  * @param {{ onFoundDynasty?: () => void, onSaveMap?: () => void, onWatch?: () => void, onClose?: () => void }} [callbacks]
  */
-export function createRealm({ onFoundDynasty, onSaveMap, onWatch, onClose, onBuyLegacy, onOpenDraft } = {}) {
+export function createRealm({ onFoundDynasty, onSaveMap, onWatch, onClose, onBuyLegacy, onOpenDraft, beside } = {}) {
   const statEls = new Map();
   const statsGrid = h('div.realm-stats-grid', {},
     ...STAT_ROWS.map(([key, iconName, label]) => {
@@ -132,7 +132,7 @@ export function createRealm({ onFoundDynasty, onSaveMap, onWatch, onClose, onBuy
     bodyEl,
   );
 
-  watchDialog(el, { onEscape: () => onClose?.() });
+  watchDialog(el, { onEscape: () => onClose?.(), beside });
   // opened with the continent won: start at the top, where Found a Dynasty is (a scroll left from an earlier visit hid it)
   if (typeof MutationObserver === 'function') {
     new MutationObserver(() => { if (!el.hidden && el.classList.contains('is-dynasty-ready')) bodyEl.scrollTop = 0; }).observe(el, { attributes: true, attributeFilter: ['hidden'] });

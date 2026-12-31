@@ -19,6 +19,7 @@ import {
 import { rallyForNothing } from '../battle/powers.js';
 import { tileAt } from '../battle/runtime.js';
 import { siteKindName } from '../battle/features.js';
+import { powerCooldown, bulwarkSec } from '../battle/powerLevels.js';
 import { PLAYER_OWNER, FREE_FOLK_OWNER } from '../battle/owner.js';
 import { hexRadiusToWorld } from '../battle/geom.js';
 import {
@@ -34,7 +35,7 @@ import {
   trackerOf, evaluateBattle, crownBonus, swiftDeadlineSec, getCrowns,
 } from '../meta/crowns.js';
 import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
-import { defeatTip, afterActionLine, idlePowersLine } from '../app/defeatTip.js';
+import { defeatTip, afterActionLine, idlePowersLine, lostDefenseLine } from '../app/defeatTip.js';
 import { createMoments } from '../app/tutorialRules.js';
 import { chanceWords } from '../app/chanceWords.js';
 import { costliestSite } from '../battle/casualties.js';
@@ -65,6 +66,7 @@ import { createArenaOwnership } from './arenaOwnership.js';
 import { createBattleFeatures, abilityStill } from './battleFeatures.js';
 import { createBattleAshen } from './battleAshen.js';
 import { createBattleSea } from './battleSea.js';
+import { createBattleStrike } from './battleStrike.js';
 import { createBattleThrone } from './battleThrone.js'; // PLAN-PHASE13: the Throne of Ages
 import { drawSeaLane } from '../render/seaMarks.js';
 import { createBattleBoons } from './battleBoons.js';
@@ -254,8 +256,7 @@ export function createBattleScene(services) {
   }
 
   function cooldownSeconds(id, level) {
-    const cfg = POWERS[id];
-    return cfg.cooldown * (POWERS.cooldownPerLevel ** (level - 1)) * battle.player.cooldownMult;
+    return powerCooldown(id, level) * battle.player.cooldownMult;
   }
 
   function siteScreenPos(site) {
@@ -284,6 +285,11 @@ export function createBattleScene(services) {
     ctx, camera, renderer, sfx, ui, reduceMotion, siteWorldPos, tutorial, getState: () => container.get().state,
     leaderLine: (d) => services.leaderLine?.({ ...d, faction: world.factions[d.faction] }),
   });
+  // PLAN-PHASE23 23F: the Free Folk's one answer to your first capture (scenes/battleStrike.js)
+  const strike = createBattleStrike({
+    renderer, sfx, siteWorldPos, siteName: (site) => siteKindName(site), getState: () => container.get().state,
+    leaderLine: (d) => services.leaderLine?.({ ...d, faction: world.factions[d.faction] }),
+  });
 
   // --- fx / sfx event routing (INTEGRATION-NOTES event mapping) ---------------------
   function handleEvent(ev, nowMs) {
@@ -292,6 +298,7 @@ export function createBattleScene(services) {
     if (ashen.onEvent(ev, nowMs)) return;
     if (seaFx.onEvent(ev, nowMs)) return;
     if (boonFx.onEvent(ev, nowMs)) return;
+    if (strike.onEvent(ev)) return;
     if (feat.onEvent(ev, nowMs)) return;
     switch (ev.type) {
       case 'send': {
@@ -416,8 +423,7 @@ export function createBattleScene(services) {
       if (ev.owner === PLAYER_OWNER) tutorial.notify('firestorm');
     } else if (ev.power === 'bulwark') {
       const level = battle.player.powers.bulwark;
-      const duration = POWERS.bulwark.duration + POWERS.bulwark.durationPerLevel * (level - 1);
-      fx.spawn('shield', ev.x, ev.y, { duration });
+      fx.spawn('shield', ev.x, ev.y, { duration: bulwarkSec(level) });
       sfx.play('bulwark');
       if (ev.owner === PLAYER_OWNER) tutorial.notify('bulwark');
     } else if (ev.power === 'march') {
@@ -605,7 +611,7 @@ export function createBattleScene(services) {
       // the reward is paid on Continue (app/battles.js finish -> defenseReward); the card shows what it will be
       ui.results.update(lastResult === 'win'
         ? { result: 'defended', regionName: region.name, reward: Math.round(defenseGold(state, world, regionId)), durationSec: battle.stats.durationSec, troopsLost: battle.stats.lost, troopsKilled: battle.stats.killed }
-        : { result: 'occupied', regionName: region.name, occupier: theAttacker(), durationSec: battle.stats.durationSec, tip: end ? `${region.name} is occupied by ${theAttacker()}. ${end}` : undefined });
+        : { result: 'occupied', regionName: region.name, occupier: theAttacker(), durationSec: battle.stats.durationSec, tip: end ? `${region.name} is occupied by ${theAttacker()}. ${end}` : undefined, idle: lostDefenseLine(battle, usablePower, { led: run.commander != null }) });
       ui.results.el.hidden = false;
       ui.battleHud.el.hidden = true;
       if (helpBtn) helpBtn.hidden = true;
@@ -691,7 +697,7 @@ export function createBattleScene(services) {
       const out = manager.finish(id); // defenseReward: the gold, the militia drain, the region's cooldown (a Duel: duelReward's Renown); the Champion's eye
       const go = () => leave(() => {
         continuing = false;
-        goto.world({ cameFromBattle: true });
+        goto.world({ cameFromBattle: true, regionId });
         if (out && out.kind === 'duel') { if (out.renown > 0) ui.toasts.update({ type: 'success', icon: 'laurel', message: `Duel won at ${world.regions[out.regionId].name}: +${out.renown} Renown` }); services.autosave.save(); return; }
         if (out && out.reward && out.reward.gold > 0) ui.toasts.update({ type: 'success', icon: 'coin', message: `${world.regions[out.regionId].name} held: +${Math.round(out.reward.gold)} gold` });
         services.autosave.save();
@@ -703,9 +709,10 @@ export function createBattleScene(services) {
     const out = manager.finish(id, { crownResult });
     const go = () => leave(() => {
       continuing = false;
-      if (!out) { goto.world({ cameFromBattle: true }); return; }
+      if (!out) { goto.world({ cameFromBattle: true, regionId }); return; }
       goto.world({
         cameFromBattle: true,
+        regionId,
         conquered: {
           regionId: out.regionId, bounty: out.result.bounty + out.crownAward.bonusGold, beforeRevealed: out.beforeRevealed, oldOwner: out.oldOwner, frontierBefore: out.frontierBefore, decapitated: !!out.result.decapitated,
         },
@@ -725,7 +732,7 @@ export function createBattleScene(services) {
     if (run) manager.finish(run.id);
     const ch = container.get().state.challenge;
     if (ch && ch.done) { // that loss ended the challenge: no new battle, its result card waits on the map
-      leave(() => { goto.world({ cameFromBattle: true }); services.autosave.save(); });
+      leave(() => { goto.world({ cameFromBattle: true, regionId }); services.autosave.save(); });
       return;
     }
     startBattle(regionId, { skipIntro: true, commander: retryCommander(prev) });
@@ -741,7 +748,7 @@ export function createBattleScene(services) {
     if (leaving) return;
     leave(() => {
       if (run) manager.finish(run.id); // a lost or retreated attack: its commander's wound and XP, the streak, the Boons' price; the run is removed
-      goto.world({ cameFromBattle: true });
+      goto.world({ cameFromBattle: true, regionId });
       services.autosave.save();
     });
   }
@@ -750,6 +757,15 @@ export function createBattleScene(services) {
     if (!battle || battle.result || phase !== 'live') return;
     // a confirmed retreat goes out at once: under the player's own pause it waited, unannounced, for the resume (PLAN-PHASE17 17J)
     if (paused) togglePause();
+    if (manager.callOff(run.id)) {
+      const name = world.regions[regionId].name;
+      leave(() => {
+        goto.world({ cameFromBattle: true, regionId });
+        ui.toasts.update({ type: 'info', icon: 'flag', message: `The attack on ${name} is called off. Nothing is lost.`, now: true });
+        services.autosave.save();
+      });
+      return;
+    }
     manager.retreat(run.id);
   }
 
@@ -1203,7 +1219,7 @@ export function createBattleScene(services) {
     const name = world.regions[regionId].name;
     leave(() => {
       manager.focus(null);
-      goto.world({ cameFromBattle: true, fromBattleView: true });
+      goto.world({ cameFromBattle: true, regionId, fromBattleView: true });
       ui.toasts.update({ id: 'battle-running', type: 'info', icon: 'sword', message: `The battle for ${name} goes on: your commander leads it. Pick it in the tray to return.`, duration: 3600 });
     });
   }
@@ -1411,6 +1427,8 @@ export function createBattleScene(services) {
         ? { title: 'Yield the duel?', body: 'You yield to the champion. A duel costs nothing: the region stays yours.', action: 'Yield' }
         : isDefense()
         ? { title: `Abandon ${world.regions[regionId].name}?`, body: `${world.regions[regionId].name} falls to ${theAttacker()}${challengeEnd() ? `. ${challengeEnd()}` : ': it is occupied until you retake it. Its fortifications fight for them meanwhile, its Works stand idle.'}`, action: 'Abandon it' }
+        : manager.canCallOff(run.id)
+        ? { title: 'Call the attack off?', body: 'Nobody has marched yet, so nothing is lost.', action: 'Call it off' }
         : { title: 'Retreat?', body: attackRetreatBody(), action: 'Retreat' },
       sendFraction,
       speed,
@@ -1517,6 +1535,7 @@ export function createBattleScene(services) {
       telegraph: !!feat.anchors().telegraph,
       borrowTelegraph: !!throne.anchors().telegraph, // PLAN-PHASE13: U2, the Usurper's first borrowed weapon
       bulwarkUnlocked: usablePower('bulwark'),
+      strikeBack: !!strike.target(), // PLAN-PHASE23: V6, the Free Folk keep's men are on their way
       features: FEATURES,
     };
   }
@@ -1544,6 +1563,7 @@ export function createBattleScene(services) {
         if (!feat.anchors().telegraph) return null;
         return { target: { find: () => powerBtnEl('bulwark') }, prefer: 'above', key: 'telegraph' };
       }
+      case 'strike': return strike.target() ? { target: { get: () => siteBoxOf(strike.target()) }, key: 'strike' } : null;
       case 'enemyKeep': return { target: { get: () => siteBoxOf(enemyKeepSite()) } };
       case 'borrow': { // PLAN-PHASE13 (U2): the borrowed weapon's warning ring
         if (!throne.anchors().telegraph) return null;
@@ -1591,7 +1611,11 @@ export function createBattleScene(services) {
           key: 'sel',
         };
       }
-      case 'supply': return { target: { find: () => ui.battleHud.el.querySelector('.battle-auto') }, prefer: 'above' };
+      case 'supply': {
+        // stage 1: the Auto button; stage 2 (Auto on): a settlement of yours to drag from (PLAN-PHASE23 23E: it went on asking for what was done)
+        if (autoMode) return campSite() ? { target: { get: () => siteBoxOf(campSite()) }, key: 'autoOn', aim: true } : null;
+        return { target: { find: () => ui.battleHud.el.querySelector('.battle-auto') }, prefer: 'above', key: 'button' };
+      }
       case 'blocked': return { target: { get: () => siteBoxOf(blockedSite()) }, key: 'blocked' };
       case 'ability': return ui.battleHud.abilityButton() ? { target: { find: () => ui.battleHud.abilityButton() }, prefer: 'above', key: 'ability' } : null;
       case 'raidGo': return raidGoButton() ? { target: { find: () => raidGoButton() }, prefer: 'below', key: 'raidGo' } : null;
@@ -2176,6 +2200,7 @@ export function createBattleScene(services) {
     feat.reset(battle, world, regionId);
     numbers.reset();
     ashen.reset(battle);
+    strike.reset(battle);
     seaFx.reset(battle);
     throne.reset(battle);
     boonFx.reset(battle);
@@ -2296,7 +2321,8 @@ export function createBattleScene(services) {
     try { card = difficulty(state, world, regionId, { commander }); } catch { card = null; }
     run = manager.start({ kind: 'attack', regionId, battle, commander, labelAtAttack: card && card.label, powerAtAttack: card && card.power }); // the manager owns it (state.battles); it also starts the crowns tracker
     if (!run) throw new Error('the battle could not start (too many battles, or this region is already being fought over)');
-    calmUnrest(state, regionId); // PLAN-PHASE11b: attacking the region in Unrest calms it (the thinned garrisons above are what this fight meets)
+    const stirred = calmUnrest(state, regionId); // PLAN-PHASE11b: attacking the region in Unrest calms it (the thinned garrisons above are what this fight meets)
+    if (stirred != null) run.stirred = stirred; // (for an attack that is called off)
     manager.focus(run.id);
     voice.resetBattle(); // every leader trigger may speak again
     setupView(opts);

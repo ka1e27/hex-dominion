@@ -613,6 +613,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       // Pause, then Retreat: the confirmation names the wound, and the retreat goes out at once
       ok(await c.clickSel('.battle-pause'), 'robust 5: Pause');
       ok(await c.waitFor(() => window.__hd.battles.paused === true, 3000), 'robust 5: (control) the battles are paused');
+      await c.page.eval(() => { window.__hd.battle.stats.sent += 1; }); // (somebody has marched: before that it is called off, and costs nothing)
       ok(await c.clickSel('.battle-retreat'), 'robust 5: Retreat');
       ok(await c.waitFor(() => /will be wounded, as in a defeat/.test((document.querySelector('.modal-panel') || {}).textContent || ''), 3000), "robust 5: the Retreat confirmation names the General's wound");
       ok(await c.clickSel('.modal-actions .btn-danger'), 'robust 5: the retreat confirmed');

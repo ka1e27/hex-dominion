@@ -123,6 +123,15 @@ export const LEADERS = Object.freeze({
   7: USURPER_LEADER,
 });
 
+/** The Reeve when the Free Folk strike back (PLAN-PHASE23 23F; scenes/battleStrike.js): a moment of theirs alone, like the Usurper's THRONE_LINES. */
+export const STRIKE_BACK_LINES = Object.freeze([
+  "That's our barn you're standing in. Lads? Fetch the big forks.",
+  'Ring the bell! We are going to go and get it back!',
+  "We don't like a fuss. You have made a fuss.",
+  'Right. Everyone who owns a pitchfork, with me. And Gran.',
+  "You can't just take things! Come on, let's go and take it back.",
+]);
+
 /**
  * LEADER_LINES[factionId][trigger] -> 4 to 6 lines.
  * Crimson boasts and threatens. Violet warns in omens. Amber jeers. Free Folk grumble.

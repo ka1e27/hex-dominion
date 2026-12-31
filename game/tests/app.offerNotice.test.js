@@ -6,6 +6,7 @@ import { createEventsLoop } from '../app/eventsLoop.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { pendingEvent } from '../meta/events.js';
+import { EVENTS } from '../config/events.js';
 
 const world = generateWorld(5);
 
@@ -14,12 +15,13 @@ function setup(gold = 1e6) {
   for (const r of world.regions) if (r.tier <= 2) { state.owner[r.id] = 0; state.conqueredAt[r.id] = 0; }
   state.battles = [];
   state.gold = gold;
+  const at = { battle: false };
   const said = []; // every notice, in the order they were posted
   const up = new Set();
   const ui = { toasts: { update: (t) => { said.push(t); if (t.id) up.add(t.id); }, dismissId: (id) => up.delete(id), has: (id) => up.has(id) } };
   const manager = { list: () => [], busy: () => ({ regions: new Set(), sites: new Set() }) };
-  const loop = createEventsLoop({ getState: () => state, getWorld: () => world, manager, ui, services: {}, isActive: () => true });
-  return { state, loop, said, last: () => said[said.length - 1], offered: () => up.has('world-event'), close: () => up.delete('world-event') };
+  const loop = createEventsLoop({ getState: () => state, getWorld: () => world, manager, ui, services: {}, isActive: () => true, inBattle: () => at.battle });
+  return { at, state, loop, said, last: () => said[said.length - 1], offered: () => up.has('world-event'), close: () => up.delete('world-event') };
 }
 
 const ANSWERS = [
@@ -106,4 +108,57 @@ test('the Harvest offer comes back after "The festival costs ... gold", unless t
   d.close();
   seconds(d.loop, 4);
   assert.equal(d.offered(), false, 'nor does it bring back another offer that was closed meanwhile');
+});
+
+// PLAN-PHASE23 23E: a merchant's offer lay over the top of a phone's battle for its whole 90 s.
+test('an open offer leaves the screen for a battle, waits with its time standing still, and is back with the map', () => {
+  const { at, state, loop, offered, last } = setup();
+  const ev = loop.devOffer('merchant');
+  loop.tick(1);
+  assert.ok(offered());
+  const left = ev.expiresAt - state.worldEvents.activeSec;
+  at.battle = true;
+  for (let i = 0; i < 300; i++) { loop.tick(1); assert.ok(!offered(), 'nothing of it over the battle'); }
+  assert.equal(pendingEvent(state), ev, 'it has not run out');
+  assert.ok(Math.abs(ev.expiresAt - state.worldEvents.activeSec - left) < 1e-6, `${left} s were left, and still are`);
+  at.battle = false;
+  loop.tick(0.1);
+  assert.ok(offered());
+  assert.match(last().message, new RegExp(` ${Math.ceil(left - 0.1)} s\\.$`));
+  for (let i = 0; i < left + 1; i++) loop.tick(1);
+  assert.equal(pendingEvent(state), null, 'and runs out on the map');
+});
+
+test('an offer the player had closed stays closed after a battle; the news of a Plague may stand over one', () => {
+  const { at, state, loop, offered, close } = setup();
+  loop.devOffer('merchant');
+  loop.tick(1);
+  close();
+  loop.tick(1);
+  at.battle = true;
+  loop.tick(1);
+  at.battle = false;
+  loop.tick(1);
+  assert.ok(pendingEvent(state) && !offered());
+  const two = setup();
+  two.loop.devOffer('plague');
+  two.at.battle = true;
+  two.loop.tick(1);
+  assert.ok(two.offered(), 'it is one line, and goes by itself');
+});
+
+test('an offer that falls due during a battle comes a moment after the map is back', () => {
+  const { at, state, loop, offered } = setup();
+  loop.tick(0);
+  const e = state.worldEvents;
+  e.activeSec = EVENTS.graceSec + 10;
+  e.nextAt = e.activeSec + 5;
+  at.battle = true;
+  for (let i = 0; i < 60; i++) loop.tick(1);
+  assert.equal(pendingEvent(state), null, 'none during the battle');
+  at.battle = false;
+  for (let i = 1; i < EVENTS.afterBattleSec; i++) loop.tick(1);
+  assert.ok(!pendingEvent(state), 'not in the same moment as what the battle brought');
+  loop.tick(1);
+  assert.ok(pendingEvent(state) && offered());
 });

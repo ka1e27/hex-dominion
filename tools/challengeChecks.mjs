@@ -432,6 +432,7 @@ async function retryCountsInDaily(open, BASE, ok, sleep, allErrors) {
       await sleep(500);
       const last = i > goal.max;
       await q(() => { const s = window.__hd.state; s.streak = { v: 1, count: 2, lastAt: s.frontier.activeSec, best: 2 }; }); // (two in a row: there is a streak to end)
+      await q(() => { window.__hd.battle.stats.sent += 1; }); // (somebody has marched: before that it is called off, and costs nothing)
       ok(await t.clickSel('.battle-retreat'), tag(`retreat ${i}: a press on Retreat`));
       ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag(`retreat ${i}: it asks`));
       await sleep(400);
@@ -541,6 +542,7 @@ async function panelsInside(open, BASE, ok, sleep, allErrors) {
     await q(() => window.__hd.startBattle(window.__hd.challengeNext()));
     ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000), tag('an attack runs'));
     await sleep(500);
+    await q(() => { window.__hd.battle.stats.sent += 1; }); // (somebody has marched: before that it is called off, and costs nothing)
     ok(await t.clickSel('.battle-retreat'), tag('a press on its Retreat'));
     ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag('it asks'));
     await sleep(400);
@@ -649,6 +651,7 @@ async function withoutGold(open, BASE, ok, sleep, allErrors) {
     await q((i) => window.__hd.startBattle(i), next);
     ok(await live(), tag('an attack runs'));
     await sleep(500);
+    await q(() => { window.__hd.battle.stats.sent += 1; }); // (somebody has marched: before that it is called off, and costs nothing)
     ok(await t.clickSel('.battle-retreat'), tag('a press on its Retreat'));
     ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag('it asks'));
     await sleep(400);
@@ -697,6 +700,7 @@ async function withoutGold(open, BASE, ok, sleep, allErrors) {
     await q(() => window.__hd.startBattle(window.__hd.challengeNext()));
     ok(await live(), tag('one more attack'));
     await sleep(500);
+    await q(() => { window.__hd.battle.stats.sent += 1; }); // (somebody has marched: before that it is called off, and costs nothing)
     ok(await t.clickSel('.battle-retreat'), tag('a press on its Retreat'));
     ok(await t.waitFor(() => !!document.querySelector('.modal-panel'), 3000), tag('it asks'));
     await sleep(400);

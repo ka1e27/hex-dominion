@@ -21,22 +21,17 @@
 // its own baseCost/growth/magnitude exactly as before for every caller.
 
 import { POWERS } from '../config/battle.js';
+import { powerCooldown, rallyShare, firestormDamage, bulwarkSec, marchSec, marchMult, levyTroops } from '../battle/powerLevels.js';
 import { UPGRADE_TUNING, ECONOMY, upgradeCostRamp } from '../config/meta.js';
 
 function pct(magnitude, level) {
   return `${Math.round(magnitude * level * 100)}%`;
 }
 
-function cooldownAt(powerId, level) {
-  const base = POWERS[powerId].cooldown;
-  if (level <= 1) return base;
-  return base * Math.pow(POWERS.cooldownPerLevel, level - 1);
-}
-
 const tenths = (v) => Math.round(v * 10) / 10; // half a second more is said: "for 7s -> for 7s" sold nothing
 function powerEffectText(powerId, level, describe) {
   if (level < 1) return 'Locked';
-  return `${describe(level)} · ${tenths(cooldownAt(powerId, level))}s cooldown`;
+  return `${describe(level)} · ${tenths(powerCooldown(powerId, level))}s cooldown`;
 }
 
 /** @typedef {{ id: string, tab: 'army'|'realm'|'powers', name: string, icon: string,
@@ -105,35 +100,35 @@ export const UPGRADES = Object.freeze({
     desc: 'Every settlement you own sends reinforcements at once.',
     ...UPGRADE_TUNING.rally, startLevel: 1,
     effectText: (level) => powerEffectText('rally', level,
-      (l) => `Send ${Math.round(POWERS.rally.share * 100)}% from every settlement`),
+      (l) => `Send ${Math.round(rallyShare(l) * 1000) / 10}% from every settlement`),
   },
   firestorm: {
     id: 'firestorm', tab: 'powers', name: 'Firestorm', icon: 'flame',
     desc: 'Rain fire on a hex, hurting every squad and garrison inside.',
     ...UPGRADE_TUNING.firestorm,
     effectText: (level) => powerEffectText('firestorm', level,
-      (l) => `−${Math.round(POWERS.firestorm.damage + POWERS.firestorm.damagePerLevel * (l - 1))} troops in blast`),
+      (l) => `−${Math.round(firestormDamage(l))} troops in blast`),
   },
   bulwark: {
     id: 'bulwark', tab: 'powers', name: 'Bulwark', icon: 'shield',
     desc: 'Brace a settlement behind a wall of shields.',
     ...UPGRADE_TUNING.bulwark,
     effectText: (level) => powerEffectText('bulwark', level,
-      (l) => `Defence ×${POWERS.bulwark.mult} for ${Math.round(POWERS.bulwark.duration + POWERS.bulwark.durationPerLevel * (l - 1))}s`),
+      (l) => `Defence ×${POWERS.bulwark.mult} for ${Math.round(bulwarkSec(l))}s`),
   },
   march: {
     id: 'march', tab: 'powers', name: 'Forced March', icon: 'boot',
     desc: 'Every squad on the field doubles its pace.',
     ...UPGRADE_TUNING.march,
     effectText: (level) => powerEffectText('march', level,
-      (l) => `Speed ×${POWERS.march.mult} for ${tenths(POWERS.march.duration + POWERS.march.durationPerLevel * (l - 1))}s`),
+      (l) => `Speed ×${Math.round(marchMult(l) * 100) / 100} for ${tenths(marchSec(l))}s`),
   },
   levy: {
     id: 'levy', tab: 'powers', name: 'Levy', icon: 'bell',
     desc: 'Ring every bell in the realm and swell every garrison.',
     ...UPGRADE_TUNING.levy,
     effectText: (level) => powerEffectText('levy', level,
-      (l) => `+${Math.round(POWERS.levy.troops + POWERS.levy.troopsPerLevel * (l - 1))} troops at every settlement`),
+      (l) => `+${Math.round(levyTroops(l))} troops at every settlement`),
   },
 });
 

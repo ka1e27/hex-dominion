@@ -35,3 +35,86 @@ card says, one press instead of many, and it helps most whoever needs it most. M
 - **Found on the way:** the hints and the pause's "Stuck?" line named powers under Iron Will and on Holy Ground, where there are none. They ask the same question as the buttons now (`usablePower`).
 - The guide says both: "Sending troops" has a line on attacking from several settlements, "Powers" that they decide most battles.
 - Tests: ui.hints (every power has its lesson, their order, their moments), app.defeatTip, ui.challengePanels, app.pacer; the hint tour (`tools/hints.mjs`) plays a third battle with all five powers bought and follows each hint.
+
+## 23C. What two fresh critics found
+One played the first hour on a phone, the other the middle and the late game. Each finding was looked for in the running game or measured before anything was built.
+- "The deep battles begin with one to two minutes in which nothing can be done", "after the first evening every farmers' region is the same": 23D and 23F.
+- "Late in a dynasty the powers are a drum roll": 23G.
+- What the first hour showed on the phone: 23E.
+
+## 23D. Garrisons start full, never overfull
+**Measured** (six worlds, dynasties 1 to 7, 1,686 fights): a garrison grew by the same share with every step away from the first village, whatever its settlement can hold. In the deep regions it started at 8 to 19 times its cap and had to bleed
+down to it before any attack made sense: in a capital 37,800 troops stood on the field at the start, the player's first attack came after 97 s of a fight of 281 s.
+
+**The rule** (`battle/garrison.js`, one for the arena, the Scout report and the region card): garrisons grow with depth until they are full, and never start fuller than their settlement can hold. A capital starts with 4,460 troops, the
+first attack comes after 45 s, the fight takes 199 s. What a cut or a raise does to a garrison (Sabotage, Plague, a holy guard, the Kingslayer's keep) counts after the cap: a cut is always felt.
+- That made the deep regions easier in the plain sense, so their settlements hold more with each step (`ENEMY_SCALING.capPerDepth` 1.1 to 1.3; the war bands of a raid keep 1.1). It was set by the length of a campaign, not by the odds.
+- The special battles keep their shape: a risen barrow's troops, the Throne's own caps. A battle saved before this rule goes on as it was: its Risings are counted from what the keep holds, not from the overfull garrison it began with.
+- One place keeps the old start: the raider's own settlements that lie beside a region under attack (`battle/defenseArena.js`), because raids keep all their numbers.
+- Gone with it: four constants that estimated how much of an overfull garrison "really counted" when it was cut.
+- **The odds were fitted anew** to 110,797 fights on the new rules (23D, 23F and 23G together; 72 worlds, dynasties 1 to 7, the Crown, Ascension). On worlds the fit had not seen, 3 of 158 kinds of fight are off target; with the old numbers it was
+  7 to 17 of about 155 for each twelve worlds. Easy is won 94 % (the card says 95), Fair 74 (74), Hard 49 (49), Deadly 15 (16).
+
+| eight worlds, a patient player | D1 | D2 | D3 | D4 |
+|---|---|---|---|---|
+| before: hours (median), battles, won | 1.12 h, 31, 93 % | 1.38 h, 32, 92 % | 1.36 h, 32, 95 % | 1.40 h, 32, 97 % |
+| now | 0.98 h, 30, 94 % | 1.19 h, 31, 93 % | 1.19 h, 32, 96 % | 1.27 h, 31, 98 % |
+
+As many battles, won as often, in about a tenth less time: what is gone is the waiting for overfull garrisons to drain.
+- **The Swift crown's times were measured again** (`game/config/crowns.js`): shorter fights had made it a gift at capitals (72 % instead of 33 % for the bot). Tiers 3 to 5 now 1:55 (was 2:16), deeper 2:10 (2:44), capitals 2:55 (3:27): about half again.
+
+## 23E. What a newcomer's first hour stumbled over
+A fresh player (an agent that knew nothing of the code) played the first hour on a phone. Each finding was reproduced first; these were real:
+
+1. **The map's home view hid the odds.** From about the seventh region on, the view that shows the whole realm is zoomed out past the point where the regions' signs (label, odds) are drawn: 74 of 96 views with 7 to 14 regions, and all 155 with
+   15 or more, on every phone and on a tablet upright. Now the home view never goes below that zoom (`SIGN_ZOOM`): a realm too wide for the screen is shown around the region just fought for (else the one won last), with as many attackable
+   regions as fit. Over twelve worlds: 5.5 to 8.1 attackable regions in view, never none, on every screen size; on a computer nothing changed. The whole realm is a pinch or "Watch your conquest" away.
+2. **The supply-line hint stopped half way.** Once Auto was switched on it still said "switch on Auto". It now says what comes next: drag from a settlement of yours to a target.
+3. **A press on the gold bar's buttons under an open panel only closed the panel.** It now closes the panel and does what the button says, with one press. Everything else beside a panel still only closes it.
+4. **A merchant's or a wanderer's offer came over a battle** and covered 366x126 px of a phone for up to 90 s. Offers now wait for the map (6 s after the battle ends), their time standing still meanwhile. A raid's notice stays: it is urgent.
+5. **An attack begun by mistake cost a defeat** (streak, wounded General). While nobody has marched and no power was used, Retreat now reads "Call the attack off?", and nothing is lost; a region in Unrest, which an attack calms, goes on thinning as it was.
+6. **"Region lost" did not say why.** The card now names the powers that stood unused all along or, if they were used, attackers who were plainly more (by 15 %), with what helps next time (a General only if none led).
+7. **"Win a battle to choose your first Boon"** was not true of an Easy win. It says "a battle marked Fair or harder".
+
+Looked at and left: a green forecast can still fail when reinforcements arrive (it says what happens now); a region lost costs its income until it is retaken, nothing more (by design); the first raid came at 32 minutes instead of 22 to 25,
+because the clock counts only the time the game is on the screen. "Idle income is small beside the bounties": over a played first dynasty it is 30 % of all gold (248K of 828K), in the second 43 %
+(296K of 692K), before anything earned while away; bounties are meant to pay for the next step (51 s of income each), so nothing was changed.
+
+## 23F. The Free Folk strike back
+**Measured:** in the first dynasty a passive region is won by whoever keeps sending; nothing the player owns is ever in danger there, so holding a settlement, Bulwark and reinforcing are first needed against the first rival.
+
+**The rule** (`battle/strikeBack.js`, `STRIKE_BACK`): from the second ring on, five seconds after the player takes the first settlement, the keep calls its men to arms, and three seconds later half of them march on the weakest settlement the
+player took. Once a battle. Storm the keep in time and nobody marches; while they are out the keep stands half empty. The player sees "To arms!" over the keep, hears a horn, a Reeve says a line, and the first time a hint says both answers.
+- Measured on the real code (six worlds, the same fights before and after): a careful player wins 62 to 60 % of 98 fights in the first dynasty and 52 to 51 % of 106 in the second, in the same time. A beginner who sends from several
+  settlements and uses powers wins 92 % of the 52 fights a person would pick, as before; without powers 17 to 25 % (the keep stands half empty). A settlement of the player's is lost at least once in 65 to 88 % of the battles instead of
+  17 to 44 %.
+- The region's card and the Codex say it ("The Free Folk strike back once").
+- **Found on the way:** the lines a leader says inside a battle did not listen to "Leader voices: off", and could come over a hint. Both are kept now, as on the map.
+
+## 23G. A power's wait stops at half; from there it grows stronger
+**Measured:** every power gets a level for each region of its resource and from the War Council, and each level shortened its wait by 4.5 % without end. By a dynasty's end the levels stand at 25 to 57: each power came back every 3 to 9
+seconds, Forced March and Bulwark never ended, and the last third of a dynasty was 14 casts and 19 orders a minute. The same army in slower hands (one cast every six seconds) won 75 % of those fights instead of 96 %, in 241 seconds instead of 143.
+
+**The rule** (`battle/powerLevels.js`, `POWERS.cooldownFloor`): the wait shrinks to half its base (level 15) and no further. From there a level makes the power stronger: Firestorm and Levy by what the shorter wait would have been worth, Forced
+March faster, Bulwark longer. Rally calls more of each settlement with every level from the first on (it had nothing but its wait to grow): half at first, 56 % at level 7,
+62 % at 15, 79 % at 57, never more than 85 %, so that it empties no settlement.
+
+| the same 63 fights of the last third | casts a minute | fast hands win | slow hands win |
+|---|---|---|---|
+| no floor | 14.0 | 94 % | 75 % |
+| **floor at a half** | 10.4 | 89 % | 83 % |
+| at 0.6 | 9.4 | 87 % | 79 % |
+| at 0.7 | 8.1 | 87 % | 79 % |
+
+## 23H. Something new in every dynasty
+**Measured** (eight worlds, seven dynasties): the first dynasty shows 19 to 24 new things (rivals, kinds of region, powers, ...), the second 3 to 5, the third to sixth 0 to 4; on seven of eight worlds the fifth had nothing new at all.
+Archipelagos were a roll of one in three at every founding from the third on, so about three players in ten had never seen the sea by the end of their fifth. The Crown of Ages, the end of the tale, was offered with the seventh, after more than six hours.
+
+- **The first archipelago comes for certain**, at the first founding that can have one (dynasty 3); whoever is past that without having toppled the Sea Kings gets it at the next founding. After it the roll decides, as before. Realms in progress keep
+  their maps (whether one is an archipelago is stored in the realm).
+- **The Crown is offered from dynasty 5.** Six worlds, each played on from the same realm at 5, 6 and 7: the computer's patient player topples the Usurper at the first try each time, after 1.4, 1.0 and 1.1 hours of that dynasty. After the Crown every
+  founding can take a level of Ascension, and each of the ten has a rule of its own: there is always something new from there on.
+
+**Looked at and left:** "the last third of a dynasty is a formality". True of the odds (six worlds on the final rules: every fight of it won, 90 to 100 % before it), but it is also the shortest third (10 to 16 minutes of a dynasty's 43 to 70 spent fighting) and a region in five gives up without a
+fight there. One great battle instead of the last ten would take away the gold, the Boons and the Generals of those capitals; not built.
+

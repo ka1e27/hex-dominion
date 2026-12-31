@@ -146,7 +146,7 @@ test('a challenge promises no Boon: the strip shows those it deals itself, and n
   const r = realm();
   try {
     r.state.stats.battlesWon = 2;
-    assert.deepEqual(r.boons.realmData().boonStrip, { owned: [], pending: false }, 'a realm: "Win a battle to choose your first Boon"');
+    assert.deepEqual(r.boons.realmData().boonStrip, { owned: [], pending: false }, 'a realm: "Win a battle marked Fair or harder to choose your first Boon"');
     r.state.challenge = { v: 1, kind: 'scenario', id: 'kingmaker' };
     assert.equal(r.boons.realmData().boonStrip, null, 'no Boon will come here');
     r.boons.devGrant(['engineers']);

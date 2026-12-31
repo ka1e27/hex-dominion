@@ -154,27 +154,46 @@ export function freeRect(viewW, viewH, { reserveCard = true, left = 0, right = v
  * NEAREST frontier regions, added while the framing stays readable (>= `minReadable` px per hex);
  * always at least the nearest frontier region, so there is something to attack in view. Distant
  * frontier regions of a big realm are simply left for the player to pan to.
+ * A realm too wide for the screen (on a phone from about five regions on) is not shown whole: below `floor` the signs that say how hard a region is
+ * are gone (labels.js SIGN_ZOOM) and most of an upright phone shows sea. Then the view is the part around `near`, with as many frontier regions as
+ * stay readable (PLAN-PHASE23 23E). With nothing left to attack it is the whole realm.
  * `first`: a region that comes before the nearest one (the one a new realm's first hint points at: on a phone held sideways it lay under the HUD).
+ * `near`: the region of the battle just fought; without one, the region won last.
  * @returns {{minX:number,minY:number,maxX:number,maxY:number}}
  */
 export const HEX_MARGIN = 1.4; // world units: one hex plus the height of what stands on it
 
-export function realmFraming(state, world, camera, rect, { minReadable = 18, padding = 24, maxZoom = 26, first = -1 } = {}) {
+export function realmFraming(state, world, camera, rect, { minReadable = 18, padding = 24, first = -1, near = -1, floor = 0 } = {}) {
   const owned = world.regions.filter((r) => state.owner[r.id] === PLAYER_FACTION);
   let b = unionBounds(owned.map((r) => r.bbox)) || world.regions[world.startRegion].bbox;
-  const cx = (b.minX + b.maxX) / 2;
-  const cy = (b.minY + b.maxY) / 2;
-  const far = (id) => (id === first ? -1 : Math.hypot(world.regions[id].centroid.x - cx, world.regions[id].centroid.y - cy));
-  const ids = frontier(state, world).sort((p, q) => far(p) - far(q));
   const zoomFor = (bounds) => frameInRect(camera, bounds, rect, { padding, maxZoom: 1e9 }).zoom;
-  ids.forEach((id, i) => {
-    const cand = unionBounds([b, world.regions[id].bbox]);
-    if (i === 0 || zoomFor(cand) >= minReadable) b = cand;
-  });
-  void maxZoom;
   // A region's bbox is its tile CENTRES: the outer hexes (a full hex wide, plus mountains and trees rising above
   // their tops) hang beyond it. Without this margin the frontier region's far edge sat on the screen edge on a phone.
-  return { minX: b.minX - HEX_MARGIN, minY: b.minY - HEX_MARGIN, maxX: b.maxX + HEX_MARGIN, maxY: b.maxY + HEX_MARGIN };
+  const grown = (r) => ({ minX: r.minX - HEX_MARGIN, minY: r.minY - HEX_MARGIN, maxX: r.maxX + HEX_MARGIN, maxY: r.maxY + HEX_MARGIN });
+  const byDistance = () => {
+    const cx = (b.minX + b.maxX) / 2;
+    const cy = (b.minY + b.maxY) / 2;
+    const far = (id) => (id === first ? -1 : Math.hypot(world.regions[id].centroid.x - cx, world.regions[id].centroid.y - cy));
+    return frontier(state, world).sort((p, q) => far(p) - far(q));
+  };
+  let ids = byDistance();
+  const tooWide = ids.length > 0 && zoomFor(grown(unionBounds([b, world.regions[ids[0]].bbox]))) < floor;
+  if (tooWide) {
+    b = (world.regions[near] || wonLast(state, owned) || world.regions[world.startRegion]).bbox;
+    ids = byDistance();
+  }
+  ids.forEach((id, i) => {
+    const cand = unionBounds([b, world.regions[id].bbox]);
+    if (tooWide ? zoomFor(grown(cand)) >= floor : i === 0 || zoomFor(cand) >= minReadable) b = cand;
+    else if (i === 0) b = world.regions[id].bbox; // far from where the last battle was: show where the next one can be
+  });
+  return grown(b);
+}
+
+/** The player's region that was won last. */
+function wonLast(state, owned) {
+  const at = (r) => (state.conqueredAt && Number.isFinite(state.conqueredAt[r.id]) ? state.conqueredAt[r.id] : -Infinity);
+  return owned.reduce((best, r) => (!best || at(r) > at(best) ? r : best), null);
 }
 
 /**

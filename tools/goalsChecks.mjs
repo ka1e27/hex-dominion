@@ -176,6 +176,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag('a battle starts'));
     await sleep(800);
     // the Retreat confirm warns about the streak (a real press on Retreat, then "Stay")
+    await q(() => { window.__hd.battle.stats.sent += 1; }); // (somebody has marched: before that it is called off, and costs nothing)
     ok(await pressSel('.battle-retreat'), tag('a real press on Retreat'));
     ok(await t.waitFor(() => /conquest streak/i.test(document.querySelector('.modal-panel')?.textContent || ''), 3000), tag('the Retreat confirm warns about the streak'));
     await q(() => { const m = document.querySelector('.modal-panel'); const b = m && [...m.querySelectorAll('button')].find((x) => /stay|keep|cancel|not/i.test(x.textContent)); if (b) b.click(); else if (m) m.querySelector('.modal-close')?.click(); });

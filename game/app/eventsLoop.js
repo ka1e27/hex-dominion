@@ -27,10 +27,11 @@ const ICONS = { merchant: 'coin', plague: 'candle', duel: 'sword', deserters: 'f
 
 /**
  * @param {{ getState: () => object, getWorld: () => object, manager: object, ui: object, services: object, isActive: () => boolean,
- *   inTutorial?: () => boolean }} deps
+ *   inTutorial?: () => boolean, inBattle?: () => boolean }} deps  inBattle: a battle fills the screen; offers wait for the map (they covered a phone's battle for 90 s)
  */
-export function createEventsLoop({ getState, getWorld, manager, ui, services, isActive, inTutorial = () => false }) {
+export function createEventsLoop({ getState, getWorld, manager, ui, services, isActive, inTutorial = () => false, inBattle = () => false }) {
   let lastSec = -1;
+  let putAway = false; // an open offer's toast was taken down for a battle: it comes back with the map
   let closedId = null; // the offer whose toast the player closed with its x: its countdown stops re-opening it
   let backTimer = 0; // an offer comes back by itself once what it costs has been said
 
@@ -333,13 +334,20 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
     // Phase 10A: the FIRST world event is a new system: once its grace has run, its clock holds until the pacer gives it its turn (app/pacer.js)
     const pacer = services.pacer;
     if (pacer && !pacer.known('events') && !pacer.ready('events') && !pendingEvent(state) && ensureWorldEvents(state).activeSec + Math.max(0, dtSec || 0) >= EVENTS.graceSec) return; // (this tick may cross the grace)
-    const { offered, expired } = tickEvents(state, world, Date.now(), dtSec);
+    const hold = inBattle();
+    const { offered, expired } = tickEvents(state, world, Date.now(), dtSec, { hold });
     if (expired) {
       ui.toasts.dismissId?.(TOAST_ID);
       if (merchantModal) { merchantModal.destroy(); merchantModal = null; }
       if (expired.kind !== 'plague') ui.toasts.update({ type: 'info', icon: ICONS[expired.kind], message: { merchant: 'The merchant caravan moved on.', deserters: 'The deserters went their way.', harvest: 'The harvest was gathered without a festival.', shipwreck: 'The tide took the wreck back out to sea.' }[expired.kind] || 'The challenge lapsed.', duration: 2600 });
     }
     if (offered) onOffered(offered);
+    const open = pendingEvent(state);
+    if (hold) {
+      if (open && open.kind !== 'plague' && ui.toasts.has?.(TOAST_ID)) { putAway = true; ui.toasts.dismissId?.(TOAST_ID); }
+      return;
+    }
+    if (putAway) { putAway = false; if (open) toastOffer(open); }
     // the countdown in the offer's toast, once a second (only while the player has not closed it)
     const sec = Math.floor(ensureWorldEvents(state).activeSec);
     if (sec !== lastSec) {

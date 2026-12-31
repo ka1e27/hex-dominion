@@ -24,7 +24,7 @@ import {
 } from '../meta/crown.js';
 import { ascensionMods, maxAscensionChoice, cleanAscensionChoice, ascensionLegacyMult } from '../meta/ascension.js';
 import { ASCENSION } from '../config/ascension.js';
-import { USURPER_FACTION } from '../config/crown.js';
+import { CROWN, USURPER_FACTION } from '../config/crown.js';
 import { FACTIONS } from '../config/world.js';
 import { LEADER_LINES, LEADER_TRIGGERS, VOICE } from '../config/leaders.js';
 import { THRONE_LINES } from '../config/leadersUsurper.js';
@@ -85,10 +85,14 @@ function d6State(seed = 11) {
   return { s, w };
 }
 
-test('the Crown is offered from the dynasty-7 founding on, and founding honours it only then', () => {
+test('the Crown is offered from the founding of dynasty 5 on, and founding honours it only then', () => {
   const { s, w } = d6State();
+  assert.equal(CROWN.fromDynasty, 5, 'the end of the tale comes where the ordinary continents have nothing new left (PLAN-PHASE23 23H)');
   assert.equal(crownOfAgesAvailable(s), true);
-  assert.equal(crownOfAgesAvailable({ ...s, dynasty: { level: 5, stars: 0 } }), false);
+  const at = (level) => ({ ...s, dynasty: { level, stars: 0 } });
+  assert.equal(crownOfAgesAvailable(at(4)), true, 'the founding of dynasty 5');
+  assert.equal(foundDynasty(at(4), 777, undefined, w, { crownOfAges: true }).crownOfAges, true);
+  assert.equal(crownOfAgesAvailable(at(3)), false);
   assert.equal(crownOfAgesAvailable({ ...s, challenge: { kind: 'daily' } }), false);
   const next = foundDynasty(s, 777, undefined, w, { crownOfAges: true });
   assert.equal(next.crownOfAges, true);
@@ -98,7 +102,7 @@ test('the Crown is offered from the dynasty-7 founding on, and founding honours 
   const opts = worldOptsFor(next);
   assert.equal(opts.crownOfAges, true);
   assert.ok(generateWorld(777, opts).crown);
-  const early = foundDynasty({ ...s, dynasty: { level: 5, stars: 0 } }, 777, undefined, w, { crownOfAges: true });
+  const early = foundDynasty(at(3), 777, undefined, w, { crownOfAges: true });
   assert.equal(early.crownOfAges, false);
   // the save keeps it; an old save has none
   assert.equal(sanitizeSave(JSON.parse(JSON.stringify(next))).crownOfAges, true);
