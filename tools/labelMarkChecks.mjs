@@ -416,13 +416,17 @@ const WALL = async (short) => {
   const card = (st, id) => { const g = bestFreeGeneral(st, world, id, 'attack', Date.now()); return difficulty(st, world, id, { commander: commanderFor(st, g ? g.id : null) }); };
   const good = (st, id) => { const d = card(st, id); return d.surrender || d.label === 'Easy' || d.label === 'Fair'; };
   window.__card = (id) => card(state, id).label;
-  for (const u of ['recruitment', 'steel', 'armour', 'muster']) state.upgrades[u] = 0;
-  for (let k = 0; k < 30; k++) { const id = attackableFrontier(state, world).find((i) => good(state, i)); if (id == null) break; hd.conquerRegion(id); }
-  const ids = attackableFrontier(state, world);
   let best = null;
-  for (const id of ids) for (let thin = 0.02; thin < 0.4; thin += 0.01) {
-    const st = structuredClone(state); st.unrest = { idleSec: 0, target: id, thin: { [id]: thin }, toasted: true };
-    if (good(st, id)) { if (!best || thin < best.thin) best = { id, thin }; break; }
+  let ids = [];
+  for (window.__level ??= 0; window.__level < 9; window.__level++) { // an army that leaves a Hard region at the front (with none of the upgrades every one is Deadly, and thinned it reads Hard)
+    for (const u of ['recruitment', 'steel', 'armour', 'muster']) state.upgrades[u] = window.__level;
+    for (let k = 0; k < 30; k++) { const id = attackableFrontier(state, world).find((i) => good(state, i)); if (id == null) break; hd.conquerRegion(id); }
+    ids = attackableFrontier(state, world);
+    for (const id of ids) for (let thin = 0.02; thin < 0.4; thin += 0.01) {
+      const st = structuredClone(state); st.unrest = { idleSec: 0, target: id, thin: { [id]: thin }, toasted: true };
+      if (good(st, id)) { if (!best || thin < best.thin) best = { id, thin }; break; }
+    }
+    if (best) break;
   }
   if (!best) return null;
   state.unrest = { idleSec: short == null ? 80 : 95, target: short == null ? null : best.id, thin: short == null ? {} : { [best.id]: best.thin - short }, toasted: true };

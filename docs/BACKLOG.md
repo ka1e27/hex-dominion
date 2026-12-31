@@ -115,6 +115,11 @@ Each run plays differently, not just bigger. Every edict must pass `campaign.mjs
 
 - ~~**A region that has just beaten you**: its card says the same odds again.~~ Done in PLAN-PHASE18 18D: the region remembers, and its card says what the same attack would make of it.
 
+- **Muster is worth next to nothing in an attack, and "Best value" names it most often** (measured in PLAN-PHASE23, "What the upgrades are worth": +0.4 fights in a hundred for gold that wins +7 with Steel and +15 with Levy, while the card promises
+  +8.4). The card's Army Power (`estimatePower`, meta/progression.js) counts the troops an army starts with, and the ones it makes only through `growthExp`; a fit on 21,274 fights wants a tenth of Muster's troops at most, `growthExp` near 0.9, a
+  little for march speed (exponent 0.13) and about twice Levy's weight. Counting production the way the enemy's side does (start + growth x seconds) would say all of that with one number. It moves every odd: refit with
+  labelAudit / labelFit (about an hour), and look at the Challenges, whose cards read the raw ratio. Muster itself then needs something it is good for (its troops do raise the militia).
+
 ## Small polish (any round)
 - Haptics on capture/victory (`navigator.vibrate`, off under Reduce Motion).
 - Par-time ghost in the battle HUD.

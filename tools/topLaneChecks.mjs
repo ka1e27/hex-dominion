@@ -629,14 +629,6 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
     const auto = await q(() => ({ says: [...document.querySelectorAll('.toasts > .toast:not(.is-out)')].map((n) => n.querySelector('.toast-message').textContent).filter((m) => /^Auto/.test(m)), old: window.__hd.services.ui.toasts.has('refused') }));
     ok(auto.says.length === 1 && /^Auto off/.test(auto.says[0]) && (room || !auto.old), tag(`one notice, and it says how it stands now (${JSON.stringify(auto.says)})${room ? '' : '; the answer before it does not come back'}`));
     ok(await t.waitFor(() => !['refused', 'auto'].some((id) => window.__hd.services.ui.toasts.has(id)), 20000) && await t.waitFor((n) => document.querySelectorAll('.toasts > .toast.is-in:not(.is-out)').length === n, 8000, others.length), tag('and then the news is there again'));
-    // the same when it was a notice's own button that was pressed, with more news waiting
-    await emptied();
-    await q(() => { const hd = window.__hd; hd.state.gold = 0; hd.offerEvent('harvest'); });
-    for (const [id, words] of [['tl-a', 'Greenreach prospers'], ['tl-b', 'Winterborough prospers'], ['tl-c', 'Duskmere prospers']]) await notice(id, words);
-    await sleep(700);
-    ok(await t.clickSel('.toast[data-id="world-event"]:not(.is-out) .btn-primary'), tag('a festival is accepted without the gold for it'));
-    ok(await t.waitFor(() => !!document.querySelector('.toast[data-id="harvest-short"]:not(.is-out)'), 900), tag(`what it costs is said at once (${(await up3()).join(', ')})`));
-    await q(() => { const e = window.__hd.state.worldEvents.pending; if (e) window.__hd.services.events.answer(e.id, 'decline'); });
     if (!room) { // what asks for an answer against a clock comes before news that has waited longer
       await emptied();
       await raid('go-1');
@@ -698,6 +690,17 @@ async function hung(open, BASE, ok, sleep, allErrors, { width, height, mobile, n
       const is = await spot(x);
       ok(gone && is.y < was.y - 20, tag(`a tap on a notice holds nothing: it moves up as the one above it runs out (${is ? Math.round(is.y - was.y) : '?'} px)`));
     }
+
+    // the same when it was a notice's own button that was pressed, with more news waiting
+    await q(() => document.querySelector('.battle-topright button[aria-label^="Map"]').click()); // (an offer waits for the map: PLAN-PHASE23 23E)
+    ok(await t.waitFor(() => window.__hd.scene === 'world', 8000), tag('back on the map'));
+    await emptied();
+    await q(() => { const hd = window.__hd; hd.state.gold = 0; hd.offerEvent('harvest'); });
+    for (const [id, words] of [['tl-a', 'Greenreach prospers'], ['tl-b', 'Winterborough prospers'], ['tl-c', 'Duskmere prospers']]) await notice(id, words);
+    await sleep(700);
+    ok(await t.clickSel('.toast[data-id="world-event"]:not(.is-out) .btn-primary'), tag('a festival is accepted without the gold for it'));
+    ok(await t.waitFor(() => !!document.querySelector('.toast[data-id="harvest-short"]:not(.is-out)'), 900), tag(`what it costs is said at once (${(await up3()).join(', ')})`));
+    await q(() => { const e = window.__hd.state.worldEvents.pending; if (e) window.__hd.services.events.answer(e.id, 'decline'); });
   } catch (e) {
     ok(false, tag(`unexpected error: ${e && e.stack}`));
   } finally {
@@ -835,6 +838,37 @@ async function still(open, BASE, ok, sleep, allErrors, { width, height, mobile }
       const h = await strays('st-go2', async () => { await line(); await sleep(700); return lane(); });
       ok(h.ok && h.out.lane.join() === 'toast,toast', tag(`two buttons are up: a rival waits, and neither goes (moved ${h.by} px; ${h.out.lane.join(', ')})`));
       await q(() => { window.__hd.state.settings.leaderVoices = false; window.__hd.services.ui.toasts.dismissId('st-go2'); });
+    }
+    if (low) { // long news and a rival's words, for which there is no room together at Larger text: the words wait until the news has gone
+      await q(() => { window.__hd.setOption('textSize', 'larger'); window.__hd.state.settings.leaderVoices = true; });
+      await clear();
+      await say('st-news', { duration: 3500, message: '+2 Renown · Marshal Osric reaches level 4: choose a skill · Contract fulfilled: three battles won in a row pay 1,250 gold' });
+      await up('st-news');
+      await q(() => window.__hd.services.ui.leaderBanner.el.style.setProperty('--leader-banner-top', '40px')); // (where the last words stood, in a battle: they slide from there to their place)
+      await sleep(500);
+      await line();
+      let over = '';
+      let news = 0;
+      let spoken = false;
+      for (let k = 0; k < 90 && !spoken; k++) {
+        const now = await lane();
+        if (now.overlaps.length) over ||= now.overlaps.join(', ');
+        if (now.lane.includes('toast')) news += 1;
+        spoken = now.lane.includes('banner') && !now.lane.includes('toast');
+        await sleep(80);
+      }
+      ok(news > 0 && !over && spoken, tag(`at Larger text long news and a rival's words have no room together: the words wait for it (${over ? `over one another: ${over}; ` : ''}${spoken ? 'and are spoken then' : 'NEVER SPOKEN'})`));
+      await clear();
+      await say('st-news', { message: 'A short one' });
+      await up('st-news');
+      await line(SHORT);
+      await sleep(500);
+      const both = (await lane()).lane.join();
+      await line();
+      await sleep(300);
+      const then = await q(() => document.querySelector('.leader-line').textContent);
+      ok(both === 'banner,toast' && then === SHORT, tag(`short news and few words have room together (${both}), and a second rival waits until the first has gone ("${then}")`));
+      await q(() => { window.__hd.setOption('textSize', 'normal'); window.__hd.state.settings.leaderVoices = false; });
     }
     if (width === 320) { // a small phone at Larger text: the room that long news leaves is given up when an offer needs it
       await q(() => window.__hd.setOption('textSize', 'larger'));

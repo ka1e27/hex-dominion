@@ -118,3 +118,39 @@ Archipelagos were a roll of one in three at every founding from the third on, so
 **Looked at and left:** "the last third of a dynasty is a formality". True of the odds (six worlds on the final rules: every fight of it won, 90 to 100 % before it), but it is also the shortest third (10 to 16 minutes of a dynasty's 43 to 70 spent fighting) and a region in five gives up without a
 fight there. One great battle instead of the last ten would take away the gold, the Boons and the Generals of those capitals; not built.
 
+
+## A second reading
+A reader who had not seen the work before went through 23D to 23H and found, all mended before anything else was built on them:
+- A Barrow Keep or Throne battle saved by the older version would have raised Risings four to six times too large, because its keep had begun overfull (23D).
+- Rally's share grew without end and emptied every settlement from level 51 on; it now closes on 85 % (23G).
+- Calling an attack off calmed a region in Unrest, though "nothing is lost"; it goes on as it was, also after a reload (23E).
+- "The war band was the stronger" counted the raider's settlements next door too and advised a General where one had led; it says "They were more" now (23E).
+- Texts that said Rally sends "half", and a document that claimed one garrison rule everywhere (the raider's own settlements beside a region under attack keep the old one).
+
+## 23I. A rival's words and a long notice
+The hint tour found it on the narrowest phone held sideways, with Larger text: after a battle "+2 Renown · Marshal Osric reaches level 4 · ..." takes four lines, and a rival who spoke at that moment stood partly over it. Where the two have no
+room together on a low screen the words now wait until the notice has gone, as they already did for a notice with a button; and a second rival waits until the first has finished. (The words slide to their place from where the last ones stood, so
+the room is judged by where they will stand, not by where they are: the first version of this missed that, and the tour found it again.)
+
+## What the upgrades are worth (measured, nothing changed)
+2,143 attacks of 26 campaigns (four dynasties each), each fought again with 35 % of the gold spent so far put into one card:
+
+| | more fights won | what the region's card promised |
+|---|---|---|
+| Levy | +14.6 | +8.8 |
+| Recruitment | +7.5 | +4.6 |
+| Steel, Armour | +6.9, +6.8 | +6.4, +6.5 |
+| Firestorm | +4.7 | +3.0 |
+| Logistics | +3.7 | 0 |
+| Bulwark | +3.0 | +1.6 |
+| Forced March | +1.6 | +1.2 |
+| **Muster** | **+0.4** | **+8.4** |
+| Rally (its levels) | 0.0 | +1.8 |
+
+(in points of a hundred; each is right to about 0.7.) So the card counts the War Camp's first troops far too high, and "Best value" in the War Council, which goes by the card, names Muster two times out of three. The troops an army *makes* in a
+battle of two minutes are many times those it starts with: even four times as many per level of Muster won only 4 fights in a hundred more.
+- **Tried:** a player who follows an honest "Best value" (Levy most of the time) takes 1.07, 1.17, 1.21 and 1.20 hours for the first four dynasties instead of 1.02, 1.21, 1.27 and 1.26 (eight worlds). No difference that eight worlds can show, because
+  that player buys by price as well.
+- **Left for a round of its own** (docs/BACKLOG.md): the strength formula would have to count what the army makes (as it does for the enemy, `horizonSec`), which moves every odd in the game and the Challenges' cards, and asks for the whole
+  measurement again. And Levy is only worth that much to somebody who casts it whenever it is ready.
+

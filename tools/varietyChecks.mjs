@@ -281,7 +281,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
         const S = await import(new URL('game/battle/sim.js', document.baseURI).href);
         const b = window.__hd.battle; const list = b.sites.filter((s) => s.type === 'shrine'); const camp = b.sites.find((s) => s.type === 'camp' && s.owner === 0);
         const last = list.find((s) => S.canRoute(b, 0, camp.id, s.id)) || list[list.length - 1];
-        for (const s of list) if (s !== last) { s.owner = 0; s.troops = 40; }
+        for (const s of list) if (s !== last) { s.owner = 0; s.troops = 400; } // enough to stand when the keep strikes back (23F)
         last.troops = 0; camp.troops = 2000;
         return { last: last.id, camp: camp.id, n: list.length, reachable: S.canRoute(b, 0, camp.id, last.id) };
       });

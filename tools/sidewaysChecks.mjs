@@ -524,7 +524,7 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     await sleep(600);
     const few = await many('one battle and two notices');
     ok(few === (height < 300 ? 1 : 2), tag(`${few} at once over a single battle`));
-    // a merchant's offer fills the lane of the lowest screens: the answer under it was a sliver
+    // a merchant's offer filled the lane of the lowest screens: it waits for the map now (PLAN-PHASE23 23E), and the answer to a press is read whole
     await q(() => { const hd = window.__hd; for (const id of ['news-a', 'news-b']) hd.services.ui.toasts.dismissId(id); hd.offerEvent('merchant'); });
     await sleep(800);
     const offer = () => q(() => { const n = document.querySelector('.toast[data-id="world-event"].is-in:not(.is-out)'); return n && Math.round(n.getBoundingClientRect().top); });
@@ -536,7 +536,7 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     await q(() => window.__hd.services.ui.toasts.dismissId('auto'));
     await sleep(700);
     const o2 = await offer();
-    ok(o1 != null && whole2 > 0.98 && o2 === o1, tag(`under a merchant's offer the answer to a press is read whole (${Math.round(whole2 * 100)} %), and after it the offer is back in its place (${o1} -> ${o2})`));
+    ok(o1 === null && o2 === null && whole2 > 0.98 && await q(() => window.__hd.state.worldEvents.pending?.kind === 'merchant'), tag(`a merchant's offer waits for the map, and the answer to a press is read whole (${Math.round(whole2 * 100)} %)`));
     await q(() => { const hd = window.__hd; hd.services.events.answer(hd.state.worldEvents.pending.id, 'decline'); });
     await sleep(500);
     if (!mobile) { // the answer to a press takes the place of the one that the mouse is not on, and nothing slides

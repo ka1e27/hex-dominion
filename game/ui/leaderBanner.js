@@ -113,9 +113,9 @@ export function createLeaderBanner({ below } = {}) {
   let medalKey = '';
   let tick = false;
 
-  /** Sit 8px under the lowest of the `below` elements (visible ones only). */
+  /** Sit 8px under the lowest of the `below` elements (visible ones only). Returns how far down that is (the element itself slides there). */
   function place() {
-    if (!below) return;
+    if (!below) return el.offsetTop;
     const parent = el.offsetParent;
     const originY = parent ? parent.getBoundingClientRect().top : 0;
     let bottom = null;
@@ -124,7 +124,10 @@ export function createLeaderBanner({ below } = {}) {
       const r = node.getBoundingClientRect();
       if (r.height > 0) bottom = Math.max(bottom ?? -Infinity, r.bottom);
     }
-    if (bottom != null) el.style.setProperty('--leader-banner-top', `${Math.round(bottom - originY + 8)}px`);
+    if (bottom == null) return el.offsetTop;
+    const top = Math.round(bottom - originY + 8);
+    el.style.setProperty('--leader-banner-top', `${top}px`);
+    return top;
   }
 
   function isShowing() {
@@ -157,6 +160,11 @@ export function createLeaderBanner({ below } = {}) {
   function heightOf(data) {
     words(data);
     return card.offsetHeight;
+  }
+
+  /** How far down they will reach. Asked only while none are up. @param {LeaderBannerData} data */
+  function bottomOf(data) {
+    return place() + card.offsetTop + heightOf(data);
   }
 
   /** @param {LeaderBannerData|null} data  a falsy value (or no line) hides the banner */
@@ -207,5 +215,5 @@ export function createLeaderBanner({ below } = {}) {
     seal();
   }
 
-  return { el, update, hide, isShowing, reflow, heightOf, destroy };
+  return { el, update, hide, isShowing, reflow, heightOf, bottomOf, destroy };
 }

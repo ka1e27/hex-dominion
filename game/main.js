@@ -733,8 +733,9 @@ function boot() {
     const { toasts } = ui;
     if (!toasts.count()) return false;
     if (toasts.pressHeld()) return true;
-    if (!toasts.asks()) return false;
+    if (!toasts.asks() && !lowScreen()) return false;
     if (bannerUp()) return true;
+    if (!toasts.asks()) return ui.leaderBanner.bottomOf(data) + 8 + toasts.el.offsetHeight > laneEnd; // too low for long news and these words: they lay over it
     if (smallLane() && toasts.asks() > 1) return true; // (other news steps back for it)
     const end = lowScreen() ? laneEnd : renderer.cssHeight - 8;
     return toasts.el.getBoundingClientRect().bottom + 8 + ui.leaderBanner.heightOf(data) > end;
