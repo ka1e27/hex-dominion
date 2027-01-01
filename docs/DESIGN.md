@@ -249,6 +249,8 @@ better attack and defence; it does not grow faster, so that a siege can still be
   surrenders and flips to you in a cascade. **Lose:** you have no settlements and no squads
   left in the arena, or, for 10 s, only settlements behind mountains that no road leaves or reaches, with the War Camp gone (PLAN-PHASE22 22H). **Retreat** is always available: it ends the battle at once and counts as a lost battle (it breaks the
   Conquest Streak, wounds the commanding General, and costs whatever else a loss costs; PLAN-PHASE17 17J).
+- **A lost fight ends** (PLAN-PHASE24 24G). Where the enemy has no road to your last settlement though one leads out of it, nothing happens by itself, and a hint says so the first time:
+  march out, or retreat. (What the enemy does about a beaten player it can reach: 4.6.)
 
 ### 4.5 Powers (active abilities)
 Bought and levelled in the War Council; used in battle with cooldowns. Each is a big,
@@ -292,6 +294,8 @@ refused with a word and costs nothing.
   capture, once a battle: 5 s after it a call to arms (words over the keep, a horn, the Reeve's line), 3 s later half the keep's
   garrison marches on the weakest settlement you took that it can reach. Hold it, or storm the keep while its men are out. A keep
   that is being stormed, or has too few men, keeps them. The first ring stays without it: it teaches the send, not the defence.
+- **The finish** (PLAN-PHASE24 24G). Once you are down to a twentieth of their strength and a tenth of the most men you had in the battle, and have not rallied for 20 s, a rival that
+  attacks at all sends at least twelve men, and twice what the settlement holds. Before, two or three men at a time walked into a last tower's arrows for ever. An army that rallies is fought as before; the Free Folk and a raid never do this.
 - Rival AIs hold off attacking your settlements for a short opening grace (longer at shallow
   tiers), so you can read the field.
 - Exact numbers live in `game/config/battle.js` and are tuned with the balance harness.
@@ -418,6 +422,10 @@ always happens.
 When the whole continent is yours: **Found a Dynasty**. You keep dynasty stars, lifetime stats, settings, your Generals,
 Deeds, Legacy (§10.15) and the Reliquary's list of what you have found. Gold, upgrades, Renown, Boons, Relics, Trophies, Grudges,
 contracts and the streak start over on a **new continent** with tougher enemies.
+
+**The moment it is whole** (PLAN-PHASE24 24G): when the last region falls, by battle or by surrender, the map draws back until the continent is in view and glitters, and a card says it is won, what
+founding gives (stars, Legacy points) and whether a Dragon is left. Its buttons: Stay a while, Watch your conquest, Found a Dynasty. It comes once; the Realm button keeps a dot for as long as a dynasty can be founded.
+A challenge's little continent says nothing. Before, the end of an hour's conquest was a notice like any other.
 
 **Pacing philosophy:** waits stay short (no wait over about 40 min between conquests), and
 length comes from the dynasty loop, not from walls. The first continent is a fast hook of
@@ -1018,7 +1026,8 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
   - At most 1 region per 4 h away, and at most 2 per absence.
   - Never your home region.
 - **The welcome-back card reports it:** "While you were away: 4 attacks repelled at Fenwall
-  and Lowshire. Brindle was occupied by the Amber Horde: retake it."
+  and Lowshire. Brindle was occupied by the Amber Horde: retake it." A region that threw attacks back and then fell is named once:
+  "Kilgard threw back 2 attacks, then fell to the Amber Horde: retake it."
 
 ### 10.11 Phase 2 detail: Generals (supersedes the summary in §10.8 where more specific)
 **The roster** persists across dynasties (stored outside the per-dynasty state).

@@ -416,3 +416,10 @@
 
 /* What a press beside one of the map's panels lands on (ui/dialogs.js): right under the panel, over everything else. */
 .dialog-beside { position: fixed; inset: 0; }
+
+/* "The continent is yours" (ui/continentCard.js, PLAN-PHASE24 24G) */
+.continent-card { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); text-align: center; }
+.continent-card p { margin: 0; }
+.continent-crown { color: var(--gold); filter: drop-shadow(0 0 14px rgba(245, 196, 81, 0.45)); }
+.is-continent .modal-title { color: var(--gold-bright); }
+.is-continent .modal-actions .btn-primary { flex-basis: 100%; }

@@ -16,6 +16,7 @@ import { buildArena } from '../battle/arena.js';
 import {
   createBattle, issue, previewSend, canRoute, routeFor,
 } from '../battle/sim.js';
+import { holdout } from '../battle/routing.js';
 import { rallyForNothing } from '../battle/powers.js';
 import { tileAt } from '../battle/runtime.js';
 import { siteKindName } from '../battle/features.js';
@@ -1538,6 +1539,7 @@ export function createBattleScene(services) {
       borrowTelegraph: !!throne.anchors().telegraph, // PLAN-PHASE13: U2, the Usurper's first borrowed weapon
       bulwarkUnlocked: usablePower('bulwark'),
       strikeBack: !!strike.target(), // PLAN-PHASE23: V6, the Free Folk keep's men are on their way
+      holdout: !!holdout(battle), // PLAN-PHASE24: V7, the War Camp has fallen and the enemy has no road to what is left
       features: FEATURES,
     };
   }
@@ -1565,6 +1567,7 @@ export function createBattleScene(services) {
         if (!feat.anchors().telegraph) return null;
         return { target: { find: () => powerBtnEl('bulwark') }, prefer: 'above', key: 'telegraph' };
       }
+      case 'holdout': { const last = holdout(battle); return last ? { target: { get: () => { const at = holdout(battle); return at ? siteBoxOf(at) : null; } }, key: `holdout${last.id}` } : null; }
       case 'strike': return strike.target() ? { target: { get: () => siteBoxOf(strike.target()) }, key: 'strike' } : null;
       case 'enemyKeep': return { target: { get: () => siteBoxOf(enemyKeepSite()) } };
       case 'borrow': { // PLAN-PHASE13 (U2): the borrowed weapon's warning ring

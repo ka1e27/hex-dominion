@@ -12,7 +12,7 @@ export async function keepsakeChecks({ launch, BASE, ok, sleep, allErrors, only 
     const t = await open(URL0, opts);
     const q = (fn, ...a) => t.page.eval(fn, ...a);
     const openRealm = async () => {
-      await t.clickSel('button[aria-label="Realm stats"]');
+      await t.clickSel('.hud-realm');
       return t.waitFor(() => { const r = document.querySelector('.realm'); return !!r && !r.hidden && r.getClientRects().length > 0; }, 4000);
     };
     const closeRealm = async () => { await t.clickSel('.realm-close'); await sleep(250); };

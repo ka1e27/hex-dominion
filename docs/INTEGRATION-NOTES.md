@@ -471,9 +471,9 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - **Steps** (`TUTORIAL_STEPS` in scenes/timing.js: id, scene, anchor, text/textTouch/textAim, `after`, `needs`, `seenOn`, `timeoutSec`, `activeOnly`; conditions in
   `game/app/tutorialRules.js` `RULES`, pure functions of the scene's facts): W0 realm/gold, W1 pan+zoom, W2 glowing region, W3 Attack, B1 War Camp drag, B2 send size,
   B3 multi-select / lasso (`activeOnly`: shown only while the player has two or more sites), B4 Rally (button, then aiming), B5 keep, C1 supply lines, C2 blocked (front line),
-  C3 pause/speed, P1 Firestorm, P2 clear selection, P3 Levy, P4 Forced March, P5 Bulwark (PLAN-PHASE23 23B), V6 the Free Folk's strike (23F), M1 council, M2 scout, M3 Region Works, M4 Found a Dynasty. `seenOn` lists the events that mark a step seen when the
+  C3 pause/speed, P1 Firestorm, P2 clear selection, P3 Levy, P4 Forced March, P5 Bulwark (PLAN-PHASE23 23B), V6 the Free Folk's strike (23F), V7 the last settlement nobody can reach (24G), M1 council, M2 scout, M3 Region Works, M4 Found a Dynasty. `seenOn` lists the events that mark a step seen when the
   player does the thing: tap, panAndZoom, regionSelected, battleStart, send, sizeChanged, capture, multiSend, rally, supplyCreated, noRouteSeen, pauseOrSpeed, firestorm, levy, march, bulwark,
-  selectionCleared, councilOpened, scouted, workBuilt, realmOpened (`tutorial.notify(event)`). Steps whose feature is not built are gated by `needs` in
+  selectionCleared, councilOpened, scouted, workBuilt, dynastyShown (the Realm opened while a dynasty can be founded; any look at the Realm used to count, and then the hint never came) (`tutorial.notify(event)`). Steps whose feature is not built are gated by `needs` in
   `game/app/features.js` (`FEATURES.supply`, `FEATURES.works`).
 - **The `?` controls card** (`game/ui/controls.js`, data `CONTROLS`, `showControls()`): mouse/keyboard and touch columns for every control (drag to send, Ctrl-drag and
   long-press supply lines, Shift-drag lasso, A select all, 1-4 send size, Space pause, speed, Q/W/E/R/T powers, right-click/Esc cancel, pan, wheel/pinch zoom), reachable from the
@@ -1304,6 +1304,14 @@ parent. Browsers without `cqw` get 12 px letters (the rules stand in `@supports 
 **A frontier region's difficulty, read once** (PLAN-PHASE19 19F): the scene asks `readDifficulty(id)` (scenes/world.js), never `difficulty()` itself, for what the map, the card and the ▲ marks say: with the card's commander credited, no surrender while the
 region's battle is being fought, and `word` = `labelWord(d)` (meta/progression.js), the one word written for it. The Regions list gets the same through `commanderFor` and `fighting`. `card.fightFor` (app/crownCopy.js `crownChoice`) = `{ surrender, battle }`, the
 crowns either way pays, or null: with it the card shows "Fight" (`.region-card-fight`, `onAttack`) beside "Accept Surrender". `noteEasier` collects the regions of a whole visit to a panel (`easierNews`); `refreshDerived` empties it once no panel is open.
+
+**The continent is whole** (PLAN-PHASE24 24G; DESIGN 5.4): `createWholeWatch()` (app/continent.js) is asked every frame of the map (`tickWhole`, scenes/world.js) and answers once per continent: true when the last region
+fell while the player was there and the map is calm (no dialog, card, panel or banner; a battle's return included). `hush()` marks a continent that was whole already (a save opened, `__hd.completeRealm()` without `{ celebrate: true }`).
+The fly-out, the glitter and the card's moment are `WHOLE` in scenes/timing.js; the card is `showContinentCard` (ui/continentCard.js), its words `wholeLines` from `wholeFacts()` (app/dynasty.js), the numbers founding pays.
+The Realm button is found by its class (`.hud-realm`) or by what its name begins with ("Realm"): its name changes with the dot.
+
+**A fight that is over** (PLAN-PHASE24 24G; DESIGN 4.4, 4.6): `beaten()` (battle/ai.js, `FINISH` in config/battle.js) keeps `plMost` and, while the player is down, `beatenAt` in `battle.ai.memo`; `holdout(battle)` (battle/routing.js)
+is the settlement the enemy cannot come to (hint V7).
 
 **What a win brings** (PLAN-PHASE24 24F; DESIGN 5.1): `conquestBounty(state, world, regionId, label)` (meta/progression.js) is the one place the pay is computed; give it the label of the attack (`run.labelAtAttack`; the card's own
 label before one; the running battle's label while one is fought there), and none for a surrender. `oddsBounty(state, regionId, label)` is the factor in it, 1 for a retake. `winBringsBoon(state, world, regionId, label)` (meta/boons.js) is what

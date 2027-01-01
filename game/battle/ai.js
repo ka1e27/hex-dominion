@@ -21,7 +21,7 @@
 //
 // The AI never emits `power` commands: EnemyStats has no powers (ARCHITECTURE §6). Everything
 // below is phrased as "my faction vs a target site", so an enemy powers pass would be additive.
-import { BATTLE, SITE_TYPES, POWERS } from '../config/battle.js';
+import { BATTLE, SITE_TYPES, POWERS, FINISH } from '../config/battle.js';
 import { FRONTIER } from '../config/frontier.js';
 import { marchMultOf } from './powerLevels.js';
 import { ownerStats, siteDefence, PLAYER_OWNER } from './combat.js';
@@ -183,7 +183,20 @@ function buildContext(battle, t) {
     addTo(ctx.planned, plan.from, plan.count);
   }
   if (ctx.p.attrition) ctx.p = attritionWindow(battle, ctx);
+  if (battle.mode !== 'defense' && ctx.p.waves > 0 && beaten(battle, ctx)) ctx.p = { ...ctx.p, ...FINISH.window };
   return ctx;
+}
+
+/** The finish (PLAN-PHASE24 24G): true once the player has been beaten for FINISH.afterSec and has not rallied (config/battle.js). An enemy that plays on as before
+ * sends the two or three men a last tower needs, and its arrows take them one by one, for ever. `beatenAt` lives in memo (plain JSON), there only then. */
+function beaten(battle, ctx) {
+  const memo = battle.ai.memo;
+  memo.plMost = Math.max(ctx.foeTroops, memo.plMost || 0);
+  const share = ctx.foeTroops / Math.max(1, memo.plMost);
+  const down = memo.beatenAt !== undefined ? share < FINISH.rallied : share < FINISH.ofMost && ctx.plStrength < FINISH.ofEnemy * ctx.myTroops * ctx.myUnit;
+  if (!down) { delete memo.beatenAt; return false; }
+  memo.beatenAt ??= ctx.t;
+  return ctx.t - memo.beatenAt >= FINISH.afterSec;
 }
 
 /** The 'undying' attrition window (config/ashen.js UNDYING_AI): once the player's strength falls under `spentAt` x its decaying peak,
@@ -371,7 +384,7 @@ function evaluate(ctx, target, sources, spent, margin) {
   const unit = stats.atk * stats.def * siteDef(target, ctx.t);
   const arrive = nearest[0].eta;
   const garrison = projectTroops(target, arrive) + (ctx.reinf.get(target.id) || 0);
-  const need = garrison * unit * margin;
+  const need = Math.max(garrison * unit * margin, (ctx.p.men || 0) * ctx.myUnit);
   const covered = ctx.coverage.get(target.id) || 0;
   // a raid trusts squads already committed less (they arrive in dribbles a regrowing, Levied, Bulwarked keep eats): FRONTIER.raidAI.coverTrust
   const trust = ctx.battle.mode === 'defense' ? FRONTIER.raidAI.coverTrust : 1;

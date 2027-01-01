@@ -369,7 +369,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       await t.clickText('.results-action', 'Continue');
       ok(await t.waitFor(() => window.__hd.scene === 'world' && window.__hd.state.boons.dragonscale === true, 15000), tag('Dragonscale is the realm\'s'));
       await sleep(800);
-      ok(await pressSel('.hud-btn[aria-label="Realm stats"]'), tag('a real press on Realm'));
+      ok(await pressSel('.hud-realm'), tag('a real press on Realm'));
       await sleep(700);
       ok(await q(() => /Dragonscale/.test(document.querySelector('.realm-boon:not([hidden])')?.textContent || '')), tag('the Realm panel shows Dragonscale'));
       await pressSel('.realm-close');

@@ -188,7 +188,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     await q(() => { window.__hd.conquerRegions(9999); window.__hd.state.renown.points = 9; }); // (the other capitals recruit their champions too)
     const roster0 = await q(() => JSON.stringify(window.__hd.state.generals.roster.map((g) => [g.id, g.level, g.skills])));
     await sleep(600);
-    ok(await pressSel('.hud-btn[aria-label="Realm stats"]'), `generals ${name}: open the Realm`);
+    ok(await pressSel('.hud-realm'), `generals ${name}: open the Realm`);
     await sleep(1400);
     ok(await pressSel('.dynasty-found-btn'), `generals ${name}: Found a Dynasty`);
     // the founding ceremony (Phase 5): straight through it with an Edict (no Legacy, no Challenge); tools/phase5Checks.mjs presses every page for real

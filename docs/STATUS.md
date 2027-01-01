@@ -1183,3 +1183,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - **Every General is worth taking along** (24E): the Champion, the Outrider and the Admiral did next to nothing in an attack.
   - Muster says what it is good for: defense and militia (24A).
   - **A harder fight is worth it** (24F): Fair pays double, Hard three times, Deadly four times, and the card says so beside the chance, with the Boon such a win brings. Before, nothing told a player to fight anything but Easy regions.
+  - **The end of a continent is told, and a lost fight ends** (24G): the map draws back and a card says the continent is yours and what founding gives; before, it ended in silence. A beaten player's last tower falls instead of standing for ever, a
+    settlement the enemy cannot come to is explained, and three sentences that were not true are (the founding ceremony, the report after an absence, the "Found a Dynasty" hint that no longer came).

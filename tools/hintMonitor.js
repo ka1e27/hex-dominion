@@ -96,7 +96,7 @@ export function installHintMonitor() {
     }
     if (/war council|a good first buy/i.test(text)) return list(sel('.hud-btn[aria-label^="War Council"]'));
     if (/scout a region/i.test(text)) return list(sel('.intel-scout-btn'));
-    if (/found a dynasty/i.test(text)) return list(sel('.hud-btn[aria-label="Realm stats"]'));
+    if (/found a dynasty/i.test(text)) return list(sel('.hud-realm'));
     if (/^auto is on/i.test(text)) return list(siteT(camp)); // C1's second step (PLAN-PHASE23 23E)
     if (/supply line/i.test(text)) return list(sel('.battle-auto, .auto-toggle, .supply-toggle'), siteT(camp));
     if (/only attack where your land/i.test(text)) return list(...sites.filter((s) => s.owner !== 0).map(siteT));

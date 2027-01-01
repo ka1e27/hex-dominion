@@ -75,6 +75,7 @@ export const RULES = Object.freeze({
   V4: (c) => c.live && c.telegraph && c.bulwarkUnlocked,
   V5: (c) => c.eventToast,
   V6: (c) => c.live && c.strikeBack, // PLAN-PHASE23: the Free Folk's keep sends its men at a settlement you took
+  V7: (c) => c.live && c.holdout, // PLAN-PHASE24: the War Camp has fallen and nobody can come to you: march out or retreat
   // Goals and Rivals (PLAN-PHASE4): the board has opened (after the first conquest beyond home); a Vendetta's banner with its Go on screen
   Q1: (c) => c.panelsClosed && !c.cardOpen && !!c.boardUnlocked,
   Q2: (c) => !!c.vendettaToast,

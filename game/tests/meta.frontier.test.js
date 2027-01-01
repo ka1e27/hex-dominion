@@ -547,6 +547,16 @@ test('away: raids still marching when the game closed are resolved first; the re
   assert.equal(awayReportText({ raids: [] }, world), '');
 });
 
+test('away: a region that threw attacks back and fell in the end is named once, as fallen (PLAN-PHASE24 24G): "repelled at Kilgard" stood beside "Kilgard was occupied"', () => {
+  const { world } = firstRaid(5);
+  const at = (to, result) => ({ faction: 3, toRegionId: to, result });
+  const [n2, n3] = [2, 3].map((i) => world.regions[i].name);
+  const by = `the ${world.factions[3].name}`;
+  assert.equal(awayReportText({ raids: [at(2, 'repelled'), at(3, 'repelled'), at(2, 'repelled'), at(2, 'occupied')] }, world),
+    `While you were away: 1 attack repelled at ${n3}. ${n2} threw back 2 attacks, then fell to ${by}: retake it.`);
+  assert.equal(awayReportText({ raids: [at(2, 'repelled'), at(2, 'occupied')] }, world), `While you were away: ${n2} threw back an attack, then fell to ${by}: retake it.`);
+});
+
 test('away: what a battle still running holds is not raided (PLAN-PHASE22 22E): the region being defended was occupied while its defense stood in the tray', () => {
   const { world, state: base } = realm(5);
   const busy = new Set();

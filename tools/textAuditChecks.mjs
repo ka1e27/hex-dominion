@@ -453,7 +453,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
         ok(gaps.length >= 4 && Math.min(...gaps) >= 6, tag(`the gold bar's ${gaps.length + 1} buttons stand ${Math.min(...gaps)} px apart (at least 6)`));
       }
       if (!late) await panel('Settings', SETTINGS, '.settings', '.settings-close', '01-settings');
-      await panel('the Realm panel', '.hud-btn[aria-label="Realm stats"]', '.realm', '.realm-close', '02-realm', async () => {
+      await panel('the Realm panel', '.hud-realm', '.realm', '.realm-close', '02-realm', async () => {
         await atEnd('the Realm panel', '.realm-stat', '.realm-stat-value');
         await still("the Chronicle's tabs", '.chron-seg-btn');
         if (!late) return;
@@ -563,7 +563,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
     // Ascension picker and the Crown choice too
     await q(() => {
       const hd = window.__hd;
-      hd.completeRealm();
+      hd.completeRealm({ celebrate: true });
       hd.state.dynasty.level = Math.max(7, hd.state.dynasty.level);
       hd.state.generals.crowned = { dynasty: 6, times: 1, year: 3, at: Date.now() };
       hd.crown.devForget();
@@ -572,6 +572,17 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
     if (await t.waitFor(() => window.__hd.crown.playing && !!window.__hd.crown.view && window.__hd.crown.view.playing, 15000)) await q(() => window.__hd.crown.view.skip()); // (the ending's module loads on first use)
     await t.waitFor(() => !window.__hd.crown.playing, 4000);
     await sleep(800);
+    const card = await waitShown('.is-continent', 12000); // the card of a continent that is whole (PLAN-PHASE24 24G): read in every size, then Stay a while
+    ok(card, tag('the card of a whole continent comes'));
+    for (size of sizes) {
+      await q((s) => window.__hd.setOption('textSize', s), size);
+      await sleep(500);
+      if (!(await shown('.is-continent'))) continue;
+      await audit('the card of a whole continent', '.is-continent', '15-continent');
+      if (size !== sizes[sizes.length - 1]) continue;
+      ok(await t.clickText('.is-continent button', 'Stay a while'), tag('a press on Stay a while'));
+      await sleep(600);
+    }
     for (size of sizes) {
       await q((s) => window.__hd.setOption('textSize', s), size);
       await sleep(500);
@@ -713,7 +724,7 @@ async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, lat
 
   /** Realm > Found a Dynasty (real presses), every ceremony page by Next (an Edict picked on its page), then "Not yet: close". */
   async function ceremony() {
-    ok(await t.clickSel('.hud-btn[aria-label="Realm stats"]'), tag('a press on the Realm panel'));
+    ok(await t.clickSel('.hud-realm'), tag('a press on the Realm panel'));
     await waitShown('.realm');
     await waitShown('.dynasty-found-btn', 5000);
     const found = await t.clickSel('.dynasty-found-btn');

@@ -143,7 +143,7 @@ async function run(variant) {
 
   // 8. the Realm panel with the Chronicle -----------------------------------------------------------------------------------------------------------------
   await step('realm chronicle', async () => {
-    await t.clickSel('button[aria-label="Realm stats"]');
+    await t.clickSel('.hud-realm');
     await sleep(1200);
     await shot('realm-chronicle');
     await t.clickSel('.realm-close');

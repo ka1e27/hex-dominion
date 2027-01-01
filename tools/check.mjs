@@ -93,6 +93,7 @@ const { dialogChecks } = await import('./dialogChecks.mjs'); // PLAN-PHASE17 17T
 const { battleLineChecks } = await import('./battleLineChecks.mjs'); // PLAN-PHASE17 17R: the top of a battle's screen
 const { hoverChecks } = await import('./hoverChecks.mjs'); // PLAN-PHASE19 19I: what the mouse lies over
 const { replayChecks } = await import('./replayChecks.mjs'); // PLAN-PHASE20 20A: "Watch your conquest"
+const { wholeChecks } = await import('./wholeChecks.mjs'); // PLAN-PHASE24 24G: the last region of a continent
 const { stillChecks } = await import('./stillChecks.mjs'); // PLAN-PHASE20 20B: what Reduce Motion stills
 const { powerChecks } = await import('./powerChecks.mjs'); // PLAN-PHASE18 18N: every power, cast as people cast it
 const { controlsCardChecks } = await import('./controlsChecks.mjs'); // PLAN-PHASE18 18O: every line of the Controls card, tried with real input
@@ -1269,7 +1270,7 @@ async function deployChecks() {
 // them, 60 minutes: the suite had grown from 32 minutes to about 50, and a slow runner would have stopped a good deploy. tools/cdp.js bounds Page.navigate at 45 s.)
 const SECTION_LIMIT_MIN = Number(process.env.CHECK_SECTION_LIMIT_MIN) || 20;
 
-// --only=desktop|phone|robust|keepsakes|playtest|frontier|generals|variety|panels|presses|goals|phase5|phase6|phase7|phase12|phase13|codex|marks|toplane|battleline|numbers|hover|still|replay|powers|controls|guide|challenges|options|textaudit|sideways|goldbar|dialogs|deploy|update runs one section (a,b runs several) (--shots=<dir> keeps the playtest screenshots). The robustness and keepsake scenarios (tools/robustChecks.mjs, tools/keepsakeChecks.mjs) run in the
+// --only=desktop|phone|robust|keepsakes|playtest|frontier|generals|variety|panels|presses|goals|phase5|phase6|phase7|phase12|phase13|codex|marks|toplane|battleline|numbers|hover|still|replay|whole|powers|controls|guide|challenges|options|textaudit|sideways|goldbar|dialogs|deploy|update runs one section (a,b runs several) (--shots=<dir> keeps the playtest screenshots). The robustness and keepsake scenarios (tools/robustChecks.mjs, tools/keepsakeChecks.mjs) run in the
 // plain mode only: they do not depend on the deployed shape, so --base=... runs the two variants and the deploy checks.
 const only = flags.only;
 const wants = (name) => !only || String(only).split(',').includes(name); // --only=a,b runs several
@@ -1324,6 +1325,7 @@ if (!SUBPATH && wants('numbers')) await section('numbers', () => numbersChecks({
 if (!SUBPATH && wants('hover')) await section('hover', () => hoverChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('still')) await section('still', () => stillChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('replay')) await section('replay', () => replayChecks({ launch, BASE, ok, sleep, allErrors }));
+if (!SUBPATH && wants('whole')) await section('whole', () => wholeChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('powers')) await section('powers', () => powerChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('controls')) await section('controls', () => controlsCardChecks({ launch, BASE, ok, sleep, allErrors }));
 if (!SUBPATH && wants('guide')) await section('guide', () => guideChecks({ launch, BASE, ok, sleep, allErrors }));

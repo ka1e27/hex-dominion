@@ -193,7 +193,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
 
     // 9. deeds: the streak passed 3 -> Unstoppable (bronze)
     ok(await q(() => (window.__hd.state.generals.deeds.earned.unstoppable || 0) >= 1), tag('the Unstoppable deed is earned'));
-    ok(await pressSel('.hud-btn[aria-label="Realm stats"]'), tag('a real press on Realm'));
+    ok(await pressSel('.hud-realm'), tag('a real press on Realm'));
     await sleep(800);
     const realm = await q(() => ({ deeds: document.querySelectorAll('.deed').length, earned: document.querySelectorAll('.deed[data-tier="1"], .deed[data-tier="2"], .deed[data-tier="3"]').length, wall: !document.querySelector('.realm-trophies').hidden }));
     ok(realm.deeds >= 12 && realm.earned >= 1, tag(`the Deeds grid (${realm.deeds} deeds, ${realm.earned} earned)`));
@@ -249,7 +249,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       ok(await t.waitFor(() => window.__hd.scene === 'world', 15000), tag('back on the map'));
       ok(await t.waitFor((f) => (window.__hd.state.trophies || {})[String(f)] >= 1, 6000, raid.faction), tag('a Trophy is hung'));
       ok(await q((f) => Math.floor(window.__hd.state.grudges[String(f)].value) === 0, raid.faction), tag('the grudge is back to 0'));
-      ok(await pressSel('.hud-btn[aria-label="Realm stats"]'), tag('Realm'));
+      ok(await pressSel('.hud-realm'), tag('Realm'));
       ok(await t.waitFor(() => document.querySelectorAll('.trophy').length >= 1, 3000), tag('the Trophy wall shows the banner'));
       await closePanels();
     }

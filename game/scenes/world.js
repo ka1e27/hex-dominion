@@ -45,6 +45,8 @@ import { saveTapestry } from './worldImage.js';
 import { CROWN_BONUS_PCT, crownChoice } from '../app/crownCopy.js';
 import { winLine } from '../app/winCopy.js';
 import { winBringsBoon } from '../meta/boons.js';
+import { createWholeWatch, wholeLines } from '../app/continent.js';
+import { showContinentCard } from '../ui/continentCard.js';
 import { shortNumber } from '../ui/format.js';
 import { theFaction } from '../core/format.js';
 import { mergeWelcome } from '../ui/welcome.js';
@@ -56,7 +58,7 @@ import { drawRegionLabels, SIGN_ZOOM } from '../render/labels.js';
 import { drawBattleMarkers } from '../render/battleMarkers.js';
 import { drawWarBands } from '../render/warBands.js';
 import { createOccupationLayer } from '../render/occupation.js';
-import { WORLD_SCENE, VICTORY, TUTORIAL_STEPS, HINT_PACE } from './timing.js';
+import { WORLD_SCENE, VICTORY, WHOLE, TUTORIAL_STEPS, HINT_PACE } from './timing.js';
 import { regionHintBox } from '../app/hintTargets.js';
 import { FEATURES } from '../app/features.js';
 import { FEATURES as MAP_FEATURES } from '../config/features.js';
@@ -104,6 +106,7 @@ export function createWorldScene(services) {
   let lastBattleRegion = -1; // the region of the battle this scene was entered from: a realm too wide for the screen is shown around it (realmTarget)
   let fogAlpha = 1;
   let enteredAtMs = 0;
+  let enteredFromBattle = false;
   let visualOwners = [];
   let flood = null; // active conquest flood (scenes/flood.js)
   let creditHold = null; // { amount, releaseAtMs } bounty not yet shown on the HUD
@@ -217,6 +220,8 @@ export function createWorldScene(services) {
     derived.atMs = nowMs;
     derived.revealed = revealed(state, world);
     derived.frontier = frontier(state, world);
+    derived.canFound = canFoundDynasty(state, world) && !services.inChallenge?.(); // never inside a challenge (Phase 9)
+    derived.whole = derived.canFound && state.owner.every((o, id) => o === PLAYER_FACTION || world.regions[id].type === 'dragon'); // (with the Crown one may found before that)
     derived.hidden = [];
     for (const r of world.regions) if (!derived.revealed[r.id]) derived.hidden.push(r.id);
     const labels = [];
@@ -671,7 +676,7 @@ export function createWorldScene(services) {
     const showRenown = FEATURES.frontier && (renownPoints(state) > 0 || (state.renown && state.renown.earned > 0) || state.stats.battlesWon > 0);
     if (showRenown) services.pacer?.introduce('renown'); // Phase 10A: the first system (the first victory's laurel); the next waits its turn
     ui.hud.update({
-      gold: shown, goldNews: goldNews(), incomePerSec: incomePerSec(state, world), dynastyStars: state.dynasty.stars, pulse, quiet: !pulse,
+      gold: shown, goldNews: goldNews(), canFound: !!derived.canFound, incomePerSec: incomePerSec(state, world), dynastyStars: state.dynasty.stars, pulse, quiet: !pulse,
       renown: renownPoints(state), showRenown,
       pendingPicks: roster.reduce((n, g) => n + pendingPicks(g), 0),
       eventPip: services.events ? services.events.closedOffer() : null, // a closed world-event offer can be reopened while it is open (PLAN-PHASE4 §4E)
@@ -790,7 +795,7 @@ export function createWorldScene(services) {
   let replayLoading = false;
   async function onWatch() {
     if (replayLoading || replay?.playing) return;
-    const from = [ui.realm, ui.ceremony].find((p) => !p.el.hidden);
+    const from = [ui.realm, ui.ceremony].find((p) => !p.el.hidden); // none: asked for by the card of a continent just won
     if (!replay) {
       replayLoading = true;
       updateRealm();
@@ -803,8 +808,8 @@ export function createWorldScene(services) {
       replayLoading = false;
       updateRealm();
       refreshCeremony();
-      if (!from || from.el.hidden) return; // the panel was closed meanwhile
-      if (!replay) { from.watch.setStatus(replayText('failed'), 'warning'); return; }
+      if (from && from.el.hidden) return; // the panel was closed meanwhile
+      if (!replay) { if (from) from.watch.setStatus(replayText('failed'), 'warning'); else ui.toasts.update({ type: 'warning', icon: 'map', message: replayText('failed') }); return; }
     }
     const { state, world } = container.get();
     await replay.play(replayScript(state, world, Date.now()), { state, world });
@@ -1164,6 +1169,45 @@ export function createWorldScene(services) {
     ui.toasts.update({ id: 'refused', type: 'warning', icon: 'flame', message, duration: 2400, now: true });
   }
 
+  // --- the continent is whole (PLAN-PHASE24 24G) ----------------------------------------------------------------------------------------------------
+  const wholeWatch = createWholeWatch();
+  let wholeShow = null; // { at, left }: the map's own moment, before the card
+  /** Every frame of the map: the last region's fall is played once the map is calm, and its card comes once it is calm again after that. */
+  function tickWhole(nowMs, calm) {
+    if (wholeWatch.ask({ epoch: container.epoch, whole: !!derived.whole, calm: calm && !services.crown?.pending(), fromBattle: enteredFromBattle })) beginWhole(nowMs);
+    if (!wholeShow) return;
+    if (!derived.whole || wholeShow.epoch !== container.epoch) { wholeShow = null; return; }
+    const { world } = container.get();
+    const t = nowMs - wholeShow.at;
+    const total = wholeShow.order.length;
+    while (wholeShow.next < total && t >= WHOLE.sparkleFromMs + WHOLE.sparkleForMs * (wholeShow.next / total)) {
+      const keep = world.tiles[world.settlements[world.regions[wholeShow.order[wholeShow.next++]].keep].tile];
+      renderer.fx.spawn('burst', keep.x, keep.y - 0.3, { color: ACCENTS.goldSoft, flashSize: 1.6, sparkleCount: 6 });
+    }
+    if (t < WHOLE.cardMs || !calm) return;
+    wholeShow = null;
+    openContinentCard();
+  }
+  function beginWhole(nowMs) {
+    const { state, world } = container.get();
+    const still = !!state.settings.reduceMotion;
+    setSelected(null);
+    const rect = mapRect({ reserveCard: false });
+    const view = frameInRect(camera, world.bounds, rect, { padding: 12 });
+    if (still) { camera.cancelFlight?.(); Object.assign(camera, view); } else camera.flyTo(view, WHOLE.flyMs);
+    sfx.play('victory', { volume: 0.7 });
+    wholeShow = { at: nowMs, epoch: container.epoch, next: 0, order: still ? [] : world.regions.map((r) => r.id).filter((id) => state.owner[id] === PLAYER_FACTION).sort((a, b) => (state.conqueredAt[a] || 0) - (state.conqueredAt[b] || 0) || a - b) };
+  }
+  function openContinentCard() {
+    const { state, world } = container.get();
+    showContinentCard({
+      lines: wholeLines(services.dynasty.wholeFacts()),
+      onFound: onFoundDynasty,
+      onWatch: canReplay(state, world, Date.now()) ? async () => { await onWatch(); if (derived.whole && sceneIsActive()) openContinentCard(); } : null,
+      onStay: () => flyToRealm(VICTORY.pullBackMs),
+    });
+  }
+
   // --- the founding ceremony (PLAN-PHASE5): Found a Dynasty opens a five-page stepper over the finished map -------------------------------------------
   let ceremonySeed = null;
   function onFoundDynasty() {
@@ -1240,7 +1284,7 @@ export function createWorldScene(services) {
     ui.regions.el.hidden = true;
     ui.realm.el.hidden = false;
     updateRealm();
-    tutorial.notify('realmOpened');
+    if (derived.canFound) tutorial.notify('dynastyShown'); // M4: a look at the Realm before a dynasty can be founded has not shown it
   }
 
   // --- the Regions list: every region you can see, as buttons (a way round the map for a keyboard, a screen reader and a thumb) ----------------------------------
@@ -1548,6 +1592,7 @@ export function createWorldScene(services) {
 
     applyCameraLimits();
     lastBattleRegion = payload.regionId ?? -1;
+    enteredFromBattle = !!payload.cameFromBattle;
     if (payload.cameFromBattle) {
       fogAlpha = 1;
       if (payload.conquered) {
@@ -1632,7 +1677,7 @@ export function createWorldScene(services) {
       frontierCount: derived.frontier.length,
       battlesWon: state.stats.battlesWon,
       conquests: Math.max(0, owned - 1),
-      realmComplete: canFoundDynasty(state, world),
+      realmComplete: !!derived.canFound,
       ownedFrontierCount: world.regions.filter((r) => state.owner[r.id] === PLAYER_FACTION && r.neighbors.some((n) => state.owner[n] !== PLAYER_FACTION)).length,
       // M3 (PLAYFEEL §4): after the third conquest, while no Work has been built; it points at the owned region that borders the most enemy land
       worksDue: FEATURES.works && owned - 1 >= 3 && worksTutorialDue(state),
@@ -1834,7 +1879,7 @@ export function createWorldScene(services) {
         // on a sheet the bubble sits in room the card opens above the Scout row (it would cover the strength bar otherwise); elsewhere it sits beside the card
         return { target: { find: cardScout }, prefer: sheet ? 'above' : 'left', slot: sheet && 'scout' };
       }
-      case 'realm': return { target: { find: () => hudBtn('Realm stats') } };
+      case 'realm': return { target: { find: () => hudBtn('Realm') } };
       case 'settingsBtn': return { target: { find: () => ui.hud.el.querySelector('.btn-icon[aria-label="Settings"]') }, key: 'settingsBtn' };
       case 'worksRegion': {
         // Three stages, each following its target: the label of the owned region at the edge of the realm; once its card is open, the Build button;
@@ -2015,6 +2060,7 @@ export function createWorldScene(services) {
     if (services.crown) services.crown.tick(nowMs, !flood && !document.documentElement.hasAttribute('data-dialog') && !services.inChallenge?.() && nowMs - enteredAtMs > 1200);
     ensureWorldCaches();
     refreshDerived(nowMs);
+    tickWhole(nowMs, !flood && !document.documentElement.hasAttribute('data-dialog') && !panelOpen() && nowMs - enteredAtMs > 1200);
     const { state, world } = container.get();
     const { ctx } = renderer;
     const fx = renderer.fx;
@@ -2281,12 +2327,13 @@ export function createWorldScene(services) {
     return done;
   }
 
-  /** Dev (Phase 5): every region is yours now (conqueredAt = now), so Found a Dynasty opens. */
-  function devCompleteRealm() {
+  /** Dev (Phase 5): every region is yours now (conqueredAt = now), so Found a Dynasty opens. `{ celebrate: true }`: with the moment a last conquest brings. */
+  function devCompleteRealm({ celebrate = false } = {}) {
     const { state } = container.get();
     const now = Date.now();
     state.owner.forEach((o, id) => { if (o !== PLAYER_FACTION) { state.owner[id] = PLAYER_FACTION; state.conqueredAt[id] = now; state.stats.regionsConquered += 1; } }); // counted as conquer() would
     if (state.occupation) state.occupation = {};
+    if (!celebrate) wholeWatch.hush();
     markDirty();
     if (!ui.realm.el.hidden) updateRealm();
     return true;

@@ -126,6 +126,20 @@ export const FORECAST = Object.freeze({
   frameShare: 0.1,    // as many to a frame as fit into this share of its time
 });
 
+// The finish (PLAN-PHASE24 24G, battle/ai.js beaten): in an attack, an enemy that goes on the offensive at all ends a battle it has won. The player is beaten
+// with under `ofEnemy` of its strength and under `ofMost` of the most men they had in this battle, until they are back at `rallied` of that. Once that has
+// lasted `afterSec` the enemy plays with `window`: nobody waits, and a wave is at least `men` strong and twice what the settlement holds. Before, the two or
+// three men it thought it needed walked into a last tower's arrows one by one, for ever. Measured on 623 attacks by the bot, each played to its end or to ten
+// minutes (weak and strong armies): 139 without an end became 122 (the rest: no road to the player's last settlement, hint V7), 123 won became 120. An army
+// does come back from a last settlement now and then: with `rallied` at a half, or the finish at once, most of those (12 of 239) were lost.
+export const FINISH = Object.freeze({
+  ofEnemy: 0.05,
+  ofMost: 0.1,
+  rallied: 0.12,
+  afterSec: 20,
+  window: Object.freeze({ men: 12, margin: 2, sources: 9, maxCommit: 1, softOnly: false, neutrals: false }),
+});
+
 // Enemy scaling by DEPTH (progression.js enemyDepth: every region but the start is a rung on one evenly spaced
 // ladder from 1 to the table's last entry, so each conquest is one small step up, in worlds of any size).
 // Troops, settlement caps and per-troop attack/defence all follow depth. Measured with tools/campaign.mjs.

@@ -785,7 +785,8 @@ export function resolveAway(state, world, awayMs, nowMs, opts = {}) {
 
 /**
  * The welcome-back line for an away report (DESIGN §10.10): "While you were away: 4 attacks repelled at Fenwall and Lowshire.
- * Brindle was occupied by the Amber Horde: retake it." Empty string when nothing happened.
+ * Brindle was occupied by the Amber Horde: retake it." A region that threw some back and fell in the end is named once, as fallen (PLAN-PHASE24 24G).
+ * Empty string when nothing happened.
  */
 export function awayReportText(report, world) {
   if (!report || !report.raids || report.raids.length === 0) return '';
@@ -795,10 +796,14 @@ export function awayReportText(report, world) {
     return `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
   };
   const parts = [];
-  const held = report.raids.filter((r) => r.result === 'repelled');
+  const fell = new Set(report.raids.filter((r) => r.result === 'occupied').map((r) => r.toRegionId));
+  const repelled = report.raids.filter((r) => r.result === 'repelled');
+  const held = repelled.filter((r) => !fell.has(r.toRegionId));
   if (held.length) parts.push(`${held.length} ${held.length === 1 ? 'attack' : 'attacks'} repelled at ${names(held.map((r) => r.toRegionId))}.`);
   for (const r of report.raids.filter((x) => x.result === 'occupied')) {
-    parts.push(`${world.regions[r.toRegionId]?.name} was occupied by ${theFaction(world.factions[r.faction])}: retake it.`);
+    const n = repelled.filter((x) => x.toRegionId === r.toRegionId).length;
+    const how = n ? `threw back ${n === 1 ? 'an attack' : `${n} attacks`}, then fell to` : 'was occupied by';
+    parts.push(`${world.regions[r.toRegionId]?.name} ${how} ${theFaction(world.factions[r.faction])}: retake it.`);
   }
   return `While you were away: ${parts.join(' ')}`;
 }

@@ -67,7 +67,7 @@ const EVENTS = [
   [1, 'three hours of holding', () => { window.__hd.advanceTenure(3); }],
   [1, 'hours away', () => { window.__hd.away(0.5 + Math.random() * 8); }],
   [1, 'the Challenges', () => { if (!window.__hd.services.inChallenge()) window.__hd.challenge.openHub(); }],
-  [1, 'the whole realm', () => { if (!window.__hd.services.inChallenge() && !window.__hd.battles.list().length) window.__hd.completeRealm(); }],
+  [1, 'the whole realm', () => { if (!window.__hd.services.inChallenge() && !window.__hd.battles.list().length) window.__hd.completeRealm({ celebrate: true }); }],
   [6, 'the battle won', () => { if (window.__hd.battlePhase === 'live') window.__hd.winBattle(); }],
   [2, 'the battle lost', () => { if (window.__hd.battlePhase === 'live') window.__hd.loseBattle(); }],
 ];

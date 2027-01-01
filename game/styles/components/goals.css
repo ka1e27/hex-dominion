@@ -73,7 +73,7 @@ html.reduce-motion .hud-pip { animation: none; }
 @media (pointer: coarse) {
   .hud-pip::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
 }
-.hud-regions { position: relative; }
+.hud-regions, .hud-realm { position: relative; }
 
 /* ------------------------------------------------------------------ the Bounty Board (top of the Regions panel) */
 .bounty-board {

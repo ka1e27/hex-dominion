@@ -5,6 +5,7 @@
 import { BOON_LIST, DUO_LIST, BOONS } from '../config/boons.js';
 import { ASHEN_FACTION } from '../config/ashen.js';
 import { hash32 } from '../core/rng.js';
+import { PLAYER_FACTION } from './state.js';
 import {
   BOON_BY_ID, ensureBoons2, boonMods, boonSimStats, duosOf, fillBoonText,
 } from './boonsState.js';
@@ -107,6 +108,7 @@ export function boonRelevant(state, world, b) {
  * asks before the region flips, and the region card says it (PLAN-PHASE24 24F).
  */
 export const winBringsBoon = (state, world, regionId, label) => boonsUnlocked(state) && winDrafts(world.regions[regionId], label, edictMods(state).boonHardOnly)
+  && state.owner.some((o, id) => o !== PLAYER_FACTION && id !== regionId) // (they last one dynasty: after its last battle there is nothing left to use one on)
   && (!state.boons2 || poolOf(state, world, 'battle').length > 0);
 
 const unit = (...parts) => hash32(...parts) / 4294967296;

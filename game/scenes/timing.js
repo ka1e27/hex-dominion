@@ -96,6 +96,14 @@ export const VICTORY = Object.freeze({
   coinFlightMs: 700,
 });
 
+// The continent is whole (scenes/world.js, PLAN-PHASE24 24G): the map draws back over all of it, every region sparkles once in the order it was won, then the card comes
+export const WHOLE = Object.freeze({
+  flyMs: 1500,
+  sparkleFromMs: 700,
+  sparkleForMs: 2200,
+  cardMs: 3300,
+});
+
 // "Watch your conquest" (scenes/replay.js): a whole continent in about half a minute, however many regions changed hands
 export const REPLAY = Object.freeze({
   openingMs: 1600,     // the first picture
@@ -202,7 +210,7 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'M1', scene: 'world', calm: true, text: 'Spend gold in the War Council to grow stronger.', anchor: 'council', seenOn: ['councilOpened'] },
   { id: 'M2', scene: 'world', intro: 'scout', text: 'Scout a region to see its garrisons and weak point.', anchor: 'scout', after: ['M1'], seenOn: ['scouted'], timeoutSec: HINT_PACE.lessonSec },
   { id: 'M3', scene: 'world', calm: true, onCard: true, intro: 'works', text: 'Build Works in your regions: Barracks and Stables help the battles next to them.', anchor: 'worksRegion', after: ['M1'], seenOn: ['workBuilt'], needs: 'works', timeoutSec: HINT_PACE.systemSec },
-  { id: 'M4', scene: 'world', text: 'Found a Dynasty: start again, stronger, on a new continent.', anchor: 'realm', seenOn: ['realmOpened'] },
+  { id: 'M4', scene: 'world', text: 'Found a Dynasty: start again, stronger, on a new continent.', anchor: 'realm', seenOn: ['dynastyShown'] },
   // the Living Frontier (DESIGN 10.1, 10.3, 10.5): a war band is coming (on the map, or while you fight elsewhere: whichever comes first; it had been two steps,
   // F1 and F2, and the same words were told twice within a minute); two battles at once; fortify the border
   {
@@ -237,6 +245,8 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'V4', scene: 'battle', urgent: true, anchor: 'telegraph', seenOn: ['bulwark'], needs: 'frontier', timeoutSec: 6, text: 'Bulwark the target!' },
   // PLAN-PHASE23 23F: the first time the Free Folk's keep answers a capture (battle/strikeBack.js); it marches in a few seconds
   { id: 'V6', scene: 'battle', urgent: true, anchor: 'strike', seenOn: [], timeoutSec: 8, text: 'They strike back! Send troops here to hold it, or storm their keep while half its men are out.' },
+  // PLAN-PHASE24 24G: the War Camp has fallen and the enemy has no road to what is left (battle/routing.js holdout): nothing would ever happen by itself
+  { id: 'V7', scene: 'battle', urgent: true, anchor: 'holdout', seenOn: [], timeoutSec: 12, text: 'Your War Camp has fallen, but they have no road to you here. Gather men and march out, or press Retreat.', textTouch: 'Your War Camp has fallen, but they have no road to you here. Gather men and march out, or press the red flag to retreat.' },
   { id: 'V5', scene: 'world', urgent: true, anchor: 'eventToast', seenOn: ['eventAnswered'], needs: 'frontier', timeoutSec: 12, text: 'A world event: answer it before its time runs out.' },
   // Goals and Rivals (PLAN-PHASE4): the Bounty Board the moment it opens (after M1, so it never crowds the first lessons), and the first Vendetta's warning.
   // Last in the list: an earlier step that is due goes first (an urgent one, like the Vendetta's, before any other).

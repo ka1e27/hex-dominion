@@ -51,7 +51,7 @@ async function run(name, size) {
       hd.state.relics.owned = ['merchantsScale', 'twinCrowns'];
     });
     await sleep(400);
-    await t.clickSel('.hud-btn[aria-label="Realm stats"]');
+    await t.clickSel('.hud-realm');
     await sleep(900);
     await shot('06-realm-strip');
     await q(() => { const e = document.querySelector('.reliquary'); if (e) e.scrollIntoView({ block: 'center' }); });

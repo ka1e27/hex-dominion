@@ -231,7 +231,7 @@ async function run(variant) {
   if (want('realm')) {
     await step('realm dragonscale', async () => {
       await q(() => { window.__hd.state.boons.dragonscale = true; });
-      await t.clickSel('.hud-btn[aria-label="Realm stats"]');
+      await t.clickSel('.hud-realm');
       await sleep(1200);
       await shot('realm-dragonscale');
       await t.clickSel('.realm-close');

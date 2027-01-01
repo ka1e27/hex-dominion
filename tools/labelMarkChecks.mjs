@@ -52,10 +52,15 @@ const SEARCH = async (mode) => {
     if (['train', 'heal', 'hire', 'legacy'].includes(mode)) {
       ensureRenown(base).points = 999; ensureLegacy(base).points = 99;
       if (mode === 'heal' || mode === 'hire') for (const g of base.generals.roster) wound(g, Date.now());
-      const st = structuredClone(base); const [g] = st.generals.roster;
-      const act = { train: () => train(st, g.id), heal: () => heal(st, g.id, Date.now()), hire: () => hireMercenary(st), legacy: () => buyLegacy(st, 'veteranCamp').ok };
-      const flipped = act[mode]() ? easier(ranks(base), ranks(st)) : [];
-      if (flipped.length) return { lv, id: g.id, name: mode === 'legacy' ? 'Veteran Camp' : g.name, flipped };
+      // (the army between two whole levels too, and from none at all, whatever earlier steps have bought: one of them stands close enough under some region's odds)
+      for (let more = 0; more < 25; more += 1) {
+        const levels = { recruitment: lv, steel: lv + (more % 5), armour: lv + Math.floor(more / 5) };
+        const at = structuredClone(base); Object.assign(at.upgrades, levels);
+        const st = structuredClone(at); const [g] = st.generals.roster;
+        const act = { train: () => train(st, g.id), heal: () => heal(st, g.id, Date.now()), hire: () => hireMercenary(st), legacy: () => buyLegacy(st, 'veteranCamp').ok };
+        const flipped = act[mode]() ? easier(ranks(at), ranks(st)) : [];
+        if (flipped.length) return { lv, levels, id: g.id, name: mode === 'legacy' ? 'Veteran Camp' : g.name, flipped };
+      }
       continue;
     }
     const before = ranks(base);
@@ -89,6 +94,13 @@ const SEARCH = async (mode) => {
     }
   }
   return null;
+};
+
+/** In the page: conquers on until a rival's region borders the realm. */
+const RIVAL_BORDER = async () => {
+  const hd = window.__hd;
+  const { frontier } = await import(new URL('game/meta/progression.js', document.baseURI).href);
+  for (let n = 0; n < 12 && frontier(hd.state, hd.world).filter((id) => hd.world.factions[hd.state.owner[id]].personality !== 'passive').length < 2; n++) hd.conquerRegions(1);
 };
 
 async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name, panels }) {
@@ -241,17 +253,19 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     for (const mode of steps.includes('6') ? panels : []) {
       const P = PANELS[mode];
       ok(await t.waitFor(() => window.__hd.improvedRegions().length === 0, 26000), tag(`no mark is left (before ${P.what})`));
+      // (the Marshal, who leads a young realm, is worth something against a rival's region only: config/meta.js freeFolk.generals)
+      if (mode === 'train' || mode === 'heal') await q(RIVAL_BORDER);
       const stage = await findStage(mode);
-      ok(!!stage, tag(`${P.what} makes a frontier region easier somewhere (${stage && `Army level ${stage.lv}`})`));
+      ok(!!stage, tag(`${P.what} makes a frontier region easier somewhere (${stage && `Army levels ${Object.values(stage.levels).join(', ')}`})`));
       if (!stage) continue;
-      await q(async (lv, ups, m) => {
-        const hd = window.__hd; for (const u of ups) hd.state.upgrades[u] = Math.max(hd.state.upgrades[u] || 0, lv);
+      await q(async (levels, m) => {
+        const hd = window.__hd; Object.assign(hd.state.upgrades, levels);
         const { ensureRenown } = await import(new URL('game/meta/renown.js', document.baseURI).href); const { ensureLegacy } = await import(new URL('game/meta/legacy.js', document.baseURI).href);
         const { wound } = await import(new URL('game/meta/generalsState.js', document.baseURI).href);
         ensureRenown(hd.state).points = 999; ensureLegacy(hd.state).points = 99; if (m === 'heal' || m === 'hire') for (const g of hd.state.generals.roster) wound(g, Date.now());
         window.__was = hd.state.generals.roster[0].level; window.__heads = hd.state.generals.roster.length;
         for (const b of document.querySelectorAll('.toasts .toast-close')) b.click();
-      }, stage.lv, ARMY, mode);
+      }, stage.levels, mode);
       const want = await names(stage.flipped);
       await sleep(600);
       ok(await t.clickSel(P.open), tag(`a press on ${P.panel === '.realm' ? 'Realm' : 'Generals'}`));
@@ -467,6 +481,7 @@ async function unrest(open, BASE, ok, sleep, allErrors, view) {
 
     // thin enough: told, marked, and it stays
     const r = await q(WALL, 0.01);
+    await q((id) => window.__hd.selectRegion(id), r.id); // (the search may have gone past the region whose card was open)
     ok(await told(news(r)), tag(`thinned enough, it is told: "${news(r)}"`));
     ok(await q((id) => window.__hd.improvedRegions().includes(id) && window.__card(id) === 'Fair', r.id), tag('its label reads Fair and wears the mark'));
     ok(await t.waitFor(() => /Fair/.test(document.querySelector('.region-card-matchup').textContent) && /have thinned/.test(document.querySelector('.region-card-unrest').textContent), 3000), tag(`the open card too (${JSON.stringify(await cardSays())})`));

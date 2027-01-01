@@ -437,7 +437,7 @@ async function hookTour(api, tag) {
   await sleep(700);
   await shot('world-pips');
 
-  await api.clickSelector('.hud-btn[aria-label="Realm stats"]');
+  await api.clickSelector('.hud-realm');
   await sleep(600);
   await shot('realm');
   await api.clickSelector('.realm-close');

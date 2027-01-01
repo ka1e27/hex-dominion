@@ -139,10 +139,11 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 | P4 | Forced March ready, squads of yours on the road (and 4 s after) | "Forced March: your squads on the road march much faster for a few seconds. Press R or tap it." | March button | Forced March used |
 | P5 | Bulwark ready, a settlement of yours under attack (and 4 s after) | "You are under attack. Bulwark makes a settlement hold out far better: press E or tap it, then click the settlement." | Bulwark button | Bulwark used |
 | V6 | the Free Folk's keep calls its men to arms, first time only | "They strike back! Send troops here to hold it, or storm their keep while half its men are out." (urgent: it takes the place of a lesson that is up) | the settlement they march on | the strike is over, or 8 s |
+| V7 | your War Camp has fallen and the enemy has no road to what is left, first time only | "Your War Camp has fallen, but they have no road to you here. Gather men and march out, or press Retreat." (touch: "... or press the red flag to retreat."; urgent) | your strongest settlement | it is over, or 12 s |
 | M1 | world, after the first victory | "Spend gold in the War Council to grow stronger." | Council button | council opened |
 | M2 | an unscouted frontier card, after the first victory | "Scout a region to see its garrisons and weak point." | Scout button | scouted |
 | M3 | after the 3rd conquest | "Build Works in your regions: Barracks and Stables help the battles next to them."; its card open: "Tap Build"; the list open: "Pick Barracks" | an owned frontier region, its Build button, Barracks | a Work built |
-| M4 | continent conquered | "Found a Dynasty: start again, stronger, on a new continent." | Realm button | Realm opened |
+| M4 | continent conquered | "Found a Dynasty: start again, stronger, on a new continent." | Realm button | Realm opened once a dynasty can be founded |
 
 These are the first tutorial's; the later systems' hints and every exact condition are in `game/scenes/timing.js` (texts) and `game/app/tutorialRules.js` (when).
 

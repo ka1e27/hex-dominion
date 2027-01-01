@@ -376,8 +376,8 @@ async function realm(open, BASE, ok, sleep, allErrors) {
     const weak = await p.eval(async () => {
       const hd = window.__hd;
       const P = window.__P;
-      window.__army(6);
-      const id = P.frontier(hd.state, hd.world).find((i) => P.attackable(hd.state, hd.world, i) && P.difficulty(hd.state, hd.world, i).surrender);
+      const yields = () => P.frontier(hd.state, hd.world).find((i) => P.attackable(hd.state, hd.world, i) && P.difficulty(hd.state, hd.world, i).surrender);
+      let id; for (let k = 0; k < 20 && id == null; k++) { window.__army(3); id = yields(); } // (an army that some region yields to, whatever the strength formula says)
       if (id == null) return null;
       hd.selectRegion(id);
       await new Promise((r) => setTimeout(r, 700));
@@ -390,7 +390,7 @@ async function realm(open, BASE, ok, sleep, allErrors) {
     const c0 = await p.eval(() => window.__hd.mapCursor());
     for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowRight']) await t.key(k, k);
     const c1 = await p.eval(() => window.__hd.mapCursor());
-    ok(/surrender/i.test(weak?.on || '') && focus === 'world' && c1 != null, say(`Accept Surrender by keyboard: focus goes to the map (${focus}) and the arrows move its cursor (${c0} -> ${c1})`));
+    ok(/surrender/i.test(weak?.on || '') && focus === 'world' && c1 != null, say(`Accept Surrender by keyboard: focus goes to the map ("${weak?.on}" on region ${weak?.id}: ${focus}) and the arrows move its cursor (${c0} -> ${c1})`));
 
     // --- 9. the whole continent, then the next one
     const picked = await p.eval(async () => {
@@ -999,7 +999,58 @@ async function lessons(open, BASE, ok, sleep, allErrors) {
       await p.close();
     }
   };
-  await Promise.all([battles(), away()]);
+
+  /** The War Camp has fallen and the enemy has no road to what is left (PLAN-PHASE24 24G): nothing would happen by itself, and nobody said so. */
+  const last = async () => {
+    const t = await begin(open, url, { width: 390, height: 844, mobile: true }, sleep);
+    const p = t.page;
+    const say = (s) => `panels lessons, the last settlement: ${s}`;
+    try {
+      ok(await begun(t, 9), say('the game starts'));
+      await stage(t, ['V7'], {});
+      const id = await p.eval(async () => { // a region with a settlement of the player's own on its border that the enemy has no road to
+        const from = (m) => import(new URL(`game/${m}`, document.baseURI).href);
+        const [A, P, S, R] = await Promise.all(['battle/arena.js', 'meta/progression.js', 'battle/sim.js', 'battle/routing.js'].map(from));
+        const { state, world } = window.__hd;
+        // the camp falls, and every settlement the enemy then has a road to
+        window.__fall = (b) => {
+          const foe = b.arena.enemyFaction;
+          for (const x of b.sites) if (x.type === 'camp') x.owner = foe;
+          for (let more = true; more;) { const x = b.sites.find((o) => o.owner === 0 && b.sites.some((f) => f.owner !== 0 && R.routeFor(b, f.owner, f.id, o.id))); more = !!x; if (x) x.owner = foe; }
+          return R.holdout(b);
+        };
+        for (const i of P.attackableFrontier(state, world)) {
+          const [me, foe] = [P.playerBattleStats(state, world, i, {}), P.enemyBattleStats(world, state, i)];
+          const b = S.createBattle(A.buildArena(world, state.owner, i, me, foe, {}), me, foe);
+          if (window.__fall(b)) return i;
+        }
+        return null;
+      });
+      await p.eval((i) => { const hd = window.__hd; hd.state.settings.hints = true; hd.startBattle(i); }, id);
+      ok(id != null && await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 15000), say(`a battle at region ${id}`));
+      await sleep(1500);
+      const early = await p.eval(words);
+      await p.eval(() => { window.__fall(window.__hd.battle); });
+      const came = await says(t, 'Your War Camp has fallen', 5000);
+      await sleep(400);
+      const at = await p.eval(async () => {
+        const { holdout } = await import(new URL('game/battle/routing.js', document.baseURI).href);
+        const site = holdout(window.__hd.battle); const spot = window.__hd.siteInfo().find((x) => x.id === site.id);
+        const box = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }; };
+        return { spot: { x: Math.round(spot.x), y: Math.round(spot.y) }, ring: box('.coach-ring'), words: box('.coach-bubble'), flag: box('.battle-retreat') };
+      });
+      if (process.env.PANELS_SHOT) await p.screenshot(process.env.PANELS_SHOT);
+      const [{ x, y }, g, w] = [at.spot, at.ring, at.words];
+      ok(!early && came && x > g.l && x < g.r && y > g.t && y < g.b, say(`the camp falls: the hint stands at what is left ("${await p.eval(words)}", ${JSON.stringify(at)})`));
+      ok(w.l >= 0 && w.r <= 390 && w.t >= 0 && w.b <= 844 && (w.t >= at.flag.b || w.r <= at.flag.l), say('on the screen, and clear of the Retreat button it speaks of'));
+      ok(await quiet(t, 16000), say('it has its time and goes'));
+      ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
+    } finally {
+      allErrors.push(...t.unexpected());
+      await p.close();
+    }
+  };
+  await Promise.all([battles(), away(), last()]);
 }
 
 export async function mapPanelChecks({ launch, BASE, ok, sleep, allErrors }) {

@@ -294,9 +294,14 @@ test('placeHint: a hint may stand further off, but only where it is asked to, an
 test('a hint that points at a HUD button names one that is there', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   const asked = [...read('../scenes/world.js').matchAll(/hudBtn\('([^']+)'\)/g)].map((m) => m[1]);
-  const there = new Set([...read('../ui/hud.js').matchAll(/h\('button[^']*\.hud-btn[^']*',.*?'aria-label': '([^']+)'/g)].map((m) => m[1]));
-  assert.ok(asked.length >= 2 && there.size >= 4, `${asked.length} asked for, ${there.size} in the HUD`);
-  for (const label of asked) assert.ok(there.has(label), `"${label}" is not one of: ${[...there].join(', ')}`);
+  const hud = read('../ui/hud.js');
+  const there = [...hud.matchAll(/h\('button[^']*\.hud-btn[^']*',.*?'aria-label': '([^']+)'/g)].map((m) => m[1]);
+  assert.ok(asked.length >= 2 && there.length >= 4, `${asked.length} asked for, ${there.length} in the HUD`);
+  for (const label of asked) assert.ok(there.filter((x) => x.startsWith(label)).length === 1, `"${label}" begins the name of one of: ${there.join(', ')}`);
+  // a button that changes its name (PLAN-PHASE24 24G: "Realm: a dynasty can be founded") is still found by what both begin with
+  const named = [...hud.matchAll(/const label = [^;]*? \? ['`]([^'`]+)['`] : '([^']+)'/g)].map((m) => [m[1], m[2]]);
+  assert.ok(named.length >= 1, 'no button changes its name');
+  for (const [now, was] of named) for (const label of asked) if (was.startsWith(label)) assert.ok(now.startsWith(label), `"${label}" no longer finds the button once it is called "${now}"`);
 });
 
 /** Runs `fn` with a page of elements that have a place and nothing else (what game/ui/coach.js and dom.js touch): 320x568, a bubble of 43 px for one line and 65 for two. */

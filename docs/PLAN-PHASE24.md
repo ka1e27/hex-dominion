@@ -90,3 +90,20 @@ bounty, and that a Fair win brings a Boon was written nowhere. Boons at a dynast
 - A region that yields: "Fight" names the Boon too, where one is to be had.
 
 Nothing of this changes a battle, a world or an old save. Checked by `meta.oddsBounty.test.js` (every rule undone once on a copy: 18 of 18 caught) and in the browser by `--only=marks` (`MARKS_STEPS=9`: the card's words, the victory card and the treasury agree).
+
+## 24G. What the critics stumbled over
+Two players of mine (the live version on a phone in short visits; the late first to third dynasty) wrote down what bothered them. What could be reproduced:
+
+- **A continent ended in silence.** The last region fell, by surrender or in battle, and a notice said "X is yours". The hint for Found a Dynasty never came either: any earlier look at the Realm counted as having seen it. Now the map draws back, the land
+  glitters, and a card says what was won, what founding gives and whether a Dragon is left (Stay a while, Watch your conquest, Found a Dynasty). Once per continent; a dot on the Realm button stays.
+- **A lost fight did not end.** 623 attacks by the bot, each played on for ten minutes at most: 455 came to a point where the player had under 4 % of the enemy's men. 12 of them were won all the same, 99 had no end. Two causes:
+  - *The enemy sent two or three men at a time* from the nearest settlement, itself nearly empty, into a last tower's arrows or a camp that grew faster. Now it finishes what it has won (DESIGN 4.6). Written without any delay it took nearly every
+    comeback away (12 to 2), and waiting longer hardly helped; what counts is whether the army grows back at all. As built: 139 fights without an end became 122, 123 won became 120, 9 of 12 comebacks are still there.
+  - *The enemy had no road* to a settlement of the player's own behind the border. That is no fault of the enemy's, and the player can still march out, so the fight is not ended for them: hint V7 says how it stands.
+- **The founding ceremony** said "Bought X. It is yours for every dynasty to come", and its close button takes the choice back. It says "Chosen: X. It is yours for every dynasty to come once you found this one."
+- **The report after an absence** named one region as having repelled an attack and as occupied. It is named once: "Kilgard threw back 2 attacks, then fell to ...".
+- **The region card did not fit a phone any more** once a region with worse odds was scouted: 24F's new line pushed the commander half out of sight (26 px). On small screens the word for the odds now stands between the two numbers, on one line.
+
+Checked by `app.continent.test.js`, `battle.endings.test.js`, `meta.frontier.test.js`, `ui.hints.test.js`, and in the browser by `--only=whole`, `panels` (`PANELS_ONLY=lessons`: the last settlement), `phase5` and `textaudit`.
+29 mutations of the rules were undone one at a time, each seen by its own test. Two stages of `--only=marks` had been stale since 24B: the Marshal, who leads a young realm, is rightly worth nothing against the Free Folk, and the stage's realm bordered
+nobody else. It now grows until a rival borders it.

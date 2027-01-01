@@ -110,6 +110,11 @@ test('the card promises a Boon exactly where a win in battle brings one', () => 
   const full = structuredClone(state);
   ensureBoons2(full).owned = BOON_LIST.map((b) => b.id);
   check(full, world, attackableFrontier(full, world)[0], 'every Boon owned');
+  const last = structuredClone(state);
+  const lastId = attackableFrontier(last, world)[0];
+  for (const r of world.regions) if (r.id !== lastId) last.owner[r.id] = 0;
+  check(last, world, lastId, 'the last battle of a dynasty');
+  assert.equal(winBringsBoon(last, world, lastId, 'Deadly'), false, 'a Boon lasts the dynasty, and nothing is left of it');
   const lean = structuredClone(state);
   lean.ascension = 5; // Lean Fortunes: only Hard and Deadly wins draft
   for (const id of attackableFrontier(lean, world)) {

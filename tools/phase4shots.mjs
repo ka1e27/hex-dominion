@@ -157,7 +157,7 @@ async function run(variant) {
     }
 
     // the Realm panel: the Trophy wall and the Deeds grid
-    await q(() => document.querySelector('.hud-btn[aria-label="Realm stats"]').click());
+    await q(() => document.querySelector('.hud-realm').click());
     await sleep(900);
     await q(() => document.querySelector('.realm-trophies')?.scrollIntoView({ block: 'start' }));
     await sleep(300);

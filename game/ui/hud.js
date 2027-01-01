@@ -73,6 +73,12 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
   const regionsBtn = h('button.btn.btn-secondary.hud-btn.hud-regions', { onClick: () => onRegions?.(), 'aria-label': 'Regions list' },
     icon('map', 18), h('span.hud-btn-label', {}, 'Regions'), regionsDot);
 
+  // The Realm button carries one while the continent is whole: a dynasty can be founded there (PLAN-PHASE24 24G)
+  const realmDot = h('span.hud-dot', { 'aria-hidden': 'true' });
+  realmDot.hidden = true;
+  const realmBtn = h('button.btn.btn-secondary.hud-btn.hud-realm', { onClick: () => onRealm?.(), 'aria-label': 'Realm stats' },
+    icon('trophy', 18), h('span.hud-btn-label', {}, 'Realm'), realmDot);
+
   // Tabs hanging under the bar's left edge (no width taken from the bar: a 360 px phone has none to spare):
   // the Conquest Streak's flame chip (PLAN-PHASE4 §4B) and the envelope pip that reopens a closed world-event offer (§4E).
   const RING_R = 13;
@@ -108,8 +114,7 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
       generalsBtn,
       councilBtn,
       regionsBtn,
-      h('button.btn.btn-secondary.hud-btn.hud-realm', { onClick: () => onRealm?.(), 'aria-label': 'Realm stats' },
-        icon('trophy', 18), h('span.hud-btn-label', {}, 'Realm')),
+      realmBtn,
       h('button.btn-icon.hud-settings', { onClick: () => onSettings?.(), 'aria-label': 'Settings' },
         icon('gear', 18)),
     ),
@@ -251,6 +256,12 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
       if (regionsDot.hidden === on) regionsDot.hidden = !on;
       const label = on ? 'Regions list: news on the Bounty Board' : 'Regions list';
       if (regionsBtn.getAttribute('aria-label') !== label) regionsBtn.setAttribute('aria-label', label);
+    }
+    if (data.canFound !== undefined) {
+      const on = !!data.canFound;
+      if (realmDot.hidden === on) realmDot.hidden = !on;
+      const label = on ? 'Realm: a dynasty can be founded' : 'Realm stats';
+      if (realmBtn.getAttribute('aria-label') !== label) realmBtn.setAttribute('aria-label', label);
     }
     const stars = data.dynastyStars || 0;
     starsEl.hidden = stars <= 0;

@@ -584,7 +584,7 @@ if (flags.dynasty !== 'off') {
   await settle(1800);
   note(`after conquering everything: owned ${(await D()).owned} of ${d1.regions}`);
   await clearMoments('after conquering everything'); // the Relics those regions held play their claims one after another
-  await click('.hud-btn[aria-label="Realm stats"]');
+  await click('.hud-realm');
   await settle(1200);
   await shot('realm-complete');
   note(`realm panel: ${(await ev(() => document.querySelector('.realm')?.innerText.replace(/\s+/g, ' ').slice(0, 600)))}`);

@@ -87,7 +87,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     if (mobile) await pressSel('.ceremony .legacy-tab', 'Realm');
     ok(await pressSel('.ceremony .legacy-node[data-node="oldRoads"] .legacy-buy'), tag('a press on Buy (Old Roads)'));
     ok(await t.waitFor(() => document.querySelector('.ceremony .legacy-node[data-node="oldRoads"]')?.dataset.state === 'owned', 2000), tag('Old Roads is owned on the preview'));
-    ok(/Bought Old Roads/.test(await text('.ceremony .legacy-status') || ''), tag('the tree says what was bought'));
+    ok(/^Chosen: Old Roads\. .*once you found/.test(await text('.ceremony .legacy-status') || ''), tag('the tree says what was chosen, and that it is paid for with the founding'));
 
     // 3. the Edict page: the D1 hint, Next refused until a pick
     ok(await pressSel('.ceremony-next'), tag('Next -> the Edict page'));
@@ -205,7 +205,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
         }
         const labels = hd.world.regions.filter((x) => Q.canQuickConquer(hd.state, hd.world, x.id, {}).reason === 'label').map((x) => PR.difficulty(hd.state, hd.world, x.id).label);
         seen.push(labels.join(''));
-        if (labels.length && labels.every((l) => l === 'Easy')) hd.conquerRegions(1); // too strong for what is in reach: reach further
+        if (labels.every((l) => l === 'Easy')) hd.conquerRegions(1); // too strong for what is in reach (then none is refused for its label): reach further
         else for (const u of Object.keys(U.UPGRADES)) U.buy(hd.state, u); // too weak: a level of everything
       }
       return { id: null, seen: seen.slice(-6) };

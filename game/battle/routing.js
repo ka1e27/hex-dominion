@@ -145,3 +145,19 @@ export function cutOffForGood(battle) {
   }
   return true;
 }
+
+/**
+ * The attack that neither side can end (PLAN-PHASE24 24G): the War Camp has fallen, no squad of the player's is out, and the enemy has no road to what is left of
+ * theirs, though a road leads out. It is the player's move: march from there or retreat. Returns the settlement with the most men (hint V7's anchor), or null.
+ */
+export function holdout(battle) {
+  if (!battle || battle.result || battle.mode === 'defense' || battle.squads.some((q) => q.owner === PLAYER_OWNER)) return null;
+  let best = null;
+  for (const s of battle.sites) {
+    if (s.owner !== PLAYER_OWNER) continue;
+    if (s.type === 'camp' || s.type === 'shrine') return null;
+    if (battle.sites.some((t) => t.owner !== PLAYER_OWNER && routeFor(battle, t.owner, t.id, s.id))) return null;
+    if (!best || s.troops > best.troops) best = s;
+  }
+  return best;
+}

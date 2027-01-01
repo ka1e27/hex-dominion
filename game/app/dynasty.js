@@ -99,6 +99,13 @@ export function createDynasty({ getState, getWorld, ui, services }) {
     return r ? r.name : 'the Realm';
   }
 
+  /** What the card after the last conquest says (app/continent.js): whose continent it is, what is left of it, and what a founding now brings. */
+  function wholeFacts() {
+    const state = getState();
+    const lair = getWorld().regions.find((r) => r.type === 'dragon' && state.owner[r.id] !== PLAYER_FACTION);
+    return { house: houseName(), lair: lair ? lair.name : null, stars: DYNASTY.starBase + state.dynasty.level, legacy: legacyPointsForFounding(state) };
+  }
+
   /** The founding ceremony's pages for a founding onto `nextSeed`. */
   function ceremonyData(nextSeed, save) {
     const state = getState();
@@ -159,7 +166,8 @@ export function createDynasty({ getState, getWorld, ui, services }) {
     if (res.ok) {
       const name = legacyTreeText().flatMap((b) => b.nodes).find((n) => n.id === nodeId)?.name || 'it';
       services.sfx?.play('upgrade', { pitch: 1.1 });
-      tree?.setStatus(`Bought ${name}. It is yours for every dynasty to come.`);
+      // in the ceremony nothing is paid before "Found the House": its ✕ takes the choice back, and the words said it was kept (PLAN-PHASE24 24G)
+      tree?.setStatus(inCeremony ? `Chosen: ${name}. It is yours for every dynasty to come once you found this one.` : `Bought ${name}. It is yours for every dynasty to come.`);
       if (!inCeremony) services.autosave?.save();
     } else {
       services.sfx?.play('error');
@@ -182,5 +190,5 @@ export function createDynasty({ getState, getWorld, ui, services }) {
   /** Dev: add Legacy points. */
   function devGrant(n = 10) { const l = ensureLegacy(getState()); l.points += Math.max(0, n | 0); return legacyInfo(getState()); }
 
-  return { devGrant, legacyView, realmData, ceremonyData, houseName, buy, ui: uiMods, beginSession, endSession, get session() { return session; } };
+  return { devGrant, legacyView, realmData, ceremonyData, wholeFacts, houseName, buy, ui: uiMods, beginSession, endSession, get session() { return session; } };
 }
