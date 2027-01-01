@@ -102,6 +102,13 @@ export function boonRelevant(state, world, b) {
   return true;
 }
 
+/**
+ * Whether winning this region in a battle begun under this label brings a Boon to choose: drafts are unlocked, the win counts, and there is one left to offer. conquer()
+ * asks before the region flips, and the region card says it (PLAN-PHASE24 24F).
+ */
+export const winBringsBoon = (state, world, regionId, label) => boonsUnlocked(state) && winDrafts(world.regions[regionId], label, edictMods(state).boonHardOnly)
+  && (!state.boons2 || poolOf(state, world, 'battle').length > 0);
+
 const unit = (...parts) => hash32(...parts) / 4294967296;
 
 const weightsOf = (source) => (source === 'champion' ? BOONS.champEyeWeights : BOONS.rarityWeights);

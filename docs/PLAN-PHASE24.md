@@ -70,3 +70,23 @@ is decided, how good they are, Towers and the keep apart from the other settleme
 (`tools/raidAudit.mjs --fit`); on worlds it had not seen every group is within a few points (log loss 0.431 before, 0.386 now). The card shows what was true all along: the Gravewarden (94 in a hundred) and the Marshal (81) hold best, the others 71 to 77.
 Absences go by the same odds and stay as gentle as they were (0.3 to 0.75 regions lost in 8 hours, 12 worlds, before and after).
 
+## 24F. A harder fight is worth it
+Once the card told the truth, a patient player fought almost nothing but Easy battles: in the fourth dynasty 203 Easy and 1 Fair, 99 in a hundred won (the live version is the same). The game gave no reason to do otherwise: every region paid the same
+bounty, and that a Fair win brings a Boon was written nowhere. Boons at a dynasty's end fell from 15.4 / 11.4 / 11.4 / 10.5 (live, dynasties 1 to 4) to 13.8 / 8.9 / 9.4 / 8.3.
+
+- **The bounty goes by the odds at which the attack began:** Fair ×2, Hard ×3, Deadly ×4. Tried on 8 worlds, four dynasties each, in hours of play:
+
+  | extra pay | bold (takes a Fair fight before any Easy one) | patient |
+  |---|---|---|
+  | none | 1.26 / 1.39 / 1.52 / 1.57 | 1.05 / 1.13 / 1.18 / 1.18 |
+  | ×1.5 / 2.25 / 3 | 1.19 / 1.38 / 1.46 / 1.44 | not measured |
+  | ×2 / 3 / 4 | 1.10 / 1.28 / 1.41 / 1.31 | 1.07 / 1.11 / 1.15 / 1.19 |
+
+  So the bold road is about as fast for the harness's hands and faster for better ones, with a close fight every time and more Boons; the patient road is as it was.
+- **The card says so, beside the risk:** under "Chance to win" stands "Fair odds: bounty doubled, and a Boon". It was first put with the other rewards, and there it lay below the fold on a phone once a region was scouted. "Income" and "Bounty" now come
+  before the line of the par time, so that they are seen without scrolling.
+- **The victory card** names it again, and the in-game guide has the numbers and says which battles bring a Boon.
+- **Sabotage can cost pay:** where a step would change the card's word, its button says the new one ("Then Easy: about 5 in 6", "Then it surrenders").
+- A region that yields: "Fight" names the Boon too, where one is to be had.
+
+Nothing of this changes a battle, a world or an old save. Checked by `meta.oddsBounty.test.js` (every rule undone once on a copy: 18 of 18 caught) and in the browser by `--only=marks` (`MARKS_STEPS=9`: the card's words, the victory card and the treasury agree).

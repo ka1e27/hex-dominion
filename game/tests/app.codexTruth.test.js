@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { CODEX_TOPICS, PANEL_TOPICS, codexData } from '../app/codexTopics.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { foundDynasty, playerBattleStats, enemyBattleStats, attackableFrontier, winChance, frontier, difficulty, conquer } from '../meta/progression.js';
+import { foundDynasty, playerBattleStats, enemyBattleStats, attackableFrontier, winChance, frontier, difficulty, conquer, conquestBounty } from '../meta/progression.js';
 import { scout, sabotage, canSabotage } from '../meta/intel.js';
 import { bounty, incomePerSec, regionIncome, paysGold } from '../meta/economy.js';
 import { prosperityLevel } from '../meta/prosperity.js';
@@ -19,7 +19,7 @@ import { workScope, canBuild, buildWork } from '../meta/works.js';
 import { edictMods, lateRivals, commanderFor } from '../meta/edicts.js';
 import { fallenLine, seaLines, laneLine } from '../meta/rivals.js';
 import { ensureBoons2, ensureRelics } from '../meta/boonsState.js';
-import { boonsUnlocked } from '../meta/boons.js';
+import { boonsUnlocked, winDrafts } from '../meta/boons.js';
 import { createChallengeGame } from '../meta/challenges.js';
 import { scenarioSpec, SCENARIO_IDS } from '../meta/scenarios.js';
 import { risingEverySec } from '../battle/fallen.js';
@@ -45,6 +45,15 @@ const row = (id, label, state = {}) => {
 };
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 
+test('Codex Boons: the battles the page names are the ones that bring a Boon', () => {
+  const world = generateWorld(5);
+  const line = topic('boons').lines[0];
+  assert.match(line, /^Win a battle whose odds were Fair or worse, or any battle for a capital or a region with a special sign, and you pick one of three Boons/);
+  const plain = world.regions.find((r) => !r.type && !r.isCapital);
+  assert.deepEqual(['Easy', 'Fair', 'Hard', 'Deadly'].map((l) => winDrafts(plain, l)), [false, true, true, true]);
+  assert.ok(winDrafts(world.regions.find((r) => r.isCapital), 'Easy') && winDrafts(world.regions.find((r) => r.type && !r.isCapital), 'Easy'));
+});
+
 test('Codex bounty: the page reads the whole realm, as bounty() pays (a cheap and a rich region pay the same)', () => {
   const world = generateWorld(5);
   const state = createGame(5, world, 0);
@@ -56,6 +65,10 @@ test('Codex bounty: the page reads the whole realm, as bounty() pays (a cheap an
   assert.equal(bounty(state, world, low.id), bounty(state, world, high.id), 'the bounty does not depend on the region taken');
   assert.ok(bounty(state, world, low.id) >= ECONOMY.bountySeconds * incomePerSec(state, world) - 1e-9, 'at least that many seconds of the realm\'s income');
   assert.match(row('income', 'Bounty'), new RegExp(`^${ECONOMY.bountySeconds} s of your whole realm`));
+  // ... and worse odds pay what the page says (PLAN-PHASE24 24F)
+  const said = row('income', 'Against worse odds').split(' · ').map((x) => x.split(' ×'));
+  assert.deepEqual(said.map(([label]) => label), ['Fair', 'Hard', 'Deadly']);
+  for (const [label, times] of said) assert.equal(conquestBounty(state, world, low.id, label), Number(times) * conquestBounty(state, world, low.id), label);
 });
 
 test('Codex, Choosing a fight: a label promises the chance that the card gives at its edges, and Sabotage takes what the page says, as often as it says (PLAN-PHASE18 18F)', () => {

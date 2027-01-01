@@ -850,20 +850,21 @@ test('intelPanelData: unscouted, scouted and maxed', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(d)), d);
 });
 
-test('chanceAfterSabotage: the win chance the card shows once the next step is paid for, asked without paying (PLAN-PHASE17 17O)', () => {
+test('oddsAfterSabotage: the odds the card shows once the next step is paid for, asked without paying (PLAN-PHASE17 17O)', () => {
   const { world, state } = stateWithConquests(7, 6, 1e9);
   for (const id of plainFrontier(state, world)) {
     I.scout(state, world, id);
     for (let step = 1; step <= INTEL.sabotage.maxLevel; step += 1) {
       const before = JSON.stringify(state);
       const now = difficulty(state, world, id).winChance;
-      const then = I.chanceAfterSabotage(state, world, id);
+      const odds = I.oddsAfterSabotage(state, world, id);
+      const then = odds.winChance;
       assert.equal(JSON.stringify(state), before, 'asking changes nothing');
       I.sabotage(state, world, id);
-      assert.equal(difficulty(state, world, id).winChance, then, `region ${id}, step ${step}`);
+      assert.deepEqual(difficulty(state, world, id), odds, `region ${id}, step ${step}`);
       assert.ok(then > now || DIFFICULTY.winChanceRange.includes(then), `region ${id}: ${now} -> ${then}`);
     }
-    assert.equal(I.chanceAfterSabotage(state, world, id), null, 'no step left');
+    assert.equal(I.oddsAfterSabotage(state, world, id), null, 'no step left');
   }
 });
 

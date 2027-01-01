@@ -1182,3 +1182,4 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - **So does the card of a raid** (24D): the Militia Captain was said to hold 69 in a hundred and held 50.
   - **Every General is worth taking along** (24E): the Champion, the Outrider and the Admiral did next to nothing in an attack.
   - Muster says what it is good for: defense and militia (24A).
+  - **A harder fight is worth it** (24F): Fair pays double, Hard three times, Deadly four times, and the card says so beside the chance, with the Boon such a win brings. Before, nothing told a player to fight anything but Easy regions.

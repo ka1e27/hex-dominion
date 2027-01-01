@@ -23,10 +23,11 @@ test('5: the win chance is said in a few plain words', () => {
   for (let p = 0; p <= 1; p += 0.01) { const w = chanceWords(p); assert.equal(typeof w, 'string'); last = p; }
   assert.ok(last > 0.99);
   // what a Sabotage would make of it, on its button's line (PLAN-PHASE17 17O): in the card's own words
-  assert.equal(chanceThen(0.65, 0.76), 'Chance then: about 3 in 4');
-  assert.equal(chanceThen(0.65, 0.69), 'Chance then: still about 2 in 3');
-  assert.equal(chanceThen(0.9, 0.96), 'Chance then: almost certain');
-  assert.equal(chanceThen(0.65, null), '', 'nothing to buy, nothing to say');
+  const odds = (winChance) => ({ winChance });
+  assert.equal(chanceThen(odds(0.65), odds(0.76)), 'Chance then: about 3 in 4');
+  assert.equal(chanceThen(odds(0.65), odds(0.69)), 'Chance then: still about 2 in 3');
+  assert.equal(chanceThen(odds(0.9), odds(0.96)), 'Chance then: almost certain');
+  assert.equal(chanceThen(odds(0.65), null), '', 'nothing to buy, nothing to say');
   // what a defeat says beside it (PLAN-PHASE18 18D)
   assert.equal(beatYouLine(0.75, 0.25), 'It beat you. The same way again: about 1 in 4');
   assert.equal(beatYouLine(0.75, null), '', 'no defeat, or one that says nothing any more');

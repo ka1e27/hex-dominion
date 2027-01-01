@@ -82,6 +82,8 @@ export const ECONOMY = Object.freeze({
   // first dynasty and 5 to 9 in the later ones (8 worlds, tools/campaign.mjs); at 10 or 24 instead of 15 it is one or two more or fewer, and the pace is the same
   surrenderRatio: 5,
   surrenderRatioFreeFolk: 15,
+  // a win against worse odds pays more (PLAN-PHASE24 24F): x the bounty, by what the card said when the attack began
+  oddsBounty: Object.freeze({ Fair: 2, Hard: 3, Deadly: 4 }),
   surrenderWord: 'Surrenders', // what the map, the card and the list say of such a region instead of its label
   difficultyLabels: [        // ratio = power / strength
     { min: 1.55, label: 'Easy' },

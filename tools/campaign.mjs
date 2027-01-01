@@ -1228,7 +1228,7 @@ export function runHumanHour(seed, flags = {}, carry = null) {
       spend(HUMAN.shopSec, cards().some(worth));
     }
     const list = cards();
-    let pick = list.find(worth) || null;
+    let pick = (flags.taste === 'bold' && list.find((c) => worth(c) && !c.diff.surrender && c.diff.label === 'Fair')) || list.find(worth) || null; // --taste=bold: the best Fair fight before any Easy one
     let hard = false;
     if (pick) noTargetSince = null;
     else {

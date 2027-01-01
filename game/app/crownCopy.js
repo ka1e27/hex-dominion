@@ -15,5 +15,8 @@ export const CROWN_BONUS_PCT = Number((BOUNTY_FRACTION_PER_CROWN * 100).toFixed(
 /** The choice a surrender is (DESIGN 4.8): the crowns it pays at once, and the most a battle for the region can. */
 export const CROWN_CHOICE = Object.freeze({ surrender: SURRENDER_CROWNS.length, battle: CROWN_KEYS.length });
 
-/** Those numbers for a region that yields and can be fought for more crowns; null where there is nothing to choose: no surrender, no arena (`blocked`), or its crowns are paid (`payable` false). */
-export const crownChoice = (surrender, blocked, payable) => (surrender && !blocked && payable ? CROWN_CHOICE : null);
+/**
+ * Those numbers for a region that yields and can be fought for more crowns; null where there is nothing to choose: no surrender, no arena (`blocked`), or its crowns
+ * are paid (`payable` false). `boon`: winning it in battle also brings a Boon (meta/boons.js winBringsBoon), a surrender never does.
+ */
+export const crownChoice = (surrender, blocked, payable, boon = false) => (surrender && !blocked && payable ? { ...CROWN_CHOICE, boon } : null);

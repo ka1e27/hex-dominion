@@ -43,9 +43,10 @@ const fortIcon = (type, size = 20) => uiIcon(FORT_ICONS[type] || 'shield', size)
  * @property {{ icon: string, name: string, text: string }} [perk]
  * @property {number} income      current income if owned, income-if-taken if frontier; 0 (a challenge that pays no gold): not said, like a bounty of 0
  * @property {number} [bounty]    frontier only
+ * @property {{ text: string, boon: boolean }|null} [win]  frontier only: what a win brings beyond the plain bounty (app/winCopy.js); null: nothing
  * @property {boolean} [inChallenge]  a challenge's realm: what a region pays there ends with it, so not "forever"
  * @property {{ power: number, strength: number, ratio: number, label: string, word?: string, surrender: boolean }} [difficulty]  `word`: what its chip says
- * @property {{ surrender: number, battle: number } | null} [fightFor]  a region that yields but may be fought for more: the crowns either way pays
+ * @property {{ surrender: number, battle: number, boon?: boolean } | null} [fightFor]  a region that yields but may be fought for more: the crowns either way pays, and whether a battle brings a Boon
  * @property {string} [chanceText]  frontier: the chance of winning in words ("about 3 in 4"), said under the bar
  * @property {string} [beatYou]     frontier: a region that beat you: the line with the odds of the same attack again (app/chanceWords.js beatYouLine); '' for none
  * @property {number} [parSec]        par time behind the Swift crown (frontier and owned regions)
@@ -244,11 +245,16 @@ export function createRegionCard({
   // The bar is the CHANCE of winning (DESIGN 5.3), said in words under it; the two numbers stay as small print
   const chanceEl = h('p.matchup-chance', {}, '');
   const beatYouEl = h('p.matchup-beat-you', {}, ''); // a region that beat you: the odds of the same attack again (PLAN-PHASE18 18D)
+  // ... and beside the risk what a win at these odds brings on top of the bounty (PLAN-PHASE24 24F)
+  const winText = h('span', {}, '');
+  const [winBoonIcon, winOddsIcon] = ['boonCard', 'sword'].map((name) => h('span.matchup-win-icon', {}, icon(name, 16)));
+  const winEl = h('p.matchup-win', {}, winBoonIcon, winOddsIcon, winText);
   const enemyLabel = h('span.matchup-enemy-label', {}, 'Strength ', enemyNum);
   const matchupEl = h('div.region-card-matchup', {},
     h('div.matchup-chip-row', {}, diffChip),
     h('div.matchup-bar-track', {}, youFill, enemyFill),
     chanceEl,
+    winEl,
     beatYouEl,
     h('div.matchup-labels', {}, h('span.matchup-you-label', {}, 'Power ', youNum), enemyLabel),
   );
@@ -322,7 +328,7 @@ export function createRegionCard({
     mode = next;
     if (next === 'locked') bodyEl.replaceChildren(lockedEl);
     else if (next === 'owned') bodyEl.replaceChildren(threatEl, perkEl, featuresEl, ownedProsperity, ownedRewards, ownedCrowns, musterRow, worksPanel.el, fortsPanel.el); // Works and Fortifications: the interactive part, last
-    else bodyEl.replaceChildren(occupiedEl, unrestEl, perkEl, featuresEl, grudgeEl, matchupEl, scoutSlot, intelPanel.el, frontierCrowns, frontierRewards, commanderEl, blockedEl);
+    else bodyEl.replaceChildren(occupiedEl, unrestEl, perkEl, featuresEl, grudgeEl, matchupEl, scoutSlot, intelPanel.el, frontierRewards, frontierCrowns, commanderEl, blockedEl);
     footerEl.replaceChildren(hintSlot, ...(next === 'frontier' ? [actionsRow] : []));
     footerEl.hidden = next !== 'frontier';
   }
@@ -425,6 +431,10 @@ export function createRegionCard({
     enemyLabel.style.color = (data.owner && data.owner.colorLight) || ownerColor; // text uses the LIGHT variant (contrast on the dark card)
     setText(chanceEl, hasChance && data.chanceText ? `Chance to win: ${data.chanceText}` : '');
     chanceEl.hidden = !(hasChance && data.chanceText);
+    winEl.hidden = !data.win;
+    setText(winText, data.win ? data.win.text : '');
+    winBoonIcon.hidden = !(data.win && data.win.boon);
+    winOddsIcon.hidden = !winBoonIcon.hidden;
     setText(beatYouEl, data.beatYou || '');
     beatYouEl.hidden = !data.beatYou;
     setText(youNum, shortNumber(d.power));
@@ -440,7 +450,7 @@ export function createRegionCard({
     if (data.parSec != null && data.crownsPayable !== false) {
       if (crownRow.el.parentNode !== frontierCrowns) frontierCrowns.insertBefore(crownRow.el, parLine);
       crownRow.update({ earned: null, parSec: data.parSec });
-      const choice = fight ? `Surrender: ${fight.surrender} crown${fight.surrender === 1 ? '' : 's'}. Fight: up to ${fight.battle}${pct ? `, +${pct}% bounty each` : ''}` : '';
+      const choice = fight ? `Surrender: ${fight.surrender} crown${fight.surrender === 1 ? '' : 's'}. Fight: up to ${fight.battle}${pct ? `, +${pct}% bounty each` : ''}${fight.boon ? ', and a Boon' : ''}` : '';
       setText(crownsLabel, choice || (pct ? `Crowns: +${pct}% bounty each` : 'Crowns'));
       setText(parLine, choice || `Par ${formatClock(data.parSec)}${pct ? ` · crowns +${pct}% bounty each` : ''}`);
     }

@@ -314,8 +314,8 @@ Winning a region's battle awards up to three crowns:
   1:54 in tier 2, 1:55 in tiers 3–5, 2:10 from tier 6 on, 2:55 for a capital (`game/config/crowns.js`).
 - **Reward:** each crown adds +25% of the conquest bounty, which is realm-sized (§5.1).
 - **Surrender:** accepting a surrender (§5.3) awards Victory only. That makes it a real
-  choice: the instant win, or fight for the full bounty. So the card offers both, "Accept
-  Surrender" and "Fight", and says what each earns.
+  choice: the instant win, or fight for more crowns (and, for a capital or a region with a type, a Boon).
+  So the card offers both, "Accept Surrender" and "Fight", and says what each earns.
 - **In battle,** the timer shows the Swift par as a countdown ("0:31 · Swift 0:43"), so Swift
   is a goal you can chase. It dims once missed.
 - Crowns are fixed once the region is conquered. Retries after a loss count only the
@@ -344,6 +344,9 @@ Winning a region's battle awards up to three crowns:
   multipliers** (Plunder, Harbour, dynasty stars). Tying it to the whole realm keeps the bounty,
   Plunder, Harbour and crowns (§4.8) meaningful at every stage of the campaign
   (`ECONOMY.bountySeconds`).
+- **A win against worse odds pays more** (PLAN-PHASE24 24F): the bounty ×2 for a battle that read Fair when it began, ×3 for Hard, ×4 for Deadly (`ECONOMY.oddsBounty`).
+  A surrender and the retaking of a region of yours pay as before. The card says it beside the chance of winning, together with the Boon such a win brings ("Fair odds: bounty
+  doubled, and a Boon"); the victory card names it again. Sabotage can turn Fair into Easy, and the pay with it, so its button says the new word ("Then Easy: about 5 in 6").
 - Returning after ≥ 60 s away shows a **Welcome back** card: time away, gold earned, and how many upgrades of the War Council
   the gold now buys. The War Council's button wears a dot from then on until it is opened (PLAN-PHASE21 21B).
   When the return lands in a battle (Continue resumes one), the card waits for the map, then shows once it is calm; an

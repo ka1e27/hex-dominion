@@ -32,7 +32,7 @@ import { edictMods, defaultEdict, isEdictId } from './edicts.js'; // the leaf (P
 import { ensureLegacy, legacyPointsForFounding, cleanChallenges, buyLegacy } from './legacy.js';
 import { CHALLENGES } from '../config/edicts.js';
 import { boonMods, boonSimStats, defaultBoons2, defaultRelics } from './boonsState.js'; // the leaf (PLAN-PHASE7): Boons and Relics, one modifier source
-import { offerBoons, boonsUnlocked, titheOnConquest, winDrafts } from './boons.js';
+import { offerBoons, titheOnConquest, winBringsBoon } from './boons.js';
 import { claimRelic, syncRelics } from './relics.js';
 import { quayTile, hasSeafront } from '../world/archipelago.js';
 import { ARCHIPELAGO, HARBOUR, SEA_FACTION } from '../config/sea.js';
@@ -358,8 +358,9 @@ export function revealed(state, world) {
 /**
  * The gold `conquer` pays for this region right now: the conquest bounty, or, for an occupied region of yours (DESIGN 10.2), the retake share of it
  * (it was the player's already). The ONE place the payout is computed: the region card and the results card read it too.
+ * @param {string|null} [label] what the card says of an attack now, or said when it began: worse odds pay more (oddsBounty). None for a surrender.
  */
-export function conquestBounty(state, world, regionId) {
+export function conquestBounty(state, world, regionId, label = null) {
   const occupied = occupationOf(state, regionId) !== null;
   // a Gold Mine pays x3, a Bandit Hold x2 the first time it is taken (DESIGN §10.13)
   // x the Conquest Streak the win would make (PLAN-PHASE4 §4B: gold only; the card shows what the next win pays)
@@ -369,8 +370,11 @@ export function conquestBounty(state, world, regionId) {
   const edict = occupied ? 1 : em.bountyMult * (region && region.type === 'dragon' ? em.dragonRewardMult : 1)
     * boonMods(state).bountyMult; // Fortune Favours x1.5 (PLAN-PHASE7)
   return bounty(state, world, regionId) * (occupied ? FRONTIER.reward.retakeBountyShare : typeBountyMult(region))
-    * projectedStreakMultiplier(state) * edict;
+    * projectedStreakMultiplier(state) * edict * oddsBounty(state, regionId, label);
 }
+
+/** What a win against these odds pays, x the bounty (PLAN-PHASE24 24F): 1 for an Easy one, and for a retake (it was the player's already). */
+export const oddsBounty = (state, regionId, label) => (occupationOf(state, regionId) !== null ? 1 : ECONOMY.oddsBounty[label] ?? 1);
 
 /**
  * Whether winning this region now pays crowns: a region keeps the crowns it was first won with (crowns.js awardCrowns pays nothing when the region
@@ -396,14 +400,13 @@ export function conquer(state, world, regionId, now, opts = {}) {
   const region = world.regions[regionId];
   const occupied = occupationOf(state, regionId) !== null;
   const share = opts && Number.isFinite(opts.bountyShare) ? Math.max(0, opts.bountyShare) : 1; // Quick Conquest pays part (PLAN-PHASE5 §5D)
-  const gold = conquestBounty(state, world, regionId) * share; // a retake pays its share (DESIGN §10.2)
+  const gold = conquestBounty(state, world, regionId, opts.labelAtAttack) * share; // a retake pays its share (DESIGN §10.2)
   const loser = state.owner[regionId];
   // PLAN-PHASE7: a conquest won IN BATTLE (opts.viaBattle; not a surrender, not Quick Conquest) drafts Boons once they are unlocked
   // (asked before the region flips: the tutorial win never drafts). An old save's Relics are placed before this region is taken.
-  // ... and only when the win counts (meta/boons.js winDrafts: Fair or harder at attack time, typed regions, capitals). `opts.labelAtAttack`
+  // ... and only when the win counts (meta/boons.js winBringsBoon: Fair or harder at attack time, typed regions, capitals). `opts.labelAtAttack`
   // is the card's label when the attack began (BattleRun.labelAtAttack); without it, the card's label now (before the region flips).
-  const draftBoons = !!(opts && opts.viaBattle) && boonsUnlocked(state)
-    && winDrafts(region, opts.labelAtAttack || difficulty(state, world, regionId).label, edictMods(state).boonHardOnly); // Lean Fortunes (Ascension 5)
+  const draftBoons = !!(opts && opts.viaBattle) && winBringsBoon(state, world, regionId, opts.labelAtAttack || difficulty(state, world, regionId).label);
   syncRelics(state, world);
 
   rememberOwner(state, world, regionId, PLAYER_FACTION, now); // "Watch your conquest" (meta/timelineState.js)

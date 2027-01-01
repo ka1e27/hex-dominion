@@ -140,6 +140,19 @@ test('a region that beat you: the odds of the same attack again stand under the 
   assert.match(words(card.el), /Chance to win: about 1 in 3 It beat you/);
   for (const none of ['', undefined]) { card.update({ ...frontier, beatYou: none }); assert.equal(line(), null); }
 
+  // what a win at these odds brings on top, beside the risk (PLAN-PHASE24 24F)
+  const wins = () => { const [n] = find(card.el, 'matchup-win'); return n.hidden ? null : n.textContent; };
+  for (const boon of [true, false]) {
+    card.update({ ...frontier, win: { text: 'Hard odds: bounty tripled', boon } });
+    assert.equal(wins(), 'Hard odds: bounty tripled');
+    assert.match(words(card.el), /Chance to win: about 1 in 3 Hard odds: bounty tripled Power/);
+    assert.deepEqual(find(card.el, 'matchup-win-icon').map((i) => !!i.hidden), [!boon, boon], 'a Boon\'s card, or the swords');
+  }
+  for (const none of [null, undefined]) { card.update({ ...frontier, win: none }); assert.equal(wins(), null); }
+  const yields = (boon) => { card.update({ ...frontier, fightFor: { surrender: 1, battle: 3, boon } }); return words(card.el); };
+  assert.match(yields(true), /Surrender: 1 crown\. Fight: up to 3, \+25% bounty each, and a Boon/);
+  assert.match(yields(false), /Fight: up to 3, \+25% bounty each(?!,)/);
+
   const results = ui.createResults();
   const lost = { regionName: 'Westburg', durationSec: 80, tip: 'Take the fort first.' };
   for (const result of ['defeat', 'retreat']) {
@@ -184,6 +197,7 @@ function result(data) {
 test('a result card counts what was gained: no "+0 bounty", "+0 reward" or "+25%" of nothing (a scenario that pays no gold)', () => {
   const won = { result: 'victory', crowns, parSec: 207, perk: { icon: 'throne', name: 'Throne' } };
   const paid = result({ ...won, bounty: 177, crownBonus: 88, bonusPct: 25, newIncome: 1.6 }).text;
+  assert.match(result({ ...won, bounty: 354, crownBonus: 177, bonusPct: 25, newIncome: 1.6, odds: 'Fair odds: bounty doubled' }).text, /1:15 Fair odds: bounty doubled Continue/);
   assert.match(paid, /\+25%.*\+177 bounty \+88 crown bonus \+1\.6\/s income Throne 90 killed 60 lost 1:15 Continue/);
   assert.match(result({ ...won, bounty: 0, crownBonus: 0, bonusPct: 0, newIncome: 0 }).text, /Unbroken Throne 1:15 90 killed 60 lost Continue$/);
   assert.match(result({ result: 'defended', reward: 41 }).text, /DEFENDED Westburg \+41 reward 1:15 90 killed 60 lost Continue/);

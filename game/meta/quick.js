@@ -119,7 +119,7 @@ export function finishQuickConquest(state, world, job, nowMs) {
     out.bounties.gold += r.gold; out.bounties.renown += r.renown; out.bounties.xp += r.xp; out.bounties.claimed.push(...r.claimed);
   };
   if (won) {
-    out.conquerResult = conquer(state, world, regionId, nowMs, { bountyShare: QUICK.bountyShare });
+    out.conquerResult = conquer(state, world, regionId, nowMs, { bountyShare: QUICK.bountyShare, labelAtAttack: job.labelAtAttack });
     out.crownAward = awardCrowns(state, world, regionId, crowns, out.conquerResult.bounty);
   } else {
     rememberDefeat(state, job);

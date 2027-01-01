@@ -330,7 +330,7 @@ async function realm(open, BASE, ok, sleep, allErrors) {
       await sleep(700);
       read.push(await card());
     }
-    const said = read.slice(0, 2).map((r) => (r.then || '').replace('Chance then:', 'Chance to win:'));
+    const said = read.slice(0, 2).map((r) => (r.then || '').replace(/^(Chance then|Then \w+):/, 'Chance to win:'));
     ok(mark != null && said[0] === read[1].now && said[1] === read[2].now && new Set(read.map((r) => r.now)).size === 3,
       say(`Sabotage twice: the card says what the button promised (${read.map((r) => `"${r.now}"`).join(', ')}; promised ${said.map((r) => `"${r}"`).join(', ')})`));
 

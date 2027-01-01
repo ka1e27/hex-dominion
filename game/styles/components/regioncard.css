@@ -132,6 +132,10 @@
 /* The chance of winning, in words under the bar (DESIGN 5.3); the two numbers are small print under that. */
 .matchup-chance { margin: 0; text-align: center; font-size: var(--fs-sm); font-weight: 800; color: var(--text); }
 .matchup-chance[hidden] { display: none; }
+/* ... and what a win at these odds brings beyond its bounty (PLAN-PHASE24 24F). */
+.matchup-win { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; text-align: center; font-size: var(--fs-sm); font-weight: 700; color: var(--gold); }
+.matchup-win[hidden], .matchup-win [hidden] { display: none; }
+.matchup-win-icon { flex: none; display: inline-flex; }
 /* A region that beat you (PLAN-PHASE18 18D): the odds of the same attack again, under the card's own. */
 .matchup-beat-you { margin: 0; text-align: center; font-size: var(--fs-sm); font-weight: 700; color: var(--diff-hard); }
 .matchup-beat-you[hidden] { display: none; }

@@ -34,12 +34,15 @@ export function beatYouLine(now, again) {
 /**
  * What a step that can be bought would make of the chance, in the card's own words ("Chance to win: about 2 in 3"), so a player sees what they pay
  * for. Short: it is a line inside the step's button, which on a phone has room for about 30 letters.
- * @param {number} now the chance today, 0..1
- * @param {number|null} then the chance after the step; null when there is none to buy
- * @returns {string} e.g. "Chance then: about 3 in 4", "Chance then: still about 2 in 3"; '' for none
+ * Where the step changes the card's word, that is said instead of "Chance": an Easy win pays less than a Fair one (PLAN-PHASE24 24F).
+ * @param {{ winChance: number, label?: string, surrender?: boolean }} now the card's odds today
+ * @param {{ winChance: number, label?: string, surrender?: boolean }|null} then the odds after the step; null when there is none to buy
+ * @returns {string} e.g. "Chance then: about 3 in 4", "Chance then: still about 2 in 3", "Then Easy: about 5 in 6", "Then it surrenders"; '' for none
  */
 export function chanceThen(now, then) {
   if (then == null) return '';
-  const words = chanceWords(then);
-  return `Chance then: ${words === chanceWords(now) ? 'still ' : ''}${words}`;
+  if (then.surrender && !now.surrender) return 'Then it surrenders';
+  const words = chanceWords(then.winChance);
+  if (then.label !== now.label) return `Then ${then.label}: ${words}`;
+  return `Chance then: ${words === chanceWords(now.winChance) ? 'still ' : ''}${words}`;
 }

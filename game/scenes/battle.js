@@ -23,7 +23,7 @@ import { powerCooldown, bulwarkSec } from '../battle/powerLevels.js';
 import { PLAYER_OWNER, FREE_FOLK_OWNER } from '../battle/owner.js';
 import { hexRadiusToWorld } from '../battle/geom.js';
 import {
-  playerBattleStats, enemyBattleStats, revealed, conquestBounty, crownsPayable, difficulty
+  playerBattleStats, enemyBattleStats, revealed, conquestBounty, oddsBounty, crownsPayable, difficulty
 } from '../meta/progression.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { paysGold } from '../meta/economy.js';
@@ -35,6 +35,7 @@ import {
   trackerOf, evaluateBattle, crownBonus, swiftDeadlineSec, getCrowns,
 } from '../meta/crowns.js';
 import { CROWN_BONUS_PCT } from '../app/crownCopy.js';
+import { winLine } from '../app/winCopy.js';
 import { defeatTip, afterActionLine, idlePowersLine, lostDefenseLine } from '../app/defeatTip.js';
 import { createMoments } from '../app/tutorialRules.js';
 import { chanceWords } from '../app/chanceWords.js';
@@ -622,11 +623,12 @@ export function createBattleScene(services) {
       // a region that already holds crowns earns none again (DESIGN 4.8: crowns are fixed once won): the card shows the ones it keeps, not awarded
       // (it awarded this battle's, each with its "+25%" and chime, and none of them was credited, PLAN-PHASE17 17J)
       const payable = crownsPayable(state, regionId);
-      const bounty = conquestBounty(state, world, regionId); // the payout's own function: a retake pays its share
+      const bounty = conquestBounty(state, world, regionId, run.labelAtAttack); // the payout's own function: a retake pays its share
       ui.results.update({
         result: 'victory',
         regionName: region.name,
         bounty,
+        odds: winLine({ label: run.labelAtAttack, mult: bounty > 0 ? oddsBounty(state, regionId, run.labelAtAttack) : 1 }), // "Fair odds: bounty doubled" (PLAN-PHASE24 24F)
         newIncome: victoryIncome(region),
         perk: perkDisplay(region.perk, world, region),
         durationSec: battle.stats.durationSec,

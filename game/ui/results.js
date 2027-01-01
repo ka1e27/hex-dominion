@@ -23,6 +23,7 @@ const DEFAULT_TIPS = [
  * @property {string} [occupier]    occupied: who took it ("the Crimson Legion")
  * @property {string} [regionName]
  * @property {number} [bounty]
+ * @property {string} [odds]       victory: what the odds made of the bounty (app/winCopy.js); '' for an Easy win
  * @property {number} [newIncome]
  * @property {{ icon: string, name: string, text: string }} [perk]
  * @property {number} [durationSec]
@@ -103,6 +104,7 @@ export function createResults({ onContinue, onRetry, onBackToMap, onCrown, crown
       odd ? null : clock,
       data.tideTook > 0 ? stat('tide', `The Tide took ${Math.round(data.tideTook)}`, '.icon-bad') : null, // the Tide Fortress (Phase 12)
     ));
+    if (data.odds) bodyEl.appendChild(h('p.results-crown-tip.results-odds', {}, data.odds));
     footEl.appendChild(continueButton(() => onContinue?.()));
   }
 

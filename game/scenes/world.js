@@ -5,7 +5,7 @@
 import { elevOffset } from '../render/tiles.js';
 import { ACCENTS, factionColor, factionColorLight } from '../render/palette.js';
 import {
-  frontier, revealed, difficulty, labelWord, conquer, canFoundDynasty, attackable, attackBlocker, conquestBounty, crownsPayable
+  frontier, revealed, difficulty, labelWord, conquer, canFoundDynasty, attackable, attackBlocker, conquestBounty, oddsBounty, crownsPayable
 } from '../meta/progression.js';
 import { incomePerSec, bounty, paysGold } from '../meta/economy.js';
 import {
@@ -17,7 +17,7 @@ import {
 } from '../meta/crowns.js';
 import { newContacts, markMet, seedContacts } from '../meta/leaders.js';
 import {
-  intelPanelData, intelOf, scoutReport, scout, sabotage, chanceAfterSabotage, chanceAgain, intelToast, sabotagePercent, clearRegionIntel, tutorialRegionId, isScoutedOrFree,
+  intelPanelData, intelOf, scoutReport, scout, sabotage, oddsAfterSabotage, chanceAgain, intelToast, sabotagePercent, clearRegionIntel, tutorialRegionId, isScoutedOrFree,
 } from '../meta/intel.js';
 import {
   worksPanelData, worksMarksData, buildWork, upgradeWork, demolishWork, worksToast, workName, worksTutorialDue, worksTutorialRegion,
@@ -43,6 +43,8 @@ import { pressing, isDoublePress } from '../ui/press.js';
 import { textScale, uiEdges } from '../ui/screen.js';
 import { saveTapestry } from './worldImage.js';
 import { CROWN_BONUS_PCT, crownChoice } from '../app/crownCopy.js';
+import { winLine } from '../app/winCopy.js';
+import { winBringsBoon } from '../meta/boons.js';
 import { shortNumber } from '../ui/format.js';
 import { theFaction } from '../core/format.js';
 import { mergeWelcome } from '../ui/welcome.js';
@@ -325,6 +327,7 @@ export function createWorldScene(services) {
     const blocker = attackBlocker(state, world, regionId);
     const attackBlock = blocker === 'no-passable-border' || blocker === 'unbuildable' ? blocker : null;
     const payable = crownsPayable(state, regionId);
+    const fought = battleRunning ? services.battles.list().find((r) => r.regionId === regionId).labelAtAttack : null; // the odds it was begun at are the ones that pay
     return {
       id: regionId,
       name: region.name,
@@ -335,14 +338,15 @@ export function createWorldScene(services) {
       features: withThrone(withSea(withRelic(withFallen(featureRows(region, false, pays), state, world, regionId), regionId), state, world, regionId, false), state, world, regionId),
       inChallenge: !!services.inChallenge?.(),
       income: effectiveRegionIncome(state, world, region),
-      bounty: conquestBounty(state, world, regionId), // what winning pays: the conquest bounty, or a retake's share (the payout's own function)
+      bounty: conquestBounty(state, world, regionId, d.surrender ? null : fought || d.label), // what winning pays: the conquest bounty, or a retake's share (the payout's own function)
+      win: attackBlock || d.surrender ? null : winBrings(regionId, fought || d.label),
       crownsPayable: payable,
       difficulty: d,
       chanceText: chanceWords(d.winChance), // "about 1 in 5" (DESIGN 5.3)
       beatYou: beatYouLine(d.winChance, chanceAgain(state, regionId, d)), // "It beat you. The same way again: about 1 in 6" (PLAN-PHASE18 18D)
       attackBlock, // no arena can be built: the card says why
-      fightFor: crownChoice(d.surrender, attackBlock, payable), // it yields, but a battle would earn more crowns (DESIGN 4.8, PLAN-PHASE19 19F)
-      intel: pays || isScoutedOrFree(state, world, regionId) ? { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d.winChance, chanceAfterSabotage(state, world, regionId, { commander })), offers: pays } : null,
+      fightFor: crownChoice(d.surrender, attackBlock, payable, winBringsBoon(state, world, regionId, d.label)), // it yields, but a battle would earn more crowns, and a Boon where its win brings one (DESIGN 4.8, PLAN-PHASE19 19F, 24F)
+      intel: pays || isScoutedOrFree(state, world, regionId) ? { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d, oddsAfterSabotage(state, world, regionId, { commander })), offers: pays } : null,
       parSec: parFor(world, regionId, state),
       crownBonusPct: CROWN_BONUS_PCT,
       battleRunning,
@@ -352,6 +356,14 @@ export function createWorldScene(services) {
       grudge: services.goals && edictMods(state).raids !== false ? services.goals.grudgeFor(regionId) : null, // the owner's Grudge (PLAN-PHASE4 §4D); none in a Peace of the Crowns
       quick: services.quick ? services.quick.cardData(regionId, commander) : null, // Quick Conquest (PLAN-PHASE5 §5D)
     };
+  }
+
+  /** What a win at these odds brings beyond the plain bounty, for the card; null: nothing. */
+  function winBrings(regionId, label) {
+    const { state, world } = container.get();
+    const boon = winBringsBoon(state, world, regionId, label);
+    const text = winLine({ label, mult: conquestBounty(state, world, regionId, label) > 0 ? oddsBounty(state, regionId, label) : 1, boon });
+    return text ? { text, boon } : null;
   }
 
   // --- A varied map (DESIGN 10.13) ----------------------------------------------------------------------------------------

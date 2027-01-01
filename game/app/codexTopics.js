@@ -140,8 +140,9 @@ export const CODEX_TOPICS = [
   // --- Your realm ---
   { id: 'income', group: 'realm', title: 'Gold and income', icon: 'coin', seen: () => true,
     lines: ['Every region you hold pays gold every second, deeper regions more. Your treasury keeps earning while you are away, up to a cap.',
-      'Conquering a region also pays a one-off bounty.'],
-    numbers: [['Away cap', `${ECONOMY.offlineCapHours} h, more with Treasury upgrades`], ['Capitals pay', `×${ECONOMY.capitalIncomeMult}`], ['Bounty', `${ECONOMY.bountySeconds} s of your whole realm’s income`]] },
+      'Conquering a region also pays a one-off bounty. A battle won against worse odds pays more: the odds the region’s card showed when you attacked.'],
+    numbers: [['Away cap', `${ECONOMY.offlineCapHours} h, more with Treasury upgrades`], ['Capitals pay', `×${ECONOMY.capitalIncomeMult}`], ['Bounty', `${ECONOMY.bountySeconds} s of your whole realm’s income`],
+      ['Against worse odds', Object.entries(ECONOMY.oddsBounty).map(([label, x]) => `${label} ×${x}`).join(' · ')]] },
   { id: 'council', group: 'realm', title: 'The War Council', icon: 'castle', seen: (s) => later(s) || seenHint(s, 'M1') || Object.keys(o(s.upgrades)).length > 1,
     lines: ['The War Council sells upgrades for gold: stronger armies, a bigger War Camp, powers and a deeper treasury.', 'The card marked Best value, in the Army or Powers tab, raises your army power the most for its price.',
       `Buy Max puts all your gold into one card. Opened with gold for ${BUY_ALL.from} upgrades or more, the War Council also offers Buy all: the cheapest upgrades first, from every tab.`,
@@ -247,7 +248,7 @@ export const CODEX_TOPICS = [
 
   // --- Boons and Relics ---
   { id: 'boons', group: 'boons', title: 'Boons', icon: 'boonCard', seen: (s) => later(s) || (Array.isArray(boons2(s).owned) && boons2(s).owned.length > 0) || !!boons2(s).pending,
-    lines: ['After a hard-won conquest you pick one of three Boons. They last the whole dynasty and stack.', 'Rarer Boons are stronger; a cursed one has a price. A pick can be left for later from the HUD chip.'],
+    lines: ['Win a battle whose odds were Fair or worse, or any battle for a capital or a region with a special sign, and you pick one of three Boons. They last the whole dynasty and stack.', 'Rarer Boons are stronger; a cursed one has a price. A pick can be left for later from the HUD chip.'],
     numbers: [['Choices', String(BOONS.choices)], ['In the pool', String(BOON_LIST.length)], ['Rarity', Object.entries(BOONS.rarityWeights).map(([k, v]) => `${cap(k)} ${pct(v)}`).join(' · ')], ['Reroll', `${BOONS.rerollRenown} Renown`]] },
   { id: 'duos', group: 'boons', title: 'Duos', icon: 'duoLink', seen: (s) => later(s) || (Array.isArray(boons2(s).owned) && boons2(s).owned.length >= 3),
     lines: ['Two Boons that belong together make a Duo: owning both unlocks a third effect at no cost.'],

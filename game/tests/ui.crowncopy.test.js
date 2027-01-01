@@ -21,7 +21,8 @@ test('what the card says a surrender earns is what accepting one pays, and a bat
   assert.equal(CROWN_CHOICE.surrender, crownCount(crownsForSurrender()));
   assert.equal(CROWN_CHOICE.battle, crownCount({ victory: true, swift: true, unbroken: true }));
   assert.ok(CROWN_CHOICE.battle > CROWN_CHOICE.surrender, 'or there would be nothing to choose');
-  assert.equal(crownChoice(true, null, true), CROWN_CHOICE);
+  assert.deepEqual(crownChoice(true, null, true), { ...CROWN_CHOICE, boon: false });
+  assert.deepEqual(crownChoice(true, null, true, true), { ...CROWN_CHOICE, boon: true }, 'a battle there also brings a Boon (PLAN-PHASE24 24F)');
   assert.equal(crownChoice(false, null, true), null, 'it does not yield: Attack');
   assert.equal(crownChoice(true, 'no-passable-border', true), null, 'nobody can march there: it can only be accepted');
   assert.equal(crownChoice(true, null, false), null, 'a region taken back holds its crowns already');

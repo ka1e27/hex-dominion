@@ -1290,7 +1290,7 @@ parent. Browsers without `cqw` get 12 px letters (the rules stand in `@supports 
   none waits.
 
 **A region remembers the attacks lost there** (PLAN-PHASE18 18D; DESIGN 5.3):
-- `state.intel[regionId].lost`: the Army Power each of them began with, oldest first, the last `INTEL.defeat.keep`. An entry may have only that: `scouted: false, sabotage: 0`. Everything that writes to
+- `state.intel[regionId].beatenAt` (before Phase 24 `lost`, on another scale and not read any more): the Army Power each of them began with, oldest first, the last `INTEL.defeat.keep`. An entry may have only that: `scouted: false, sabotage: 0`. Everything that writes to
   an entry goes through `note` (meta/intel.js), which keeps the rest of it. `conquer` and a founding clear it with the scouting.
 - `run.powerAtAttack` (also of a Quick Conquest's job) is `difficulty(...).power` of the moment the battle began, beside `labelAtAttack`; the save keeps it for running battles. A battle saved before it
   existed has none, and its loss is not remembered.
@@ -1304,6 +1304,11 @@ parent. Browsers without `cqw` get 12 px letters (the rules stand in `@supports 
 **A frontier region's difficulty, read once** (PLAN-PHASE19 19F): the scene asks `readDifficulty(id)` (scenes/world.js), never `difficulty()` itself, for what the map, the card and the ▲ marks say: with the card's commander credited, no surrender while the
 region's battle is being fought, and `word` = `labelWord(d)` (meta/progression.js), the one word written for it. The Regions list gets the same through `commanderFor` and `fighting`. `card.fightFor` (app/crownCopy.js `crownChoice`) = `{ surrender, battle }`, the
 crowns either way pays, or null: with it the card shows "Fight" (`.region-card-fight`, `onAttack`) beside "Accept Surrender". `noteEasier` collects the regions of a whole visit to a panel (`easierNews`); `refreshDerived` empties it once no panel is open.
+
+**What a win brings** (PLAN-PHASE24 24F; DESIGN 5.1): `conquestBounty(state, world, regionId, label)` (meta/progression.js) is the one place the pay is computed; give it the label of the attack (`run.labelAtAttack`; the card's own
+label before one; the running battle's label while one is fought there), and none for a surrender. `oddsBounty(state, regionId, label)` is the factor in it, 1 for a retake. `winBringsBoon(state, world, regionId, label)` (meta/boons.js) is what
+`conquer` itself asks before it deals a Boon; the card asks the same. The words come from `winLine({ label, mult, boon })` (app/winCopy.js): card `data.win = { text, boon } | null`, victory card `data.odds`. `card.fightFor` has `boon` too.
+`oddsAfterSabotage` (meta/intel.js; was `chanceAfterSabotage`) gives the whole difficulty after the next step; `chanceThen(now, then)` takes two of them.
 
 **A General's skills** (PLAN-PHASE19 19G): `general.skills` keeps the place (0 or 1) of each pick, never its id; read them with `skillIds(general)`, the options with `skillTiers(general)` or `nextPickOptions(general)` (meta/generalsState.js),
 never from `GENERALS.kinds[..].skills` itself: an option listed there as an array is the first of them that no earlier pick has taken. A skill that can come twice must count twice (`thinkFast`: `** count` in battle/steward.js).

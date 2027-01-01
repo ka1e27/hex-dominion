@@ -1,4 +1,4 @@
-// Real-browser checks for the "▲ easier now" marks (PLAN-PHASE16 §16C, PLAN-PHASE17), run by tools/check.mjs (`--only=marks`; MARKS_ONLY=desktop|phone, MARKS_STEPS=1,6; 7 is on a page of its own), desktop
+// Real-browser checks for the "▲ easier now" marks (PLAN-PHASE16 §16C, PLAN-PHASE17), run by tools/check.mjs (`--only=marks`; MARKS_ONLY=desktop|phone, MARKS_STEPS=1,6; 7, 8 and 9 are each on a page of their own), desktop
 // 1440x900 and a 390x844 phone, seed 7 (8 too is on a page of its own). Dev hooks only set the stage (conquests, Army levels, gold) and read state; every purchase is a real press.
 // The stage is FOUND, not assumed: a search in the page clones the save and tries every Work (or War Council upgrade) at rising Army levels
 // until one flips a frontier label (or, for step 1, flips none), conquering one more region when this realm has none, so a retune of the
@@ -357,7 +357,8 @@ async function surrender(open, BASE, ok, sleep, allErrors, view) {
     await sleep(900);
     const c = await card();
     ok(c.chip === 'Surrenders' && c.buttons.join() === 'Accept Surrender,Fight', tag(`which says the same and offers both (${c.chip}: ${c.buttons.join(', ')})`));
-    ok(/^Surrender: 1 crown\. Fight: up to 3, \+\d+% bounty each$/.test(c.line), tag(`and what each earns ("${c.line}")`));
+    const boon = await q(async (id) => (await import(new URL('game/meta/boons.js', document.baseURI).href)).winBringsBoon(window.__hd.state, window.__hd.world, id, 'Easy'), stage.region); // (a capital, or a region with a type)
+    ok(/^Surrender: 1 crown\. Fight: up to 3, \+\d+% bounty each(, and a Boon)?$/.test(c.line) && / and a Boon$/.test(c.line) === boon, tag(`and what each earns ("${c.line}")`));
     ok(await t.clickSel('.region-card-fight') && await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000), tag('a press on Fight: the battle begins'));
     await t.clickSel('.battle-hud button[aria-label*="map" i]');
     await t.waitFor(() => window.__hd.scene === 'world', 8000);
@@ -495,6 +496,55 @@ async function unrest(open, BASE, ok, sleep, allErrors, view) {
   }
 }
 
+/** PLAN-PHASE24 24F: what the card says a win brings (the odds' share of the bounty, a Boon) is what the win pays and brings. */
+async function odds(open, BASE, ok, sleep, allErrors, view) {
+  const { name } = view;
+  const tag = (m) => `marks ${name}: worse odds: ${m}`;
+  const t = await open(`${BASE}/index.html?dev=1&seed=5`, { ...view, init: INIT });
+  const q = (fn, ...a) => t.page.eval(fn, ...a);
+  const gold = (words) => Number((/([\d.]+)(K?) (?:gold|bounty)/.exec(words) || [])[1]) * (/[\d.]K /.test(words) ? 1000 : 1);
+  try {
+    ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('a new realm'));
+    await q(() => { const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.state.stats.battlesWon = 9; hd.conquerRegions(8); });
+    await sleep(1200);
+    for (const label of ['Easy', 'Fair']) {
+      const id = await q(async (want) => { // an army that makes one plain region of the border read just that
+        const hd = window.__hd; const P = await import(new URL('game/meta/progression.js', document.baseURI).href);
+        for (let lv = 0; lv < 30; lv++) {
+          for (const u of ['recruitment', 'steel', 'armour']) hd.state.upgrades[u] = lv;
+          const r = P.attackableFrontier(hd.state, hd.world).find((i) => !hd.world.regions[i].type && !hd.world.regions[i].isCapital && (({ label: l, surrender: y }) => l === want && !y)(P.difficulty(hd.state, hd.world, i)));
+          if (r != null) { hd.flyToRegion(r, 24, 0); hd.selectRegion(r); return r; }
+        }
+        return null;
+      }, label);
+      ok(id != null, tag(`a region that reads ${label}`));
+      if (id == null) continue;
+      await sleep(1500);
+      const card = await q(() => ({ chip: document.querySelector('.matchup-chip').textContent, win: document.querySelector('.matchup-win').hidden ? '' : document.querySelector('.matchup-win').textContent, bounty: [...document.querySelectorAll('.region-card-rewards .reward-line')].map((e) => e.textContent).find((x) => /^Bounty/.test(x)) }));
+      ok(card.chip === label && card.win === (label === 'Fair' ? 'Fair odds: bounty doubled, and a Boon' : ''), tag(`its card says ${card.win ? `"${card.win}"` : 'nothing of more pay'} (${card.chip}, "${card.bounty}")`));
+      ok(await t.clickSel('.region-card-action') && await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag('a press on Attack'));
+      await q(() => window.__hd.winBattle());
+      ok(await t.waitFor(() => { const b = document.querySelector('.results-card:not([hidden]) .btn-primary'); return !!b && b.getClientRects().length > 0; }, 20000), tag('it is won'));
+      await sleep(1500);
+      const won = await q(() => ({ bounty: [...document.querySelectorAll('.results-stat')].map((e) => e.textContent).find((x) => /bounty/.test(x)), odds: document.querySelector('.results-odds')?.textContent || '' }));
+      ok(Math.abs(gold(won.bounty) / gold(card.bounty) - 1) < 0.03 && won.odds === (label === 'Fair' ? 'Fair odds: bounty doubled' : ''), tag(`the victory card pays what was said, and says why ("${won.bounty}", "${won.odds}")`));
+      const had = await q(() => window.__hd.state.gold);
+      await t.clickSel('.results-card .btn-primary');
+      ok(await t.waitFor((i) => window.__hd.scene === 'world' && window.__hd.state.owner[i] === 0, 15000, id), tag('Continue: the region is ours'));
+      const got = await q((g) => ({ gold: window.__hd.state.gold - g, boon: !!window.__hd.state.boons2?.pending }), had);
+      ok(got.gold > gold(won.bounty) * 0.98 && got.boon === (label === 'Fair'), tag(`the treasury has it (+${Math.round(got.gold)}), and ${got.boon ? 'a Boon waits' : 'no Boon comes'}`));
+      await sleep(3000);
+    }
+  } catch (e) {
+    ok(false, tag(`unexpected error: ${e && e.stack}`));
+  } finally {
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs.map((e) => `[marks ${name} odds] ${e}`));
+    await t.page.close();
+  }
+}
+
 export async function labelMarkChecks({ launch, BASE, ok, sleep, allErrors }) {
   console.log('\n== marks: "▲ easier now" after a Work, a War Council purchase, a Boon, a General trained or healed, a hire and a Legacy: one toast, gone 20 s later ==');
   const open = makeOpen(launch, sleep);
@@ -502,8 +552,9 @@ export async function labelMarkChecks({ launch, BASE, ok, sleep, allErrors }) {
   const pages = [{ width: 1440, height: 900, mobile: false, name: 'desktop', panels: ['train', 'legacy'] }, { width: 390, height: 844, mobile: true, name: 'phone', panels: ['heal', 'hire'] }];
   const steps = process.env.MARKS_STEPS ? process.env.MARKS_STEPS.split(',') : null;
   await Promise.all(pages.filter((p) => !only || only === p.name).flatMap((p) => [ // (each mostly waits for marks to go)
-    ...(!steps || steps.some((s) => s !== '7' && s !== '8') ? [scenario(open, BASE, ok, sleep, allErrors, p)] : []),
+    ...(!steps || steps.some((s) => !['7', '8', '9'].includes(s)) ? [scenario(open, BASE, ok, sleep, allErrors, p)] : []),
     ...(!steps || steps.includes('7') ? [unrest(open, BASE, ok, sleep, allErrors, p)] : []),
     ...(!steps || steps.includes('8') ? [surrender(open, BASE, ok, sleep, allErrors, p)] : []),
+    ...(!steps || steps.includes('9') ? [odds(open, BASE, ok, sleep, allErrors, p)] : []),
   ]));
 }
