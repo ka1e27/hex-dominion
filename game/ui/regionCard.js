@@ -221,7 +221,8 @@ export function createRegionCard({
   musterRow.hidden = true;
   // the commander of an attack (DESIGN 10.11): a native select (keyboard and screen reader for free), the free Generals plus the Militia Captain
   const commanderSelect = h('select.region-card-commander-select', { 'aria-label': 'Commander of the attack', onChange: () => onCommander?.(currentId, commanderSelect.value || null) });
-  const commanderEl = h('label.region-card-commander', {}, icon('shield', 16), h('span', {}, 'Commander'), commanderSelect);
+  const commanderWord = h('span.region-card-commander-word', {}, 'Commander');
+  const commanderEl = h('label.region-card-commander', {}, icon('shield', 16), commanderWord, commanderSelect);
   commanderEl.hidden = true;
   let commanderSig = '';
   const ownedCrowns = h('div.region-card-crowns.is-owned', {});
@@ -409,6 +410,13 @@ export function createRegionCard({
     }
     const v = c.selected || '';
     if (commanderSelect.value !== v) commanderSelect.value = v;
+    // who once led this rival is worth much more against it: said in the label's place, a card on a phone has no line to spare (PLAN-PHASE24 24I)
+    const word = c.knows || 'Commander'; // (meta/generals.js knowsThemText)
+    if (commanderWord.textContent !== word) {
+      commanderWord.textContent = word;
+      commanderEl.classList.toggle('is-knows', !!c.knows);
+      commanderSelect.setAttribute('aria-label', c.knows ? `Commander of the attack. ${c.knows}` : 'Commander of the attack');
+    }
   }
 
   function patchFrontier(data) {

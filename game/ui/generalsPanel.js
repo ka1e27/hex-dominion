@@ -60,6 +60,7 @@ export function createGeneralsPanel({ onTrain, onHeal, onRespec, onPick, onHire,
     const xpBar = h('span.general-xp', { role: 'progressbar', 'aria-valuemin': '0' }, xpFill);
     const xpText = h('span.general-xp-text', {}, '');
     const passiveEl = h('p.general-line', {}, '');
+    const knowsEl = h('p.general-line.is-knows', { hidden: true }, '');
     const activeEl = h('p.general-line.is-active', {}, '');
     const statusText = h('span.general-status-text', {}, '');
     const watchBtn = h('button.btn.btn-secondary.general-watch', { type: 'button', onClick: () => onWatch?.(g.id) }, icon('eye', 14), 'Watch');
@@ -74,11 +75,11 @@ export function createGeneralsPanel({ onTrain, onHeal, onRespec, onPick, onHire,
     const card = h('article.general-card', { role: 'listitem', dataset: { id: g.id } },
       h('div.general-head', {}, emblemSlot, h('div.general-who', {}, h('div.general-name-row', {}, nameEl, levelEl, styleEl), titleEl)),
       h('div.general-xp-row', {}, xpBar, xpText),
-      passiveEl, activeEl, statusEl, skillsEl,
+      passiveEl, knowsEl, activeEl, statusEl, skillsEl,
       h('div.general-actions', {}, trainBtn, healBtn, respecBtn), reasonEl,
     );
     listEl.appendChild(card);
-    const e = { card, emblemSlot, nameEl, titleEl, styleEl, levelEl, xpFill, xpBar, xpText, passiveEl, activeEl, statusText, watchBtn, statusEl, skillsEl, trainBtn, healBtn, respecBtn, reasonEl, kind: null, skillSig: '' };
+    const e = { card, emblemSlot, nameEl, titleEl, styleEl, levelEl, xpFill, xpBar, xpText, passiveEl, knowsEl, activeEl, statusText, watchBtn, statusEl, skillsEl, trainBtn, healBtn, respecBtn, reasonEl, kind: null, skillSig: '' };
     cards.set(g.id, e);
     return e;
   }
@@ -145,6 +146,8 @@ export function createGeneralsPanel({ onTrain, onHeal, onRespec, onPick, onHire,
       setAttr(e.xpBar, 'aria-valuenow', String(g.xpNext ? g.xp : 1));
       setText(e.xpText, g.xpNext ? `${g.xp} / ${g.xpNext} XP` : 'Highest level');
       setText(e.passiveEl, `Passive: ${g.passive}`);
+      e.knowsEl.hidden = !g.knows;
+      setText(e.knowsEl, g.knows || '');
       setText(e.activeEl, `Ability: ${g.active}`);
       const status = g.wounded ? `Wounded: back in ${formatDurationWords(Math.max(1, g.woundedMs / 1000))}`
         : g.busy ? `Commanding the ${g.commandingKind === 'defense' ? 'defense of' : 'attack on'} ${g.commandingName || 'a region'}`

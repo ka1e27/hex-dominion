@@ -10,7 +10,7 @@ import { powerCooldown, levyTroops, firestormDamage, bulwarkSec } from '../battl
 /**
  * An army with nothing. `camp`: troops at the War Camp; `support`: those of the settlements at the border, `makes`: how many these make a second,
  * `sites`: how many they are; `blocked`: no powers in this fight; `boons`: the ids of its Boons and Relics;
- * `general`: who leads it ({ kind, level }).
+ * `general`: who leads it ({ kind, level, knows }).
  */
 export const NO_ARMY = Object.freeze({
   camp: 0, support: 0, makes: 0, sites: 0, atk: 1, def: 1, growth: 1, powers: Object.freeze({}), blocked: false, volley: 0, campGrowth: 1, field: 1, cooldown: 1,
@@ -20,10 +20,10 @@ export const NO_ARMY = Object.freeze({
 /** The numbers for a region held by a rival of this personality, or by the Free Folk ('passive'). */
 export const cardOf = (personality, cards = DIFFICULTY) => (personality === 'passive' ? cards.freeFolk : cards.rivals);
 
-/** What a General is worth to an attack, x Army Power: as measured for its kind at level 1 and at the last level, a straight line of ln between them. */
+/** What a General is worth to an attack, x Army Power: as measured for its kind at level 1 and at the last level, a straight line of ln between them; `knows`: against the rival they once led. */
 export function generalCredit(general, card = DIFFICULTY.rivals) {
   const line = general && card.generals[general.kind];
-  return line ? line[0] * (line[1] / line[0]) ** ((general.level - 1) / (GENERALS.maxLevel - 1)) : 1;
+  return line ? line[0] * (line[1] / line[0]) ** ((general.level - 1) / (GENERALS.maxLevel - 1)) * (general.knows ? card.knows : 1) : 1;
 }
 
 /**

@@ -68,6 +68,7 @@ test('the sandbox: its own state and world, never the realm; the spec set up exa
   for (const [k, v] of Object.entries(DAILY.start.upgrades)) assert.equal(state.upgrades[k], v);
   const g = state.generals.roster.find((x) => x.kind === spec.general.kind);
   assert.ok(g && g.level === DAILY.generalLevel && g.skills.length === 2);
+  assert.deepEqual(deserializeChallenge(serializeChallenge(state)).state.generals.roster.map((x) => x.level), state.generals.roster.map((x) => x.level), 'a run resumed has the roster of one that was never left (24I)');
   assert.equal(challengeSpecOf(state), spec);
   assert.ok(state.tutorial.done);
 });

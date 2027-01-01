@@ -25,7 +25,7 @@ import {
 import { drawWorksMarks } from '../render/worksMarks.js';
 import { drawScoutedGarrisons, drawWeakPointMarker } from '../render/intelMarks.js';
 import { prosperityInfo, updateProsperity } from '../meta/prosperity.js';
-import { generalsPanelData, passiveText, bestFreeGeneral, freeGenerals, generalById, pickSkill, pendingPicks, ensureGenerals, commanderName } from '../meta/generals.js';
+import { generalsPanelData, passiveText, bestFreeGeneral, freeGenerals, generalById, pickSkill, pendingPicks, ensureGenerals, commanderName, knowsThemText } from '../meta/generals.js';
 import { renownSpends, festival, train, heal, respec, hireMercenary, muster, renownPoints } from '../meta/renown.js';
 import { militiaFill } from '../meta/militia.js';
 import { commanderFor as edictCommander, edictMods, lateRivals } from '../meta/edicts.js';
@@ -446,7 +446,8 @@ export function createWorldScene(services) {
     const free = edictMods(state).forceCaptain ? [] : freeGenerals(state, now); // Lone Banner: the Militia Captain commands every battle (the picker holds only them)
     const options = free.map((g) => ({ id: g.id, label: `${g.name} (Lv ${g.level})` }));
     options.push({ id: '', label: GENERALS.copy.captainName });
-    return { options, selected: commanderFor(regionId) || '' };
+    const selected = commanderFor(regionId) || '';
+    return { options, selected, knows: knowsThemText(generalById(state, selected), state.owner[regionId]) }; // (PLAN-PHASE24 24I)
   }
   /** The commander an attack on this region gets: the card's pick if that General is still free, else the best free one, else null (the Militia Captain). */
   function commanderFor(regionId) {
@@ -468,6 +469,7 @@ export function createWorldScene(services) {
   function onCommander(regionId, id) {
     picks().set(regionId, id || '');
     tutorial.notify('commanderPicked');
+    lastCardMs = -1e9; // the chance is that commander's at once, not within a second
   }
 
   /** Festival and Muster for an owned region (null fields when the feature is off). */

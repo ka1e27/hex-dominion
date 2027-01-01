@@ -123,3 +123,45 @@ A phone game is played in short visits. Six things stood in the way of the next 
 Checked by `meta.phase9.test.js`, `meta.phase11.test.js`, `ui.lowscreen.test.js` and a section of its own in the browser, `--only=back` (`tools/backChecks.mjs`, `BACK_ONLY=battle|low|desk|daily|scenario|welcome|map`).
 Left out on purpose: "1 region to your next dynasty" on the Welcome card, since the bar says it now.
 Also mended: Muster's longer words (24A) took a second line, and the War Council of a phone held sideways showed one upgrade fewer; "camp and militia" fits.
+
+## 24I. Choices in the middle game
+The second critic's word for dynasties 2 to 4 was "no choice matters": the card always names Levy, the Marshal always leads. Both were measured in whole campaigns before anything was touched.
+
+**"Best value" is honest as it is: nothing changed.** It names Levy in 57 to 66 % of the purchases of dynasties 1 to 3, but by a hair: the other Army cards are worth 82 to 90 % as much for the same gold. The price of a card rises as
+it is bought, so the tag moves on by itself. A player who buys something else loses next to nothing.
+
+**The Marshal led 80 to 86 % of the attacks of dynasties 2 to 4, and two things were to blame.** Whoever joined came at level 1, beside a Marshal of level 8 who got all the experience: no champion ever caught up. And all Generals were good at
+the same thing. So now:
+
+- **Nobody is more than two levels behind the best** (`GENERALS.joinBelow`): who joins comes at that level with the skills still to pick, and the others learn with the best. What experience they have stays theirs.
+- **A rival's former leader knows that rival** (`GENERALS.knows`): +35 % attack for all troops against them, in every dynasty. The card says "Knows them: +35% attack" above the picker, the Generals panel and the recruit's card name the rival.
+- **The Oracle is not proposed where no power can be used** (Holy Ground, Iron Will): what they do is make powers come sooner, and there they won no more than the Captain while the card credited them in full.
+
+Who led the attacks (14 campaigns of a patient player; a bold one's are alike):
+
+| dynasty | Marshal | Champion | Oracle | Outrider | Gravewarden | Admiral |
+|---|---|---|---|---|---|---|
+| 2, before | 81 % | 19 % | | | | |
+| 2 | 33 % | 32 % | 13 % | 22 % | 1 % | |
+| 3, before | 87 % | 11 % | | | 1 % | |
+| 3 | | 27 % | 8 % | 12 % | 52 % | |
+| 4, before | 83 % | 17 % | | | | |
+| 4 | | 34 % | 13 % | 14 % | 27 % | 12 % |
+
+Once the Gravewarden is there (dynasty 3), the Marshal is a close second in every attack: the card proposes him when the others are busy or wounded, and he and the Gravewarden hold a region best.
+
+**What knowing a rival is worth** was fitted like the rest of the card (1,745 fights): Army Power x1.4. With it the card's word holds: patient campaigns were told 97 in a hundred and won 98, bold ones 86 and 87.
+
+**The rivals grew to match.** With a whole roster of use, dynasties 2 to 4 would have been 10 to 18 % shorter, and they are the game's best part. Their garrisons are x2.1 from dynasty 2 on instead of x1.7 (`DYNASTY.enemyMultFirst`).
+A dynasty takes as long as before (medians in hours, dynasties 1 to 7):
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| a patient player, before | 1.02 | 1.20 | 1.11 | 1.14 | 1.14 | 0.74 | 0.99 |
+| now | 0.98 | 1.17 | 1.04 | 1.11 | 1.11 | 0.70 | 0.99 |
+| a bold one, before | 1.14 | 1.27 | 1.42 | 1.35 | 1.32 | 1.26 | 1.51 |
+| now | 1.04 | 1.35 | 1.41 | 1.37 | 1.26 | 1.15 | 1.67 |
+
+Also mended: after another commander was chosen on the card, the old one's chance stood there for up to a second.
+
+Checked by `meta.generals.test.js`, `balance.calibration.test.js`, `meta.phase9.test.js` and the browser section `--only=generals`; 2,858 random battles kept every rule.

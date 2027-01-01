@@ -101,7 +101,8 @@ test('a General is credited for its kind and level; the Militia Captain and a ki
     const alone = difficulty(state, world, id);
     for (const g of [marshal, merc, champion]) {
       const led = difficulty(state, world, id, { commander: g.id });
-      assert.ok(Math.abs(led.power / alone.power - generalCredit(g, card)) < 1e-9 && led.strength === alone.strength, g.kind);
+      const knows = id === rival && g === champion && world.regions[rival].faction === 2;
+      assert.ok(Math.abs(led.power / alone.power - generalCredit({ ...g, knows }, card)) < 1e-9 && led.strength === alone.strength, g.kind);
     }
   }
   // 24E: the Free Folk never come for you, so a defensive General wins nothing there and the Champion the most; against a rival the Marshal is worth their place

@@ -23,7 +23,7 @@ import { createBattleTray } from './ui/battleTray.js';
 import { createGeneralsPanel, generalEmblem } from './ui/generalsPanel.js';
 import { createModal } from './ui/modal.js';
 import { recordChronicle } from './meta/chronicle.js';
-import { assign, generalById, freeGenerals, calledName } from './meta/generals.js';
+import { assign, generalById, freeGenerals, calledName, knowsText, pendingPicks } from './meta/generals.js';
 import { playerBattleStats, attackableFrontier } from './meta/progression.js';
 import { GENERALS } from './config/generals.js';
 import { onDialogChange, dialogCount, openedBy } from './ui/dialogs.js';
@@ -1001,7 +1001,9 @@ function boot() {
         generalEmblem(g.kind, 64),
         h('p.recruit-title', {}, `${g.name}, ${title}`),
         h('p.recruit-line', {}, `"${line}"`),
-        h('p.recruit-what', {}, `${kind.title || 'Champion'} · ${GENERALS.copy.styleNames[g.style] || ''} · Ability: ${GENERALS.copy.abilityNames[(kind.ability) || ''] || ''}`)),
+        h('p.recruit-what', {}, `${kind.title || 'Champion'} · ${GENERALS.copy.styleNames[g.style] || ''} · Ability: ${GENERALS.copy.abilityNames[(kind.ability) || ''] || ''}`),
+        knowsText(g) ? h('p.recruit-what.is-knows', {}, `${knowsText(g)}.`) : null,
+        h('p.recruit-what', {}, `Level ${g.level}${pendingPicks(g) ? `: ${pendingPicks(g)} skill${pendingPicks(g) === 1 ? '' : 's'} to choose in the Generals panel` : ''}.`)),
       actions: [{ label: 'Welcome', variant: 'primary', onClick: () => close() }],
     }, { onDismiss: () => close() });
     modal.el.classList.add('is-recruit');

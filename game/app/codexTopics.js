@@ -185,7 +185,8 @@ export const CODEX_TOPICS = [
   // --- People and rivals ---
   { id: 'generals', group: 'people', title: 'Generals and abilities', icon: 'star', seen: (s) => won(s) || roster(s).length > 1,
     lines: ['Generals lead your battles. Each has a passive bonus, a battle ability you trigger yourself and skills picked as it levels.',
-      'They gain experience from every battle; a General who loses or retreats is wounded for a while.'],
+      'They gain experience from every battle; a General who loses or retreats is wounded for a while. The others learn from your best: nobody is more than two levels behind.',
+      `Topple a rival's capital and its leader joins you. They know their own people: with them in command your troops have ${pct(GENERALS.knows.attack)} more attack against that rival.`],
     numbers: [['Top level', String(GENERALS.maxLevel)], ['XP to next level', `${GENERALS.xpPerLevel} × level`], ['Wounded for', mins(GENERALS.woundMs / 1000)]] },
   { id: 'renown', group: 'people', title: 'Renown', icon: 'laurel', seen: renownEarned,
     lines: ['Renown is earned by deeds: crowns, defenses held, retakes and capitals. Now and then a merchant sells a little.', 'Spend it on Festivals, training and hiring Generals, Musters and rerolls.'],

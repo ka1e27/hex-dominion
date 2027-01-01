@@ -130,8 +130,9 @@ export function drawBattle(n) {
 
   for (const id of Object.keys(CHAMPION_OF_FACTION)) if (rng.chance(0.5)) recruitChampion(state, Number(id));
   for (let k = rng.int(0, GENERALS.maxMercenaries); k > 0; k--) addMercenary(state);
+  const best = rng.int(1, GENERALS.maxLevel);
   for (const g of state.generals.roster) {
-    g.level = rng.int(1, GENERALS.maxLevel);
+    g.level = rng.int(Math.max(1, best - GENERALS.joinBelow), best); // (nobody is further behind: generalsState.js catchUp)
     g.skills = GENERALS.skillLevels.filter((l) => l <= g.level).map(() => rng.int(0, 1));
   }
   const commander = rng.chance(0.8) ? rng.pick(state.generals.roster) : null;

@@ -6,9 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fuzzBattle, describe } from '../../tools/battleFuzz.mjs';
 
-const BATTLES = [4, 14, 58, 79, 109, 199, 215, 255, 266, 354, 361, 370, 396, 455, 465, 704, 706, 831, 889, 977, 1066, 1276, 1336, 1351, 1426, 1461, 1529, 1570, 1825, 2082,
-  2172, 2178, 2201, 2406, 2424, 2570, 2823, 2914,
-  1555]; // the Dragon slain by an assault, with Turncoats
+const BATTLES = [3, 13, 24, 28, 48, 49, 58, 64, 69, 72, 95, 109, 199, 591, 691, 706, 720, 887, 953, 977, 1054, 1089, 1103, 1155, 1213, 1349, 1488, 1503, 1567, 1715, 2011, 2303, 2367,
+  2424, 2581, 2657, 2784, 2870,
+  969, 2204]; // the Dragon falls, with Turncoats (that it falls to an assault then is in battle.dragon.test.js)
 const MUST_COME_UP = ['kind:attack', 'kind:defense', 'kind:vendetta', 'kind:duel', 'ended:win', 'ended:lose', 'ended:retreat', 'ended:undecided',
   'region:capital', 'region:throne ended:win', 'region:dragon ended:win', 'region:siege', 'region:blizzard', 'region:night', 'region:flooded', 'region:raid', 'region:bandit',
   'dragonFall', 'dragonBreath', 'usurperFell', 'tideFlood', 'seaReinforce', 'fallenRose', 'strikeBack', 'surrender', 'ability', 'firestorm', 'supply', 'arrow', 'clash',

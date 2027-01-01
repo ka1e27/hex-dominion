@@ -115,8 +115,8 @@ export const DYNASTY = Object.freeze({
   bountyPerStar: 0.03,       // DESIGN 0.10
   regionsPerDynasty: 1,      // each new dynasty's continent has this many more regions (more steps do not lengthen a run: the top of the ladder does)
   maxRegions: 46,
-  enemyMultFirst: 1.7,       // garrisons x this once the first dynasty is completed (dynasty 2) ...
-  enemyMultPerDynasty: 1.25, // ... and x this again for every further dynasty completed (dynasty 3 is 2.05x dynasty 1)
+  enemyMultFirst: 2.1,       // garrisons x this once the first dynasty is completed (dynasty 2; 1.7 until the Generals of a grown roster were all of use, PLAN-PHASE24 24I) ...
+  enemyMultPerDynasty: 1.25, // ... and x this again for every further dynasty completed (dynasty 3 is 2.63x dynasty 1)
   starBase: 3,               // stars earned on founding = starBase + the dynasty level just completed
 });
 
@@ -153,6 +153,7 @@ export const DIFFICULTY = Object.freeze({
       marshal: Object.freeze([1.21, 1.62]), crimson: Object.freeze([1.29, 1.54]), violet: Object.freeze([1.18, 1.42]), amber: Object.freeze([1.21, 1.37]),
       gravewarden: Object.freeze([1.42, 1.86]), admiral: Object.freeze([1.21, 1.33]), mercenary: Object.freeze([1.06, 1.14]),
     }),
+    knows: 1.4,             // ... and against the rival they once led (GENERALS.knows)
     // Region Strength: (what its garrisons start with and make in horizonSec) ^ troops x (attack x defence of one) ^ unit
     region: Object.freeze({ scale: 6.96, horizonSec: 90, troops: 0.487, unit: 0.882 }),
     // What neither army says, x the ratio of the two (above 1: won more often than they tell)

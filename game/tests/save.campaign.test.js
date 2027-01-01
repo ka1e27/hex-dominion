@@ -11,6 +11,7 @@ import { think } from '../battle/ai.js';
 import { decide } from '../battle/bot.js';
 import { issue, step } from '../battle/sim.js';
 import { TICK_SEC } from '../config/battle.js';
+import { GENERALS } from '../config/generals.js';
 
 const nothing = (v) => v == null || v === 0; // (inside a field: an empty contract slot, a remainder of 0: left out or not, they mean the same)
 const MAY_DIFFER = [
@@ -51,7 +52,10 @@ test('a realm saved by the version that was live in December 2026 opens whole, o
   const realms = JSON.parse(readFileSync(new URL('./fixtures/realms-2026-12.json', import.meta.url), 'utf8'));
   for (const { realm, ends, atSec, save } of realms) {
     const text = JSON.stringify(save);
-    assert.deepEqual(lost(text), [], realm);
+    // (since 24I nobody is further than GENERALS.joinBelow levels behind the best General: such a save opens with higher levels, and nothing else)
+    const raised = save.generals.roster.map((g, i) => [`.generals.roster.${i}.level`, g.level]);
+    const best = Math.max(...raised.map(([, l]) => l));
+    assert.deepEqual(lost(text), raised.filter(([, l]) => l < best - GENERALS.joinBelow).map(([path, l]) => `${path}: ${l} -> ${best - GENERALS.joinBelow}`), realm);
     const state = deserialize(text);
     const world = generateWorld(state.seed, worldOptsFor(state));
     const [{ battle, regionId }] = state.battles;

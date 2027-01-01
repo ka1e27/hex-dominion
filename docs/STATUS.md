@@ -1187,3 +1187,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     settlement the enemy cannot come to is explained, and three sentences that were not true are (the founding ceremony, the report after an absence, the "Found a Dynasty" hint that no longer came).
   - **Coming back to the game** (24H): a battle waits for its player instead of running on, an unfinished Daily is not thrown away by one press, the Welcome card leads to the War Council, the bar says how much of the continent is yours, the map
     opens where the next region can be had, and the Regions list begins with what can be attacked.
+  - **Every front has its General** (24I): a rival's former leader knows that rival (+35% attack against them) and nobody is more than two levels behind the best, so the Marshal no longer leads four attacks in five in every dynasty. The garrisons of dynasty 2
+    and later grew with it (x2.1 instead of x1.7): a dynasty takes as long as before. "Best value" was measured and is honest: nothing changed there.

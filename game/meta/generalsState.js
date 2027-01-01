@@ -29,6 +29,9 @@ export function defaultGenerals(seed = 0) {
   return { seq: 1, roster: [makeGeneral('marshal', 'marshal', seed)] };
 }
 
+/** The level whoever joins now comes with: a little below the best (GENERALS.joinBelow). */
+export const joinLevel = (roster) => Math.max(1, roster.reduce((m, g) => Math.max(m, g.level || 1), 1) - GENERALS.joinBelow);
+
 function makeGeneral(id, kind, seed, extra = {}) {
   const k = GENERALS.kinds[kind];
   const name = pick(GENERALS.names[kind], seed, 'general', id);
@@ -64,7 +67,7 @@ export function recruitChampion(state, factionId) {
   const g = ensureGenerals(state);
   const id = `champion:${factionId}`;
   if (g.roster.some((x) => x.id === id)) return null;
-  const general = makeGeneral(id, kind, state.seed ?? 0);
+  const general = makeGeneral(id, kind, state.seed ?? 0, { level: joinLevel(g.roster) });
   g.roster.push(general);
   return general;
 }
@@ -77,7 +80,7 @@ export function addMercenary(state) {
   const seed = state.seed ?? 0;
   const passive = { ...pick(GENERALS.mercenaryPassives, seed, 'merc-passive', n) };
   const style = pick(GENERALS.mercenaryStyles, seed, 'merc-style', n);
-  const general = makeGeneral(id, 'mercenary', seed, { passive, style });
+  const general = makeGeneral(id, 'mercenary', seed, { passive, style, level: joinLevel(g.roster) });
   g.roster.push(general);
   return general;
 }
@@ -123,9 +126,16 @@ export function addRawXp(general, amount) {
   return { xp: gain, levels: general.level - before, level: general.level };
 }
 
-/** Records the Mentor deed from the roster's highest level (call after any XP or Training). */
+/** They learn from the best: nobody is further behind than GENERALS.joinBelow. MUTATES the roster's Generals. */
+export function catchUp(roster) {
+  const level = joinLevel(roster);
+  for (const g of roster) g.level = Math.max(g.level, level); // (what XP they had stays theirs)
+}
+
+/** After any XP or Training: the others learn from the best, and the Mentor deed is recorded from the highest level. */
 export function recordGeneralLevels(state) {
   const roster = state.generals && Array.isArray(state.generals.roster) ? state.generals.roster : [];
+  catchUp(roster);
   const top = roster.reduce((m, g) => Math.max(m, Number.isInteger(g.level) ? g.level : 1), 1);
   return recordDeed(state, 'generalLevel', top);
 }
@@ -189,6 +199,18 @@ export function wound(general, nowMs) {
 
 /** Far from the sea an Admiral can do nothing (nothing comes by sea, no lane to shield, no coast to shell), so anyone else is sent there first. */
 export const isStranded = (general, world, regionId) => general.kind === 'admiral' && !hasSeafront(world, regionId);
+
+/** A rival's former leader, against that rival (GENERALS.knows). */
+export const knowsFoe = (general, factionId) => !!general && factionId != null && general.id === `champion:${factionId}`;
+
+/**
+ * What the region card credits (cardOdds.js generalCredit) for this General attacking a region held by `foe`: null where they can do nothing (an Admiral far from the sea,
+ * an Oracle where no power can be used), else { kind, level, knows }.
+ */
+export function generalPart(general, world, regionId, foe, noPowers) {
+  if (!general || isStranded(general, world, regionId) || (noPowers && general.kind === 'violet')) return null;
+  return { kind: general.kind, level: general.level, knows: knowsFoe(general, foe) };
+}
 
 // --- What a commander brings to a battle -------------------------------------------------------------------------------------
 
@@ -308,6 +330,7 @@ export function sanitizeGenerals(raw, seed = 0) {
   if (!roster.some((g) => g.id === 'marshal')) roster.unshift(out.roster[0]);
   const mercs = roster.filter((g) => g.kind === 'mercenary');
   out.roster = roster.filter((g) => g.kind !== 'mercenary' || mercs.indexOf(g) < GENERALS.maxMercenaries);
+  catchUp(out.roster); // (a roster from before 24I)
   if (raw.deeds && typeof raw.deeds === 'object') out.deeds = sanitizeDeeds(raw.deeds); // the lifetime Deeds ride with the roster
   if (raw.legacy && typeof raw.legacy === 'object') out.legacy = sanitizeLegacy(raw.legacy); // and so does the Legacy (PLAN-PHASE5)
   if (raw.reliquary && typeof raw.reliquary === 'object') out.reliquary = sanitizeReliquary(raw.reliquary); // and the Reliquary (PLAN-PHASE7)

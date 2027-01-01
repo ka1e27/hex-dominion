@@ -806,10 +806,14 @@ its reward, a defense lost -> occupied (forts, works, frozen prosperity moved), 
   (`sanitizeGenerals(src.generals, seed)`, `sanitizeRenown`). The roster also survives New Realm and restart (`stateContainer.carryRoster`, regionId cleared);
   Settings > Reset wipes it (`newRealm(undefined, { keepGenerals: false })`).
 - **Commanders:** an attack's commander is the card's pick (`world.js commanderPick`, a native select on the frontier card: the free Generals + the Militia
-  Captain), else `bestFreeGeneral`; `goto.battle({ regionId, commander })` -> `battle.js startBattle` -> `playerBattleStats(..., { commander })` and
+  Captain), else `bestFreeGeneral` (by `generalCredit(generalPart(...))`, 24I); `goto.battle({ regionId, commander })` -> `battle.js startBattle` -> `playerBattleStats(..., { commander })` and
   `manager.start({ ..., commander })`; Retry keeps it if still free. A defense gets `nearestFreeGeneral` at the announcement (`frontierLoop commanderFor`,
   in memory), re-checked at arrival. The tray row has a commander select: `assign(run, id, state, world, playerBattleStats)` mid-battle. The steward of an
   unwatched or Captain run is `stewardDecide(b, t, undefined, commanderStyle(g) ?? 'captain')`.
+- **What a General is worth against a region** (PLAN-PHASE24 24I): `generalPart(general, world, regionId, foe, noPowers)` (meta/generalsState.js) is the one answer both `armyParts` and `bestFreeGeneral` use: null for who can do nothing there, else
+  `{ kind, level, knows }`. `knowsFoe(general, factionId)` is the General's id, `champion:<faction>`; `playerBattleStats` multiplies the attack by it, the card by `DIFFICULTY.rivals.knows`; `knowsText` is the panel's and the recruit's line,
+  `knowsThemText` the region card's. `catchUp(roster)` keeps everybody within `GENERALS.joinBelow` levels of the best: after any XP or Training (`recordGeneralLevels`), when a save is read and for a challenge's roster.
+  Whoever makes a roster by hand (a tool, a test) calls it too, or the first load of that state changes it.
 - **Endings:** `manager.finish` calls `settleCommander` for every decided run (`out.commander`, event `commanderSettled`); main.js `onDeeds(out)` (on every
   `'finished'`, and from a surrender) toasts the Renown (`crownAward.renown + result.renown + reward.renown`), level-ups and wounds, and shows the recruitment
   card when `result.recruited` (a modal with the champion's emblem, title, a line; a Chronicle entry of kind `recruit` with `data.text`).

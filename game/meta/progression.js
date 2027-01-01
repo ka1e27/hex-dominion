@@ -18,7 +18,8 @@ import { occupationOf, retake, ensureFrontier, defaultFrontier } from './frontie
 import { fortEffects } from './fortsEffects.js';
 import { FRONTIER } from '../config/frontier.js';
 import { RENOWN } from '../config/renown.js';
-import { generalById, commanderEffects, recruitChampion, ensureGenerals, isStranded } from './generalsState.js';
+import { GENERALS } from '../config/generals.js';
+import { generalById, commanderEffects, recruitChampion, ensureGenerals, generalPart, knowsFoe } from './generalsState.js';
 import { rivalsFor, archipelagoFor } from './rivals.js';
 import { earnRenown, defaultRenown } from './renownState.js';
 import { typeBountyMult, typeRewards, ensureBoons, defaultBoons, monasteryScoutsFree } from './featuresState.js';
@@ -78,7 +79,7 @@ export function playerBattleStats(state, world, targetRegionId, opts = {}) {
   const mult = (id) => 1 + levelOf(state, id) * UPGRADES[id].magnitude;
   const deeds = deedBonuses(state); // Phase 4: the settlement defence here, the attack against the target's owner in foeAttackMult
   const foe = targetRegionId == null ? null : targetFaction(state, world, targetRegionId);
-  const vsFoe = foe == null ? 1 : foeAttackMult(state, foe) * cmd.attackMult; // the Champion's passive: in an attack, never in a defense
+  const vsFoe = foe == null ? 1 : foeAttackMult(state, foe) * cmd.attackMult * (knowsFoe(general, foe) ? 1 + GENERALS.knows.attack : 1); // the Champion's passive, and who knows this rival: in an attack, never in a defense
   const bySea = cmd.seaGrowthMult > 1 && targetRegionId != null && hasSeafront(world, targetRegionId) ? cmd.seaGrowthMult : 1; // the Admiral's: where the sea is
 
   const powers = {};
@@ -517,12 +518,13 @@ function borderSupport(state, world, region, player) {
 
 /** What the player brings to a fight for `region`, as the parts Army Power is made of (cardOdds.js armyPower): the War Camp, the border's garrisons, the stats, the powers, Boons and the General. */
 export function armyParts(state, world, region, player, general = null) {
+  const blocked = region.twist === 'holy' || !!player.powersBlocked; // Holy Ground (DESIGN §10.13) or Iron Will (PLAN-PHASE5): no powers in this fight
   return {
     camp: player.campTroops, ...borderSupport(state, world, region, player),
     atk: player.atk, def: player.def, growth: player.growth, powers: player.powers,
-    blocked: region.twist === 'holy' || !!player.powersBlocked, // Holy Ground (DESIGN §10.13) or Iron Will (PLAN-PHASE5): no powers in this fight
+    blocked,
     volley: player.campVolleyLevel || 0, campGrowth: player.campGrowthMult || 1, field: player.fieldStrengthMult || 1, cooldown: player.cooldownMult || 1,
-    boons: [...(state.boons2?.owned || []), ...(state.relics?.owned || [])], general: general && !isStranded(general, world, region.id) ? { kind: general.kind, level: general.level } : null,
+    boons: [...(state.boons2?.owned || []), ...(state.relics?.owned || [])], general: generalPart(general, world, region.id, targetFaction(state, world, region.id), blocked),
   };
 }
 

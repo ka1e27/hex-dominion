@@ -14,6 +14,7 @@ import { migrate } from './save.js';
 import { ensureFrontier } from './frontierState.js';
 import { borderingRivals, raidDepth, raidEnemyStats, busyFromState } from './frontier.js';
 import { GENERALS, CHAMPION_OF_FACTION } from '../config/generals.js';
+import { catchUp } from './generalsState.js';
 import { CHALLENGE_MODE } from '../config/challenges.js';
 import { dailySpec } from './daily.js';
 import { scenarioSpec } from './scenarios.js';
@@ -57,6 +58,7 @@ function presetGeneral(state, g) {
   general.level = Math.max(1, Math.min(GENERALS.maxLevel, g.level | 0 || 1));
   const picks = GENERALS.skillLevels.filter((l) => l <= general.level).length;
   general.skills = Array.from({ length: picks }, (_, i) => ((g.skills && g.skills[i]) ? 1 : 0));
+  catchUp(roster); // (so a resumed run has the roster of one that was never left)
 }
 
 /**

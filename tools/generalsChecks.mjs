@@ -7,6 +7,7 @@
 //   4. the Generals panel: a real press on the HUD button, a skill pick (two options, a confirm step), Train with Renown
 //   5. a Festival from the owned card raises the region's prosperity a level and costs Renown
 //   6. a capital won in battle recruits its champion: the recruitment card and a Chronicle line
+//      and that champion knows their old banner: the recruit's card, the region card (the word above the picker follows the choice) and the panel say so (24I)
 //   7. Found a Dynasty: the roster keeps its levels and skills, Renown resets
 import { makeOpen, settledCentre, look } from './robustChecks.mjs';
 
@@ -178,10 +179,41 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       ok(await t.waitFor(() => { const m = document.querySelector('.modal-backdrop.is-recruit, .is-recruit'); return !!m && /joins your cause/.test(m.textContent); }, 6000), `generals ${name}: the recruitment card says the champion joins your cause`);
       ok(await q((n) => window.__hd.state.generals.roster.length === n + 1 && window.__hd.state.generals.roster.some((g) => g.id.startsWith('champion:')), before2), `generals ${name}: the champion is on the roster`);
       ok(await q(() => window.__hd.state.chronicle.entries.some((e) => e.kind === 'recruit')), `generals ${name}: and in the Chronicle`);
+      const champ = await q(() => window.__hd.state.generals.roster.at(-1).id);
+      ok(await q(() => /Knows the .+: \+35% attack against them\./.test(document.querySelector('.recruit-card').textContent)), `generals ${name}: the card says the champion knows their old banner`);
       await look(t.page, sleep);
       await t.clickText('.modal-actions button', 'Welcome');
       ok(await t.waitFor(() => window.__hd.scene === 'world', 15000), `generals ${name}: the capital: back on the map`);
       await sleep(800);
+      // who led a rival knows that rival (PLAN-PHASE24 24I): the word above the picker follows the commander chosen
+      const foeAt = await q(async (id) => {
+        const hd = window.__hd, f = +id.split(':')[1];
+        const P = await import(new URL('game/meta/progression.js', document.baseURI).href);
+        const front = P.attackableFrontier(hd.state, hd.world).filter((r) => !hd.world.regions[r].isCapital);
+        const r = front.find((x) => hd.state.owner[x] === f) ?? front[0];
+        hd.state.owner[r] = f; // (the last of their regions may have fallen with the stage set above)
+        hd.selectRegion(r);
+        return r;
+      }, champ);
+      await sleep(1300);
+      const word = (v) => q(async (val) => {
+        const s = document.querySelector('.region-card-commander-select');
+        s.value = val; s.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 250)); // (at once, not with the card's next second)
+        const e = document.querySelector('.region-card-commander-word'), b = e.getBoundingClientRect(), p = s.getBoundingClientRect();
+        return { text: e.textContent, name: s.getAttribute('aria-label'), lines: Math.round(b.height / parseFloat(getComputedStyle(e).lineHeight || '16')) || 1, over: !(b.bottom <= p.top + 1 || b.right <= p.left + 1), value: s.value };
+      }, v);
+      const w1 = await word(champ), w2 = await word(''), w3 = await word(champ);
+      ok(foeAt != null && w1.value === champ && w3.text === w1.text && w1.text === 'Knows them: +35% attack' && w1.name.includes(w1.text) && w1.lines === 1 && !w1.over, `generals ${name}: with the champion the card says "Knows them: +35% attack" (${JSON.stringify(w1)})`);
+      ok(w2.value === '' && w2.text === 'Commander' && w2.name === 'Commander of the attack', `generals ${name}: with the Captain it says "Commander" (${JSON.stringify(w2)})`);
+      await q(() => window.__hd.selectRegion(null));
+      await sleep(400);
+      ok(await pressSel('.hud-generals'), `generals ${name}: open Generals`);
+      await sleep(900);
+      ok(await q((id) => { const c = document.querySelector(`.general-card[data-id="${id}"]`), k = c && c.querySelector('.is-knows'); return !!k && !k.hidden && /\+35% attack against them/.test(k.textContent)
+        && [...document.querySelectorAll('.general-card .is-knows')].filter((e) => !e.hidden).length === 1; }, champ), `generals ${name}: the panel says it of that one General only`);
+      await t.clickSel('.generals-close');
+      await sleep(400);
     }
 
     // 7. Found a Dynasty: the Generals persist, Renown resets

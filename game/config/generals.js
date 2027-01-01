@@ -28,6 +28,11 @@ export const GENERALS = Object.freeze({
   passivePerLevel: 0.06,
   skillLevels: Object.freeze([2, 4, 6, 8, 10]), // a 1-of-2 pick at each (DESIGN §10.11)
   woundMs: 10 * MIN_MS,       // losing a battle wounds its General this long
+  // Nobody is further than this many levels below the best of the roster, nor joins so (PLAN-PHASE24 24I: they joined at level 1, beside a Marshal of level 8, and never
+  // led anything).
+  joinBelow: 2,
+  // A rival's former leader knows that rival: attacking its regions, your troops have this much more attack (24I)
+  knows: Object.freeze({ attack: 0.35 }),
   maxMercenaries: 2,
   // --- The kinds (DESIGN §10.11 table) -------------------------------------------------------------------------------------
   // passive: { stat, value } on PlayerStats while commanding (see meta/generals.js commanderEffects):

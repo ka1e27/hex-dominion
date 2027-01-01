@@ -430,7 +430,7 @@ A challenge's little continent says nothing. Before, the end of an hour's conque
 
 **Pacing philosophy:** waits stay short (no wait over about 40 min between conquests), and
 length comes from the dynasty loop, not from walls. The first continent is a fast hook of
-about 1 h of play. The next dynasties run somewhat longer (1.2 h each: tougher enemies), with
+about 1 h of play. The next dynasties run somewhat longer (1.2 h each: tougher enemies, garrisons ×2.1 in the second and ×1.25 more in each after it), with
 stars and open surrenders making their early regions fast. (Medians of 8 worlds at a person's pace, December 2026:
 `node tools/campaign.mjs --policy=human --seeds=1,2,3,4,5,6,7,8 --dynasties=3`; the longest wait was 23 minutes.)
 
@@ -1051,7 +1051,11 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
 and an ability that helps once hardly does. They are good at different things: the Champion is the one to take against the Free Folk (the Marshal, the Gravewarden and the Oracle win no more
 there than the Captain), and the Gravewarden and the Marshal hold a region best. The cards' chances say so.
 
-**Levels 1–10.** XP comes from battles commanded:
+**A rival's former leader knows that rival** (PLAN-PHASE24 24I): in an attack on one of their old regions, in any dynasty, all your troops have +35% attack with them in command. The region card says "Knows them: +35% attack" above
+the picker. So each front has its own General; before, the Marshal led four attacks in five in every dynasty. Where no power can be used (Holy Ground, Iron Will) the Oracle is never the one proposed.
+
+**Levels 1–10.** Nobody is more than two levels below the best of the roster: who joins comes at that level, their skills still to pick, and the others learn with the best
+(PLAN-PHASE24 24I; before, every champion began at level 1 beside a Marshal of level 8 and never led). XP comes from battles commanded:
 - a win: 100
 - a defense won: 80
 - a loss: 40

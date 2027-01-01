@@ -9,10 +9,11 @@ import { hasSeafront } from '../world/archipelago.js';
 import {
   ensureGenerals, generalById, recruitChampion, addXp, xpToNext, pendingPicks, pickSkill, nextPickOptions, skillIds, clearSkills,
   isWounded, commanderEffects, commanderStyle, abilityOf, passiveOf, sanitizeGenerals, freeGenerals, bestFreeGeneral,
-  nearestFreeGeneral, assign, settleCommander, generalsPanelData, busyGeneralIds, addMercenary, skillText, calledName,
+  nearestFreeGeneral, assign, settleCommander, generalsPanelData, busyGeneralIds, addMercenary, skillText, calledName, knowsText, knowsThemText, recordGeneralLevels,
 } from '../meta/generals.js';
 import { GENERALS, CHAMPION_OF_FACTION } from '../config/generals.js';
-import { renownPoints } from '../meta/renownState.js';
+import { renownPoints, ensureRenown } from '../meta/renownState.js';
+import { train } from '../meta/renown.js';
 import { RENOWN } from '../config/renown.js';
 import { stewardStyle } from '../battle/steward.js';
 
@@ -195,7 +196,7 @@ test('the Champion\'s attack counts in an attack only, the Outrider\'s growth ev
   const inland = world.regions.find((r) => r.tier > 0 && !hasSeafront(world, r.id)).id;
   const held = world.startRegion;
   const ratio = (kind, region) => {
-    const g = { id: 'champion:2', kind, name: kind, style: 'bold', level: 1, xp: 0, skills: [], woundedUntil: null, regionId: null };
+    const g = { id: 'merc:1', kind, name: kind, style: 'bold', level: 1, xp: 0, skills: [], woundedUntil: null, regionId: null };
     const [plain, led] = [playerBattleStats(s, world, region), playerBattleStats(s, world, region, { commander: g })];
     return ['atk', 'def', 'growth', 'speed'].map((k) => Math.round((led[k] / plain[k] - 1) * 1000) / 1000);
   };
@@ -347,4 +348,79 @@ test("the Outrider's sixth level offers what his second left out, in the panel a
   state.generals.roster.push(outrider([1, 0, 1]));
   const row = generalsPanelData(state, world, 0).generals.find((g) => g.kind === 'amber');
   assert.deepEqual(row.skills[2].options.map((o) => o.id), ['raidBigger', 'raidTwo']);
+});
+
+// --- PLAN-PHASE24 24I: a choice of Generals ---------------------------------------------------------------------------------------------------------------------
+
+/** Worlds with every rival there is, and a roster with every one of their former leaders. */
+const withEveryone = (marshalLevel = 1) => {
+  const w = generateWorld(7, { rivals: [2, 3, 4] });
+  const s = createGame(7, w, 0);
+  ensureGenerals(s).roster[0].level = marshalLevel;
+  for (const f of [2, 3, 4, 5, 6]) recruitChampion(s, f);
+  const held = (f) => { const r = w.regions.find((x) => x.tier > 1 && x.twist !== 'holy' && !x.isCapital && hasSeafront(w, x.id)); s.owner[r.id] = f; return r.id; };
+  return { w, s, held };
+};
+
+test('a rival\'s former leader knows that rival: more attack against its regions, whoever holds them now, and nowhere else (24I)', () => {
+  const { w, s, held } = withEveryone();
+  const atk = (id, g) => playerBattleStats(s, w, id, { commander: g }).atk / playerBattleStats(s, w, id).atk;
+  for (const foe of [1, 2, 3, 4, 5, 6]) {
+    const id = held(foe);
+    for (const g of s.generals.roster) {
+      const own = g.kind === 'crimson' ? 1 + passiveOf(g).value : 1;
+      assert.ok(Math.abs(atk(id, g) - own * (g.id === `champion:${foe}` ? 1 + GENERALS.knows.attack : 1)) < 1e-12, `${g.kind} against ${foe}: x${atk(id, g)}`);
+    }
+  }
+  for (const g of s.generals.roster) assert.equal(atk(w.startRegion, g), 1, `${g.kind}: defending is no attack`);
+  assert.deepEqual(s.generals.roster.map(knowsText), ['', ...['Crimson Legion', 'Violet Covenant', 'Amber Horde', 'Ashen Host', 'Sea Kings'].map((n) => `Knows the ${n}: +${Math.round(100 * GENERALS.knows.attack)}% attack against them`)]);
+  assert.deepEqual(s.generals.roster.map((g) => knowsThemText(g, 2)), ['', `Knows them: +${Math.round(100 * GENERALS.knows.attack)}% attack`, '', '', '', ''], 'the region card says it of that rival\'s own only');
+  assert.equal(knowsThemText(null, 2), '');
+});
+
+test('the card proposes whoever knows the rival, even before a Marshal two levels higher; the Free Folk go to the Champion (24I)', () => {
+  for (const level of [3, 10]) {
+    const { w, s, held } = withEveryone(level);
+    for (const foe of [2, 3, 4, 5, 6]) assert.equal(bestFreeGeneral(s, w, held(foe), 0).id, `champion:${foe}`, `level ${level}, against ${foe}`);
+    assert.equal(bestFreeGeneral(s, w, held(1), 0).kind, 'crimson');
+    assert.equal(bestFreeGeneral(s, w, held(7), 0).kind, 'gravewarden', 'the Usurper, whom nobody knows');
+  }
+});
+
+test('where no power can be used the Oracle is worth nothing: not on Holy Ground, nor under Iron Will (24I)', () => {
+  const { w, s, held } = withEveryone(5);
+  const id = held(3); // (their own people, at that)
+  const oracle = generalById(s, 'champion:3');
+  const worth = () => difficulty(s, w, id, { commander: oracle }).power / difficulty(s, w, id).power;
+  assert.ok(worth() > 1.5, `${worth()}`);
+  const { twist } = w.regions[id];
+  w.regions[id].twist = 'holy';
+  assert.equal(worth(), 1);
+  assert.notEqual(bestFreeGeneral(s, w, id, 0).kind, 'violet');
+  w.regions[id].twist = twist;
+  s.edict = { id: null, challenges: ['ironWill'] };
+  assert.equal(worth(), 1);
+  assert.notEqual(bestFreeGeneral(s, w, id, 0).kind, 'violet');
+});
+
+test('nobody is further than two levels behind the best General: not who joins, nor who stays at home, nor in an older save (24I)', () => {
+  const s = fresh();
+  const [marshal] = s.generals.roster;
+  assert.equal(recruitChampion(s, 2).level, 1, 'beside a beginner, a beginner');
+  const crimson = generalById(s, 'champion:2');
+  crimson.xp = 120;
+  marshal.level = 7;
+  recordGeneralLevels(s);
+  assert.deepEqual([marshal.level, crimson.level, crimson.xp, pendingPicks(crimson)], [7, 5, 120, 2]);
+  assert.deepEqual([recruitChampion(s, 3).level, addMercenary(s).level], [5, 5]);
+  crimson.level = 9;
+  recordGeneralLevels(s);
+  assert.deepEqual(s.generals.roster.map((g) => g.level), [7, 9, 7, 7], 'the best need not be the Marshal');
+  const old = structuredClone(s.generals);
+  old.roster[2].level = 1;
+  old.roster[3].level = 4;
+  assert.deepEqual(sanitizeGenerals(old, 5).roster.map((g) => g.level), [7, 9, 7, 7]);
+  ensureRenown(s).points = 999;
+  train(s, crimson.id);
+  assert.deepEqual(s.generals.roster.map((g) => g.level), [8, 10, 8, 8], 'Training the best teaches everyone');
 });

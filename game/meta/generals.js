@@ -3,9 +3,10 @@
 // (the leaf progression.js imports); everything there is re-exported here.
 import { edictMods } from './edicts.js'; // the leaf (PLAN-PHASE5): Drillmasters
 import { GENERALS } from '../config/generals.js';
+import { FACTIONS } from '../config/world.js';
 import { RENOWN } from '../config/renown.js';
 import {
-  ensureGenerals, generalById, isWounded, addXp, wound, passiveOf, abilityOf, pendingPicks, nextPickOptions, skillTiers, xpToNext, recordGeneralLevels, isStranded,
+  ensureGenerals, generalById, isWounded, addXp, wound, passiveOf, abilityOf, pendingPicks, nextPickOptions, skillTiers, xpToNext, recordGeneralLevels, isStranded, generalPart, knowsFoe,
 } from './generalsState.js';
 import { deedBonuses } from './deeds.js';
 import { cardOf, generalCredit } from './cardOdds.js';
@@ -46,11 +47,13 @@ export function freeGenerals(state, nowMs) {
  * the Outrider and the Admiral first, who were measured to win the least.
  */
 export function bestFreeGeneral(state, world, regionId, nowMs) {
-  const card = cardOf(world.factions[state.owner[regionId]]?.personality);
+  const foe = state.owner[regionId];
+  const card = cardOf(world.factions[foe]?.personality);
+  const noPowers = world.regions[regionId]?.twist === 'holy' || !!edictMods(state).noPowers;
   let best = null;
   let most = -Infinity;
   for (const g of freeGenerals(state, nowMs)) {
-    const worth = (isStranded(g, world, regionId) ? 1 : generalCredit(g, card)) * (1 + 1e-6 * g.level);
+    const worth = generalCredit(generalPart(g, world, regionId, foe, noPowers), card) * (1 + 1e-6 * g.level);
     if (worth > most) { best = g; most = worth; }
   }
   return best;
@@ -153,6 +156,14 @@ export function passiveText(general) {
   }
 }
 
+/** Whom this General once led, and what that is worth ("Knows the Crimson Legion: +35% attack against them"); '' for anyone else. */
+export function knowsText(general) {
+  const foe = FACTIONS.find((f) => knowsFoe(general, f.id));
+  return foe ? `Knows the ${foe.name}: +${pct(GENERALS.knows.attack)} attack against them` : '';
+}
+/** The same on that rival's own region card ("Knows them: +35% attack"); '' for anyone who does not know them. */
+export const knowsThemText = (general, factionId) => (knowsFoe(general, factionId) ? `Knows them: +${pct(GENERALS.knows.attack)} attack` : '');
+
 /** One line for the active ("Shield Wall: Bulwark on every settlement you hold, for 5 s"). */
 export function abilityText(general) {
   const a = abilityOf(general);
@@ -199,7 +210,7 @@ export function generalsPanelData(state, world, nowMs) {
       id: g.id, kind: g.kind, name: g.name, title: GENERALS.kinds[g.kind].title,
       style: g.style, styleName: GENERALS.copy.styleNames[g.style] || '', level: g.level, maxLevel: GENERALS.maxLevel,
       xp: g.xp, xpNext: xpToNext(g.level) === Infinity ? null : xpToNext(g.level),
-      passive: passiveText(g), active: abilityText(g), ability: abilityOf(g)?.id ?? null,
+      passive: passiveText(g), knows: knowsText(g), active: abilityText(g), ability: abilityOf(g)?.id ?? null,
       skills: tiers.map((opts, i) => ({
         level: GENERALS.skillLevels[i], options: opts.map((id) => ({ id, text: skillText(id) })),
         picked: g.skills[i] ?? null, open: g.skills.length === i && g.level >= GENERALS.skillLevels[i],

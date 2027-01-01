@@ -362,6 +362,7 @@ test('the Admiral is nobody\'s first choice far from the sea (PLAN-PHASE17 17O)'
     s.generals.roster.find((g) => g.kind === 'marshal').woundedUntil = 1e15;
     const kinds = { coast: new Set(), inland: new Set() };
     for (const r of w.regions) {
+      if (r.faction === 3 || r.twist === 'holy') continue; // (the Oracle knows the one, and can do nothing on the other: PLAN-PHASE24 24I)
       const shore = w.settlements.some((x) => x.region === r.id && seaside(w)(x)) || quayTile(w, r.id) != null;
       const where = kinds[shore ? 'coast' : 'inland'];
       where.add(bestFreeGeneral(s, w, r.id, 0).kind);
