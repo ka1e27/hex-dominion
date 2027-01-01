@@ -10,7 +10,7 @@
 import { streakInfo, tickStreak, onStreakBroken } from '../meta/streak.js';
 import { deedProgress, drainDeedNews } from '../meta/deeds.js';
 import {
-  ensureBounties, bountiesUnlocked, bountyText, bountyProgress, rerollInfo, rerollBounty, claimCompleted,
+  ensureBounties, contractsAt, bountiesUnlocked, bountyText, bountyProgress, rerollInfo, rerollBounty, claimCompleted,
   onConquest as bountyOnConquest, onProsperity as bountyOnProsperity, onFortBuilt as bountyOnFortBuilt, onScout as bountyOnScout,
   onBattleEnd as bountyOnBattleEnd,
 } from '../meta/bounties.js';
@@ -127,7 +127,7 @@ export function createGoals({ getState, getWorld, ui, services }) {
     // Phase 10A: the board's opening is a new system; until the pacer gives it its turn it stays shut (ensureBounties is what opens it)
     // (never the first system: it opens at the first conquest, the same moment as the first victory's Renown laurel, which goes first)
     if (!bountiesUnlocked(state) && force !== 'dev' && services.pacer && ((!services.pacer.known('renown') && !services.noPacing?.()) || !services.pacer.ready('board'))) return;
-    try { ensureBounties(state, getWorld()); } catch (err) { console.warn('[bounties] ensureBounties failed:', err); return; }
+    try { ensureBounties(state, getWorld(), { fighting: !!services.battles?.list?.().length }); } catch (err) { console.warn('[bounties] ensureBounties failed:', err); return; }
     if (bountiesUnlocked(state)) services.pacer?.introduce('board');
     if (wasUnlocked === null) { // first look this session at a board already open: it counts as seen (no dot after a reload)
       wasUnlocked = true;
@@ -172,6 +172,16 @@ export function createGoals({ getState, getWorld, ui, services }) {
       });
     });
     return { unlocked: true, rerollNote: rerollNote(info), contracts };
+  }
+
+  /** The contracts a win in this region would fulfil (PLAN-PHASE24 24J), in words with what each pays: for its card, the list and the gold dot on its label. */
+  function contractsFor(regionId, label) {
+    const state = getState();
+    const world = getWorld();
+    if (!bountiesUnlocked(state) || inChallenge()) return [];
+    return contractsAt(state, world, regionId, label).map((c) => ({
+      text: bountyText(c, world, state), here: bountyText(c, world, state, true), gold: (c.reward && c.reward.gold) || 0, renown: (c.reward && c.reward.renown) || 0,
+    }));
   }
 
   /** The Reroll button of a slot: the result is said in the board (never a toast over the open panel). */
@@ -394,7 +404,7 @@ export function createGoals({ getState, getWorld, ui, services }) {
     hudData: () => ({ streak: streakData(), boardNews: boardNews() }),
     realmData: () => ({ deeds: deedCells(), trophies: trophyData() }),
     regionsData: () => ({ board: boardData(), rivals: rivalsData() }),
-    grudgeFor, markBoardSeen, reroll, claim, celebrateClaims: celebrate, onConquest, onProsperity, onFortBuilt, onScout, onBattleEnd, flushDeeds, refreshBoard,
+    grudgeFor, contractsFor, markBoardSeen, reroll, claim, celebrateClaims: celebrate, onConquest, onProsperity, onFortBuilt, onScout, onBattleEnd, flushDeeds, refreshBoard,
     leaderName, factionTitle, devBounty,
   };
 }

@@ -8,7 +8,7 @@
 //   state.relics = { v:1, seed, placed: { [regionId]: relicId }, owned: [relicId] }
 //     PER DYNASTY. `seed` is the world seed the Relics were placed for (an addition: an old save places them lazily, once).
 //   state.generals.reliquary = { v:1, found: [relicId] }   LIFETIME (rides with the Generals roster, like the Deeds)
-import { BOON_NEUTRAL, BOON_MAX_KEYS, BOON_MINPOS_KEYS, BOON_SIM_KEYS, BOON_LIST, DUO_LIST, BOONS } from '../config/boons.js';
+import { BOON_NEUTRAL, BOON_MAX_KEYS, BOON_MINPOS_KEYS, BOON_SIM_KEYS, BOON_LIST, DUO_LIST, BOONS, BOON_SOURCES } from '../config/boons.js';
 import { RELIC_LIST } from '../config/relics.js';
 
 export const BOON_BY_ID = new Map(BOON_LIST.map((b) => [b.id, b]));
@@ -73,12 +73,12 @@ export function sanitizeBoons2(raw) {
   if (p && typeof p === 'object' && !Array.isArray(p)) {
     const choices = uniqueKnown(p.choices, BOON_BY_ID, BOONS.choices).filter((id) => !out.owned.includes(id));
     if (choices.length) {
-      out.pending = { choices, source: ['battle', 'champion'].includes(p.source) ? p.source : 'battle' };
+      out.pending = { choices, source: BOON_SOURCES.includes(p.source) ? p.source : 'battle' };
       if (p.missed === true) out.pending.missed = true;
     }
   }
   // (`unseen` is not kept: once a save is loaded nothing holds the offer back, its chip is there at once)
-  const waiting = Array.isArray(raw.waiting) ? raw.waiting.filter((x) => x === 'battle' || x === 'champion').slice(0, BOON_LIST.length) : [];
+  const waiting = Array.isArray(raw.waiting) ? raw.waiting.filter((x) => BOON_SOURCES.includes(x)).slice(0, BOON_LIST.length) : [];
   if (waiting.length) out.waiting = waiting;
   const n = (v, max) => (Number.isFinite(Number(v)) ? Math.max(0, Math.min(max, Math.floor(Number(v)))) : 0);
   out.draws = n(raw.draws, 1e6);

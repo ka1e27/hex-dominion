@@ -350,7 +350,7 @@ Winning a region's battle awards up to three crowns:
   (`ECONOMY.bountySeconds`).
 - **A win against worse odds pays more** (PLAN-PHASE24 24F): the bounty ×2 for a battle that read Fair when it began, ×3 for Hard, ×4 for Deadly (`ECONOMY.oddsBounty`).
   A surrender and the retaking of a region of yours pay as before. The card says it beside the chance of winning, together with the Boon such a win brings ("Fair odds: bounty
-  doubled, and a Boon"); the victory card names it again. Sabotage can turn Fair into Easy, and the pay with it, so its button says the new word ("Then Easy: about 5 in 6").
+  doubled, and a Boon"); the victory card names it again. The Boon of a capital and of the Dragon is Rare or better (24J). Sabotage can turn Fair into Easy, and the pay with it, so its button says the new word ("Then Easy: about 5 in 6").
 - Returning after ≥ 60 s away shows a **Welcome back** card: time away, gold earned, and how many upgrades of the War Council
   the gold now buys. The War Council's button wears a dot from then on until it is opened (PLAN-PHASE21 21B).
   From five upgrades on the card's gold button opens the War Council, Collect beside it (PLAN-PHASE24 24H).
@@ -392,7 +392,8 @@ conquer it instantly without a battle. (Makes second dynasties fast in the early
 takes in what the two numbers don't show (the kind of region, its twist, whose it is), so they can stand a little apart from 5 to 1. (The Free Folk's first regions are up to 11 times outmatched before anything is bought, hence their 15.)
 The map, the card and the Regions list then say "Surrenders" instead of the label.
 Surrender is never offered before you have won your first battle, so the tutorial battle
-always happens.
+always happens. Nor by a rival's capital, a Bandit Hold or the Dragon's Lair (PLAN-PHASE24 24J): they are the peaks of a continent and have to be beaten.
+One that was yours and was taken from you does surrender.
 - **A wall opens by itself (Unrest).** When no frontier region reads Easy or Fair for 90 s of play, the weakest of them falls into Unrest: its garrisons thin (20 % a minute, 40 % at most) until it reads
   Easy or Fair. So it stays until it is attacked or another region can be fought; then it slowly recovers. A notice and the ▲ on the map say when it can be fought. Not in a challenge.
 - **The bar shows your chance of winning**, not a raw power ratio. It's derived from the same
@@ -493,7 +494,7 @@ react with a line (trigger `scouted`).
   does not move the odds by a whole notch. Once it is paid for, the card says just that. When gold is short
   the same line says how much is missing. It sits inside the button, so a phone's card is no taller for it.
 - The first step costs 4.5 times the next level of Steel, the second 9 times, and never less than 270 and 675 s of the realm's
-  income. It is tuned so that sabotage never beats
+  income. An Easy region sells none unless it would change the words of the card (PLAN-PHASE24 24J). It is tuned so that sabotage never beats
   upgrading as a general strategy. It is a finisher for a region sitting just past Fair.
 - The difficulty label and surrender check update immediately.
 - A sabotaged region shows a small torch mark by its map label.
@@ -1169,6 +1170,8 @@ The Phase 4 problem: there was no goal between "this battle" and "this continent
 - **Bounty Board:** 3 seeded contracts (13 kinds; only ones you can currently complete are drawn, under the dynasty's Edict and Challenges too, and never two of the same kind). It lives in the Regions panel, because the phone HUD is full; "Regions" shows a dot when it opens and when a new contract comes, until somebody has looked. A challenge has no board.
   - Rewards: gold scaled to income, plus Renown or General XP on harder contracts.
   - Reroll: free every 20 active minutes, otherwise 1 Renown.
+  - A contract that can no longer be done in this dynasty makes room for another by itself, never while a battle is fought (PLAN-PHASE24 24J).
+  - A region whose conquest would fulfil a contract that names a kind of region wears a gold dot on its map label, a line on its card with the pay, and a sign in the Regions list (24J).
 - **Conquest Streak:** conquests within 8 active minutes of each other multiply gold bounty: ×1.1 / 1.2 / 1.3 (capped at ×1.3; ×1.5 made the first dynasty too fast).
   - A won defense refreshes the window.
   - A lost or retreated *attack* breaks it (a defense retreat does not, PLAN-PHASE5 §5E).

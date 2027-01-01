@@ -173,6 +173,19 @@ export function createRegionCard({
       setText(r.text, l.text);
     });
   }
+  // a contract this region would fulfil (PLAN-PHASE24 24J): what the gold dot on its label means
+  const contractsEl = h('div.region-card-contracts', { hidden: true });
+  let contractsSig = '';
+  function patchContracts(list) {
+    const sig = (list || []).map((c) => `${c.here}|${shortNumber(c.gold)}|${c.renown}`).join('#');
+    if (sig === contractsSig) return;
+    contractsSig = sig;
+    contractsEl.hidden = !sig;
+    contractsEl.replaceChildren(...(list || []).map((c) => h('p.region-card-contract', {}, icon('bounty', 16), h('span', {}, h('strong', {}, 'Contract: '), c.here),
+      h('span.region-card-contract-pay.nums', {},
+        c.gold > 0 ? h('span', { 'aria-label': `${shortNumber(c.gold)} gold`, role: 'img' }, icon('coin', 13), shortNumber(c.gold)) : null,
+        c.renown > 0 ? h('span', { 'aria-label': `${c.renown} Renown`, role: 'img' }, icon('laurel', 13), String(c.renown)) : null))));
+  }
   const featuresEl = h('div.region-card-features', {}, relicEl, typeRow.el, twistRow.el, ashenRow.el, seaEl, bossEl);
   featuresEl.hidden = true;
   function patchFeatures(f) {
@@ -329,7 +342,7 @@ export function createRegionCard({
     mode = next;
     if (next === 'locked') bodyEl.replaceChildren(lockedEl);
     else if (next === 'owned') bodyEl.replaceChildren(threatEl, perkEl, featuresEl, ownedProsperity, ownedRewards, ownedCrowns, musterRow, worksPanel.el, fortsPanel.el); // Works and Fortifications: the interactive part, last
-    else bodyEl.replaceChildren(occupiedEl, unrestEl, perkEl, featuresEl, grudgeEl, matchupEl, scoutSlot, intelPanel.el, frontierRewards, frontierCrowns, commanderEl, blockedEl);
+    else bodyEl.replaceChildren(occupiedEl, unrestEl, perkEl, featuresEl, grudgeEl, matchupEl, scoutSlot, intelPanel.el, contractsEl, frontierRewards, frontierCrowns, commanderEl, blockedEl);
     footerEl.replaceChildren(hintSlot, ...(next === 'frontier' ? [actionsRow] : []));
     footerEl.hidden = next !== 'frontier';
   }
@@ -429,6 +442,7 @@ export function createRegionCard({
 
     patchPerk(data.perk);
     patchFeatures(data.features);
+    patchContracts(data.contracts);
 
     const chipClass = `matchup-chip pill diff-${d.surrender ? 'easy' : String(d.label).toLowerCase()}`;
     if (diffChip.className !== chipClass) diffChip.className = chipClass;

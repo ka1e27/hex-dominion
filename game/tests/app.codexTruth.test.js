@@ -19,7 +19,9 @@ import { workScope, canBuild, buildWork } from '../meta/works.js';
 import { edictMods, lateRivals, commanderFor } from '../meta/edicts.js';
 import { fallenLine, seaLines, laneLine } from '../meta/rivals.js';
 import { ensureBoons2, ensureRelics } from '../meta/boonsState.js';
-import { boonsUnlocked, winDrafts } from '../meta/boons.js';
+import { boonsUnlocked, winDrafts, winBringsRare } from '../meta/boons.js';
+import { ensureBounties, contractsAt } from '../meta/bounties.js';
+import { PEAKS } from '../config/meta.js';
 import { createChallengeGame } from '../meta/challenges.js';
 import { scenarioSpec, SCENARIO_IDS } from '../meta/scenarios.js';
 import { risingEverySec } from '../battle/fallen.js';
@@ -52,6 +54,38 @@ test('Codex Boons: the battles the page names are the ones that bring a Boon', (
   const plain = world.regions.find((r) => !r.type && !r.isCapital);
   assert.deepEqual(['Easy', 'Fair', 'Hard', 'Deadly'].map((l) => winDrafts(plain, l)), [false, true, true, true]);
   assert.ok(winDrafts(world.regions.find((r) => r.isCapital), 'Easy') && winDrafts(world.regions.find((r) => r.type && !r.isCapital), 'Easy'));
+});
+
+test('Codex: who never yields, whose Boon is Rare, and what the gold dot and the board do (PLAN-PHASE24 24J)', () => {
+  const world = generateWorld(1);
+  assert.match(topic('odds').lines[0], /Capitals, Bandit Holds and the Dragon must be beaten first\.$/);
+  assert.deepEqual(PEAKS.types, ['bandit', 'dragon']);
+  const state = createGame(1, world, 0);
+  for (const r of world.regions) if (r.tier <= 1) { state.owner[r.id] = 0; state.conqueredAt[r.id] = 0; }
+  for (const u of ['recruitment', 'steel', 'armour']) state.upgrades[u] = 400;
+  state.stats.battlesWon = 1;
+  const theirs = world.regions.filter((r) => state.owner[r.id] !== 0);
+  const great = theirs.filter((r) => r.isCapital || r.type === 'bandit' || r.type === 'dragon');
+  assert.ok(great.some((r) => r.isCapital) && great.some((r) => r.type === 'bandit') && great.some((r) => r.type === 'dragon'));
+  assert.ok(great.every((r) => !difficulty(state, world, r.id).surrender));
+  assert.ok(theirs.some((r) => !great.includes(r) && r.tier >= 4 && difficulty(state, world, r.id).surrender), 'others as deep yield to such an army');
+  const plain = theirs.find((r) => !r.type && !r.isCapital);
+
+  assert.match(topic('boons').lines[0], /A capital and the Dragon bring Rare ones or better\.$/);
+  const capital = world.regions.find((r) => r.isCapital && state.owner[r.id] !== 0);
+  assert.ok(winBringsRare(state, world, capital.id, 'Easy') && !winBringsRare(state, world, plain.id, 'Fair'));
+
+  const board = topic('bounties').lines.join(' ');
+  assert.match(board, /A gold dot on a region’s label says that a win there fulfils a contract/);
+  assert.match(board, /one that can no longer be done makes room for another by itself/);
+  ensureBounties(state, world);
+  const typed = world.regions.find((r) => state.owner[r.id] !== 0 && r.type);
+  const contract = { id: 990, kind: 'typed', params: { type: typed.type }, progress: 0, goal: 1, reward: { gold: 1, renown: 0, xp: 0 }, done: false };
+  state.bounties.slots[0] = contract;
+  assert.ok(contractsAt(state, world, typed.id, 'Fair').some((c) => c.id === 990));
+  for (const r of world.regions) if (r.type === typed.type) state.owner[r.id] = 0;
+  ensureBounties(state, world);
+  assert.notEqual(state.bounties.slots[0].id, 990, 'no such region is left to take');
 });
 
 test('Codex bounty: the page reads the whole realm, as bounty() pays (a cheap and a rich region pay the same)', () => {

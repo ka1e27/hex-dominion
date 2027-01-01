@@ -533,7 +533,8 @@ async function phone(open, BASE, ok, sleep, allErrors) {
       const id = await p.eval(async () => {
         const hd = window.__hd;
         hd.grantGold(3e4);
-        const i = window.__front().filter((r) => !hd.world.regions[r].isCapital && !(hd.state.intel || {})[r]).sort((x, y) => hd.world.regions[x].tier - hd.world.regions[y].tier)[0];
+        // (the nearest that is a fight: an Easy one sells no Sabotage, PLAN-PHASE24 24J)
+        const i = window.__front().filter((r) => !hd.world.regions[r].isCapital && !(hd.state.intel || {})[r] && !/Easy/.test(window.__P.difficulty(hd.state, hd.world, r).label)).sort((x, y) => hd.world.regions[x].tier - hd.world.regions[y].tier)[0];
         hd.selectRegion(i);
         await new Promise((r) => setTimeout(r, 700));
         window.__g = hd.state.gold;

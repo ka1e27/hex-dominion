@@ -45,6 +45,28 @@ test('the chip under a region says "Surrenders" when it would yield, in the colo
   assert.notEqual(yellow, green);
 });
 
+test('a gold dot on the corner of the chip: a contract can be fulfilled there (PLAN-PHASE24 24J)', () => {
+  let arcs = []; const dots = [];
+  const ctx = new Proxy({}, {
+    get: (own, key) => (key === 'measureText' ? (text) => ({ width: text.length * 6 }) : key === 'beginPath' ? () => { arcs = []; } : key === 'arc' ? (...a) => arcs.push(a)
+      : key === 'fill' ? () => { if (arcs.length === 1) dots.push([...arcs[0], own.fillStyle]); } : key in own ? own[key] : () => {}),
+    set: (own, key, value) => { own[key] = value; return true; },
+  });
+  let zoom = 15;
+  const draw = (contract) => {
+    dots.length = 0; zoom += 1;
+    const [box] = drawRegionLabels(ctx, { zoom, viewW: 1000, viewH: 600, worldToScreen: (x, y) => ({ x, y }) }, [{ x: 500, y: 300, name: 'Ash', kind: 1, difficulty: { label: 'Fair', word: 'Fair' }, ...(contract ? { contract } : {}) }]);
+    return { box, dots: dots.slice() };
+  };
+  assert.deepEqual(draw(false).dots, []);
+  const { box, dots: [dot, ...more] } = draw(true);
+  assert.equal(more.length, 0);
+  assert.ok(dot[0] > 500 && dot[0] < box.x1 + 2 && dot[1] > 300 && dot[1] < box.y1, `at the top right of the chip, inside what the label keeps free (${dot.slice(0, 3)} in ${JSON.stringify(box)})`);
+  assert.ok(dot[2] >= 2.5, 'large enough to see');
+  const same = draw(false).box; const withDot = draw(true).box;
+  assert.ok(Math.abs((same.x1 - same.x0) - (withDot.x1 - withDot.x0)) < 2, 'and the label is no wider by it');
+});
+
 test("a region's perk stands as a sign at the front of its chip, each perk a shape of its own, the chip wider by it, the twist after it; a Throne has none (PLAN-PHASE19 19H)", async () => {
   const { PERK_GLYPHS } = await import('../render/featureGlyphs.js');
   const { generateWorld } = await import('../world/generate.js');

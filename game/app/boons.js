@@ -96,6 +96,7 @@ export function createBoons({ getState, getWorld, ui, services, sfx, tutorial })
     const firstDraft = !(st.boons2 && st.boons2.owned && st.boons2.owned.length) && st.settings.hints !== false;
     return {
       source: p.source === 'champion' ? 'champion' : (draftCtx && draftCtx.source) || 'pending',
+      rare: p.source === 'capital' && p.choices.every((c) => c.rarity !== 'common'), // a capital's, the Dragon's (PLAN-PHASE24 24J)
       regionName: draftCtx ? draftCtx.regionName : '',
       choices: p.choices.map((c) => ({ id: c.id, name: c.name, rarity: c.rarity, cursed: !!c.cursed, icon: boonIcon(c.id, c.icon), text: c.text, duo: duoHintFor(c.id) })),
       reroll: { cost: r.cost, can: r.can, reason: r.can ? '' : r.reason === 'empty' ? 'it could only deal these again' : `needs ${r.cost} Renown` },

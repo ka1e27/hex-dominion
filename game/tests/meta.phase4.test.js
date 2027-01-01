@@ -4,14 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { conquer, conquestBounty, foundDynasty, playerBattleStats } from '../meta/progression.js';
+import { attackableFrontier, conquer, conquestBounty, difficulty, foundDynasty, playerBattleStats } from '../meta/progression.js';
 import { bounty, incomePerSec } from '../meta/economy.js';
 import {
   tickFrontier, defenseRunFor, defenseReward, ensureFrontier, resolveAway, raidEnemyStats, estimateDefense, vendettaTarget,
   sanitizeFrontier, borderingRivals,
 } from '../meta/frontier.js';
 import {
-  ensureBounties, bountyText, bountyProgress, onBattleEnd, onConquest, onFortBuilt, onProsperity, onScout, claimCompleted,
+  ensureBounties, contractsAt, bountyText, bountyProgress, onBattleEnd, onConquest, onFortBuilt, onProsperity, onScout, claimCompleted,
   rerollBounty, rerollInfo, sanitizeBounties, defaultBounties,
 } from '../meta/bounties.js';
 import {
@@ -31,6 +31,7 @@ import { duelRunFor } from '../meta/events.js';
 import { step } from '../battle/sim.js';
 import { defenseStrengths } from '../battle/defenseEstimate.js';
 import { BOUNTIES } from '../config/bounties.js';
+import { EDICT_LIST } from '../config/edicts.js';
 import { STREAK } from '../config/streak.js';
 import { GRUDGES } from '../config/grudges.js';
 import { DEEDS, DEED_CAPS } from '../config/deeds.js';
@@ -524,6 +525,111 @@ test('board: battle contracts, fortify, prosper, scout and retake read the right
   assert.equal(onBattleEnd(state, world, {}, 'win', { kind: 'attack', won: true, crowns: { swift: true }, labelAtAttack: 'Hard' }).length, 1);
   assert.equal(onBattleEnd(state, world, {}, 'win', { kind: 'defense', won: true, playerSitesLost: 1 }).length, 0);
   assert.equal(onBattleEnd(state, world, {}, 'win', { kind: 'defense', won: true, playerSitesLost: 0 }).length, 1);
+});
+
+test('board: a contract that can no longer be done makes room for another, but not while a battle is fought (24J)', () => {
+  const { world: land, state } = realm(5, 1);
+  let world = land;
+  ensureBounties(state, world);
+  const all = () => world.regions.filter((r) => state.owner[r.id] !== 0);
+  const keep = (...ids) => { for (const r of world.regions) if (r.id !== world.startRegion) state.owner[r.id] = ids.includes(r.id) ? r.faction : 0; };
+  /** Does this contract stay on the board? */
+  const stays = (kind, params, goal, opts) => {
+    state.bounties.slots = [contract(900, kind, params, goal), null, null];
+    ensureBounties(state, world, opts);
+    assert.ok(state.bounties.slots.every(Boolean), `${kind}: the board is full`);
+    const still = state.bounties.slots[0].id === 900;
+    const ids = JSON.stringify(state.bounties.slots.map((c) => c.id));
+    ensureBounties(state, world, opts);
+    assert.equal(JSON.stringify(state.bounties.slots.map((c) => c.id)), ids, `${kind}: what was drawn instead stays (a new one every two seconds?)`);
+    return still;
+  };
+  const before = state.owner.slice();
+  const mine = all().filter((r) => r.type === 'goldmine');
+  assert.ok(mine.length > 0);
+  assert.equal(stays('typed', { type: 'goldmine' }), true);
+  for (const r of mine) state.owner[r.id] = 0;
+  assert.equal(stays('typed', { type: 'goldmine' }, 1, { fighting: true }), true, 'a battle may be the one that does it');
+  state.bounties.slots = [{ ...contract(900, 'typed', { type: 'goldmine' }), done: true }, null, null];
+  ensureBounties(state, world);
+  assert.equal(state.bounties.slots[0].id, 900, 'one that is done, and not paid yet, is not taken away');
+  assert.equal(stays('typed', { type: 'goldmine' }), false, 'the last Gold Mine is taken');
+  state.owner = before.slice();
+  const dark = all().find((r) => r.twist);
+  assert.equal(stays('twist', { twist: dark.twist }), true);
+  for (const r of all()) if (r.twist === dark.twist) state.owner[r.id] = 0;
+  assert.equal(stays('twist', { twist: dark.twist }), false);
+  state.owner = before.slice();
+  const forts = (r) => r.settlements.filter((i) => ['fort', 'tower'].includes(world.settlements[i].type)).length + (r.type === 'ruins' ? 1 : 0);
+  const strong = all().find((r) => forts(r) >= 2);
+  const weak = all().find((r) => forts(r) < 2 && r.twist !== 'holy' && r.faction > 1);
+  keep(strong.id);
+  assert.equal(stays('forts', {}, 2), true);
+  keep(weak.id);
+  assert.equal(stays('forts', {}, 2), false, 'nowhere two forts or towers in one region');
+  // one region is left: no two conquests any more, unless the first of them is done
+  assert.equal(stays('chain', { lastAt: null }, 2), false);
+  assert.equal(stays('chain', { lastAt: state.frontier.activeSec - 5 }, 2), true);
+  assert.equal(stays('chain', { lastAt: state.frontier.activeSec - BOUNTIES.chainWindowSec - 1 }, 2), false);
+  assert.equal(stays('noPowers', {}), true);
+  assert.equal(stays('scout', { marked: [] }), true);
+  state.intel = { [weak.id]: { scouted: true, sabotage: 0 } };
+  assert.equal(stays('scout', { marked: [] }), false, 'everything that is left is scouted already');
+  assert.equal(stays('scout', { marked: [weak.id] }), true, '... by this very contract');
+  assert.equal(stays('cleanDefense', {}), true);
+  const peace = EDICT_LIST.find((e) => e.mods && e.mods.raids === false);
+  const { edict } = state;
+  state.edict = { id: peace.id, challenges: [] };
+  assert.equal(stays('cleanDefense', {}), false, 'an Edict under which nobody raids');
+  state.edict = edict;
+  for (const u of ['steel', 'armour', 'recruitment', 'levy']) state.upgrades[u] = 400;
+  assert.equal(stays('swiftHard', {}), false, 'the only region left is Easy');
+  const left = state.owner.slice();
+  state.owner = before.slice();
+  assert.ok(attackableFrontier(state, world).every((id) => difficulty(state, world, id).label === 'Easy'), 'the whole border is');
+  assert.equal(stays('swiftHard', {}), true, '... but there is land behind it: that may be harder');
+  state.owner = left;
+  for (const u of ['steel', 'armour', 'recruitment', 'levy']) state.upgrades[u] = 0;
+  assert.equal(stays('swiftHard', {}), true);
+  world = { ...land, regions: land.regions.map((r) => (r.id === weak.id ? { ...r, twist: 'holy' } : r)) };
+  assert.equal(stays('noPowers', {}), false, 'powers are forbidden there: it does not count');
+  world = land;
+  keep(world.regions.find((r) => r.faction === 1 && r.id !== world.startRegion).id);
+  assert.equal(stays('cleanDefense', {}), false, 'only the Free Folk are left: nobody raids');
+  assert.equal(stays('retake', {}), false, 'nothing is occupied');
+  for (const k of ['general', 'prosper', 'fortify']) assert.equal(stays(k, k === 'general' ? { generalId: 'marshal' } : { level: 2 }, 2), true, k);
+});
+
+test('board: which contracts a win in this region would fulfil (24J)', () => {
+  const { world, state } = realm(5, 1);
+  ensureBounties(state, world);
+  const at = (c, id, label = 'Easy') => { state.bounties.slots = [{ ...contract(1, 'noPowers') }, c, contract(3, 'general', { generalId: 'marshal' })]; return contractsAt(state, world, id, label).map((x) => x.id); };
+  const open = world.regions.filter((r) => state.owner[r.id] !== 0);
+  const has = (f) => { const r = open.find(f); assert.ok(r); return r.id; };
+  const check = (c, yes, no, label) => { assert.deepEqual(at(c, yes, label), [c.id], `${c.kind}: there`); assert.deepEqual(at(c, no, label), [], `${c.kind}: not here`); };
+  check(contract(2, 'typed', { type: 'goldmine' }), has((r) => r.type === 'goldmine'), has((r) => r.type !== 'goldmine'));
+  const { twist } = open.find((r) => r.twist);
+  check(contract(2, 'twist', { twist }), has((r) => r.twist === twist), has((r) => r.twist !== twist));
+  const forts = (r) => r.settlements.filter((i) => ['fort', 'tower'].includes(world.settlements[i].type)).length + (r.type === 'ruins' ? 1 : 0);
+  check(contract(2, 'forts', {}, 2), has((r) => forts(r) >= 2), has((r) => forts(r) === 1));
+  check(contract(2, 'scout', { marked: [open[0].id] }), open[0].id, open[1].id);
+  // the card's own words are short, and say "this" region
+  const mineOf = contract(2, 'typed', { type: 'goldmine' });
+  assert.deepEqual([bountyText(mineOf, world, state), bountyText(mineOf, world, state, true)], ['Conquer a Gold Mine', 'Conquer this Gold Mine']);
+  for (const [k, text] of Object.entries(BOUNTIES.copy.here)) assert.ok(text.length <= 30, `${k}: one line of the card ("${text}")`);
+  assert.equal(bountyText(contract(3, 'noPowers'), world, state, true), bountyText(contract(3, 'noPowers'), world, state), 'one without words of its own says what the board says');
+  for (const [label, yes] of [['Easy', 0], ['Fair', 0], ['Hard', 1], ['Deadly', 0]]) assert.equal(at(contract(2, 'swiftHard'), open[0].id, label).length, yes, label);
+  // a region of yours the enemy holds: retaken, and nothing new
+  const lost = world.regions.find((r) => r.type && state.owner[r.id] !== 0);
+  state.occupation = { [lost.id]: { by: 2, since: 0, forts: [] } };
+  check(contract(2, 'retake'), lost.id, open.find((r) => r.id !== lost.id).id);
+  assert.deepEqual(at(contract(2, 'typed', { type: lost.type }), lost.id), []);
+  assert.deepEqual(at(contract(2, 'swiftHard'), lost.id, 'Hard'), []);
+  // done already, or yours: nothing to mark
+  assert.deepEqual(at({ ...contract(2, 'scout', { marked: [open[0].id] }), done: true }, open[0].id), []);
+  assert.deepEqual(at(contract(2, 'scout', { marked: [world.startRegion] }), world.startRegion), []);
+  state.bounties.unlocked = false;
+  assert.deepEqual(at(contract(2, 'scout', { marked: [open[0].id] }), open[0].id), [], 'a board still shut marks nothing');
 });
 
 test('board: reroll free once per 20 active minutes, then 1 Renown; nothing is charged when it fails', () => {

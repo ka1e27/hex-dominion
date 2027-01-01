@@ -514,21 +514,16 @@ async function variant(name, { width, height, mobile }) {
     ok(await waitFor((id) => window.__hd.state.intel[id]?.scouted === true, 4000, target.id), 'a real click on Scout records the scouting');
     ok(await waitFor(() => document.querySelectorAll('.intel-chip').length >= 2, 4000), 'the scouted card reveals the garrison chips');
     await sleep(700);
-    // the button's line says what the step would make of the chance to win; the card must then say just that (PLAN-PHASE17 17O)
-    const promised = () => page.eval(() => (/^Chance then: (?:still )?(.+)$/.exec((document.querySelector('.intel-sabotage-hint')?.textContent || '').trim()) || [])[1] || '');
-    const kept = (odds) => waitFor((want) => (document.querySelector('.matchup-chance')?.textContent || '').trim() === `Chance to win: ${want}`, 3000, odds);
-    await scrollTo('.intel-sabotage-btn');
-    const odds1 = await promised();
-    ok(!!odds1, `the Sabotage button says what the step would make of the chance to win (${odds1 || 'nothing'})`);
-    await clickReal('.intel-sabotage-btn', null, 'Sabotage (1st)', { stable: true });
-    ok(await waitFor((id) => window.__hd.state.intel[id]?.sabotage === 1, 4000, target.id), 'the first Sabotage step lands (level 1)');
-    ok(await kept(odds1), `and the card says so once it is paid for: "${await page.eval(() => document.querySelector('.matchup-chance')?.textContent)}"`);
-    await sleep(900);
-    await scrollTo('.intel-sabotage-btn');
-    const odds2 = await promised();
-    await clickReal('.intel-sabotage-btn', null, 'Sabotage (2nd)', { stable: true });
-    ok(await waitFor((id) => window.__hd.state.intel[id]?.sabotage === 2, 4000, target.id), 'the second Sabotage step lands (maxed at level 2)');
-    ok(!!odds2 && await kept(odds2), `the second step keeps its word too (${odds2})`);
+    // An Easy region sells no Sabotage: it would change nothing there (PLAN-PHASE24 24J; the button itself, and that the card keeps its word, are pressed in `panels` 6b). A region that
+    // was sabotaged says so for good, whatever it reads now: two steps by the game's own function.
+    ok(await page.eval(() => /^Easy$/.test((document.querySelector('.matchup-chip')?.textContent || '').trim())), 'the first region reads Easy');
+    ok(await page.eval(() => { const b = document.querySelector('.intel-sabotage-btn'); return !b || b.getClientRects().length === 0; }), 'no Sabotage is sold at an Easy region');
+    ok(await page.eval(async (id) => {
+      const I = await import(new URL('game/meta/intel.js', document.baseURI).href);
+      const paid = [1, 2].map(() => I.sabotage(window.__hd.state, window.__hd.world, id));
+      window.__hd.refreshCard();
+      return paid.every(Boolean) && window.__hd.state.intel[id].sabotage === 2;
+    }, target.id), 'two Sabotage steps (maxed at level 2)');
     ok(await waitFor(() => { const b = document.querySelector('.intel-sabotage-btn'); return !!b && b.disabled && /already weakened/i.test(b.textContent); }, 3000),
       'the Sabotage button is disabled and says the garrisons are already weakened');
     // the card never outgrows the screen: a phone's sheet is capped at 62% (76% while the tutorial's Attack bubble has opened room above the button), the desktop column at the screen minus the HUD; its body scrolls inside

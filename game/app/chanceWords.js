@@ -32,6 +32,12 @@ export function beatYouLine(now, again) {
 }
 
 /**
+ * Whether a Sabotage is worth offering (PLAN-PHASE24 24J): not at a region that is Easy, or yields, where it would change no word of the card. It was sold there for up to
+ * 50K gold, and did nothing in 19 of 20. Where a fight is open the offer stands, and its button says what it would do.
+ */
+export const sabotageHelps = (now, then) => !now.surrender && (now.label !== 'Easy' || then == null || then.surrender || chanceWords(then.winChance) !== chanceWords(now.winChance));
+
+/**
  * What a step that can be bought would make of the chance, in the card's own words ("Chance to win: about 2 in 3"), so a player sees what they pay
  * for. Short: it is a line inside the step's button, which on a phone has room for about 30 letters.
  * Where the step changes the card's word, that is said instead of "Chance": an Easy win pays less than a Fair one (PLAN-PHASE24 24F).

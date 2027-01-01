@@ -54,8 +54,6 @@ export const QUICK = Object.freeze({
   bountyShare: 0.75,               // the bounty a Quick Conquest pays (no Swift or Unbroken crowns either)
   label: 'Easy',                   // only regions whose card reads this
   cartographerLabels: Object.freeze(['Fair']), // ... and these too with the Cartographer Boon (PLAN-PHASE8 §8C)
-  excludedTypes: Object.freeze(['bandit', 'dragon']), // Bandit Holds and the Dragon's Lair are peaks: fought by hand
-  excludeCapitals: true,           // so are the throne rooms
   captainStyle: 'stalwart',       // the Steward style with no General (only with driver 'steward')
   // Who plays the player's side. The Steward (stewardDecide) is a DEFENDER: from campaign states (tools/quickcheck.mjs, seeds 1-3) it
   // won only 65-81% of Easy regions, timing out on most losses even with a 600 s cap. 'bot' is the campaign's own attacker

@@ -19,6 +19,7 @@ import { renewed } from './press.js';
  * @property {string} [duo]         "Completes Fire Arrows" when the player holds the other half of a Duo
  *
  * @typedef {Object} BoonDraftData
+ * @property {boolean} [rare]  won at a capital or from the Dragon: every card is Rare or better
  * @property {'victory'|'pending'|'champion'} source   where it opened from; 'champion' = the Champion's eye frame
  * @property {string} [regionName]                      the conquest it follows ("Greenreach")
  * @property {BoonCardView[]} choices                   3; 2 or 1 when no more are left
@@ -135,7 +136,8 @@ export function createBoonDraft({ onPick, onReroll, onLater } = {}) {
     eyeEl.classList.toggle('is-off', !champ);
     setText(kickerEl, champ ? "The Champion's eye" : d.source === 'victory' ? `Spoils of ${d.regionName || 'victory'}` : 'Boon pending');
     const last = !d.last ? '' : d.choices.length > 1 ? ' These are the last ones left.' : ' This is the last one left.'; // (why Reroll is greyed)
-    setText(subEl, champ ? 'Your victory over the Champion shows you rarer gifts: every card is Rare or better.' : `It lasts the dynasty, and Boons stack.${last}`);
+    setText(subEl, champ ? 'Your victory over the Champion shows you rarer gifts: every card is Rare or better.'
+      : `${d.rare ? 'A prize of the great battles: every card is Rare or better. ' : ''}It lasts the dynasty, and Boons stack.${last}`);
     noteEl.hidden = !d.note;
     setText(noteEl.lastChild, d.note || '');
     hintEl.hidden = !d.hint;

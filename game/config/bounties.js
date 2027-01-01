@@ -51,6 +51,15 @@ export const BOUNTIES = Object.freeze({
       retake: 'Retake an occupied region',
       scout: 'Scout a region, then conquer it',
     }),
+    // the same on the card of a region that would fulfil it (PLAN-PHASE24 24J): short, a card has one line for it
+    here: Object.freeze({
+      typed: 'Conquer this {type}',
+      twist: 'Win under {twist}',
+      forts: 'Capture {n} forts or towers',
+      swiftHard: 'Win Swift against these odds',
+      retake: 'Retake this region',
+      scout: 'Scouted: conquer it',
+    }),
     typeNames: Object.freeze({ goldmine: 'Gold Mine', monastery: 'Monastery', bandit: 'Bandit Hold', ruins: 'Ruins' }),
     twistNames: Object.freeze({ night: 'Night', blizzard: 'Blizzard', flooded: 'Flooded', holy: 'Holy Ground', siege: 'Siege', raid: 'Raid' }),
     levels: Object.freeze(['', 'I', 'II', 'III']),

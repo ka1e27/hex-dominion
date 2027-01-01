@@ -17,7 +17,7 @@ import { BOON_LIST } from '../config/boons.js';
 import { createChallengeGame } from '../meta/challenges.js';
 import { scenarioSpec } from '../meta/scenarios.js';
 import { winLine } from '../app/winCopy.js';
-import { chanceThen } from '../app/chanceWords.js';
+import { chanceThen, sabotageHelps } from '../app/chanceWords.js';
 
 const LABELS = [...Object.keys(DIFFICULTY.winAtLabelEdge), 'Deadly']; // (Deadly has no lower edge)
 const PAYS = { Easy: 1, Fair: 2, Hard: 3, Deadly: 4 };
@@ -137,6 +137,8 @@ test('the line on the card names what the odds make of the bounty, and the Boon;
   assert.equal(winLine({ label: 'Easy', mult: 1, boon: true }), 'A win brings a Boon', 'a region with a type, a capital');
   assert.equal(winLine({ label: 'Fair', mult: 1, boon: true }), 'A win brings a Boon', 'no gold is paid here');
   assert.equal(winLine({ label: 'Easy', mult: 1 }), '');
+  assert.equal(winLine({ label: 'Hard', mult: 3, boon: true, rare: true }), 'Hard odds: bounty tripled, a Rare Boon', "a capital's, the Dragon's (24J)");
+  assert.equal(winLine({ label: 'Easy', mult: 1, boon: true, rare: true }), 'A win brings a Rare Boon');
   for (const [label, mult] of Object.entries(ECONOMY.oddsBounty)) assert.doesNotMatch(winLine({ label, mult }), /×/, `${label}: a word, not a number`);
 });
 
@@ -147,4 +149,15 @@ test('what Sabotage would make of the card is said with its word, where the word
   assert.equal(chanceThen(odds('Fair', 0.6), odds('Fair', 0.76)), 'Chance then: about 3 in 4');
   assert.equal(chanceThen(odds('Easy', 0.9), odds('Easy', 0.99, true)), 'Then it surrenders');
   assert.equal(chanceThen(odds('Easy', 0.97, true), odds('Easy', 0.99, true)), 'Chance then: still almost certain');
+});
+
+test('Sabotage is not sold where it changes no word of an Easy card (24J)', () => {
+  const odds = (label, winChance, surrender = false) => ({ label, winChance, surrender });
+  assert.equal(sabotageHelps(odds('Easy', 0.9), odds('Easy', 0.91)), false, 'still about 9 in 10');
+  assert.equal(sabotageHelps(odds('Easy', 0.97), odds('Easy', 0.98)), false);
+  assert.equal(sabotageHelps(odds('Easy', 0.97), odds('Easy', 0.99, true)), true, 'it would surrender');
+  assert.equal(sabotageHelps(odds('Easy', 0.84), odds('Easy', 0.9)), true, 'another word');
+  assert.equal(sabotageHelps(odds('Easy', 0.99, true), odds('Easy', 0.99, true)), false, 'it yields already');
+  for (const l of ['Fair', 'Hard', 'Deadly']) assert.equal(sabotageHelps(odds(l, 0.05), odds(l, 0.05)), true, `${l}: a fight is open, and the button says what it does`);
+  assert.equal(sabotageHelps(odds('Easy', 0.9), null), true, 'both steps are paid: the button says so');
 });

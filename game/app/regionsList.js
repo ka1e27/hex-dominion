@@ -20,6 +20,7 @@ import { perkDisplay } from './perkInfo.js';
  * @property {string|null} chanceText      "about 1 in 5"
  * @property {boolean} surrender           a surrender is on offer
  * @property {string} [word]               what its chip says: the label, or that it surrenders (progression.js labelWord)
+ * @property {string[]} [contracts]        the contracts a win there would fulfil (PLAN-PHASE24 24J)
  * @property {{ icon: string, name: string }} [perk]  a frontier region's perk: what holding it adds
  * @property {'no-passable-border'|'unbuildable'|null} blocked  why it cannot be attacked, when it cannot
  * @property {number|null} crowns          crowns earned on an owned region (0..3)
@@ -33,7 +34,8 @@ export function regionSummary(row) {
     const crowns = row.crowns != null ? `, ${row.crowns} of 3 crowns` : '';
     return `${row.name}: yours, ${tier}${crowns}.`;
   }
-  const who = `${row.name}: ${row.owner.name}, ${tier}${row.perk ? `, ${row.perk.name}` : ''}.`;
+  const deal = row.contracts && row.contracts.length ? ` Contract: ${row.contracts.join('; ')}.` : '';
+  const who = `${row.name}: ${row.owner.name}, ${tier}${row.perk ? `, ${row.perk.name}` : ''}.${deal}`;
   if (row.surrender) return `${who} Would surrender to you.`;
   if (row.blocked) return `${who} Cannot be attacked yet: conquer a neighbour first.`;
   return `${who} ${row.label}: your chance to win is ${row.chanceText}. Can be attacked.`;
@@ -44,7 +46,7 @@ export function regionSummary(row) {
  * @param {import('../world/generate.js').World} world
  * @param {{ revealAll?: boolean, commanderFor?: (regionId: number) => (string|null) }} [opts] revealAll (dev): every region counts as revealed;
  *   commanderFor: the card's default commander per region, credited in the label as the region card does
- *   fighting(id): is a battle being fought for the region
+ *   fighting(id): is a battle being fought for the region; contractsFor(id, label): the contracts a win there would fulfil ([{ text }])
  * @returns {RegionRow[]} frontier first (attackable, easiest first; then the walled-off), then owned (highest tier first, then by name)
  */
 export function regionsListData(state, world, opts = {}) {
@@ -72,6 +74,7 @@ export function regionsListData(state, world, opts = {}) {
       const row = {
         id: region.id, name: region.name, kind: 'frontier', owner, tier: region.tier, label: d.label, winChance: d.winChance, chanceText: chanceWords(d.winChance),
         surrender, word: labelWord({ surrender, label: d.label }), perk: { icon, name }, blocked, crowns: null, ratio: d.ratio,
+        contracts: (opts.contractsFor?.(region.id, d.label) || []).map((c) => c.text),
       };
       rows.push({ ...row, summary: regionSummary(row) });
     }

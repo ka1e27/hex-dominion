@@ -16,7 +16,9 @@ import { makeOpen, settledCentre, look } from './robustChecks.mjs';
 import { TOASTS_DIGEST } from '../game/scenes/timing.js';
 
 async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
-  const t = await open(`${BASE}/index.html?dev=1&seed=9`, { width, height, mobile });
+  // (the contract's gold dot is drawn on the map's canvas: the page counts the strokes of its rim)
+  const DOTS = `window.__dots = 0; for (const P of [CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D].filter(Boolean).map((C) => C.prototype)) { const s = P.stroke; P.stroke = function (...a) { if (this.strokeStyle === 'rgba(10, 12, 18, 0.9)' && Math.abs(this.lineWidth - 1.2) < 0.01) window.__dots += 1; return s.apply(this, a); }; }`;
+  const t = await open(`${BASE}/index.html?dev=1&seed=9`, { width, height, mobile, init: DOTS });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   const tag = (s) => `goals ${name}: ${s}`;
   const press = async (x, y) => {
@@ -127,7 +129,23 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(!!typed, tag('a "Conquer a {type}" contract is on the board'));
     if (typed) {
       const target = await q((type) => window.__g.region((r) => r.type === type), typed.contract.params.type);
+      const none = await q(() => window.__dots);
       await q((id) => window.__g.reach(id), target);
+      // the region that would fulfil it says so: a dot on its label, a line on its card, a sign in the list (PLAN-PHASE24 24J)
+      await q((id) => window.__hd.flyToRegion(id, undefined, 200), target);
+      ok(await t.waitFor(() => window.__dots > 0, 6000) && none === 0, tag(`the map marks the region: a gold dot on its label (${none} drawn before the contract had a region on the border)`));
+      await q((id) => window.__hd.selectRegion(id), target);
+      const typeWords = (await q(() => document.querySelector('.region-card-contract')?.textContent || '')) || (await sleep(900), await q(() => document.querySelector('.region-card-contract')?.textContent || ''));
+      ok(/^Contract: Conquer this /.test(typeWords.trim()), tag(`its card says so ("${typeWords.trim()}")`));
+      const pay = await q(() => [...document.querySelectorAll('.region-card-contract [role="img"]')].map((e) => e.getAttribute('aria-label')).join(', '));
+      ok(/gold/.test(pay), tag(`and what it pays (${pay})`));
+      await q(() => window.__hd.selectRegion(null));
+      await pressSel('.hud-regions');
+      ok(await t.waitFor(() => !!document.querySelector('.region-row-contract'), 4000), tag('the list has its sign'));
+      const marked = await q((id) => [...document.querySelectorAll('.region-row-contract')].map((e) => (e.closest('button') || e.parentElement).getAttribute('aria-label') || '').find((s) => s.startsWith(window.__hd.world.regions[id].name)) || '', target);
+      ok(/Contract: Conquer a /.test(marked), tag(`and says it to a screen reader ("${marked.slice(0, 120)}")`));
+      await closePanels();
+      await sleep(400);
       const gold0 = await q(() => window.__hd.state.gold);
       const reward = typed.contract.reward.gold;
       const conquest = await q(async (id) => {

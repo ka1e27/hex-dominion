@@ -1318,6 +1318,10 @@ The Realm button is found by its class (`.hud-realm`) or by what its name begins
 **A fight that is over** (PLAN-PHASE24 24G; DESIGN 4.4, 4.6): `beaten()` (battle/ai.js, `FINISH` in config/battle.js) keeps `plMost` and, while the player is down, `beatenAt` in `battle.ai.memo`; `holdout(battle)` (battle/routing.js)
 is the settlement the enemy cannot come to (hint V7).
 
+**Peaks and contracts** (PLAN-PHASE24 24J): `isPeak(region)` (meta/progression.js: a capital, or a type in `PEAKS.types`) is the one answer to "must it be fought": `difficulty().surrender` and `canQuickConquer` both ask it. `draftSourceOf(region)`
+(meta/boons.js) names the kind of draft a win deals, one of `BOON_SOURCES`; every source but 'battle' deals with `champEyeWeights`. `winBringsRare(state, world, regionId, label)` is what the card promises. `ensureBounties(state, world, { fighting })` replaces
+contracts that can no longer be done; pass `fighting` while any battle runs. `contractsAt(state, world, regionId, label)` gives the contracts a win there would fulfil; the UI reads them through `goals.contractsFor(regionId, label)` (`text` for lists, `here`
+for the card: at most 30 letters, it has one line; `gold`, `renown`), and the label's datum gets `contract: true`, which is part of the chip's bake key. `sabotageHelps(now, then)` (app/chanceWords.js) decides whether the card offers Sabotage.
 **What a win brings** (PLAN-PHASE24 24F; DESIGN 5.1): `conquestBounty(state, world, regionId, label)` (meta/progression.js) is the one place the pay is computed; give it the label of the attack (`run.labelAtAttack`; the card's own
 label before one; the running battle's label while one is fought there), and none for a surrender. `oddsBounty(state, regionId, label)` is the factor in it, 1 for a retake. `winBringsBoon(state, world, regionId, label)` (meta/boons.js) is what
 `conquer` itself asks before it deals a Boon; the card asks the same. The words come from `winLine({ label, mult, boon })` (app/winCopy.js): card `data.win = { text, boon } | null`, victory card `data.odds`. `card.fightFor` has `boon` too.

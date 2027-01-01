@@ -137,7 +137,7 @@ the same thing. So now:
 - **A rival's former leader knows that rival** (`GENERALS.knows`): +35 % attack for all troops against them, in every dynasty. The card says "Knows them: +35% attack" above the picker, the Generals panel and the recruit's card name the rival.
 - **The Oracle is not proposed where no power can be used** (Holy Ground, Iron Will): what they do is make powers come sooner, and there they won no more than the Captain while the card credited them in full.
 
-Who led the attacks (14 campaigns of a patient player; a bold one's are alike):
+Whom the card proposes for the regions that can be attacked (14 campaigns of a patient player; a bold one's are alike):
 
 | dynasty | Marshal | Champion | Oracle | Outrider | Gravewarden | Admiral |
 |---|---|---|---|---|---|---|
@@ -165,3 +165,34 @@ A dynasty takes as long as before (medians in hours, dynasties 1 to 7):
 Also mended: after another commander was chosen on the card, the old one's chance stood there for up to a second.
 
 Checked by `meta.generals.test.js`, `balance.calibration.test.js`, `meta.phase9.test.js` and the browser section `--only=generals`; 2,858 random battles kept every rule.
+
+## 24J. The big moments and the contracts
+The same critic wrote that the later dynasties "have no peaks", and that the Bounty Board "is a list nobody looks at". Measured in 20 whole campaigns (dynasties 1 to 4, a patient and a bold player) before anything was touched:
+
+- Of 12 Dragon's Lairs left until the rest of the continent was won, 9 surrendered. So did up to 10 of 30 rival capitals in dynasty 4. The best fight of a continent was one press of a button.
+- A capital's Boon was dealt like any other region's.
+- In the last third of a dynasty, 6 to 21 % of the contracts on the board could no longer be done: the last Gold Mine was taken, everything was scouted. They lay there until somebody paid to change them. And nothing on the map said which region would fulfil one.
+- Sabotage was sold at Easy regions for 2,500 to 54,000 gold, and in 88 to 99 % of them it changed nothing in the words of the card.
+
+Now:
+
+- **Capitals, Bandit Holds and the Dragon have to be beaten** (`PEAKS`, `isPeak`). However great your army, they never surrender. One that was yours and that the enemy took does: that is no new fight.
+- **The Boon of a capital and of the Dragon is Rare or better**, as the Champion's is, and the card says so before the battle ("Deadly odds: bounty quadrupled, a Rare Boon"). Where too few rare ones are left the card promises none.
+- **A contract that can no longer be done makes room for another**, at no cost. Not while a battle is fought, which may be the one that does it, and not one that is done and waits to be paid. What is left impossible are 1 in 100.
+- **The region that fulfils a contract wears a gold dot** on its map label, a line on its card with the pay ("Contract: Conquer this Gold Mine"), a sign in the Regions list. Only contracts that name a kind of region do: one that any win would do marks
+  nothing, and the swift win against the odds is marked at Hard regions, not at Deadly ones.
+- **Sabotage is not sold where it changes no word of an Easy card.** One that was paid for stays on the card.
+
+A dynasty takes as long as before (medians in hours, 14 worlds, dynasties 1 to 7):
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| a patient player, before | 0.98 | 1.17 | 1.04 | 1.11 | 1.11 | 0.70 | 0.99 |
+| now | 1.00 | 1.14 | 1.09 | 1.15 | 1.09 | 0.72 | 1.01 |
+| a bold one, before | 1.04 | 1.35 | 1.41 | 1.37 | 1.26 | 1.15 | 1.67 |
+| now | 1.01 | 1.23 | 1.47 | 1.53 | 1.35 | 1.03 | 1.58 |
+
+Looked at and left as it is: a capital pays about as much bounty as its neighbours (its income is double for ever, `capitalIncomeMult`), and Holy Ground is harder than its neighbours in dynasty 1 (47 % Deadly against 27 %) but evens out by dynasty 4.
+
+Checked by `meta.progression.test.js`, `meta.phase4.test.js`, `meta.phase7.test.js`, `meta.oddsBounty.test.js`, `ui.regions.test.js`, `render.labels.test.js`, `app.codexTruth.test.js` (48 rules undone one by one, all noticed) and the browser sections
+`goals`, `phase7`, `panels`, `desktop`, `presses`. The section `phase7` had not been run since 24H: after a reload its battle waited for a player who never came. The check now presses on.

@@ -95,6 +95,9 @@ export const ECONOMY = Object.freeze({
   ],
 });
 
+// What is fought for in any case (PLAN-PHASE24 24J): beside every capital, these region types. Before, a Dragon left until the end surrendered in 9 of 12 realms.
+export const PEAKS = Object.freeze({ types: Object.freeze(['bandit', 'dragon']) });
+
 export const PLAYER_BASE = Object.freeze({
   atk: 1, def: 1, growth: 1, speed: 1,
   campTroops: 30, garrisonShare: 0.0185, capBonus: 0, cooldownMult: 1, // DESIGN 0.35: a thin share keeps border garrisons from out-weighing the camp (BATTLE.playerGarrisonFloor gives each at least 4)

@@ -2,7 +2,7 @@
 // prestige (DESIGN §3.3, §4.6, §5.3, §5.4; ARCHITECTURE §5, §6). Pure: no
 // DOM, no Date.now, no Math.random, no storage globals.
 
-import { PLAYER_BASE, DYNASTY, ECONOMY, DIFFICULTY } from '../config/meta.js';
+import { PLAYER_BASE, DYNASTY, ECONOMY, DIFFICULTY, PEAKS } from '../config/meta.js';
 import { ENEMY_SCALING, BATTLE, SITE_TYPES, STRIKE_BACK } from '../config/battle.js';
 import { PLAYER_FACTION, resetRegions } from './state.js';
 import { UPGRADES, POWER_IDS, levelOf, upgradeCost } from './upgrades.js';
@@ -33,7 +33,7 @@ import { edictMods, defaultEdict, isEdictId } from './edicts.js'; // the leaf (P
 import { ensureLegacy, legacyPointsForFounding, cleanChallenges, buyLegacy } from './legacy.js';
 import { CHALLENGES } from '../config/edicts.js';
 import { boonMods, boonSimStats, defaultBoons2, defaultRelics } from './boonsState.js'; // the leaf (PLAN-PHASE7): Boons and Relics, one modifier source
-import { offerBoons, titheOnConquest, winBringsBoon } from './boons.js';
+import { offerBoons, titheOnConquest, winBringsBoon, draftSourceOf } from './boons.js';
 import { claimRelic, syncRelics } from './relics.js';
 import { quayTile, hasSeafront } from '../world/archipelago.js';
 import { ARCHIPELAGO, HARBOUR, SEA_FACTION } from '../config/sea.js';
@@ -476,7 +476,7 @@ export function conquer(state, world, regionId, now, opts = {}) {
   }
   if (!result.ascension && canFoundDynasty(state, world)) { const a = clearAscension(state); if (a) result.ascension = a; }
   if (draftBoons) {
-    const choices = offerBoons(state, world, 'battle');
+    const choices = offerBoons(state, world, draftSourceOf(region));
     if (choices) {
       result.boonOffer = choices; // boon ids; the pending offer is state.boons2.pending (meta/boons.js pendingBoons)
       if (state.boons2.pending.missed) result.boonMissed = true; // a pending offer was replaced: "you missed a pick"
@@ -632,6 +632,9 @@ export function isScoutedOrFree(state, world, regionId) {
   return isScouted(state, regionId) || worksScoutedFree(state, world, regionId) || monasteryScoutsFree(state, world, regionId) || !!boonMods(state).scoutAll;
 }
 
+/** The peaks of a continent, a battle of their own in any case: never surrendered (PLAN-PHASE24 24J; taken back, they are a region like any other), never a Quick Conquest. */
+export const isPeak = (region) => !!region && (region.isCapital || PEAKS.types.includes(region.type));
+
 /**
  * @param {import('./state.js').GameState} state
  * @param {import('../world/generate.js').World} world
@@ -662,7 +665,7 @@ export function difficulty(state, world, regionId, opts = {}) {
   // ... and the Crown of the Reeve Relic (PLAN-PHASE7): the lowest ratio that is set wins
   const ffs = [edictMods(state).freeFolkSurrender, boonMods(state).freeFolkSurrender].filter((x) => x > 0);
   const surrenderAt = enemy.personality === 'passive' ? Math.min(ECONOMY.surrenderRatioFreeFolk, ...ffs) : ECONOMY.surrenderRatio;
-  const surrender = ratio >= surrenderAt && state.stats.battlesWon > 0;
+  const surrender = ratio >= surrenderAt && state.stats.battlesWon > 0 && (!isPeak(region) || !!occ);
 
   const out = { power, strength, ratio, label: labelFor(ratio), surrender, winChance: winChance(ratio) };
   if (enemy.personality === 'undying') out.mechanic = 'fallen'; // PLAN-PHASE6: the card shows The Fallen Rise (meta/rivals.js fallenLine)

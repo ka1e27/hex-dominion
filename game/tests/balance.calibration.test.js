@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { difficulty, frontier, winChance, armyParts, regionParts, playerBattleStats, enemyBattleStats } from '../meta/progression.js';
+import { difficulty, frontier, winChance, armyParts, regionParts, playerBattleStats, enemyBattleStats, isPeak } from '../meta/progression.js';
 import { cardOf, armyPower, regionStrength, placeFactor, generalCredit } from '../meta/cardOdds.js';
 import { DIFFICULTY, ECONOMY } from '../config/meta.js';
 import { POWERS } from '../config/battle.js';
@@ -182,7 +182,7 @@ test('difficulty(): power, strength, label, chance and surrender are one and the
         assert.ok(Math.abs(d.power / d.strength / d.ratio - 1) < 1e-9, 'the bars agree with the label');
         assert.equal(d.winChance, winChance(d.ratio));
         assert.equal(d.label, ECONOMY.difficultyLabels.find((l) => d.ratio >= l.min).label);
-        assert.equal(d.surrender, d.ratio >= (ctx.personality === 'passive' ? ECONOMY.surrenderRatioFreeFolk : ECONOMY.surrenderRatio));
+        assert.equal(d.surrender, !isPeak(region) && d.ratio >= (ctx.personality === 'passive' ? ECONOMY.surrenderRatioFreeFolk : ECONOMY.surrenderRatio)); // (no capital, no Bandit Hold, no Dragon: 24J)
         if (d.surrender) yields += 1;
         n[kind(region)] += 1;
       }

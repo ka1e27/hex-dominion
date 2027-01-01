@@ -120,7 +120,7 @@ export const CODEX_TOPICS = [
       'Ctrl-drag (a long press on touch) sets up a supply line that keeps sending on its own.'],
     numbers: [['Send sizes', BATTLE.sendFractions.map(pct).join(' · ')], ['Supply line', `${pct(SUPPLY.fraction)} every ${secs(SUPPLY.intervalSec)}`]] },
   { id: 'odds', group: 'battles', title: 'Choosing a fight', icon: 'eye', seen: () => true, // PLAN-PHASE18 18F
-    lines: ['A region’s card weighs your Power against its Strength: Easy, Fair, Hard or Deadly, and your chance to win in words. A region far weaker than your army surrenders: accept, and it is yours without a battle, or fight for more crowns.',
+    lines: ['A region’s card weighs your Power against its Strength: Easy, Fair, Hard or Deadly, and your chance to win in words. A region far weaker than your army surrenders: accept, and it is yours without a battle, or fight for more crowns. Capitals, Bandit Holds and the Dragon must be beaten first.',
       'Scout a region to see its settlements, how its defenders fight and what to strike first. Sabotage then thins its garrisons, and what its settlements can hold.',
       'The Free Folk never open an attack. Past the first villages around your home their keep answers once: take a settlement, and half its men march out to win it back. Hold it, or storm the keep while they are away.',
       'A region that beat you also says how often the same attack would win. That is far less than its chance, until your army is clearly stronger.'],
@@ -221,7 +221,8 @@ export const CODEX_TOPICS = [
 
   // --- Goals ---
   { id: 'bounties', group: 'goals', title: 'The Bounty Board', icon: 'bounty', seen: (s) => later(s) || !!o(s.bounties).unlocked,
-    lines: ['The Bounty Board, at the top of the Regions list, offers contracts: win without powers, take a typed region, hold a defense unbroken.', 'A fulfilled contract pays gold and often Renown; a contract you dislike can be rerolled.'],
+    lines: ['The Bounty Board, at the top of the Regions list, offers contracts: win without powers, take a typed region, hold a defense unbroken.', 'A gold dot on a region’s label says that a win there fulfils a contract; its card says which, and what it pays.',
+      'A fulfilled contract pays gold and often Renown; one you dislike can be rerolled, and one that can no longer be done makes room for another by itself.'],
     numbers: [['Contracts', `${BOUNTIES.slots}, more with ${slotSources.join(' or ')}`], ['Free reroll every', mins(BOUNTIES.freeRerollSec)], ['Reroll', `${BOUNTIES.rerollRenown} Renown`]] },
   { id: 'streak', group: 'goals', title: 'The Conquest Streak', icon: 'flame', seen: (s) => (o(s.streak).count | 0) >= STREAK.hideBelow || (o(s.stats).battlesWon | 0) >= 2,
     lines: ['Conquests in quick succession build a streak that raises your bounties. The flame by the HUD drains while you wait.', 'Losing or retreating from an attack breaks it.'],
@@ -249,7 +250,7 @@ export const CODEX_TOPICS = [
 
   // --- Boons and Relics ---
   { id: 'boons', group: 'boons', title: 'Boons', icon: 'boonCard', seen: (s) => later(s) || (Array.isArray(boons2(s).owned) && boons2(s).owned.length > 0) || !!boons2(s).pending,
-    lines: ['Win a battle whose odds were Fair or worse, or any battle for a capital or a region with a special sign, and you pick one of three Boons. They last the whole dynasty and stack.', 'Rarer Boons are stronger; a cursed one has a price. A pick can be left for later from the HUD chip.'],
+    lines: ['Win a battle whose odds were Fair or worse, or any battle for a capital or a region with a special sign, and you pick one of three Boons. They last the whole dynasty and stack. A capital and the Dragon bring Rare ones or better.', 'Rarer Boons are stronger; a cursed one has a price. A pick can be left for later from the HUD chip.'],
     numbers: [['Choices', String(BOONS.choices)], ['In the pool', String(BOON_LIST.length)], ['Rarity', Object.entries(BOONS.rarityWeights).map(([k, v]) => `${cap(k)} ${pct(v)}`).join(' · ')], ['Reroll', `${BOONS.rerollRenown} Renown`]] },
   { id: 'duos', group: 'boons', title: 'Duos', icon: 'duoLink', seen: (s) => later(s) || (Array.isArray(boons2(s).owned) && boons2(s).owned.length >= 3),
     lines: ['Two Boons that belong together make a Duo: owning both unlocks a third effect at no cost.'],

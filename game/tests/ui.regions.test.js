@@ -49,6 +49,20 @@ test('conquering a region moves it to "yours" and reveals its neighbours', () =>
   assert.ok(rows.length >= before, 'the list never shrinks by conquering');
 });
 
+test('a row names the contracts a win there would fulfil (24J)', () => {
+  const world = generateWorld(7);
+  const state = createGame(7, world, 0);
+  const plain = regionsListData(state, world).filter((r) => r.kind === 'frontier');
+  const [a, b] = plain;
+  const rows = regionsListData(state, world, { contractsFor: (id, label) => (id === a.id ? [{ text: `Conquer a Gold Mine (${label})`, pay: '+4K gold' }, { text: 'Scout a region' }] : []) });
+  const row = (id) => rows.find((r) => r.id === id);
+  assert.deepEqual(row(a.id).contracts, [`Conquer a Gold Mine (${a.label})`, 'Scout a region']);
+  assert.ok(row(a.id).summary.includes(` Contract: Conquer a Gold Mine (${a.label}); Scout a region. ${a.label}`), row(a.id).summary);
+  assert.deepEqual(row(b.id).contracts, []);
+  assert.equal(row(b.id).summary, b.summary);
+  assert.deepEqual(plain.map((r) => r.contracts), plain.map(() => []));
+});
+
 test('regionSummary covers the surrender and the walled-off cases in words', () => {
   const base = { name: 'Dunspire', owner: { name: 'Free Folk' }, tier: 2, kind: 'frontier', label: 'Easy', chanceText: 'about 4 in 5', surrender: false, blocked: null };
   assert.match(regionSummary({ ...base, surrender: true }), /surrender/i);

@@ -234,6 +234,15 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     await shot('12-champions-eye');
     await pressSel('.boon-later');
     await sleep(400);
+    // what a capital or the Dragon leaves says that it is a prize (PLAN-PHASE24 24J)
+    await q(() => { window.__hd.offerBoons('capital'); window.__hd.services.boons.openPending(); });
+    ok(await t.waitFor(() => { const d = document.querySelector('.boon-draft'); return !!d && !d.hidden && !d.classList.contains('is-champion-eye') && /A prize of the great battles: every card is Rare or better/.test(d.textContent); }, 3000), tag("a capital's draft says that every card is Rare or better"));
+    await sleep(500);
+    const prize = await draftCards();
+    ok(prize.length === 3 && prize.every((c) => c.frame !== 'common'), tag(`and it is so (${prize.map((c) => c.frame).join(', ')})`));
+    await shot('13-capital');
+    await pressSel('.boon-later');
+    await sleep(400);
 
     // 8b. a dynasty that owns nearly every Boon is offered two: no third card left over from the offer before (pressing it closed the draft), and no Renown taken for a
     // reroll that could only deal the same two again
@@ -297,6 +306,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     await sleep(600);
     await shot('14-scorch-after-reload');
     ok(await t.waitFor(() => window.__hd.battlePhase === 'live', 20000), tag('the battle is live again'));
+    await q(() => window.__hd.services.battles.setPaused(false)); // (it waits for its player, PLAN-PHASE24 24H: `back` presses the button)
     await q(async () => {
       const hd = window.__hd;
       const S = await import(new URL('game/battle/sim.js', document.baseURI).href);

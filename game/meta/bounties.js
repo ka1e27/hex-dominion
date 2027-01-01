@@ -10,6 +10,7 @@
 //   onFortBuilt(state, world, regionId, type)             after buildFort / upgradeFort / a Merchant fortification
 //   onScout(state, world, regionId)                       after a paid scout
 //   claimCompleted(state, world, completed, nowMs)        right after any on* returned completions: pays and redraws
+//   contractsAt(state, world, regionId, label)            the contracts a win in this region would fulfil (the region's card, the map, the list)
 //   rerollBounty(state, world, slotIndex)                 the Reroll button
 //   bountyText(contract, world, state), bountyProgress(state, world, contract), rerollInfo(state)   for the board
 import { BOUNTIES } from '../config/bounties.js';
@@ -152,6 +153,56 @@ function options(state, world, kind, ctx) {
   }
 }
 
+const open = (state, world, f) => world.regions.some((r) => state.owner[r.id] !== PLAYER_FACTION && f(r));
+
+/**
+ * Can this contract still be done in this dynasty (PLAN-PHASE24 24J)? It could when it was drawn; then the last Gold Mine was taken, the last region under Night
+ * surrendered, every region left lies on the border and is Easy. In doubt yes: what lies deeper in the land is not rated here.
+ */
+function possible(state, world, c) {
+  const p = c.params || {};
+  switch (c.kind) {
+    case 'typed': return open(state, world, (r) => r.type === p.type);
+    case 'twist': return open(state, world, (r) => r.twist === p.twist);
+    case 'forts': return open(state, world, (r) => fortSiteCount(world, r) >= c.goal);
+    case 'noPowers': return open(state, world, (r) => r.twist !== 'holy');
+    case 'chain': return world.regions.filter((r) => state.owner[r.id] !== PLAYER_FACTION).length >= (p.lastAt != null && nowSec(state) - p.lastAt <= BOUNTIES.chainWindowSec ? 1 : 2);
+    case 'scout': return (p.marked || []).some((id) => state.owner[id] !== PLAYER_FACTION) || open(state, world, (r) => !isScoutedOrFree(state, world, r.id));
+    case 'swiftHard': {
+      const front = new Set(attackableFrontier(state, world));
+      return open(state, world, (r) => !front.has(r.id)) || options(state, world, c.kind, { front: [...front] }).length > 0;
+    }
+    case 'cleanDefense': return edictMods(state).raids !== false && open(state, world, (r) => state.owner[r.id] > 1);
+    case 'retake': return options(state, world, c.kind, {}).length > 0;
+    default: return true;
+  }
+}
+
+/**
+ * The contracts lying on the board that a win in this region would fulfil, or help along: those that name a kind of region. One any win would do is not among them.
+ * The sign points a way: for the swift win against the odds at a region that is Hard, not at one that is Deadly.
+ * @param {string} label the card's word for an attack now ('Hard' ...)
+ */
+export function contractsAt(state, world, regionId, label) {
+  const b = active(state);
+  const r = world.regions[regionId];
+  if (!b || !r || state.owner[regionId] === PLAYER_FACTION) return [];
+  const occupied = !!(state.occupation && state.occupation[regionId]);
+  return b.slots.filter((c) => {
+    if (!c || c.done) return false;
+    const p = c.params || {};
+    switch (c.kind) {
+      case 'typed': return r.type === p.type && !occupied;
+      case 'twist': return r.twist === p.twist;
+      case 'forts': return fortSiteCount(world, r) >= c.goal;
+      case 'scout': return Array.isArray(p.marked) && p.marked.includes(regionId);
+      case 'swiftHard': return label === 'Hard' && !occupied; // (a Deadly one would do too, but nobody is sent there for it: all along a hard border every region wore the sign)
+      case 'retake': return occupied;
+      default: return false;
+    }
+  });
+}
+
 /** The gold a contract pays now: the realm's income x its minutes x 60 (rounded). */
 function goldFor(state, world, contract) {
   const k = BOUNTIES.kinds[contract.kind];
@@ -175,7 +226,7 @@ function draw(state, world, exclude) {
   const pool = [];
   for (const kind of KIND_IDS) {
     if (exclude.has(kind)) continue;
-    const opts = options(state, world, kind, ctx);
+    const opts = options(state, world, kind, ctx).filter((o) => possible(state, world, { kind, ...o }));
     if (opts.length) pool.push({ kind, opts, w: BOUNTIES.kinds[kind].weight });
   }
   if (!pool.length) return null;
@@ -199,15 +250,17 @@ function kindsExcept(b, slotIndex) {
 /**
  * Opens the board once the player holds BOUNTIES.unlockOwned regions (after the first conquest; never in the tutorial), fills every
  * empty slot with a possible contract and re-prices every contract's gold. Idempotent apart from the draws it makes. MUTATES.
+ * A contract that can no longer be done makes room for another (PLAN-PHASE24 24J), but not while a battle is `fighting`, which may be the one that fulfils it.
  * @returns {object} state.bounties
  */
-export function ensureBounties(state, world) {
+export function ensureBounties(state, world, { fighting = false } = {}) {
   const b = bountyState(state);
   if (!b.unlocked && ownedCount(state) >= BOUNTIES.unlockOwned) b.unlocked = true;
   if (!b.unlocked) return b;
   if (b.extraFree == null) b.extraFree = deedBonuses(state).freeRerolls;
   for (let i = 0; i < bountySlots(state); i++) {
-    if (!b.slots[i]) b.slots[i] = draw(state, world, kindsExcept(b, i));
+    const c = b.slots[i];
+    if (!c || (!fighting && !c.done && !possible(state, world, c))) b.slots[i] = draw(state, world, kindsExcept(b, i));
   }
   for (const c of b.slots) if (c && !c.done) price(state, world, c);
   return b;
@@ -218,14 +271,14 @@ export function bountiesUnlocked(state) {
   return !!(state.bounties && state.bounties.unlocked);
 }
 
-/** The contract's text, e.g. "Conquer a Gold Mine", "Win a battle commanded by Marshal Edric". */
-export function bountyText(contract, world, state) {
+/** The contract's text, e.g. "Conquer a Gold Mine", "Win a battle commanded by Marshal Edric"; `here`: on the card of a region that fulfils it ("Conquer this Gold Mine"). */
+export function bountyText(contract, world, state, here = false) {
   void world;
   if (!contract) return '';
   const c = BOUNTIES.copy;
   const p = contract.params || {};
   const general = p.generalId && state ? generalById(state, p.generalId) : null;
-  return (c.text[contract.kind] || '')
+  return ((here && c.here[contract.kind]) || c.text[contract.kind] || '')
     .replace('{n}', String(contract.goal))
     .replace('{type}', c.typeNames[p.type] || '')
     .replace('{twist}', c.twistNames[p.twist] || '')

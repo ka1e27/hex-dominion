@@ -35,7 +35,7 @@ import { GENERALS } from '../config/generals.js';
 import { chronicleOnConquest, chroniclePanelData } from '../meta/chronicle.js';
 import { saveText } from '../meta/keepsake.js';
 import { canReplay, replayScript, replayText } from '../meta/timeline.js';
-import { chanceWords, chanceThen, beatYouLine } from '../app/chanceWords.js';
+import { chanceWords, chanceThen, sabotageHelps, beatYouLine } from '../app/chanceWords.js';
 import { regionsListData } from '../app/regionsList.js';
 import { announce } from '../ui/live.js';
 import { createModal } from '../ui/modal.js';
@@ -44,7 +44,7 @@ import { textScale, uiEdges } from '../ui/screen.js';
 import { saveTapestry } from './worldImage.js';
 import { CROWN_BONUS_PCT, crownChoice } from '../app/crownCopy.js';
 import { winLine } from '../app/winCopy.js';
-import { winBringsBoon } from '../meta/boons.js';
+import { winBringsBoon, winBringsRare } from '../meta/boons.js';
 import { createWholeWatch, wholeLines } from '../app/continent.js';
 import { showContinentCard } from '../ui/continentCard.js';
 import { shortNumber } from '../ui/format.js';
@@ -243,6 +243,7 @@ export function createWorldScene(services) {
       // PLAN-PHASE11: the map reads what the card reads (its default commander credited): a plain label said Hard where the card said Fair
       if (frontierSet.has(region.id)) {
         datum.difficulty = readDifficulty(region.id); datum.kind = 1; datum.perk = region.perk;
+        if (services.goals?.contractsFor(region.id, datum.difficulty.label).length) datum.contract = true; // the gold dot: a contract can be fulfilled here
         if (improvedIds.has(region.id) && (panelOpen() || nowMs < improvedUntilMs)) datum.improved = true; // "▲": an upgrade just made it easier
       }
       else if (rivalCapital) datum.kind = 2;
@@ -334,6 +335,7 @@ export function createWorldScene(services) {
     const blocker = attackBlocker(state, world, regionId);
     const attackBlock = blocker === 'no-passable-border' || blocker === 'unbuildable' ? blocker : null;
     const payable = crownsPayable(state, regionId);
+    const sabotaged = oddsAfterSabotage(state, world, regionId, { commander });
     const fought = battleRunning ? services.battles.list().find((r) => r.regionId === regionId).labelAtAttack : null; // the odds it was begun at are the ones that pay
     return {
       id: regionId,
@@ -346,6 +348,7 @@ export function createWorldScene(services) {
       inChallenge: !!services.inChallenge?.(),
       income: effectiveRegionIncome(state, world, region),
       bounty: conquestBounty(state, world, regionId, d.surrender ? null : fought || d.label), // what winning pays: the conquest bounty, or a retake's share (the payout's own function)
+      contracts: attackBlock ? [] : services.goals?.contractsFor(regionId, fought || d.label) || [],
       win: attackBlock || d.surrender ? null : winBrings(regionId, fought || d.label),
       crownsPayable: payable,
       difficulty: d,
@@ -353,7 +356,7 @@ export function createWorldScene(services) {
       beatYou: beatYouLine(d.winChance, chanceAgain(state, regionId, d)), // "It beat you. The same way again: about 1 in 6" (PLAN-PHASE18 18D)
       attackBlock, // no arena can be built: the card says why
       fightFor: crownChoice(d.surrender, attackBlock, payable, winBringsBoon(state, world, regionId, d.label)), // it yields, but a battle would earn more crowns, and a Boon where its win brings one (DESIGN 4.8, PLAN-PHASE19 19F, 24F)
-      intel: pays || isScoutedOrFree(state, world, regionId) ? { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d, oddsAfterSabotage(state, world, regionId, { commander })), offers: pays } : null,
+      intel: pays || isScoutedOrFree(state, world, regionId) ? { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d, sabotaged), offers: pays && (intelOf(state, regionId).sabotage > 0 || sabotageHelps(d, sabotaged)) } : null,
       parSec: parFor(world, regionId, state),
       crownBonusPct: CROWN_BONUS_PCT,
       battleRunning,
@@ -369,7 +372,7 @@ export function createWorldScene(services) {
   function winBrings(regionId, label) {
     const { state, world } = container.get();
     const boon = winBringsBoon(state, world, regionId, label);
-    const text = winLine({ label, mult: conquestBounty(state, world, regionId, label) > 0 ? oddsBounty(state, regionId, label) : 1, boon });
+    const text = winLine({ label, mult: conquestBounty(state, world, regionId, label) > 0 ? oddsBounty(state, regionId, label) : 1, boon, rare: boon && winBringsRare(state, world, regionId, label) });
     return text ? { text, boon } : null;
   }
 
@@ -1294,7 +1297,7 @@ export function createWorldScene(services) {
   // --- the Regions list: every region you can see, as buttons (a way round the map for a keyboard, a screen reader and a thumb) ----------------------------------
   function updateRegions() {
     const { state, world } = container.get();
-    ui.regions.update({ rows: regionsListData(state, world, { revealAll: services.devRevealAll, commanderFor, fighting: underAttack }), ...(services.goals ? services.goals.regionsData() : {}) });
+    ui.regions.update({ rows: regionsListData(state, world, { revealAll: services.devRevealAll, commanderFor, fighting: underAttack, contractsFor: services.goals?.contractsFor }), ...(services.goals ? services.goals.regionsData() : {}) });
   }
 
   function onRegionsOpen() {
@@ -1435,7 +1438,7 @@ export function createWorldScene(services) {
 
   // --- the map's keyboard cursor (DESIGN 7.5a): a canvas that takes focus, a ring on one region, arrow keys to the neighbour that way, Enter to open its card ------------------
   const seenRegion = (id) => !!(derived.revealed[id] || services.devRevealAll);
-  const allRows = () => { const { state, world } = container.get(); return regionsListData(state, world, { revealAll: services.devRevealAll, commanderFor, fighting: underAttack }); };
+  const allRows = () => { const { state, world } = container.get(); return regionsListData(state, world, { revealAll: services.devRevealAll, commanderFor, fighting: underAttack, contractsFor: services.goals?.contractsFor }); };
   const summaryOf = (id) => { const row = allRows().find((r) => r.id === id); return row ? row.summary : container.get().world.regions[id].name; };
 
   /** The cursor starts on the region whose card was opened, else the one the tutorial points at, else home; it never rests on a region that is still under the mists. */

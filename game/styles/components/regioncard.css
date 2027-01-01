@@ -230,6 +230,13 @@
 /* A varied map (DESIGN 10.13): the region's type and battle twist, each the map's glyph and one line; a Dragon's Lair's boss line. Same type scale as the perk row. */
 .region-card-features { display: flex; flex-direction: column; gap: 6px; }
 .region-card-features[hidden], .region-card-feature[hidden], .region-card-boss[hidden] { display: none; }
+.region-card-contracts { display: flex; flex-direction: column; gap: 4px; }
+.region-card-contracts[hidden] { display: none; }
+.region-card-contract { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--text); }
+.region-card-contract .icon { flex-shrink: 0; margin-top: 1px; color: var(--gold-bright); }
+.region-card-contract-pay { display: inline-flex; flex-shrink: 0; gap: 8px; margin-left: auto; font-weight: 800; }
+.region-card-contract-pay span { display: inline-flex; align-items: center; gap: 3px; }
+.region-card-contract .region-card-contract-pay .icon { margin-top: 0; }
 .region-card-feature { display: flex; align-items: flex-start; gap: var(--sp-2); font-size: var(--fs-sm); line-height: 1.35; color: var(--text-muted); }
 .region-card-feature-glyph { width: 20px; height: 20px; flex-shrink: 0; margin-top: 0; }
 .region-card-feature-body { display: flex; flex-wrap: wrap; gap: 0 6px; min-width: 0; }

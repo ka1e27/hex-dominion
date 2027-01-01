@@ -73,6 +73,7 @@ function drawCrown(ctx, x, y, size, color) {
  * @property {string} [type] a region type (DESIGN 10.13): its icon in a round badge left of the name (left of the crown on a capital)
  * @property {string} [perk] the region's perk (DESIGN 3.5): its sign at the front of the difficulty chip (a capital's Throne has none)
  * @property {string} [twist] a battle twist (DESIGN 10.13): its glyph at the front of the difficulty chip, after the perk's
+ * @property {boolean} [contract] a win there fulfils a contract (PLAN-PHASE24 24J): a gold dot on the corner of the chip
  * @property {boolean} [plague] a plagued rival's region (DESIGN 10.13): the plague mark right of the name
  * @property {number} [unrest] a frontier region in Unrest (PLAN-PHASE11b): 2 thinning, 1 recovering; the Unrest mark right of the name
  */
@@ -214,7 +215,7 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
     if (c.hasPips) drawCrownPips(ctx, c.x, y + fontPx * 0.35 + pipPx * 0.4, d.crowns, pipPx);
     drawMarks(ctx, c, d, y, fontPx, opts);
     if (c.hasChip) {
-      const chipBake = useBakes ? bake(`chip|${chipWord(d)}|${d.perk || ''}|${d.twist || ''}|${d.improved ? 'up' : ''}|${chipFontStr}|${c.chipW}`, dpr, () => ({ w: (c.chipW + 6) * dpr, h: (chipH + 6) * dpr, ox: (c.chipW / 2 + 3) * dpr, oy: 3 * dpr }), (bctx, ox, oy) => {
+      const chipBake = useBakes ? bake(`chip|${chipWord(d)}|${d.perk || ''}|${d.twist || ''}|${d.improved ? 'up' : ''}|${d.contract ? 'deal' : ''}|${chipFontStr}|${c.chipW}`, dpr, () => ({ w: (c.chipW + 6) * dpr, h: (chipH + 6) * dpr, ox: (c.chipW / 2 + 3) * dpr, oy: 3 * dpr }), (bctx, ox, oy) => {
         bctx.scale(dpr, dpr);
         drawChip(bctx, c, d, ox / dpr, oy / dpr, chipFont, chipFontStr, chipH);
       }) : null;
@@ -291,5 +292,14 @@ function drawChip(ctx, c, d, x, chipY, chipFont, chipFontStr, chipH) {
   }
   ctx.fillStyle = color;
   ctx.fillText(chipWord(d), x + glyphW / 2 - upW / 2, chipY + chipH / 2 + 0.5);
+  if (d.contract) { // on the corner the chip's round end leaves free, like the dot on a button of the bar
+    ctx.beginPath();
+    ctx.arc(x + chipW / 2 - chipH * 0.16, chipY + chipH * 0.12, Math.max(2.5, chipFont * 0.32), 0, Math.PI * 2);
+    ctx.fillStyle = ACCENTS.gold;
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(10,12,18,0.9)';
+    ctx.stroke();
+  }
   ctx.textBaseline = 'alphabetic';
 }

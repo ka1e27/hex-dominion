@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   playerBattleStats, enemyBattleStats, frontier, revealed, conquer,
-  difficulty, perkTotals, canFoundDynasty, foundDynasty, enemyDepth,
+  difficulty, perkTotals, canFoundDynasty, foundDynasty, enemyDepth, isPeak,
 } from '../meta/progression.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { DYNASTY, DIFFICULTY, ECONOMY, UPGRADE_TUNING, PLAYER_BASE } from '../config/meta.js';
@@ -173,7 +173,7 @@ test('difficulty: surrender flips on once power outmatches strength by the surre
   assert.ok(ECONOMY.surrenderRatioFreeFolk > ECONOMY.surrenderRatio);
   // a battle already won (surrender is never offered before the first win)
   const seen = new Set();
-  for (const region of world.regions.filter((r) => r.faction > 0)) {
+  for (const region of world.regions.filter((r) => r.faction > 0 && !isPeak(r))) {
     const free = world.factions[region.faction].personality === 'passive';
     const at = (steel) => difficulty(makeGame(world, { upgrades: { steel }, stats: { battlesWon: 1 } }), world, region.id);
     let steel = 0;
@@ -185,6 +185,30 @@ test('difficulty: surrender flips on once power outmatches strength by the surre
     seen.add(free);
   }
   assert.equal(seen.size, 2, 'a region of each was tried');
+});
+
+test('capitals, Bandit Holds and the Dragon never surrender; taken back they are a region like any other (24J)', () => {
+  const seen = new Set();
+  for (const seed of [1, 2, 3, 4]) {
+    const world = generateWorld(seed, { dynasty: 3 });
+    const state = createGame(seed, world, 0);
+    Object.assign(state.stats, { battlesWon: 9 });
+    for (const u of ['steel', 'armour', 'recruitment', 'levy']) state.upgrades[u] = 400;
+    for (const region of world.regions.filter((r) => state.owner[r.id] !== PLAYER_FACTION)) {
+      const d = difficulty(state, world, region.id);
+      assert.ok(d.ratio >= ECONOMY.surrenderRatioFreeFolk, 'an army no region stands up to');
+      const peak = region.isCapital ? 'capital' : ['bandit', 'dragon'].includes(region.type) ? region.type : '';
+      assert.equal(isPeak(region), !!peak);
+      assert.equal(d.surrender, !peak, `${region.name}: ${peak || 'plain'}`);
+      assert.equal(d.label, 'Easy');
+      seen.add(peak);
+      if (peak !== 'capital') continue;
+      const lost = structuredClone(state);
+      lost.occupation = { [region.id]: { by: state.owner[region.id], since: 0, forts: [] } };
+      assert.equal(difficulty(lost, world, region.id).surrender, true, 'one of yours the enemy holds');
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['', 'bandit', 'capital', 'dragon']);
 });
 
 // --- perkTotals (UI) ----------------------------------------------------------

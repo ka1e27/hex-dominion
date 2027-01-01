@@ -7,7 +7,7 @@ import { createGame } from '../meta/state.js';
 import { conquer, foundDynasty, playerBattleStats, enemyBattleStats, difficulty, armyParts, conquestBounty } from '../meta/progression.js';
 import {
   offerBoons, holdOffer, offerSeen, dealWaiting, pickBoon, rerollBoons, rerollBoonsInfo, pendingBoons, boonInfo, allBoons, ownedBoons, duoInfo, boonsUnlocked,
-  offerChampionEye, boonBattleEnd, boonMods, boonSimStats, winDrafts, boonRelevant,
+  offerChampionEye, boonBattleEnd, boonMods, boonSimStats, winDrafts, boonRelevant, winBringsBoon, winBringsRare,
 } from '../meta/boons.js';
 import { placeRelics, syncRelics, relicAt, relicsOnMap, claimRelic, reliquary, relicInfo, relicLine, relicOnFrontier } from '../meta/relics.js';
 import { sanitizeBoons2, sanitizeRelics, sanitizeReliquary, defaultBoons2 } from '../meta/boonsState.js';
@@ -245,6 +245,44 @@ test('draft gating: Fair, Hard and Deadly wins draft, Easy wins do not, except t
   const id = W.regions.find((r) => r.tier >= 2 && !r.type && !r.isCapital && s.owner[r.id] !== 0 && !s.relics.placed[r.id]).id;
   assert.equal(conquer(structuredClone(s), W, id, 0, { viaBattle: true, labelAtAttack: 'Easy' }).boonOffer, undefined);
   assert.equal(conquer(structuredClone(s), W, id, 0, { viaBattle: true, labelAtAttack: 'Fair' }).boonOffer.length, 3);
+});
+
+test("a capital's Boon and the Dragon's are Rare or better, and the card says so while it is true (24J)", () => {
+  const rarity = (id) => BOON_LIST.find((b) => b.id === id).rarity;
+  let commons = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const world = generateWorld(seed);
+    for (const r of world.regions.filter((x) => x.isCapital || x.type)) {
+      const s = fresh(seed, world);
+      s.stats.battlesWon = 5;
+      for (const q of world.regions.filter((x) => x.tier <= 1)) s.owner[q.id] = 0;
+      if (s.owner[r.id] === 0) continue;
+      const big = r.isCapital || r.type === 'dragon';
+      assert.equal(winBringsBoon(s, world, r.id, 'Easy'), true);
+      assert.equal(winBringsRare(s, world, r.id, 'Easy'), big, r.type || 'capital');
+      const out = conquer(s, world, r.id, 0, { viaBattle: true, labelAtAttack: 'Easy' });
+      assert.equal(out.boonOffer ?? s.boons2.pending.choices.length > 0 ? s.boons2.pending.source : '', big ? 'capital' : 'battle');
+      const dealt = s.boons2.pending.choices.map(rarity);
+      if (big) assert.ok(!dealt.includes('common'), `${world.regions[r.id].name}: ${dealt}`);
+      else commons += dealt.filter((x) => x === 'common').length;
+      // a reroll deals from the same hand; a save keeps it
+      if (!big) continue;
+      assert.equal(deserialize(serialize(s)).boons2.pending.source, 'capital');
+      earnRenown(s, 5);
+      const again = rerollBoons(s, world);
+      assert.ok(again.ok && !again.choices.map(rarity).includes('common'));
+    }
+  }
+  assert.ok(commons > 10, 'other wins deal what they always did');
+  // most of the rare ones are taken: commons fill the table, and the card no longer promises
+  const s = fresh();
+  for (const q of W.regions.filter((x) => x.tier <= 1)) s.owner[q.id] = 0;
+  const cap = W.regions.find((r) => r.isCapital && s.owner[r.id] !== 0);
+  own(s, ...BOON_LIST.filter((b) => b.rarity !== 'common').map((b) => b.id).slice(1));
+  assert.equal(winBringsBoon(s, W, cap.id, 'Easy'), true);
+  assert.equal(winBringsRare(s, W, cap.id, 'Easy'), false);
+  // no Boon at all (the first win of a first realm): nothing rare either
+  assert.equal(winBringsRare(fresh(), W, cap.id, 'Easy'), false);
 });
 
 test('Relics: 4 per continent, seeded, Ruins first, deep, never the tutorial ring, a capital or the Lair; unfound ones first', () => {

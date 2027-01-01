@@ -2,7 +2,7 @@
 // rest of the dynasty. The draft is seeded (seed, dynasty, draws); one offer can wait as "pending" (a new one replaces it). The
 // modifiers themselves live in the leaf meta/boonsState.js (`boonMods`, re-exported here) and are read by the meta and sim paths.
 // Pure: no DOM, no Date.now, no Math.random, no storage.
-import { BOON_LIST, DUO_LIST, BOONS } from '../config/boons.js';
+import { BOON_LIST, DUO_LIST, BOONS, BOON_SOURCES } from '../config/boons.js';
 import { ASHEN_FACTION } from '../config/ashen.js';
 import { hash32 } from '../core/rng.js';
 import { PLAYER_FACTION } from './state.js';
@@ -111,11 +111,18 @@ export const winBringsBoon = (state, world, regionId, label) => boonsUnlocked(st
   && state.owner.some((o, id) => o !== PLAYER_FACTION && id !== regionId) // (they last one dynasty: after its last battle there is nothing left to use one on)
   && (!state.boons2 || poolOf(state, world, 'battle').length > 0);
 
+/** ... and whether all it deals are Rare or better (a capital, the Dragon, while there are enough of them left), for the card. */
+export const winBringsRare = (state, world, regionId, label) => winBringsBoon(state, world, regionId, label) && draftSourceOf(world.regions[regionId]) === 'capital'
+  && poolOf(state, world, 'capital').every((x) => BOONS.champEyeWeights[x.rarity] > 0);
+
 const unit = (...parts) => hash32(...parts) / 4294967296;
 
-const weightsOf = (source) => (source === 'champion' ? BOONS.champEyeWeights : BOONS.rarityWeights);
+/** What kind of draft a win over this region deals: a capital's and the Dragon's are Rare or better (PLAN-PHASE24 24J). */
+export const draftSourceOf = (region) => (region && (region.isCapital || region.type === 'dragon') ? 'capital' : 'battle');
 
-/** What a draft can still deal: the Boons not owned that can do something here (the Champion's eye: only its rarer ones while they fill the table). */
+const weightsOf = (source) => (source === 'battle' ? BOONS.rarityWeights : BOONS.champEyeWeights);
+
+/** What a draft can still deal: the Boons not owned that can do something here (a capital's and the Champion's eye: only the rarer ones while they fill the table). */
 function poolOf(state, world, source) {
   const left = BOON_LIST.filter((x) => !state.boons2.owned.includes(x.id) && boonRelevant(state, world, x));
   const first = left.filter((x) => weightsOf(source)[x.rarity] > 0);
@@ -152,12 +159,12 @@ function draft(state, world, source) {
 
 /**
  * A new draft (PLAN §7A): sets `state.boons2.pending` and returns the choices (boon ids), or null when nothing is left to offer.
- * `source`: 'battle' (conquer() calls it for a conquest won in battle once boonsUnlocked) or 'champion' (the Champion's eye: Rare or
- * better). A pending offer is replaced (pending.missed = true: the UI says "you missed a pick"), unless the game itself had kept it back
+ * `source`: 'battle' (conquer() calls it for a conquest won in battle once boonsUnlocked), 'capital' (the same over a capital or the Dragon) or 'champion'
+ * (the Champion's eye); these two are Rare or better. A pending offer is replaced (pending.missed = true: the UI says "you missed a pick"), unless the game itself had kept it back
  * (holdOffer): that one is owed, and dealt once this one is taken (dealWaiting). MUTATES.
  */
 export function offerBoons(state, world, source = 'battle') {
-  const src = source === 'champion' ? 'champion' : 'battle';
+  const src = BOON_SOURCES.includes(source) ? source : 'battle';
   const b = ensureBoons2(state);
   const old = b.pending && b.pending.choices && b.pending.choices.length ? b.pending : null;
   const choices = draft(state, world, src);

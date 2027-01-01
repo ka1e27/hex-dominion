@@ -169,7 +169,8 @@ export function createRegionsPanel({ onSelect, onClose, onReroll, beside } = {})
     },
     emblemEl(r),
     h('span.region-row-main', {},
-      h('span.region-row-name', {}, h('span', {}, r.name), r.perk ? icon(r.perk.icon, 16) : null), // (the perk's sign, as on its label on the map)
+      h('span.region-row-name', {}, h('span', {}, r.name), r.perk ? icon(r.perk.icon, 16) : null,
+        r.contracts && r.contracts.length ? h('span.region-row-contract', { title: `Contract: ${r.contracts.join('; ')}` }, icon('bounty', 16)) : null), // (the perk's sign, as on its label on the map, and a contract's)
       h('span.region-row-sub', {}, r.kind === 'owned' ? `Yours · ${r.tier === 0 ? 'Home' : `Tier ${r.tier}`}` : `${r.owner.name} · Tier ${r.tier}`),
     ),
     r.kind === 'owned'

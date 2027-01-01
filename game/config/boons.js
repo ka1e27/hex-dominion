@@ -208,6 +208,9 @@ export const DUO_LIST = Object.freeze([
     text: 'Squads your supply lines send ride through enemy arrows' },
 ].map((d) => Object.freeze({ ...d, parts: Object.freeze(d.parts), mods: Object.freeze(d.mods) })));
 
+/** What a draft can come from: a win, a win over a capital or the Dragon, the Champion's eye. All but the first are Rare or better (champEyeWeights). */
+export const BOON_SOURCES = Object.freeze(['battle', 'capital', 'champion']);
+
 export const BOONS = Object.freeze({
   choices: 3,                  // Boons offered per draft (fewer only when the pool runs dry)
   unlockOwned: 2,              // drafts start once the player held this many regions BEFORE the win (the Bounty Board's moment: never
@@ -219,7 +222,7 @@ export const BOONS = Object.freeze({
   draftTyped: true,
   draftCapitals: true,
   rarityWeights: Object.freeze({ common: 0.65, rare: 0.28, legendary: 0.07 }),   // PLAN §7A
-  champEyeWeights: Object.freeze({ common: 0, rare: 0.8, legendary: 0.2 }),      // the Champion's eye: Rare or better, once per dynasty
+  champEyeWeights: Object.freeze({ common: 0, rare: 0.8, legendary: 0.2 }),      // Rare or better: the Champion's eye, once per dynasty, and a capital's or the Dragon's (PLAN-PHASE24 24J)
   rerollRenown: 1,             // a reroll costs this much Renown (PLAN §7A)
   eventGapSec: 2,              // a repeating boonTriggered (Fire Arrows, Scorched Earth burns) fires at most once per this many s per site
   frames: Object.freeze({ common: 'bronze', rare: 'silver', legendary: 'gold', cursed: 'crimson' }), // the card frame key per rarity

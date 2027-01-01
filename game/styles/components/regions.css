@@ -38,6 +38,8 @@
 .region-row-name { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: var(--fs-md); white-space: nowrap; }
 .region-row-name span { overflow: hidden; text-overflow: ellipsis; }
 .region-row-name .icon { opacity: 0.8; }
+.region-row-contract { display: inline-flex; flex-shrink: 0; color: var(--gold-bright); }
+.region-row-name .region-row-contract .icon { opacity: 1; }
 .region-row-sub { font-size: var(--fs-xs); color: var(--text-muted); }
 .region-row-status { flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: var(--fs-xs); font-weight: 700; text-align: right; }
 .region-row-status.is-owned { color: var(--gold-bright); }

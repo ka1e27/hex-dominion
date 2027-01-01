@@ -585,10 +585,14 @@ async function phone(open, BASE, ok, sleep, allErrors) {
       await sleep(400);
     }
     // --- 12. a scouted region's card is whole on this screen, and as tall with the gold for a Sabotage as without: its line is in the button
+    // (at a region that is a fight: an Easy one sells no Sabotage, PLAN-PHASE24 24J)
     const scouted = [];
     for (const gold of [1e6, 1]) {
-      scouted.push(await p.eval(async ([i, g]) => {
+      scouted.push(await p.eval(async ([base, g]) => {
         const hd = window.__hd;
+        const P = await import(`${base}/game/meta/progression.js`);
+        const i = P.frontier(hd.state, hd.world).filter((r) => P.attackable(hd.state, hd.world, r) && !hd.world.regions[r].isCapital && !hd.world.regions[r].type)
+          .map((r) => [r, P.difficulty(hd.state, hd.world, r).ratio]).sort((a, b) => a[1] - b[1])[0][0];
         hd.selectRegion(null);
         hd.state.gold = g;
         hd.state.intel[i] = { scouted: true, sabotage: 0 };
@@ -596,7 +600,7 @@ async function phone(open, BASE, ok, sleep, allErrors) {
         await new Promise((r) => setTimeout(r, 600));
         const body = document.querySelector('.region-card-body');
         return { line: document.querySelector('.intel-sabotage-btn').textContent, tall: body.scrollHeight, hidden: body.scrollHeight - body.clientHeight };
-      }, [id, gold]));
+      }, [BASE, gold]));
     }
     ok(/Chance then: /.test(scouted[0].line) && /Need .+ more gold/.test(scouted[1].line) && scouted[0].tall === scouted[1].tall && scouted.every((c) => c.hidden <= 1),
       say(`a scouted region's card fits, with the gold for a Sabotage or without (${scouted.map((c) => `"${c.line}": ${c.tall} px, ${c.hidden} to scroll`).join('; ')})`));

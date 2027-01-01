@@ -4,7 +4,7 @@
 import { QUICK } from '../config/legacy.js';
 import { TICK_SEC, patienceFor } from '../config/battle.js';
 import { PLAYER_FACTION } from './state.js';
-import { playerBattleStats, enemyBattleStats, difficulty, attackable, conquer } from './progression.js';
+import { playerBattleStats, enemyBattleStats, difficulty, attackable, conquer, isPeak } from './progression.js';
 import { attackArenaOpts } from './frontier.js';
 import { buildArena } from '../battle/arena.js';
 import { createBattle, step, issue } from '../battle/sim.js';
@@ -37,8 +37,7 @@ export function canQuickConquer(state, world, regionId, opts = {}) {
   if (!edictMods(state).quickConquest) return { ok: false, reason: 'locked' };
   if (!region || state.owner[regionId] === PLAYER_FACTION) return { ok: false, reason: 'owned' };
   if (busyHas(opts.busy, regionId) || (Array.isArray(state.battles) && state.battles.some((r) => r && r.regionId === regionId))) return { ok: false, reason: 'busy' };
-  if (QUICK.excludedTypes.includes(region.type)) return { ok: false, reason: 'type' };
-  if (QUICK.excludeCapitals && region.isCapital) return { ok: false, reason: 'capital' };
+  if (isPeak(region)) return { ok: false, reason: region.isCapital ? 'capital' : 'type' };
   if (!attackable(state, world, regionId)) return { ok: false, reason: 'attack' };
   const commander = commanderFor(state, opts.commander ?? null);
   const label = difficulty(state, world, regionId, commander ? { commander } : {}).label;

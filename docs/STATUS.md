@@ -1189,3 +1189,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     opens where the next region can be had, and the Regions list begins with what can be attacked.
   - **Every front has its General** (24I): a rival's former leader knows that rival (+35% attack against them) and nobody is more than two levels behind the best, so the Marshal no longer leads four attacks in five in every dynasty. The garrisons of dynasty 2
     and later grew with it (x2.1 instead of x1.7): a dynasty takes as long as before. "Best value" was measured and is honest: nothing changed there.
+  - **The big moments are fights, and contracts lead somewhere** (24J): capitals, Bandit Holds and the Dragon never surrender (the Dragon did in 9 of 12 realms), a capital's Boon is Rare or better, a contract that can no longer be done is replaced, the region
+    that fulfils one wears a gold dot, and Sabotage is not sold where it changes nothing.
