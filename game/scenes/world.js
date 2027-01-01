@@ -51,7 +51,7 @@ import { shortNumber } from '../ui/format.js';
 import { theFaction } from '../core/format.js';
 import { mergeWelcome } from '../ui/welcome.js';
 import { perkDisplay, dynastyStarText } from '../app/perkInfo.js';
-import { bestValueUpgrade, forSale, levelsInReach, offersBuyAll } from '../app/bestValue.js';
+import { bestValueUpgrade, forSale, levelsInReach, offersBuyAll, leadsToCouncil } from '../app/bestValue.js';
 import { copyDue, noteCopy } from '../app/keepCopy.js';
 import { effectiveRegionIncome } from '../app/income.js';
 import { drawRegionLabels, SIGN_ZOOM } from '../render/labels.js';
@@ -222,6 +222,8 @@ export function createWorldScene(services) {
     derived.frontier = frontier(state, world);
     derived.canFound = canFoundDynasty(state, world) && !services.inChallenge?.(); // never inside a challenge (Phase 9)
     derived.whole = derived.canFound && state.owner.every((o, id) => o === PLAYER_FACTION || world.regions[id].type === 'dragon'); // (with the Crown one may found before that)
+    const needed = world.regions.filter((r) => r.type !== 'dragon'); // (what makes a continent whole: the Dragon's Lair is optional)
+    derived.land = { held: needed.filter((r) => state.owner[r.id] === PLAYER_FACTION).length, of: needed.length };
     derived.hidden = [];
     for (const r of world.regions) if (!derived.revealed[r.id]) derived.hidden.push(r.id);
     const labels = [];
@@ -676,7 +678,7 @@ export function createWorldScene(services) {
     const showRenown = FEATURES.frontier && (renownPoints(state) > 0 || (state.renown && state.renown.earned > 0) || state.stats.battlesWon > 0);
     if (showRenown) services.pacer?.introduce('renown'); // Phase 10A: the first system (the first victory's laurel); the next waits its turn
     ui.hud.update({
-      gold: shown, goldNews: goldNews(), canFound: !!derived.canFound, incomePerSec: incomePerSec(state, world), dynastyStars: state.dynasty.stars, pulse, quiet: !pulse,
+      gold: shown, goldNews: goldNews(), canFound: !!derived.canFound, land: derived.land, incomePerSec: incomePerSec(state, world), dynastyStars: state.dynasty.stars, pulse, quiet: !pulse,
       renown: renownPoints(state), showRenown,
       pendingPicks: roster.reduce((n, g) => n + pendingPicks(g), 0),
       eventPip: services.events ? services.events.closedOffer() : null, // a closed world-event offer can be reopened while it is open (PLAN-PHASE4 §4E)
@@ -1341,7 +1343,7 @@ export function createWorldScene(services) {
     const buys = levelsInReach(state, container.get().world);
     if (!ui.council.el.hidden) councilSeen(); // (the phone was put away with the council open: Collect leads back into it)
     else if (buys) goldNewsEpoch = container.epoch;
-    ui.welcome.update({ ...shownWelcome, buys });
+    ui.welcome.update({ ...shownWelcome, buys, council: ui.council.el.hidden && leadsToCouncil(state, buys) });
     ui.welcome.el.hidden = false;
     // The gold is already in state.gold (credited at boot / on return), but the HUD must not show it before the
     // player has pressed Collect: hold it back, and let the coins carry it up to the counter. PLAN-PHASE17 17I: never more than the treasury holds (a
@@ -1538,12 +1540,12 @@ export function createWorldScene(services) {
   }
 
   /** Frame every owned region plus its nearest frontier regions (of a realm too wide for the screen, the part around the last battle), centred in the free screen area. */
-  function realmTarget() {
+  function realmTarget(next = -1) {
     const { state, world } = container.get();
     const phone = services.isPhone();
     const rect = mapRect();
     const opts = { padding: phone ? 18 : 30, maxZoom: phone ? 22 : 32 };
-    const bounds = realmFraming(state, world, camera, rect, { minReadable: phone ? 12 : 19, first: tutorialRegionId(state, world), near: lastBattleRegion, floor: SIGN_ZOOM, ...opts });
+    const bounds = realmFraming(state, world, camera, rect, { minReadable: phone ? 12 : 19, first: tutorialRegionId(state, world), near: lastBattleRegion, next, floor: SIGN_ZOOM, ...opts });
     return frameInRect(camera, bounds, rect, opts);
   }
 
@@ -1605,7 +1607,7 @@ export function createWorldScene(services) {
       }
     } else {
       fogAlpha = 0; // the mists roll in over the undiscovered regions
-      const target = realmTarget();
+      const target = realmTarget(payload.freshRealm ? -1 : hintRegionId()); // (of a wide realm: where the next battle can best be had)
       if (payload.newWorld) {
         camera.x = world.bounds.maxX * 0.5; camera.y = world.bounds.maxY * 0.5;
         camera.zoom = camera.fitZoom(world.bounds, 40);

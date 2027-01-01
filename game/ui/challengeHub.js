@@ -78,8 +78,9 @@ export function createChallengeHub(cb = {}) {
       h('div.ch-best-cell', {}, h('span.ch-best-label', {}, 'Your best'), h('span.ch-best-value.nums', {}, d.bestText || '—'), d.bestCrowns != null ? crownRow(d.bestCrowns) : null),
       h('div.ch-best-cell', {}, h('span.ch-best-label', {}, 'First try'), h('span.ch-best-value.nums', {}, d.firstText || '—')),
       h('div.ch-best-cell', {}, h('span.ch-best-label', {}, 'Attempts'), h('span.ch-best-value.nums', {}, String(d.attempts || 0))));
-    const play = h('button.btn.btn-primary.btn-block.ch-play', { type: 'button', 'data-autofocus': '', onClick: () => cb.onPlayDaily?.() }, icon('swords', 18), d.playLabel || 'Play');
-    const resume = d.resume ? h('button.btn.btn-secondary.btn-block.ch-resume', { type: 'button', onClick: () => cb.onResume?.() }, icon('play', 16), d.resume) : null;
+    // a run that waits comes first and in gold; Play then starts over (the mode asks before it does: PLAN-PHASE24 24H)
+    const play = h(`button.btn.${d.resume ? 'btn-secondary' : 'btn-primary'}.btn-block.ch-play`, { type: 'button', 'data-autofocus': d.resume ? null : '', onClick: () => cb.onPlayDaily?.() }, icon('swords', 18), d.playLabel || 'Play');
+    const resume = d.resume ? h('button.btn.btn-primary.btn-block.ch-resume', { type: 'button', 'data-autofocus': '', onClick: () => cb.onResume?.() }, icon('play', 16), d.resume) : null;
     p.append(...[
       h('div.ch-daily-head', {}, h('span.ch-daily-icon', { 'aria-hidden': 'true' }, icon('sun', 30)),
         h('div', {}, h('h3.ch-daily-name', {}, d.name), h('p.ch-daily-date', {}, d.dateLabel))),
@@ -106,7 +107,7 @@ export function createChallengeHub(cb = {}) {
           h('p.ch-scen-blurb', {}, s.unlocked ? s.blurb : s.lockText),
           s.unlocked ? h('ol.ch-scen-marks', {}, ...s.marks.map((m, i) => h(`li${(s.lit ? s.lit[i] : i < s.stars) ? '.is-on' : ''}`, {}, icon('star', 12), m))) : null,
           // a run of it left unfinished (a reload): its Resume (PLAN-PHASE17 17I: built, never drawn, so the run was lost and counted as failed)
-          s.resume ? h('button.btn.btn-secondary.ch-resume', { type: 'button', 'data-scenario': s.id, onClick: () => cb.onResume?.() }, icon('play', 14), s.resume) : null),
+          s.resume ? h('button.btn.btn-primary.ch-resume', { type: 'button', 'data-scenario': s.id, onClick: () => cb.onResume?.() }, icon('play', 14), s.resume) : null),
         btn));
     }
     p.appendChild(ul);
@@ -117,7 +118,7 @@ export function createChallengeHub(cb = {}) {
     clear(p);
     p.appendChild(h('p.ch-note', {}, 'Past Dailies play as practice: they keep your best time but never count for the streak.'));
     // another day's Daily left unfinished (a reload): its Resume (PLAN-PHASE17 17I)
-    if (resume) p.appendChild(h('button.btn.btn-secondary.btn-block.ch-resume', { type: 'button', onClick: () => cb.onResume?.() }, icon('play', 16), resume));
+    if (resume) p.appendChild(h('button.btn.btn-primary.btn-block.ch-resume', { type: 'button', onClick: () => cb.onResume?.() }, icon('play', 16), resume));
     const grid = h('ul.ch-cal', {});
     for (const d of days) {
       const state = d.met ? (d.onDay ? 'onday' : 'met') : d.played ? 'played' : 'none';

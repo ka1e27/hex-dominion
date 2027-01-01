@@ -452,3 +452,21 @@ test('the result card says why a Daily finished after midnight did not count; Ki
   assert.match(km.blurb, /earn/i, 'gold earned is scored');
   assert.doesNotMatch(km.blurb, /treasury/i, 'not the gold left at the end');
 });
+
+test('an unfinished run comes first: the hub offers to start over beside it, and the title says how far it is (PLAN-PHASE24 24H)', async () => {
+  const kit = await import('../app/challengeKit.js');
+  const { waitingLine } = await import('../app/challengeMode.js');
+  const rec = R.defaultRecord();
+  assert.equal(kit.dailyCard(rec, 20261004, null).playLabel, 'Play');
+  const card = kit.dailyCard(rec, 20261004, 'Resume Daily #4 (3:12)');
+  assert.deepEqual([card.resume, card.playLabel], ['Resume Daily #4 (3:12)', 'Start over']);
+  R.recordDailyResult(rec, { kind: 'daily', date: 20261004, practice: false, met: true, sec: 600, crowns: 1, battles: [] }, 20261004);
+  assert.equal(kit.dailyCard(rec, 20261004, null).playLabel, 'Play again');
+  assert.equal(kit.dailyCard(rec, 20261004, 'Resume Daily #4 (0:09)').playLabel, 'Start over', 'a second run, unfinished');
+  const line = (c) => waitingLine(JSON.stringify({ challenge: c }));
+  assert.equal(line({ kind: 'daily', activeSec: 192.7, done: null }), 'Your Daily waits at 3:12');
+  assert.equal(line({ kind: 'scenario', activeSec: 61, done: null }), 'Your scenario waits at 1:01');
+  assert.equal(line({ kind: 'daily', activeSec: 400, done: { met: true, atSec: 400 } }), '', 'a finished one waits for nothing');
+  assert.equal(line({ kind: 'daily', activeSec: 0.4, done: null }), '', 'nor one that has not begun (it would count as no try either)');
+  for (const junk of [null, '', '{', 'null', '{}', '{"challenge":null}']) assert.equal(waitingLine(junk), '', `nothing stored, or junk (${junk})`);
+});

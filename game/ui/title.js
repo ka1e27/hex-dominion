@@ -9,8 +9,9 @@ import { icon } from './icons.js';
  */
 export function createTitle({ onContinue, onNewRealm, onSettings, onChallenges } = {}) {
   const continueBtn = h('button.btn.btn-primary.btn-block.title-btn', { onClick: () => onContinue?.() }, 'Continue');
+  const waitsEl = h('small.title-waits', { hidden: true }); // a challenge left unfinished (PLAN-PHASE24 24H): a phone drops a page in the background, and nothing here said the run was still there
   // Phase 9: the Daily and the Scenarios, once the realm has made its first conquest (shown when the challenge kit says so)
-  const challengesBtn = h('button.btn.btn-secondary.btn-block.title-btn.title-challenges', { onClick: () => onChallenges?.() }, 'Challenges');
+  const challengesBtn = h('button.btn.btn-secondary.btn-block.title-btn.title-challenges', { onClick: () => onChallenges?.() }, 'Challenges', waitsEl);
   challengesBtn.hidden = true;
   const versionEl = h('div.title-version', {}, '');
   // PLAN-PHASE18 18A: a copy on an iPhone's Home Screen (or a Mac's Dock) starts with an empty store of its own
@@ -37,13 +38,14 @@ export function createTitle({ onContinue, onNewRealm, onSettings, onChallenges }
     versionEl,
   );
 
-  /** @param {{ hasSave?: boolean, version?: string, bringRealm?: boolean }} data */
+  /** @param {{ hasSave?: boolean, version?: string, bringRealm?: boolean, challenges?: boolean, waits?: string }} data `waits`: the line about an unfinished challenge, '' for none */
   function update(data) {
     if (!data) return;
     if (data.hasSave != null) continueBtn.hidden = !data.hasSave;
     if (data.bringRealm != null) bringEl.hidden = !data.bringRealm;
     if (data.version != null) versionEl.textContent = `v${data.version}`;
     if (data.challenges != null) challengesBtn.hidden = !data.challenges;
+    if (data.waits != null) { waitsEl.hidden = !data.waits; setText(waitsEl, data.waits); }
     if (data.crown !== undefined) {
       crownEl.hidden = !data.crown;
       if (data.crown) {

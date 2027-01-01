@@ -127,6 +127,7 @@ export function createBattleScene(services) {
   let keyboardUsed = false; // the cursor has been moved from the keyboard: it is drawn, and Enter acts
   let toldQueued = false; // "Orders go out when you resume": said once per session
   let paused = false;
+  let waiting = false; // paused by the game: nobody was there (waitForPlayer)
   let dialogOpen = false; // any dialog (settings, council, a confirmation...) pauses the fight until the last one closes (DESIGN §7.5a)
   let speed = 1;
   // Supply lines (DESIGN 4.3) and front lines (4.4), the UI half:
@@ -1279,11 +1280,21 @@ export function createBattleScene(services) {
 
   function togglePause() {
     if (!active || phase !== 'live') return;
-    paused = !paused;
+    if (!waiting) tutorial.notify('pauseOrSpeed');
+    setPaused(!paused);
+  }
+
+  function setPaused(on, byGame = false) {
+    paused = on;
+    waiting = on && byGame;
     manager.setPaused(paused); // speed and pause are global (ARCHITECTURE 10.1)
-    tutorial.notify('pauseOrSpeed');
-    ui.battleHud.update({ paused: paused || dialogOpen });
+    ui.battleHud.update({ paused: paused || dialogOpen, waiting });
     ui.battleHud.el.classList.toggle('is-paused', paused);
+  }
+
+  /** Back after an absence, or from a save: the fight waits until its player has looked at it and says go (PLAN-PHASE24 24H). Under a dialog it stands anyway. */
+  function waitForPlayer() {
+    if (active && battle && !battle.result && phase === 'live' && !paused && !dialogOpen) setPaused(true, true);
   }
 
   function onSpeed(next) {
@@ -1437,6 +1448,7 @@ export function createBattleScene(services) {
       speed,
       slowBattles: !!container.get().state.settings.slowBattles,
       paused: paused || dialogOpen,
+      waiting,
       auto: autoMode,
       ability: abilityHud(),
       feature: throne.hud() || feat.hud(), // the Throne's phase (PLAN-PHASE13); "Hold all 3 Shrines", the Dragon's health, "take the Gate first", the twist (DESIGN 10.13)
@@ -1675,7 +1687,7 @@ export function createBattleScene(services) {
   }
 
   function updateCoach(nowMs) {
-    if (!battle) { hideCoach(); return; }
+    if (!battle || waiting) { hideCoach(); return; } // (waiting: one thing at a time, and on a low screen it would lie over "Resume")
     const def = tutorial.anyPending('battle') ? tutorial.pick(hintFacts()) : null; // Phase 8 perf: no facts gathered when nothing is left to teach
     if (!def) {
       // outside the tutorial's own hints the coach only ever says "Stuck?" (and otherwise stays hidden)
@@ -2238,6 +2250,7 @@ export function createBattleScene(services) {
     siteFlash.clear();
     assaultSpark.clear();
     paused = false;
+    waiting = false;
     dialogOpen = dialogCount() > 0;
     speed = state.settings.speed || 1;
     if (speed === 0.5 && !state.settings.slowBattles) speed = 1; // the half-speed setting was switched off since
@@ -2353,7 +2366,7 @@ export function createBattleScene(services) {
         if (battle.result) {
           resumeEnded();
         } else if (payload.runId == null) {
-          ui.toasts.update({ message: 'Battle resumed' });
+          waitForPlayer(); // (it says so: "Paused while you were away")
         }
       } catch (err) {
         manager.remove(saved.id);
@@ -2373,7 +2386,7 @@ export function createBattleScene(services) {
     if (run && manager.get(run.id)) manager.setGate(run.id, null); // a run still alive behind the map is no longer held by this view
     // the player's pause is the battle view's: Pause then Map held every battle, the raids, Unrest, world events and a challenge's clock on a map that
     // neither shows it nor can lift it (PLAN-PHASE17 17J)
-    if (paused) { paused = false; manager.setPaused(false); }
+    if (paused) { paused = false; waiting = false; manager.setPaused(false); }
     renderer.canvas.tabIndex = -1;
     ui.battleHud.el.hidden = true;
     ui.results.el.hidden = true;
@@ -2399,6 +2412,7 @@ export function createBattleScene(services) {
     onSendFraction,
     onAuto,
     onPauseToggle: togglePause,
+    waitForPlayer,
     onSpeed,
     onPower,
     onRetreat,

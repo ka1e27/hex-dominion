@@ -39,7 +39,8 @@ import { renewed } from './press.js';
  * @param {{ onSelect?: (id: number) => void, onClose?: () => void }} [callbacks]
  */
 export function createRegionsPanel({ onSelect, onClose, onReroll, beside } = {}) {
-  const listEl = h('div.regions-list', {});
+  const frontEl = h('div.regions-list', {});
+  const ownEl = h('div.regions-list', {});
 
   // --- the Bounty Board (PLAN-PHASE4 §4A): three contract rows, built once per slot and patched (THE CLICK RULE: a Reroll press must survive a refresh) ---
   const boardStatus = h('p.bounty-status', { role: 'status' }, '');
@@ -146,7 +147,7 @@ export function createRegionsPanel({ onSelect, onClose, onReroll, beside } = {})
       h('h2.regions-title', {}, 'Regions'),
       h('button.btn-icon.regions-close', { onClick: () => onClose?.(), 'aria-label': 'Close' }, icon('close', 16)),
     ),
-    h('div.regions-body.scroll-y', {}, board, rivalsEl, h('p.regions-hint', {}, 'Choose a region to open its card. The ones you can attack come first.'), listEl),
+    h('div.regions-body.scroll-y', {}, board, h('p.regions-hint', {}, 'Choose a region to open its card. The ones you can attack come first.'), frontEl, rivalsEl, ownEl), // (the leaders after the regions that can be attacked: they had pushed those off a phone's screen, PLAN-PHASE24 24H)
   );
   watchDialog(el, { onEscape: () => onClose?.(), beside });
 
@@ -197,22 +198,23 @@ export function createRegionsPanel({ onSelect, onClose, onReroll, beside } = {})
     if (sig === lastSig) return;
     lastSig = sig;
     const focusedId = el.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.region : null;
-    clear(listEl);
+    clear(frontEl);
+    clear(ownEl);
     const front = rows.filter((r) => r.kind === 'frontier');
     const own = rows.filter((r) => r.kind === 'owned');
-    const group = (title, list, cls) => {
+    const group = (into, title, list, cls) => {
       if (!list.length) return;
-      listEl.appendChild(h(`h3.regions-group.${cls}`, {}, title, h('span.regions-count.nums', {}, String(list.length))));
+      into.appendChild(h(`h3.regions-group.${cls}`, {}, title, h('span.regions-count.nums', {}, String(list.length))));
       const ul = h('ul.regions-group-list', { role: 'list' });
       for (const r of list) ul.appendChild(h('li', {}, rowEl(r)));
-      listEl.appendChild(ul);
+      into.appendChild(ul);
     };
-    group('Frontier', front, 'is-frontier');
-    group('Your regions', own, 'is-owned');
+    group(frontEl, 'Frontier', front, 'is-frontier');
+    group(ownEl, 'Your regions', own, 'is-owned');
     // the first row takes focus when the panel opens (the most useful place to start)
-    const first = listEl.querySelector('.region-row');
+    const first = frontEl.querySelector('.region-row') || ownEl.querySelector('.region-row');
     if (first) first.dataset.autofocus = '';
-    if (focusedId != null) { const again = listEl.querySelector(`.region-row[data-region="${focusedId}"]`); if (again) again.focus({ preventScroll: true }); }
+    if (focusedId != null) { const again = el.querySelector(`.region-row[data-region="${focusedId}"]`); if (again) again.focus({ preventScroll: true }); }
   }
 
   function destroy() { clear(el); }

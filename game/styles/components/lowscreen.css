@@ -91,6 +91,7 @@
   .power-rule { top: 0; bottom: 0; height: fit-content; max-width: none; margin: auto 0; padding: 12px 5px; transform: translateX(-50%); writing-mode: vertical-rl; white-space: normal; text-align: center; }
   /* what is said about the battle: under the top row, the battle's line with its rule ("Siege: take the Gate first") included */
   .battle-paused-tag, .battle-ability-banner, .battle-champion-banner { top: 78px; }
+  .battle-paused-tag.is-waiting { flex-direction: row; gap: var(--sp-3); padding: 6px 6px 6px 14px; }
   .battle-champion-banner { max-width: calc(100% - 144px); padding: 6px 16px; font-size: var(--fs-md); } /* clear of the powers beside it */
   .hd-skip.hd-skip { left: auto; right: 72px; bottom: calc(66px + var(--safe-bottom)); transform: none; } /* beside the powers: the middle may hold the battles' rows */
 

@@ -159,11 +159,12 @@ export function freeRect(viewW, viewH, { reserveCard = true, left = 0, right = v
  * stay readable (PLAN-PHASE23 23E). With nothing left to attack it is the whole realm.
  * `first`: a region that comes before the nearest one (the one a new realm's first hint points at: on a phone held sideways it lay under the HUD).
  * `near`: the region of the battle just fought; without one, the region won last.
+ * `next`: on coming back to a game, the region that can be taken most easily: it is in view before all others (PLAN-PHASE24 24H).
  * @returns {{minX:number,minY:number,maxX:number,maxY:number}}
  */
 export const HEX_MARGIN = 1.4; // world units: one hex plus the height of what stands on it
 
-export function realmFraming(state, world, camera, rect, { minReadable = 18, padding = 24, first = -1, near = -1, floor = 0 } = {}) {
+export function realmFraming(state, world, camera, rect, { minReadable = 18, padding = 24, first = -1, near = -1, next = -1, floor = 0 } = {}) {
   const owned = world.regions.filter((r) => state.owner[r.id] === PLAYER_FACTION);
   let b = unionBounds(owned.map((r) => r.bbox)) || world.regions[world.startRegion].bbox;
   const zoomFor = (bounds) => frameInRect(camera, bounds, rect, { padding, maxZoom: 1e9 }).zoom;
@@ -173,7 +174,7 @@ export function realmFraming(state, world, camera, rect, { minReadable = 18, pad
   const byDistance = () => {
     const cx = (b.minX + b.maxX) / 2;
     const cy = (b.minY + b.maxY) / 2;
-    const far = (id) => (id === first ? -1 : Math.hypot(world.regions[id].centroid.x - cx, world.regions[id].centroid.y - cy));
+    const far = (id) => (id === first || id === next ? -1 : Math.hypot(world.regions[id].centroid.x - cx, world.regions[id].centroid.y - cy));
     return frontier(state, world).sort((p, q) => far(p) - far(q));
   };
   let ids = byDistance();

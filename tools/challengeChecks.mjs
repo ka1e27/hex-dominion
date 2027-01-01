@@ -356,6 +356,8 @@ async function replaceResumeTwoTabs(open, BASE, ok, sleep, allErrors) {
     ok(await t.waitFor(hubUp, 5000), tag('the hub, mid-run'));
     if (!(await shown('.ch-scen-play[data-scenario="gatekeeper"]'))) await t.clickSel('.ch-tab[data-tab="scenarios"]');
     ok(await t.clickSel('.ch-scen-play[data-scenario="gatekeeper"]'), tag('a press on Play The Gatekeeper again'));
+    ok(await t.waitFor(() => { const m = document.querySelector('.is-over-hub'); return !!m && /Start over\?/.test(m.textContent) && m.getClientRects().length > 0; }, 4000), tag('it asks first (PLAN-PHASE24 24H)'));
+    ok(await t.clickSel('.is-over-hub button', 'Start anew'), tag('a press on Start anew'));
     ok(await t.waitFor(() => { const c = window.__hd.challenge.active && window.__hd.state.challenge; return !!c && c.id === 'gatekeeper' && c.activeSec < 1.5 && window.__hd.scene === 'world'; }, 10000), tag('a fresh run'));
     const r1 = await q(() => window.__hd.challenge.record.scenarios.gatekeeper || null);
     const s1 = ((await stored()) || { scenarios: {} }).scenarios.gatekeeper || null;
@@ -474,7 +476,7 @@ async function panelsInside(open, BASE, ok, sleep, allErrors) {
   /** The words of a panel as they are read (what is hidden is left out), after a press on its HUD button; closed again by its own ✕. */
   const panel = async (name, tab) => {
     const cls = { Realm: 'realm', 'War Council': 'council', Regions: 'regions' }[name];
-    ok(await t.clickText('.hud-btn', name), tag(`a press on ${name}`));
+    ok(await (name === 'Regions' ? t.clickSel('.hud-regions') : t.clickText('.hud-btn', name)), tag(`a press on ${name}`)); // (Regions says how far the continent is, "Regions3/8")
     ok(await t.waitFor((c) => { const e = document.querySelector(`.${c}-close`); return !!e && e.getClientRects().length > 0; }, 4000, cls), tag(`${name} is open`));
     if (tab) ok(await t.clickSel('.council-tab', tab), tag(`its tab ${tab}`));
     await sleep(300);

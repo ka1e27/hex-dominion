@@ -610,7 +610,10 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       const cmd = await c.page.eval(() => { const r = window.__hd.battles.list()[0]; return r ? r.commander : null; });
       ok(!!cmd, `robust 5: (control) a General commands it (${cmd})`);
       await sleep(600);
-      // Pause, then Retreat: the confirmation names the wound, and the retreat goes out at once
+      // it waits for its player (PLAN-PHASE24 24H): Resume, then Pause, then Retreat: the confirmation names the wound, and the retreat goes out at once
+      ok(await c.page.eval(() => window.__hd.battles.paused === true), 'robust 5: the resumed battle waits');
+      ok(await c.clickSel('.battle-resume'), 'robust 5: Resume');
+      ok(await c.waitFor(() => window.__hd.battles.paused === false, 3000), 'robust 5: it runs');
       ok(await c.clickSel('.battle-pause'), 'robust 5: Pause');
       ok(await c.waitFor(() => window.__hd.battles.paused === true, 3000), 'robust 5: (control) the battles are paused');
       await c.page.eval(() => { window.__hd.battle.stats.sent += 1; }); // (somebody has marched: before that it is called off, and costs nothing)

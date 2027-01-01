@@ -292,7 +292,9 @@
   100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
 }
 /* Collect stays in view: a long away report scrolls away under it (from edge to edge: no line of it peeps out below the button) */
-.welcome-foot { flex: none; align-self: stretch; position: sticky; bottom: 0; margin: -8px calc(-1 * var(--sp-5)) 0; padding: 8px var(--sp-5) var(--sp-5); background: linear-gradient(transparent, var(--panel-bg-solid) 8px); }
+.welcome-foot { flex: none; align-self: stretch; position: sticky; bottom: 0; margin: -8px calc(-1 * var(--sp-5)) 0; padding: 8px var(--sp-5) var(--sp-5); background: linear-gradient(transparent, var(--panel-bg-solid) 8px); display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.welcome-foot .btn { flex: 1 1 auto; width: auto; }
+.welcome-council[hidden] { display: none; }
 
 /* ============================== devpanel.js ================================= */
 .devpanel {

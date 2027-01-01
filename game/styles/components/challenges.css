@@ -11,6 +11,7 @@
 .ch-hub { background: var(--panel-bg-solid); }
 .ch-cost { color: var(--warn); }
 .ch-hub[hidden], .chr[hidden] { display: none; }
+.modal-backdrop.is-over-hub { z-index: calc(var(--z-modal) + 2); } /* a question the hub asks: it lay behind the hub */
 .ch-header { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .ch-title { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-lg); margin: 0 auto 0 0; color: var(--gold-bright); }
 .ch-streak { font-size: var(--fs-xs); font-weight: 800; color: var(--warn); }

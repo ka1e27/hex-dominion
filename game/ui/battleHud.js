@@ -51,6 +51,7 @@ const HOTKEYS = ['Q', 'W', 'E', 'R', 'T'];
  * @property {0.5|1|2|3} speed
  * @property {boolean} [slowBattles]  the speed button also offers 0.5x (Settings > Slow battles)
  * @property {boolean} paused
+ * @property {boolean} [waiting]     the game paused it, for its player was away: the pill says so and has a Resume button
  * @property {boolean} [auto]        the Auto toggle: while on, every send becomes a supply line (DESIGN 4.3)
  * @property {BattleHudPowerData[]} powers
  */
@@ -92,7 +93,10 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
   timerEl.setAttribute('role', 'timer');
   timerEl.setAttribute('aria-live', 'off');
   // "Paused" in words, not only the play icon (a battle also pauses itself while a dialog is open)
-  const pausedTag = h('div.battle-paused-tag', { hidden: true, role: 'status' }, icon('pause', 14), h('span', {}, 'Paused'));
+  const pausedWords = h('span.battle-paused-words', {}, 'Paused');
+  // the game paused, not the player (PLAN-PHASE24 24H): the way on stands beside the words, the small button in the corner had not been pressed
+  const resumeBtn = h('button.btn.btn-primary.battle-resume', { hidden: true, onClick: () => onPauseToggle?.(), 'aria-keyshortcuts': 'Space' }, icon('play', 14), h('span', {}, 'Resume'));
+  const pausedTag = h('div.battle-paused-tag', { hidden: true, role: 'status' }, h('span.battle-paused-line', {}, icon('pause', 14), pausedWords), resumeBtn);
 
   // --- top right: pause, speed, retreat -------------------------------------
   const pauseIcon = h('span.battle-pause-icon', {}, icon('pause', 18));
@@ -371,6 +375,11 @@ export function createBattleHud({ onSendFraction, onPower, onPauseToggle, onSpee
       setIcon(pauseIcon, lastPaused ? 'play' : 'pause', 18);
       setAttr(pauseBtn, 'aria-label', lastPaused ? 'Resume' : 'Pause');
       pausedTag.hidden = !lastPaused;
+    }
+    if (data.waiting != null && resumeBtn.hidden !== !data.waiting) {
+      resumeBtn.hidden = !data.waiting;
+      pausedTag.classList.toggle('is-waiting', data.waiting);
+      setText(pausedWords, data.waiting ? 'Paused while you were away' : 'Paused');
     }
 
     if (data.powersRule !== undefined) {

@@ -582,7 +582,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   open the card and put focus on its action, `+` `-` zoom, Shift+arrows pan; Escape from the card returns focus to the map. Every move is said through `announce` with the same sentence the
   Regions list uses (`app/regionsList.js regionSummary`). Enter and Space act only once the cursor has been used from the keyboard (a mouse player's Space does nothing new).
   The map follows the ring when it leaves what the bars and an open card leave free (`cardRoom.reveal`), and `setSelected` takes the cursor to every region whose card opens (17AJ).
-- **Regions list** (`ui/regionsPanel.js`, HUD button "Regions"): every revealed region as one button named by a sentence; frontier first (easiest first, walled-off last), then yours.
+- **Regions list** (`ui/regionsPanel.js`, HUD button "Regions"): every revealed region as one button named by a sentence; frontier first (easiest first, walled-off last), then the rivals' leaders, then yours (order since PLAN-PHASE24 24H).
   Choosing a row closes the panel and opens the card exactly like a map click. `world.js` keeps it fresh once a second while open. A row's room goes to its name first (17AK): the
   name's side gives way a million times faster than the status beside it (`flex-shrink`), but never below the width of the name; only then does the status take a second line.
 - Battle: arrows move a ring between settlements (`battle.js moveSiteCursor`), Enter selects/deselects one of yours or sends to another from the selection (or from the War Camp when nothing is
@@ -742,7 +742,8 @@ confirmation; phones get a two-column stats grid below 480 px. `tools/keepsakeCh
 - Owns every running battle: `state.battles` (BattleRun[]: `{ id, kind: 'attack'|'defense', regionId, battle, commander, auto, startedAt }` plus, for a defense,
   `fromRegionId, attackerFaction, raidId, first`). `main.js` calls `manager.tick(dt)` every frame BEFORE the scene, whatever scene is up, never behind the title.
   Each run has its own fixed stepper (interpolation: `alphaOf(id)`); speed and pause are global (`setSpeed`, `setPaused`), and any open dialog holds every
-  battle (`setDialogHold`, wired to `onDialogChange` in main.js).
+  battle (`setDialogHold`, wired to `onDialogChange` in main.js). `battleScene.waitForPlayer()` is the same pause, set by the game: main.js calls it BEFORE the battles' tick when more than `BATTLE_SCENE.awaySec` passed
+  without a frame, the scene itself when Continue opens a saved battle; `waiting` in the HUD's data shows the words and the Resume button, and the hints stay away meanwhile (PLAN-PHASE24 24H).
 - Per step and run: `beforeStep` (the view snapshots units and owners), the enemy `think()`, the steward for a run nobody watches or set to Auto
   (`battle/steward.js stewardDecide(battle, t, undefined, run.commander ? 'stalwart' : 'captain')`; its memo rides in `battle.steward`, so a resumed battle
   resumes its steward; `setStewardDecide(fn)` swaps it), `step()`, the crown tracker. Events go out per tick as `'events' (runId, events)`; the battle view plays
@@ -1146,7 +1147,7 @@ unchanged) and the realm's pair waits parked; `leaveSandbox` points back at the 
 **Modules.** `app/challengeMode.js` (boot graph, small): the entry, the run (play / resume / retry / leave), the loop (`tick` from main.js after the frontier:
 `tickChallenge` on active time, the same `isActive` as raids), the battle log (`'ended'` stashes the run, `'finished'` calls `recordChallengeBattle`,
 `'events'` -> `noteChallengeEvents`), the result, the record (`hexdominion.v2.record`) and the challenge save (`hexdominion.v2.challenge`, every 5 s and after
-each battle; removed when a run ends; the hub offers "Resume" for one left by a reload). `app/challengeKit.js` (lazy, `import()` ~2.5 s after boot in an idle
+each battle; removed when a run ends; the hub offers "Resume" for one left by a reload, and `playAsked` asks before a new run ends it; `waitingLine(raw)` reads that save for the title without loading the kit). `app/challengeKit.js` (lazy, `import()` ~2.5 s after boot in an idle
 moment, or on first use): re-exports the pure API and words it for the UI (`hubData`, `trackerData`, `resultData`, `starMarkText`); `ui/challengeHub.js`
 (tabs Daily / Scenarios / Calendar / Banners, a `watchDialog`), `ui/challengeResult.js` (time, crowns, attempts, streak, stars, the share line with Copy:
 `navigator.clipboard`, falling back to a selected textarea), `ui/goalTracker.js` (mounted in `ui.hud.tabsEl`, so the top lane already makes room; first of
@@ -1734,6 +1735,7 @@ The other way to a zoomed page is an iPhone's own: a touched field with letters 
 ## The map's home view, a press beside a panel, offers, and an attack called off (PLAN-PHASE23 23E)
 - **`realmFraming(…, { near, floor })`** (`scenes/worldLayers.js`): with `floor` (the zoom from which signs are drawn, `SIGN_ZOOM` in `render/labels.js`) a realm too wide for the screen is framed around `near`, else around the region won last. The map
   scene takes `near` from `payload.regionId`: whoever leads from a battle to the map passes `regionId` along with `cameraFromBattle`. Without `floor` the function frames as it always did.
+  `next` (24H): a region counted before all others; Continue passes `hintRegionId()`, the region the hint line names.
 - **A dialog's `beside`** (`ui/dialogs.js`): asked whenever the dialog comes to lie on top; it returns what a press beside it does, by its place, or null for nothing. An invisible sheet under the dialog takes those presses. The panels of the map scene
   get theirs from `besidePanel(key)` (main.js, null outside the map), which asks `hud.buttonAt(x, y)`. A new HUD button needs nothing more than its place in `buttonAt`.
 - **`tickEvents(…, { hold })`** (`meta/events.js`): while `hold` is true (a battle on the screen, and `EVENTS.afterBattleSec` after it) no offer comes up, and the time of one already there stands still.

@@ -163,7 +163,7 @@ export function createCouncil({ onBuy, onBuyMax, onBuyAll, onClose, beside } = {
     const levelEl = h('span.upgrade-card-level.pill', {}, '');
     const tagEl = h('span.upgrade-card-tag', { title: 'Raises your Army Power the most per gold right now' }, 'Best value');
     tagEl.hidden = true;
-    // only what changes, the shared words written once (effectDiff): "+0% → +7% War Camp and militia", "Send 50% from every settlement · 30s → 28.5s cooldown"
+    // only what changes, the shared words written once (effectDiff): "+0% → +7% camp and militia", "Send 50% from every settlement · 30s → 28.5s cooldown"
     const headEl = h('span.upgrade-card-head', {}, '');
     const currentEl = h('span.upgrade-card-current', {}, '');
     const nextEl = h('span.upgrade-card-next', {}, '');

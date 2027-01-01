@@ -1185,3 +1185,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - **A harder fight is worth it** (24F): Fair pays double, Hard three times, Deadly four times, and the card says so beside the chance, with the Boon such a win brings. Before, nothing told a player to fight anything but Easy regions.
   - **The end of a continent is told, and a lost fight ends** (24G): the map draws back and a card says the continent is yours and what founding gives; before, it ended in silence. A beaten player's last tower falls instead of standing for ever, a
     settlement the enemy cannot come to is explained, and three sentences that were not true are (the founding ceremony, the report after an absence, the "Found a Dynasty" hint that no longer came).
+  - **Coming back to the game** (24H): a battle waits for its player instead of running on, an unfinished Daily is not thrown away by one press, the Welcome card leads to the War Council, the bar says how much of the continent is yours, the map
+    opens where the next region can be had, and the Regions list begins with what can be attacked.

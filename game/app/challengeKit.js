@@ -82,7 +82,7 @@ export function dailyCard(record, today, resume) {
     bestText: scoreText(r && r.best), bestCrowns: r && r.best && Number.isInteger(r.best.rating) ? r.best.rating : null,
     firstText: r && r.first ? (r.first.met ? formatClock(r.first.sec) : 'not completed') : null, attempts: r ? r.attempts : 0,
     rewardText: claimed ? `Today’s reward is claimed: +${RECORD.rewardRenown} Renown went to your realm.` : `Complete it today: +${RECORD.rewardRenown} Renown for your realm (once a day).`,
-    resume, playLabel: r && r.attempts ? 'Play again' : 'Play',
+    resume, playLabel: resume ? 'Start over' : r && r.attempts ? 'Play again' : 'Play',
   };
 }
 

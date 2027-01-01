@@ -50,7 +50,7 @@ test('what the War Council says of Muster is what it does, to the War Camp and t
   const [camp0, militia0] = [camp(), held.map((id) => militiaScale(state, world, id))];
   for (const level of [1, 7, 30]) {
     state.upgrades.muster = level;
-    const [, share] = /^\+(\d+)% War Camp and militia$/.exec(UPGRADES.muster.effectText(level));
+    const [, share] = /^\+(\d+)% camp and militia$/.exec(UPGRADES.muster.effectText(level));
     const near = (x, what) => assert.ok(Math.abs(100 * (x - 1) - Number(share)) <= 0.5 + 1e-9, `level ${level}, ${what}: +${100 * (x - 1)} %, said ${share}`);
     near(camp() / camp0, 'the War Camp');
     held.forEach((id, i) => near(militiaScale(state, world, id) / militia0[i], world.regions[id].name));

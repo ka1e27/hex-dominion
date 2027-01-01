@@ -9,7 +9,7 @@ was changed, then it was measured again on worlds it had never seen.
 ## 24A. What Muster is good for
 Muster's troops are in the camp when a fight starts. An attack is decided by what an army makes and how strong each troop is, so a level of Muster wins +1.3 attacks in a hundred where Steel wins +7. In a defense its larger militia is as good as
 any other upgrade (+10 in a hundred with the Militia Captain). Making the camp fill faster was tried and did not change that. So Muster stays what it is, and says it:
-- the War Council: "More troops in your War Camp, and a bigger militia in every region you hold", "+N% War Camp and militia" (a test holds both to what the upgrade does);
+- the War Council: "More troops in your War Camp, and a bigger militia in every region you hold", "+N% camp and militia" (a test holds both to what the upgrade does);
 - after a lost attack the tip names Steel or Armour, after a lost defense Fortifications and Muster;
 - the coach no longer sends a player who cannot win on to Muster.
 
@@ -107,3 +107,19 @@ Two players of mine (the live version on a phone in short visits; the late first
 Checked by `app.continent.test.js`, `battle.endings.test.js`, `meta.frontier.test.js`, `ui.hints.test.js`, and in the browser by `--only=whole`, `panels` (`PANELS_ONLY=lessons`: the last settlement), `phase5` and `textaudit`.
 29 mutations of the rules were undone one at a time, each seen by its own test. Two stages of `--only=marks` had been stale since 24B: the Marshal, who leads a young realm, is rightly worth nothing against the Free Folk, and the stage's realm bordered
 nobody else. It now grows until a rival borders it.
+
+## 24H. Coming back to the game
+A phone game is played in short visits. Six things stood in the way of the next one:
+
+- **A battle went on, or went on at once.** Back from another app after a minute, the fight ran from the first frame, before anybody could see where the squads were; a saved battle opened by Continue did the same under a notice "Battle resumed".
+  Now it waits: "Paused while you were away", with a Resume button. From 5 s without a picture (`BATTLE_SCENE.awaySec`); a shorter look elsewhere costs nothing. No hint is shown while it waits.
+- **An unfinished Daily was easily thrown away.** In the hub "Play" was the gold button and "Resume" a grey one, and Play ended the run without a word. Resume is the gold button and comes first, Play is called "Start over", and it asks.
+  The title says it too: "Your Daily waits at 3:12".
+- **The gold of an absence had nowhere to go.** The Welcome card said "buys 14 upgrades" and its only button was Collect. From five upgrades on the gold button opens the War Council; Collect stands beside it. (The gold is paid either way.)
+- **Nothing on the map said how far the continent is.** The Regions button reads "18/28". The Dragon's Lair does not count, as it does not for founding.
+- **The map opened where nothing could be done.** On a wide realm the easiest next region was out of view on Continue: in 287 realms of 12 worlds it was in view 88 % of the time on an upright phone, 74 % sideways, 98 % on a desktop. Now always.
+- **The Regions list began with what a player can not choose.** On a phone the regions that can be attacked began 328 px down, under the rivals' leaders. They begin at 124 px now; leaders and your own regions follow.
+
+Checked by `meta.phase9.test.js`, `meta.phase11.test.js`, `ui.lowscreen.test.js` and a section of its own in the browser, `--only=back` (`tools/backChecks.mjs`, `BACK_ONLY=battle|low|desk|daily|scenario|welcome|map`).
+Left out on purpose: "1 region to your next dynasty" on the Welcome card, since the bar says it now.
+Also mended: Muster's longer words (24A) took a second line, and the War Council of a phone held sideways showed one upgrade fewer; "camp and militia" fits.

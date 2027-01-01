@@ -367,7 +367,11 @@
   text-transform: uppercase;
   pointer-events: none;
 }
-.battle-paused-tag[hidden] { display: none; }
+.battle-paused-tag[hidden], .battle-resume[hidden] { display: none; }
+.battle-paused-line { display: inline-flex; align-items: center; gap: 6px; }
+/* ... and a little card with the way on, where the game itself paused: nobody was there */
+.battle-paused-tag.is-waiting { flex-direction: column; gap: var(--sp-2); padding: 10px 14px 12px; border-radius: var(--panel-radius-sm); box-shadow: var(--panel-shadow); width: max-content; max-width: calc(100% - 16px); text-align: center; }
+.battle-resume { min-width: 128px; min-height: 44px; justify-content: center; }
 
 /* A narrow AND short window: the pill must keep its row UNDER the button cluster, not rise onto it */
 @media (max-height: 480px) and (max-width: 960px) {

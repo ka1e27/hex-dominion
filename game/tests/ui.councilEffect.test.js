@@ -5,7 +5,7 @@ import { effectDiff } from '../ui/council.js';
 
 test('effectDiff writes the shared words once', () => {
   assert.deepEqual(effectDiff('+0% troop growth', '+3% troop growth'), { head: '', cur: '+0%', next: '+3%', tail: 'troop growth' });
-  assert.deepEqual(effectDiff('+0% War Camp and militia', '+7% War Camp and militia'), { head: '', cur: '+0%', next: '+7%', tail: 'War Camp and militia' });
+  assert.deepEqual(effectDiff('+0% camp and militia', '+7% camp and militia'), { head: '', cur: '+0%', next: '+7%', tail: 'camp and militia' });
   assert.deepEqual(effectDiff('Send 50% from every settlement · 30s cooldown', 'Send 50% from every settlement · 28.5s cooldown'),
     { head: 'Send 50% from every settlement ·', cur: '30s', next: '28.5s', tail: 'cooldown' });
 });

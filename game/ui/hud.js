@@ -70,8 +70,11 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
   // The Regions button carries a dot when the Bounty Board (in the Regions panel) has news: a contract the player has not seen yet (PLAN-PHASE4 §4A)
   const regionsDot = h('span.hud-dot', { 'aria-hidden': 'true' });
   regionsDot.hidden = true;
+  // ... and how much of the continent is held, "18/28": how far it is to the next dynasty stood only in the Realm panel (PLAN-PHASE24 24H)
+  const landEl = h('span.hud-land.nums', { hidden: true });
+  let land = '';
   const regionsBtn = h('button.btn.btn-secondary.hud-btn.hud-regions', { onClick: () => onRegions?.(), 'aria-label': 'Regions list' },
-    icon('map', 18), h('span.hud-btn-label', {}, 'Regions'), regionsDot);
+    icon('map', 18), h('span.hud-btn-words', {}, h('span.hud-btn-label', {}, 'Regions'), landEl), regionsDot);
 
   // The Realm button carries one while the continent is whole: a dynasty can be founded there (PLAN-PHASE24 24G)
   const realmDot = h('span.hud-dot', { 'aria-hidden': 'true' });
@@ -254,9 +257,10 @@ export function createHud({ onCouncil, onRealm, onRegions, onSettings, onGeneral
     if (data.boardNews !== undefined) {
       const on = !!data.boardNews;
       if (regionsDot.hidden === on) regionsDot.hidden = !on;
-      const label = on ? 'Regions list: news on the Bounty Board' : 'Regions list';
-      if (regionsBtn.getAttribute('aria-label') !== label) regionsBtn.setAttribute('aria-label', label);
     }
+    if (data.land) { land = `${data.land.held} of ${data.land.of} yours`; landEl.hidden = false; setText(landEl, `${data.land.held}/${data.land.of}`); }
+    const list = `Regions list${land ? `, ${land}` : ''}${regionsDot.hidden ? '' : ': news on the Bounty Board'}`;
+    if (regionsBtn.getAttribute('aria-label') !== list) regionsBtn.setAttribute('aria-label', list);
     if (data.canFound !== undefined) {
       const on = !!data.canFound;
       if (realmDot.hidden === on) realmDot.hidden = !on;

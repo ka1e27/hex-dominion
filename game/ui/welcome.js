@@ -30,9 +30,9 @@ export function mergeWelcome(a, b) {
 }
 
 /**
- * @param {{ onCollect?: () => void }} [callbacks]
+ * @param {{ onCollect?: () => void, onCouncil?: () => void }} [callbacks] `onCouncil`: collected, and straight on to the War Council
  */
-export function createWelcome({ onCollect } = {}) {
+export function createWelcome({ onCollect, onCouncil } = {}) {
   const timeEl = h('span.welcome-time', {}, '');
   const goldEl = h('span.welcome-gold.nums', {}, '0');
   const burstEl = h('div.coin-burst', {});
@@ -40,6 +40,8 @@ export function createWelcome({ onCollect } = {}) {
   const collectBtn = h('button.btn.btn-primary.btn-block.welcome-collect', {
     onClick: () => { burst(); onCollect?.(); },
   }, icon('coin', 18), 'Collect');
+  // where the gold buys many upgrades at once the way to them is the first button (PLAN-PHASE24 24H): days of gold ended in a dot on a small button of the bar
+  const councilBtn = h('button.btn.btn-primary.btn-block.welcome-council', { hidden: true, onClick: () => { onCollect?.(); onCouncil?.(); } }, icon('scroll', 18), 'Open the War Council');
 
   // "Winterthorpe and 2 other regions prospered while you were away." (one line, not one celebration per region)
   const prosperedEl = h('p.welcome-prospered', {}, '');
@@ -68,7 +70,7 @@ export function createWelcome({ onCollect } = {}) {
     prosperedEl,
     awayEl,
     capEl,
-    h('div.welcome-foot', {}, collectBtn),
+    h('div.welcome-foot', {}, councilBtn, collectBtn),
   );
 
   // Escape collects (Collect is a celebration, not a gate); Collect takes focus
@@ -90,7 +92,7 @@ export function createWelcome({ onCollect } = {}) {
     }
   }
 
-  /** `buys`: how many levels of the War Council the treasury pays for now. @param {{ timeAwaySec: number, goldEarned: number, buys?: number, prospered?: {name: string}[], capped?: boolean, capHours?: number }} data */
+  /** `buys`: how many levels of the War Council the treasury pays for now; `council`: offer the way there. @param {{ timeAwaySec: number, goldEarned: number, buys?: number, council?: boolean, prospered?: {name: string}[], capped?: boolean, capHours?: number }} data */
   function update(data) {
     if (!data) return;
     if (data.timeAwaySec != null) timeEl.textContent = formatDurationWords(data.timeAwaySec);
@@ -103,6 +105,11 @@ export function createWelcome({ onCollect } = {}) {
     summaryEl.textContent = `You were away for ${timeEl.textContent}. Your realm earned ${goldEl.textContent} gold${capped ? ` (${capText})` : ''}.`;
     buysEl.hidden = !(data.buys > 0);
     buysEl.textContent = data.buys > 1 ? `Your gold buys up to ${data.buys} upgrades in the War Council.` : data.buys ? 'Your gold buys an upgrade in the War Council.' : '';
+    councilBtn.hidden = !data.council;
+    collectBtn.classList.toggle('btn-primary', !data.council);
+    collectBtn.classList.toggle('btn-secondary', !!data.council);
+    (data.council ? councilBtn : collectBtn).dataset.autofocus = '';
+    delete (data.council ? collectBtn : councilBtn).dataset.autofocus;
     capEl.hidden = !capped;
     if (!capEl.hidden) capEl.textContent = `Your treasury pays for up to ${Number(data.capHours.toFixed(1))} h away. Treasury upgrades raise it.`;
     awayEl.hidden = !data.away;

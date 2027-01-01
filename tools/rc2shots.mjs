@@ -122,7 +122,7 @@ async function run(variant) {
 
   // 6. the Regions list ------------------------------------------------------------------------------------------------------------------------------------
   await step('regions list', async () => {
-    await t.clickSel('button[aria-label="Regions list"]');
+    await t.clickSel('.hud-regions');
     await sleep(1000);
     await shot('regions-list');
     await t.clickSel('.regions-close');

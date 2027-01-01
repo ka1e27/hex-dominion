@@ -79,6 +79,7 @@ export const BATTLE_SCENE = Object.freeze({
   maxZoomDesktop: 70,
   maxZoomPhone: 50,
   minZoomFactor: 0.85,
+  awaySec: 5, // no picture for this long (another app, a locked phone): the battle waits for its player
 });
 
 export const VICTORY = Object.freeze({

@@ -69,7 +69,7 @@ export const UPGRADES = Object.freeze({
     id: 'muster', tab: 'army', name: 'Muster', icon: 'tent',
     desc: 'More troops in your War Camp, and a bigger militia in every region you hold.',
     ...UPGRADE_TUNING.muster,
-    effectText: (level) => `+${pct(UPGRADE_TUNING.muster.magnitude / PLAYER_BASE.campTroops, level)} War Camp and militia`, // (both: meta/militia.js militiaScale)
+    effectText: (level) => `+${pct(UPGRADE_TUNING.muster.magnitude / PLAYER_BASE.campTroops, level)} camp and militia`, // (both: meta/militia.js militiaScale)
   },
 
   // --- Realm ---------------------------------------------------------------

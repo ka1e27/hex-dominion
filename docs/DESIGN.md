@@ -353,6 +353,7 @@ Winning a region's battle awards up to three crowns:
   doubled, and a Boon"); the victory card names it again. Sabotage can turn Fair into Easy, and the pay with it, so its button says the new word ("Then Easy: about 5 in 6").
 - Returning after ≥ 60 s away shows a **Welcome back** card: time away, gold earned, and how many upgrades of the War Council
   the gold now buys. The War Council's button wears a dot from then on until it is opened (PLAN-PHASE21 21B).
+  From five upgrades on the card's gold button opens the War Council, Collect beside it (PLAN-PHASE24 24H).
   When the return lands in a battle (Continue resumes one), the card waits for the map, then shows once it is calm; an
   absence before the card is seen adds to it, a return to the tab while it waits included (PLAN-PHASE17 17I, 17J).
 
@@ -728,6 +729,9 @@ Everything is drawn procedurally on canvas: no image assets.
 - **The top of a battle:** its line (the region, the tug-of-war bar, the clock) is whole on every screen, and a twist or a boss has a row of its
   own under it. "Paused", an ability's name and a fallen champion come up under whatever stands there, never over it, in three lines at most on a
   phone held upright.
+- **A battle waits for its player** (PLAN-PHASE24 24H). After 5 s and more without a picture (another app, a locked phone), and when a saved battle is opened again, it stands still under "Paused while you were away" until Resume is pressed.
+  An unfinished challenge waits too: the title and the hub say so, Resume comes first, and a new run is asked about before it ends the old one.
+- **The Regions button says how far the continent is** ("18/28"; the Dragon's Lair does not count), and its list opens with the regions that can be attacked. Continue opens the map with the easiest of them in view (24H).
 - **What only says something takes no press:** a finger or a click on the words of a hint, on "Paused", on a battle's banner or on the reason of a refused send reaches the map
   under it. Only their buttons can be pressed.
 - **A battle begins with every settlement in view**, clear of the controls and of the other battles' rows. When a row comes up later (a raid

@@ -7,7 +7,7 @@ import { generateWorld } from '../world/generate.js';
 import { createGame, resetRegions } from '../meta/state.js';
 import { tickFrontier, ensureFrontier, firstRaidDueAt, sanitizeFrontier } from '../meta/frontier.js';
 import { FRONTIER } from '../config/frontier.js';
-import { BUY_ALL, UPGRADE_COST_RAMP, UPGRADE_COST_MULT, UPGRADE_TUNING, upgradeCostRamp } from '../config/meta.js';
+import { BUY_ALL, WELCOME_COUNCIL, UPGRADE_COST_RAMP, UPGRADE_COST_MULT, UPGRADE_TUNING, upgradeCostRamp } from '../config/meta.js';
 import { UPGRADES, upgradeCost } from '../meta/upgrades.js';
 import { regionsListData } from '../app/regionsList.js';
 import { difficulty } from '../meta/progression.js';
@@ -115,7 +115,7 @@ test('tools/campaign.mjs --policy=human: a human-paced first hour is determinist
 import { UNREST } from '../config/unrest.js';
 import { tickUnrest, calmUnrest, unrestInfo, unrestThin, sanitizeUnrest, ensureUnrest } from '../meta/unrest.js';
 import { attackableFrontier, conquer } from '../meta/progression.js';
-import { bestValueUpgrade, forSale, levelsInReach, offersBuyAll } from '../app/bestValue.js';
+import { bestValueUpgrade, forSale, levelsInReach, leadsToCouncil, offersBuyAll } from '../app/bestValue.js';
 import { createPacer, firstRaidReserved } from '../app/pacer.js';
 import { firstRaidPlannedAt } from '../meta/frontier.js';
 import { PACING } from '../config/pacing.js';
@@ -237,6 +237,13 @@ test('"Buy all" is offered from BUY_ALL.from levels in reach on, of what is sold
   state.gold = 1e6;
   assert.equal(offersBuyAll(state, world, { challenge: true }), true);
   assert.equal(offersBuyAll({ ...state, challenge: { mods: { incomeMult: 0 } } }, world), false, 'a pure battle sells nothing');
+});
+
+test('the Welcome card leads to the War Council when the gold buys several upgrades, not one or two, and not where nothing is for sale (PLAN-PHASE24 24H)', () => {
+  const state = createGame(7, generateWorld(7), 0);
+  assert.deepEqual([0, 1, WELCOME_COUNCIL.from - 1, WELCOME_COUNCIL.from, 200].map((n) => leadsToCouncil(state, n)), [false, false, false, true, true]);
+  assert.ok(WELCOME_COUNCIL.from > 2 && WELCOME_COUNCIL.from < BUY_ALL.from);
+  assert.equal(leadsToCouncil({ ...state, challenge: { mods: { incomeMult: 0 } } }, 200), false);
 });
 
 test('the pacer keeps a slot for the scheduled first raid: no other first appearance within firstRaidReserveSec of it', () => {

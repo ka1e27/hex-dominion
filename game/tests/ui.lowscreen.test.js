@@ -149,6 +149,8 @@ test('the map\'s home view keeps the signs that say how hard a region is, whatev
           const other = open.find((id) => !shown(id));
           if (other != null) { frame({ floor: SIGN_ZOOM, near: other }); assert.ok(shown(other), `${what}: the region of the battle just fought is in view`); }
         }
+        // coming back to the game: the region that can be taken most easily, wherever it lies (PLAN-PHASE24 24H)
+        for (const id of open) { const z = frame({ floor: SIGN_ZOOM, next: id }).zoom; assert.ok(shown(id) && z >= SIGN_ZOOM, `${what}: ${world.regions[id].name}, where the next battle is easiest, is in view with its sign (${z.toFixed(1)})`); }
         const next = open[(n * 5 + seed) % open.length];
         state.owner[next] = 0;
         state.conqueredAt[next] = 1000 * n;

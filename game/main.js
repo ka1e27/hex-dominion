@@ -75,7 +75,7 @@ import { dynastyStarText } from './app/perkInfo.js';
 import { FEATURES as MAP_FEATURES } from './config/features.js';
 import { FEATURES } from './app/features.js';
 import { PLAYER_OWNER } from './battle/owner.js';
-import { BOOT, WORLD_SCENE, TOASTS_DIGEST, HINT_PACE, MAP_REST } from './scenes/timing.js';
+import { BOOT, WORLD_SCENE, BATTLE_SCENE, TOASTS_DIGEST, HINT_PACE, MAP_REST } from './scenes/timing.js';
 
 import { loadFrom, exportCode, importCode, recordOfCode, SAVE_KEY } from './meta/save.js';
 import { offlineEarnings } from './meta/economy.js';
@@ -524,7 +524,7 @@ function boot() {
       onReroll: (slot) => worldScene.onReroll(slot),
       onClose: () => worldScene.onRegionsClose(), beside: besidePanel('regions'),
     }),
-    welcome: createWelcome({ onCollect: () => worldScene.onWelcomeCollect() }),
+    welcome: createWelcome({ onCollect: () => worldScene.onWelcomeCollect(), onCouncil: () => worldScene.onCouncilOpen() }),
     battleHud: createBattleHud({
       onSendFraction: (f) => battleScene.onSendFraction(f),
       onAuto: () => battleScene.onAuto(),
@@ -1671,6 +1671,7 @@ function boot() {
       // Idle income is wall-clock; a gap of more than 2 s is an absence.
       const unpaidSec = paid.take();
       const settled = unpaidSec > 2 && settleAbsence(unpaidSec);
+      if (unpaidSec > BATTLE_SCENE.awaySec && sceneManager.name === 'battle') battleScene.waitForPlayer(); // (before the battles' tick below)
       // A challenge earns on its own clock instead, second for second (PLAN-PHASE17 17I): with a dialog open or the battles paused its clock
       // stood still and its gold kept coming, so Kingmaker scored the wait. It earns nothing offline either (settleAbsence).
       const incomeSec = container.inSandbox ? (services.challenge.clockRunning() ? dt : 0) : settled ? 0 : Math.min(2, unpaidSec);

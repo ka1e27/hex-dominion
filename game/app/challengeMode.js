@@ -18,6 +18,16 @@ export function localToday(d = new Date()) {
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
 
+const clockOf = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
+/** A stored, unfinished run as the title tells it, before the kit has loaded: "Your Daily waits at 3:12". '' where there is none (PLAN-PHASE24 24H). */
+export function waitingLine(raw) {
+  try {
+    const c = JSON.parse(raw).challenge;
+    return c && !c.done && c.activeSec >= 1 ? `Your ${c.kind === 'daily' ? 'Daily' : 'scenario'} waits at ${clockOf(c.activeSec)}` : '';
+  } catch { return ''; }
+}
+
 /** The chosen banner of a stored record, read before the kit has loaded (so the first frame already flies it). Plain on anything doubtful. */
 export function bannerOfRaw(raw) {
   try {
@@ -65,8 +75,8 @@ export function createChallengeMode(deps) {
         if (fresh.length) { saveRecord(); toastBanners(fresh); }
         views = {
           hub: kit.createChallengeHub({
-            onPlayDaily: () => play('daily', today()), onResume: () => resume(), onPlayScenario: (id) => play('scenario', id),
-            onPractice: (date) => play('daily', date), onBanner: (id) => chooseBanner(id), onClose: () => {},
+            onPlayDaily: () => playAsked('daily', today()), onResume: () => resume(), onPlayScenario: (id) => playAsked('scenario', id),
+            onPractice: (date) => playAsked('daily', date), onBanner: (id) => chooseBanner(id), onClose: () => {},
           }),
           result: kit.createChallengeResult({ onRetry: () => retry(), onBack: () => leave() }),
           tracker: kit.createGoalTracker({ onLeave: () => confirmLeave() }),
@@ -149,7 +159,8 @@ export function createChallengeMode(deps) {
     if (!pair || !pair.state.challenge || pair.state.challenge.done) return null;
     const c = pair.state.challenge;
     const spec = kit.challengeSpecOf(pair.state);
-    return { kind: c.kind, key: c.kind === 'daily' ? c.date : c.id, pair, label: `Resume ${spec ? spec.name : 'the challenge'} (${Math.floor(c.activeSec / 60)}:${String(Math.floor(c.activeSec % 60)).padStart(2, '0')})` };
+    const name = spec ? spec.name : 'the challenge';
+    return { kind: c.kind, key: c.kind === 'daily' ? c.date : c.id, pair, name, label: `Resume ${name} (${clockOf(c.activeSec)})` };
   }
 
   async function openHub(tab) {
@@ -182,6 +193,24 @@ export function createChallengeMode(deps) {
   }
 
   function specOf(kind, key) { return kind === 'daily' ? kit.dailySpec(key) : kit.scenarioSpec(key); }
+
+  /** Play from the hub: a run that is not over ends with it and counts as a try, so the player is asked first (PLAN-PHASE24 24H: "Play" was the gold button beside a grey "Resume"). */
+  function playAsked(kind, key) {
+    const s = active() ? null : savedRun();
+    const c = s ? s.pair.state.challenge : active() && !run.recorded ? container.get().state.challenge : null;
+    if (!c || c.done || !(c.activeSec >= 1)) { play(kind, key); return; }
+    const name = s ? s.name : kit.challengeSpecOf(container.get().state).name;
+    const modal = createModal({
+      title: c.kind === kind && (kind === 'daily' ? c.date : c.id) === key ? 'Start over?' : 'Start another run?',
+      body: s ? `Your run of ${name} waits at ${clockOf(c.activeSec)}. A new run ends it, and it counts as a try.` : `You are ${clockOf(c.activeSec)} into ${name}. A new run ends it, and it counts as a try.`,
+      actions: [
+        { label: 'Start anew', variant: 'secondary', onClick: () => { modal.destroy(); play(kind, key); } },
+        { label: s ? 'Resume' : 'Keep playing', variant: 'primary', onClick: () => { modal.destroy(); if (s) resume(); else views.hub.close(); } },
+      ],
+    }, { onDismiss: () => modal.destroy() });
+    modal.el.classList.add('is-over-hub');
+    document.body.appendChild(modal.el);
+  }
 
   async function play(kind, key) {
     await loadKit();
@@ -400,6 +429,7 @@ export function createChallengeMode(deps) {
   }
 
   return {
+    waitingLine: () => waitingLine(read(CHALLENGE_MODE.saveKey)),
     loadKit, preload, openHub, play, resume, retry, leave, confirmLeave, tick, clockRunning, afterLoss, unlocked, chooseBanner, recordForCode, takeRecord,
     get active() { return active(); },
     get kit() { return kit; },

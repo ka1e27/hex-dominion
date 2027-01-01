@@ -12,7 +12,7 @@ import { UPGRADES, levelOf, levelsWithin, upgradeCost } from '../meta/upgrades.j
 import { edictMods } from '../meta/edicts.js';
 import { difficulty, frontier } from '../meta/progression.js';
 import { incomePerSec, paysGold } from '../meta/economy.js';
-import { BEST_VALUE, BUY_ALL } from '../config/meta.js';
+import { BEST_VALUE, BUY_ALL, WELCOME_COUNCIL } from '../config/meta.js';
 
 /** Mean Army Power (the region card's "Your power") over the given regions. */
 export function meanArmyPower(state, world, regionIds) {
@@ -66,6 +66,9 @@ export function forSale(state, { challenge = false } = {}) {
  * @param {{ challenge?: boolean }} [where]
  */
 export const levelsInReach = (state, world, where) => (frontier(state, world).length ? levelsWithin(state, forSale(state, where)) : 0);
+
+/** Whether the Welcome-back card leads on to the War Council, `buys` levels being in reach (PLAN-PHASE24 24H). */
+export const leadsToCouncil = (state, buys) => paysGold(state) && buys >= WELCOME_COUNCIL.from;
 
 /** Whether the War Council, opened now, offers to buy all of it with one press (21E). Not where no gold is paid: there nothing is for sale. */
 export const offersBuyAll = (state, world, where) => paysGold(state) && levelsInReach(state, world, where) >= BUY_ALL.from;

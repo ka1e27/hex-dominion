@@ -118,7 +118,7 @@ export function createTitleScene(services) {
     ui.title.el.hidden = false;
     const hasSave = services.hasSaveOnDisk();
     // PLAN-PHASE13 §13B: the lasting Crown ("Crowned in Year N") once the Throne of Ages has fallen in the saved realm
-    ui.title.update({ hasSave, version, bringRealm: services.ownStore && !hasSave, challenges: !!services.challenge && services.challenge.unlocked(), crown: hasSave && services.crown ? services.crown.title() : null });
+    ui.title.update({ hasSave, version, bringRealm: services.ownStore && !hasSave, challenges: !!services.challenge && services.challenge.unlocked(), waits: services.challenge ? services.challenge.waitingLine() : '', crown: hasSave && services.crown ? services.crown.title() : null });
   }
 
   function exit() {
