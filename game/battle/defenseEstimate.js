@@ -14,50 +14,54 @@ import { FRONTIER } from '../config/frontier.js';
 import { ownerStats, siteDefence, PLAYER_OWNER } from './combat.js';
 
 /**
+ * What a raid's two sides are made of, each in what it is worth in a fight (troops x attack x defence): what defenseStrengths weighs, and the tool that fits
+ * its numbers on real raids (tools/raidAudit.mjs) weighs anew.
  * @param {object} arena a defense Arena (buildDefenseArena)
  * @param {object} player PlayerStats
  * @param {object} enemy EnemyStats of the war band
- * @returns {{ yours:number, theirs:number, ratio:number, yoursTroops:number, theirsTroops:number }}
+ * @returns {{ siege:number, keep:number, others:number, keepMakes:number, othersMake:number, volleys:number, camp:number, campMakes:number, next:number, nextMakes:number,
+ *   champion:number, yoursTroops:number, theirsTroops:number }} `...makes`: what the sites make a second; `volleys`: what every tower's arrows kill a second
  */
-export function defenseStrengths(arena, player, enemy) {
-  const cfg = FRONTIER.estimate;
-  const siege = arena.siegeSec ?? 120;
-  const pUnit = player.atk * player.def;
+export function defenseParts(arena, player, enemy) {
   const foe = arena.enemyFaction;
   const eStats = ownerStats(foe, player, foe, enemy);
+  const unit = player.atk * player.def;
   const eUnit = eStats.atk * eStats.def;
-  let yours = 0;
-  let theirs = 0;
-  let yoursTroops = 0;
-  let theirsTroops = 0;
+  const out = { siege: arena.siegeSec ?? 120, keep: 0, others: 0, keepMakes: 0, othersMake: 0, volleys: 0, camp: 0, campMakes: 0, next: 0, nextMakes: 0, champion: 0, yoursTroops: 0, theirsTroops: 0 };
   for (const s of arena.sites) {
     const type = SITE_TYPES[s.type];
     if (!type) continue;
     if (s.owner === PLAYER_OWNER) {
-      const cap = (type.cap + (player.capBonus || 0)) * (s.pCapMult ?? 1);
-      const grown = Math.min(Math.max(cap, s.troops), s.troops + type.growth * (player.growth ?? 1) * Math.min(siege, cfg.horizonSec));
-      let v = grown * siteDefence(s) * pUnit;
-      if (s.id === arena.keepSite) v *= cfg.keepWeight;
-      yours += v;
-      yoursTroops += s.troops;
-      if (s.type === 'tower') {
-        const volley = s.volleySec ?? type.volleySec;
-        yours += (siege / volley) * (s.volleyKills ?? type.volleyKills ?? 1) * player.atk * eUnit * cfg.towerWeight;
-      }
+      const worth = siteDefence(s) * unit;
+      const keep = s.id === arena.keepSite;
+      out[keep ? 'keep' : 'others'] += s.troops * worth;
+      out[keep ? 'keepMakes' : 'othersMake'] += type.growth * (player.growth ?? 1) * worth;
+      out.yoursTroops += s.troops;
+      if (s.type === 'tower') out.volleys += (s.volleyKills ?? type.volleyKills ?? 1) / (s.volleySec ?? type.volleySec) * player.atk * eUnit;
     } else if (s.owner === foe) {
-      const growth = type.growth * (eStats.growth ?? 1);
-      if (s.type === 'camp') theirs += (s.troops + growth * siege * cfg.campGrowthWeight) * eUnit;
-      else theirs += (s.troops + growth * siege * cfg.campGrowthWeight) * eUnit * cfg.haloWeight;
-      theirsTroops += s.troops;
+      const camp = s.type === 'camp';
+      out[camp ? 'camp' : 'next'] += s.troops * eUnit;
+      out[camp ? 'campMakes' : 'nextMakes'] += type.growth * (eStats.growth ?? 1) * eUnit;
+      out.theirsTroops += s.troops;
     }
   }
   // a Vendetta's Champion (PLAN-PHASE4 §4D): its troops at their power, like the camp's
   if (arena.champion) {
-    theirs += arena.champion.troops * (arena.champion.power ?? 1) * eUnit;
-    theirsTroops += arena.champion.troops;
+    out.champion = arena.champion.troops * (arena.champion.power ?? 1) * eUnit;
+    out.theirsTroops += arena.champion.troops;
   }
-  const ratio = theirs > 0 ? yours / theirs : Infinity;
-  return { yours, theirs, ratio, yoursTroops, theirsTroops };
+  return out;
+}
+
+/**
+ * The same, weighed (FRONTIER.estimate).
+ * @returns {{ yours:number, theirs:number, ratio:number, yoursTroops:number, theirsTroops:number }}
+ */
+export function defenseStrengths(arena, player, enemy, cfg = FRONTIER.estimate) {
+  const p = defenseParts(arena, player, enemy);
+  const yours = p.keep * cfg.keepWeight + p.others + p.volleys * p.siege * cfg.towerWeight;
+  const theirs = p.camp + p.campMakes * p.siege * cfg.campGrowthWeight + (p.next + p.nextMakes * p.siege * cfg.campGrowthWeight) * cfg.haloWeight + p.champion;
+  return { yours, theirs, ratio: theirs > 0 ? yours / theirs : Infinity, yoursTroops: p.yoursTroops, theirsTroops: p.theirsTroops };
 }
 
 /**

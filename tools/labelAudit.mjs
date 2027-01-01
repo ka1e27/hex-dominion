@@ -11,6 +11,7 @@
 //
 //   node tools/labelAudit.mjs --seeds=1-12 [--jobs=12] [--probeEvery=2] [--out=rows.json]   plays dyn (D1-D6, D7, the Crown) and asc (D3-D4
 //        at A0/A5/A10 forked after D2; --plans=dyn,asc,crown adds the Crown at the first founding that offers it) for both policies, in parallel worker processes, then prints the report
+//   --shake: every probed region is fought once more with an army moved at random, and the rows say what both sides were made of: what labelFit.mjs --army fits the strength formula on
 //   node tools/labelAudit.mjs --report rows.json [more.json] [--src=probe|chosen|all] [--min=30]
 //   node tools/labelAudit.mjs --worker --seed=S --plan=dyn|asc|crown --policy=bot|human --out=f.json        (one job; used by the parent)
 import { writeFileSync, readFileSync, mkdtempSync } from 'node:fs';
@@ -19,7 +20,13 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runDynasties, foundNext, hooks } from './campaign.mjs';
-import { difficulty, attackableFrontier, playerBattleStats, enemyBattleStats } from '../game/meta/progression.js';
+import { difficulty, attackableFrontier, playerBattleStats, enemyBattleStats, armyParts, regionParts, isScoutedOrFree } from '../game/meta/progression.js';
+import { occupationOf } from '../game/meta/frontierState.js';
+import { fortEffects } from '../game/meta/fortsEffects.js';
+import { ensureGenerals, skillIds } from '../game/meta/generalsState.js';
+import { GENERALS } from '../game/config/generals.js';
+import { UPGRADES, levelOf } from '../game/meta/upgrades.js';
+import { createRng, hash32 } from '../game/core/rng.js';
 import { freeGenerals, bestFreeGeneral } from '../game/meta/generals.js';
 import { attackArenaOpts } from '../game/meta/frontier.js';
 import { buildArena } from '../game/battle/arena.js';
@@ -79,18 +86,69 @@ function sliceOf(state, world, region, personality) {
   };
 }
 
-/** Probe rows from one state: every attackable frontier region without a surrender, fought once. */
-export function probeState(liveState, world, nowMs, human, meta = {}) {
-  const state = structuredClone(liveState);
+const SHAKE = { army: 5, powers: 4, drop: 0.15, unlock: 3, boon: 0.5, captain: 0.25 };
+/**
+ * The state with its army moved at random (PLAN-PHASE24). In a campaign everything rises together, so real armies cannot tell what each part of them is worth;
+ * shaken ones can. Every level of the army's upgrades moves by up to SHAKE.army, every power's by up to SHAKE.powers; a power is lost this often (`drop`), and one not
+ * bought yet comes at up to level `unlock`; every Boon and Relic stays with the chance `boon`. The same state, region and world give the same army.
+ */
+export function shakenState(state, world, regionId) {
+  const rng = shakeRng(state, world, regionId);
+  const upgrades = { ...state.upgrades };
+  for (const u of Object.values(UPGRADES)) {
+    if (u.tab !== 'army' && u.tab !== 'powers') continue;
+    const by = u.tab === 'army' ? SHAKE.army : SHAKE.powers;
+    const was = levelOf(state, u.id);
+    let level = was > 0 || u.tab === 'army' ? Math.max(u.tab === 'army' ? 0 : 1, was + rng.int(-by, by)) : rng.int(0, SHAKE.unlock);
+    if (u.tab === 'powers' && u.id !== 'rally' && rng.chance(SHAKE.drop)) level = 0;
+    upgrades[u.id] = Math.min(level, u.max ?? level);
+  }
+  const out = { ...state, upgrades };
+  if (state.boons2) out.boons2 = { ...state.boons2, owned: state.boons2.owned.filter(() => rng.chance(SHAKE.boon)) };
+  if (state.relics) out.relics = { ...state.relics, owned: state.relics.owned.filter(() => rng.chance(SHAKE.boon)) };
+  return out;
+}
+const shakeRng = (state, world, regionId) => createRng(hash32(world.seed, state.dynasty.level, state.owner.filter((f) => f === PLAYER_FACTION).length, regionId));
+
+/** Somebody else commands: the Militia Captain this often (`captain`), else any General of the roster, at any level, with one of each pair of skills it has by then. */
+function shakenCommander(state, world, regionId) {
+  const rng = shakeRng(state, world, regionId).fork('commander');
+  const roster = ensureGenerals(state).roster;
+  if (rng.chance(SHAKE.captain) || !roster.length) return null;
+  const g = rng.pick(roster);
+  g.level = rng.int(1, GENERALS.maxLevel);
+  g.skills = GENERALS.skillLevels.filter((l) => g.level >= l).map(() => rng.int(0, 1));
+  return g;
+}
+
+/**
+ * Probe rows from one state: every attackable frontier region without a surrender, fought once; with `shake` once more with a shaken army (those rows are
+ * `shaken`). Then the rows also say what both sides were made of, so that labelFit.mjs can weigh the parts anew: `army` (battle/armyPower.js), `foe`
+ * (progression.js regionParts and the tiles of approach), `led` by [kind, level, skills] and the `boons` and Relics.
+ */
+export function probeState(liveState, world, nowMs, human, meta = {}, shake = false) {
+  const real = structuredClone(liveState);
   const rows = [];
-  for (const id of attackableFrontier(state, world)) {
-    const g = commanderFor(state, world, id, nowMs);
-    const d = difficulty(state, world, id, g ? { commander: g } : {});
-    if (d.surrender) continue;
-    let won;
-    try { won = probeFight(state, world, id, g, human); } catch { continue; } // a border the arena cannot build (campaign.mjs does the same)
-    const enemy = enemyBattleStats(world, state, id);
-    rows.push({ src: 'probe', ...meta, ...sliceOf(state, world, world.regions[id], enemy.personality), label: d.label, ratio: d.ratio, rawRatio: d.rawRatio, promised: d.winChance, won });
+  for (const id of attackableFrontier(real, world)) {
+    for (const shaken of shake ? [false, true] : [false]) {
+      const state = shaken ? structuredClone(shakenState(real, world, id)) : real;
+      const g = shaken ? shakenCommander(state, world, id) : commanderFor(state, world, id, nowMs);
+      const d = difficulty(state, world, id, g ? { commander: g } : {});
+      if (d.surrender) continue;
+      let won;
+      try { won = probeFight(state, world, id, g, human); } catch { continue; } // a border the arena cannot build (campaign.mjs does the same)
+      const enemy = enemyBattleStats(world, state, id);
+      const region = world.regions[id];
+      const row = { src: shaken ? 'shaken' : 'probe', ...meta, ...sliceOf(state, world, region, enemy.personality), label: d.label, ratio: d.ratio, rawRatio: d.rawRatio, promised: d.winChance, won };
+      if (shake) {
+        const occ = occupationOf(state, id);
+        row.army = armyParts(state, world, region, playerBattleStats(state, world, id));
+        row.foe = { ...regionParts(world, region, enemy, occ && occ.forts && occ.forts.length ? fortEffects(occ.forts) : null, isScoutedOrFree(state, world, id)), approach: d.approach, strength: d.rawStrength };
+        row.led = g ? [g.kind, g.level, skillIds(g)] : null;
+        row.boons = [...(state.boons2?.owned || []), ...(state.relics?.owned || [])].map((x) => x.id ?? x);
+      }
+      rows.push(row);
+    }
   }
   return rows;
 }
@@ -110,7 +168,7 @@ function chosenRows(r, meta) {
  * the Crown, then the Crown. `policy` 'bot' or 'human'. Probes every
  * `probeEvery`-th conquest (0: none). Returns the rows.
  */
-export function auditJob({ seed, plan = 'dyn', policy = 'bot', probeEvery = 2, maxD = 6, levels = [0, 5, 10], ascTo = 4, flags = {} }) {
+export function auditJob({ seed, plan = 'dyn', policy = 'bot', probeEvery = 2, maxD = 6, levels = [0, 5, 10], ascTo = 4, flags = {}, shake = false }) {
   const human = policy === 'human';
   const f = { ...flags, ...(human ? { policy: 'human' } : {}) };
   const rows = [];
@@ -119,7 +177,7 @@ export function auditJob({ seed, plan = 'dyn', policy = 'bot', probeEvery = 2, m
   hooks.onConquest = probeEvery > 0 ? (state, world, row) => {
     k += 1;
     if (k % probeEvery) return;
-    rows.push(...probeState(state, world, (row.wallSec || 0) * 1000, human, { seed, policy, tag }));
+    rows.push(...probeState(state, world, (row.wallSec || 0) * 1000, human, { seed, policy, tag }, shake));
   } : null;
   /** Notes a dynasty that got stuck: the ones after it are never played (runJobs says so). */
   const stuck = (rs, t, from = 1) => { const i = rs.findIndex((r) => r.stallReason); if (i >= 0) rows.push({ src: 'stalled', tag: t, d: from + i, why: rs[i].stallReason }); return i >= 0; };
@@ -157,7 +215,7 @@ export function auditJob({ seed, plan = 'dyn', policy = 'bot', probeEvery = 2, m
         hooks.onConquest = probeEvery > 0 ? (state, world, row) => {
           k += 1;
           if (k % probeEvery) return;
-          rows.push(...probeState(state, world, (row.wallSec || 0) * 1000, human, { seed, policy, tag: `A${L}` }));
+          rows.push(...probeState(state, world, (row.wallSec || 0) * 1000, human, { seed, policy, tag: `A${L}` }, shake));
         } : null;
         const ff = { ...f, ascensionForce: L };
         const carry = foundNext(base[1], seed, 2, ff, structuredClone(base[1].endState));
@@ -275,7 +333,7 @@ const range = (s) => String(s).split(',').flatMap((p) => (p.includes('-') ? (([a
  * row. `log` gets one line per finished job, `fail` one per campaign that crashed or got stuck: the dynasties after that were never played, so
  * their fights are missing. Used by the CLI and by the fast audit test (game/tests/_labelAuditFast.js).
  */
-export function runJobs(list, { jobs = 12, probeEvery = 2, log = null, fail = () => {} } = {}) {
+export function runJobs(list, { jobs = 12, probeEvery = 2, shake = false, log = null, fail = () => {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'labelaudit-'));
   const self = fileURLToPath(import.meta.url);
   const all = [];
@@ -287,6 +345,7 @@ export function runJobs(list, { jobs = 12, probeEvery = 2, log = null, fail = ()
     const out = join(dir, `${j.plan}-${j.policy}-${j.seed}-${next}.json`);
     const argv = [self, '--worker', `--seed=${j.seed}`, `--plan=${j.plan}`, `--policy=${j.policy}`, `--probeEvery=${j.probeEvery ?? probeEvery}`, `--out=${out}`];
     if (j.maxD) argv.push(`--maxD=${j.maxD}`);
+    if (shake) argv.push('--shake');
     return new Promise((res) => {
       const p = spawn(process.execPath, argv, { stdio: ['ignore', 'ignore', 'inherit'] });
       p.on('exit', (code) => {
@@ -314,7 +373,7 @@ async function main() {
   const min = Number(args.min || 30);
   const pick = (rows) => (args.src === 'all' ? rows : rows.filter((r) => r.src === (args.src || 'probe')));
   if (args.worker) {
-    const rows = auditJob({ seed: Number(args.seed), plan: args.plan, policy: args.policy, probeEvery: Number(args.probeEvery ?? 2), maxD: Number(args.maxD || 6) });
+    const rows = auditJob({ seed: Number(args.seed), plan: args.plan, policy: args.policy, probeEvery: Number(args.probeEvery ?? 2), maxD: Number(args.maxD || 6), shake: !!args.shake });
     writeFileSync(args.out, JSON.stringify(rows));
     return;
   }
@@ -328,7 +387,7 @@ async function main() {
   const list = [];
   for (const seed of seeds) for (const policy of ['bot', 'human']) for (const plan of String(args.plans || 'dyn,asc').split(',')) list.push({ seed, policy, plan });
   const failed = [];
-  const all = await runJobs(list, { jobs: Number(args.jobs || 12), probeEvery: Number(args.probeEvery ?? 2), log: (l) => console.log(l), fail: (why) => failed.push(why) });
+  const all = await runJobs(list, { jobs: Number(args.jobs || 12), probeEvery: Number(args.probeEvery ?? 2), shake: !!args.shake, log: (l) => console.log(l), fail: (why) => failed.push(why) });
   if (args.out) writeFileSync(args.out, JSON.stringify(all));
   printTable(pick(all), { min, title: `(${args.src || 'probe'})` });
   console.log(pairsLine(pick(all)));

@@ -11,17 +11,7 @@ import { SITE_TYPES } from '../config/battle.js';
 import { DIFFICULTY } from '../config/meta.js';
 import { FEATURES } from '../config/features.js';
 import { ownerStats, PLAYER_OWNER } from './combat.js';
-
-const POWER_IDS = ['rally', 'firestorm', 'bulwark', 'march', 'levy'];
-
-function powerUnits(player) {
-  let n = 0;
-  for (const id of POWER_IDS) {
-    const level = player.powers ? player.powers[id] : 0;
-    if (level > 0) n += (DIFFICULTY.powerWeight[id] ?? 1) * (1 + DIFFICULTY.powerLevelWeight * (level - 1));
-  }
-  return n;
-}
+import { armyPower } from './armyPower.js';
 
 /**
  * @param {object} arena Arena (pre-battle; ARCHITECTURE §6).
@@ -30,13 +20,12 @@ function powerUnits(player) {
  * @returns {{power:number, strength:number, ratio:number}}
  */
 export function estimateDifficulty(arena, player, enemy) {
-  let troops = 0;
+  const parts = { camp: 0, support: 0, makes: 0, sites: 0, atk: player.atk, def: player.def, growth: player.growth, speed: player.speed, powers: player.powers || {}, blocked: arena.twist === 'holy' }; // Holy Ground: no powers
   let strength = 0;
   for (const site of arena.sites) {
     if (site.owner === PLAYER_OWNER) {
-      // The camp counts in full; border sites at their garrison x supportWeight (they also keep
-      // producing troops through the fight).
-      troops += site.type === 'camp' ? site.troops : DIFFICULTY.supportWeight * site.troops;
+      parts[site.type === 'camp' ? 'camp' : 'support'] += site.troops;
+      if (site.type !== 'camp') { parts.makes += SITE_TYPES[site.type].growth; parts.sites += 1; }
       continue;
     }
     const cfg = SITE_TYPES[site.type];
@@ -47,8 +36,7 @@ export function estimateDifficulty(arena, player, enemy) {
   // A varied map (DESIGN §10.13): the Dragon's health, and the measured factor of the arena's type and twist
   if (arena.dragon) strength += arena.dragon.hp * FEATURES.difficulty.dragonHpWeight;
   strength *= (arena.twist ? FEATURES.difficulty[arena.twist] ?? 1 : 1) * (arena.type ? FEATURES.difficulty[arena.type] ?? 1 : 1);
-  const power = troops * player.atk * player.def * Math.pow(player.growth, DIFFICULTY.growthExp)
-    * (1 + DIFFICULTY.powerBonusPerUnlocked * (arena.twist === 'holy' ? 0 : powerUnits(player))); // Holy Ground: no powers
+  const power = armyPower(parts);
   const strip = (arena.marches || []).filter((m) => m.approach).reduce((n, m) => n + m.tiles.length, 0);
   strength *= DIFFICULTY.strengthScale * (DIFFICULTY.personality[enemy.personality] ?? 1) * (1 + DIFFICULTY.approachPerTile * strip);
   // PLAN-PHASE12: the Tide Fortress, and the share of the target's own tiles that are fords (the meta card's rule, progression.js)

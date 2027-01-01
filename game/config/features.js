@@ -37,7 +37,14 @@ export const FEATURES = Object.freeze({
   // Holy Ground takes the player's powers away, most of a late army's worth on the card: its garrisons and settlement caps shrink by
   // garrison / (1 + the card's power bonus) so it changes how the fight plays, not how hard it is (with a flat x0.6 a late Holy
   // region still read Hard for three hours on seed 7). floor: never below this share
-  holy: Object.freeze({ garrison: 0.8, floor: 0.08 }),
+  holy: Object.freeze({
+    garrison: 0.8, floor: 0.08,
+    // what the powers count for here: a rule of these fights, apart from the card's own weights (config/meta.js DIFFICULTY), which follow every new measurement
+    powers: Object.freeze({
+      powerBonusPerUnlocked: 0.08, powerLevelWeight: 0.163,
+      powerWeight: Object.freeze({ rally: 1, firestorm: 1.51, bulwark: 0.72, march: 0.55, levy: 4.23 }),
+    }),
+  }),
 
   // --- The Dragon (game/battle/dragon.js) -------------------------------------------------------------------------------------
   dragon: Object.freeze({
