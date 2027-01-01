@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { playerBattleStats, conquer, foundDynasty, difficulty } from '../meta/progression.js';
+import { playerBattleStats, conquer, foundDynasty, difficulty, conquestBounty, sendCommander } from '../meta/progression.js';
 import { hasSeafront } from '../world/archipelago.js';
 import {
   ensureGenerals, generalById, recruitChampion, addXp, xpToNext, pendingPicks, pickSkill, nextPickOptions, skillIds, clearSkills,
@@ -227,6 +227,62 @@ test('a General sent into a running battle brings the passive, and one called aw
   }
 });
 
+test('a commander called away takes along just what the battle has of them, however much they have learnt since, and nothing where an older save gave them nothing', () => {
+  for (const [faction, key] of [[2, 'atk'], [4, 'growth']]) {
+    const s = fresh();
+    const target = world.regions.find((r) => r.tier === 1).id;
+    const g = recruitChampion(s, faction);
+    const plain = playerBattleStats(s, world, target);
+    const begun = (player) => ({ kind: 'attack', regionId: target, commander: g.id, battle: { player: structuredClone(player), arena: {}, sites: [{ owner: 0, growth: player.growth }] } });
+    const near = (run, what) => { for (const [a, b] of [[run.battle.player.atk, plain.atk], [run.battle.player.growth, plain.growth], [run.battle.sites[0].growth, plain.growth]]) assert.ok(Math.abs(a / b - 1) < 1e-9, `${g.kind}, ${what}: ${a}, not ${b}`); };
+    const run = begun(playerBattleStats(s, world, target, { commander: g }));
+    assert.ok(run.battle.player[key] > plain[key] * 1.1, 'test setup: this General brings something');
+    g.level = GENERALS.maxLevel; // (they learn with the best of the roster, in a battle too)
+    assign(run, null, s, world, playerBattleStats);
+    near(run, 'learnt meanwhile');
+    assert.equal('led' in run.battle.player, false);
+    // a battle begun in the version before: that General's part was not in its numbers
+    const old = begun(plain);
+    assign(old, null, s, world, playerBattleStats);
+    near(old, 'from an older save');
+    assign(old, g.id, s, world, playerBattleStats);
+    assert.ok(Math.abs(old.battle.player[key] / plain[key] - 1 - passiveOf(g).value) < 1e-9, 'sent in again they bring it');
+  }
+});
+
+test('the bounty goes by the easier hands: an attack handed to a General it is easier for pays as such, never the other way round', () => {
+  const w = generateWorld(12);
+  const s = createGame(12, w, 0);
+  s.stats.battlesWon = 3;
+  const label = (id, g) => difficulty(s, w, id, { commander: g }).label;
+  let id = null;
+  for (let n = 0; n < 60 && id == null; n++) {
+    for (const u of ['steel', 'armour', 'recruitment']) s.upgrades[u] = n;
+    id = w.regions.find((r) => s.owner[r.id] !== 0 && label(r.id, null) === 'Fair' && label(r.id, 'marshal') === 'Easy')?.id ?? null;
+  }
+  assert.ok(id != null, 'test setup: Fair under the Captain, Easy under the Marshal');
+  const attack = (commander, more = {}) => ({ kind: 'attack', regionId: id, commander, labelAtAttack: label(id, commander), battle: { player: playerBattleStats(s, w, id, { commander }), arena: {}, sites: [] }, ...more });
+  const handed = attack(null);
+  assert.equal(handed.labelAtAttack, 'Fair');
+  sendCommander(handed, 'marshal', s, w);
+  assert.deepEqual([handed.commander, handed.labelAtAttack], ['marshal', 'Easy']);
+  assert.ok(conquestBounty(s, w, id, 'Fair') > conquestBounty(s, w, id, handed.labelAtAttack) * 1.9, 'the pay of a Fair fight is twice that of an Easy one');
+  sendCommander(handed, null, s, w);
+  assert.equal(handed.labelAtAttack, 'Easy', 'and back again it stays so');
+  const begun = attack('marshal');
+  sendCommander(begun, null, s, w);
+  assert.equal(begun.labelAtAttack, 'Easy', 'a worse commander makes no better pay');
+  // what was bought since the battle began counts for nothing
+  const later = attack(null);
+  s.upgrades.steel += 200;
+  assert.equal(label(id, null), 'Easy');
+  sendCommander(later, 'marshal', s, w);
+  assert.equal(later.labelAtAttack, 'Fair');
+  const raid = { ...attack(null), kind: 'defense', labelAtAttack: undefined };
+  sendCommander(raid, 'marshal', s, w);
+  assert.deepEqual([raid.commander, raid.labelAtAttack], ['marshal', undefined], 'a defense has no such word');
+});
+
 test('assign re-folds a running battle\'s stats with the new commander, keeping a used ability used', () => {
   const s = fresh();
   const target = world.regions.find((r) => r.tier === 1).id;
@@ -373,7 +429,7 @@ test('a rival\'s former leader knows that rival: more attack against its regions
     }
   }
   for (const g of s.generals.roster) assert.equal(atk(w.startRegion, g), 1, `${g.kind}: defending is no attack`);
-  assert.deepEqual(s.generals.roster.map(knowsText), ['', ...['Crimson Legion', 'Violet Covenant', 'Amber Horde', 'Ashen Host', 'Sea Kings'].map((n) => `Knows the ${n}: +${Math.round(100 * GENERALS.knows.attack)}% attack against them`)]);
+  assert.deepEqual(s.generals.roster.map(knowsText), ['', ...['Crimson Legion', 'Violet Covenant', 'Amber Horde', 'Ashen Host', 'Sea Kings'].map((n) => `Knows the ${n}: +${Math.round(100 * GENERALS.knows.attack)}% when attacking them`)]);
   assert.deepEqual(s.generals.roster.map((g) => knowsThemText(g, 2)), ['', `Knows them: +${Math.round(100 * GENERALS.knows.attack)}% attack`, '', '', '', ''], 'the region card says it of that rival\'s own only');
   assert.equal(knowsThemText(null, 2), '');
 });

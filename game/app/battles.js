@@ -121,7 +121,7 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
       startedAt: Date.now(),
     };
     if (spec.labelAtAttack) run.labelAtAttack = spec.labelAtAttack;
-    if (spec.powerAtAttack > 0) run.powerAtAttack = spec.powerAtAttack; // the card's Army Power: what a defeat is remembered by (meta/intel.js rememberDefeat)
+    if (spec.armyAtAttack > 0) run.armyAtAttack = spec.armyAtAttack; // the card's Army Power: what a defeat is remembered by (meta/intel.js rememberDefeat)
     if (run.kind === 'defense') {
       run.fromRegionId = spec.fromRegionId ?? null;
       run.attackerFaction = spec.attackerFaction ?? null;

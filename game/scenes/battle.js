@@ -614,7 +614,7 @@ export function createBattleScene(services) {
       // the reward is paid on Continue (app/battles.js finish -> defenseReward); the card shows what it will be
       ui.results.update(lastResult === 'win'
         ? { result: 'defended', regionName: region.name, reward: Math.round(defenseGold(state, world, regionId)), durationSec: battle.stats.durationSec, troopsLost: battle.stats.lost, troopsKilled: battle.stats.killed }
-        : { result: 'occupied', regionName: region.name, occupier: theAttacker(), durationSec: battle.stats.durationSec, tip: end ? `${region.name} is occupied by ${theAttacker()}. ${end}` : undefined, idle: lostDefenseLine(battle, usablePower, { led: run.commander != null }) });
+        : { result: 'occupied', regionName: region.name, occupier: theAttacker(), durationSec: battle.stats.durationSec, tip: end ? `${region.name} is occupied by ${theAttacker()}. ${end}` : undefined, idle: lostDefenseLine(battle, usablePower, { led: run.commander != null, canLead: !edictMods(state).forceCaptain, canBuy: paysGold(state) }) });
       ui.results.el.hidden = false;
       ui.battleHud.el.hidden = true;
       if (helpBtn) helpBtn.hidden = true;
@@ -2337,7 +2337,7 @@ export function createBattleScene(services) {
     // and its Army Power (what a defeat is remembered by, PLAN-PHASE18 18D)
     let card = null;
     try { card = difficulty(state, world, regionId, { commander }); } catch { card = null; }
-    run = manager.start({ kind: 'attack', regionId, battle, commander, labelAtAttack: card && card.label, powerAtAttack: card && card.power }); // the manager owns it (state.battles); it also starts the crowns tracker
+    run = manager.start({ kind: 'attack', regionId, battle, commander, labelAtAttack: card && card.label, armyAtAttack: card && card.power }); // the manager owns it (state.battles); it also starts the crowns tracker
     if (!run) throw new Error('the battle could not start (too many battles, or this region is already being fought over)');
     const stirred = calmUnrest(state, regionId); // PLAN-PHASE11b: attacking the region in Unrest calms it (the thinned garrisons above are what this fight meets)
     if (stirred != null) run.stirred = stirred; // (for an attack that is called off)

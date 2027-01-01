@@ -385,7 +385,7 @@ export function fuzzBattle(n, { sec = 240, onTick = null } = {}) {
   const { state, world } = b;
   const rng = b.rng;
   const manager = createBattleManager({ getState: () => state, getWorld: () => world });
-  manager.start({ ...b.run, kind: b.run.kind === 'vendetta' ? 'defense' : b.run.kind, commander: b.commander ? b.commander.id : null, auto: true, labelAtAttack: b.label, powerAtAttack: b.power });
+  manager.start({ ...b.run, kind: b.run.kind === 'vendetta' ? 'defense' : b.run.kind, commander: b.commander ? b.commander.id : null, auto: true, labelAtAttack: b.label, armyAtAttack: b.power });
   const hand = handOf(b, rng);
   const broken = [];
   const said = new Set();

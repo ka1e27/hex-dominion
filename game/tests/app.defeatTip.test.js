@@ -206,6 +206,8 @@ test('a lost defense says why: the powers that stood unused, else attackers who 
   };
   assert.equal(lostDefenseLine(lost(180, 320), all), 'They were more: 320 troops against your 180. Fortifications and Muster strengthen the next defense, and a free General would lead it.');
   assert.equal(lostDefenseLine(lost(180, 320), all, { led: true }), 'They were more: 320 troops against your 180. Fortifications and Muster strengthen the next defense.', 'a General led: no advice to send one');
+  assert.equal(lostDefenseLine(lost(180, 320), all, { canLead: false }), 'They were more: 320 troops against your 180. Fortifications and Muster strengthen the next defense.', 'Lone Banner: none can lead');
+  assert.equal(lostDefenseLine(lost(180, 320), all, { canBuy: false }), 'They were more: 320 troops against your 180.', 'a challenge without gold: nothing to buy');
   assert.match(lostDefenseLine(lost(1800, 32000), all), /32\.0K troops against your 1\.80K\./, 'written as the game writes such numbers');
   assert.equal(lostDefenseLine(lost(200, 200), all), '', 'as strong as yours: no such claim');
   assert.equal(lostDefenseLine(lost(200, 200 * AFTER_ACTION.bandShare), all).slice(0, 14), 'They were more');

@@ -351,6 +351,7 @@ Winning a region's battle awards up to three crowns:
 - **A win against worse odds pays more** (PLAN-PHASE24 24F): the bounty ×2 for a battle that read Fair when it began, ×3 for Hard, ×4 for Deadly (`ECONOMY.oddsBounty`).
   A surrender and the retaking of a region of yours pay as before. The card says it beside the chance of winning, together with the Boon such a win brings ("Fair odds: bounty
   doubled, and a Boon"); the victory card names it again. The Boon of a capital and of the Dragon is Rare or better (24J). Sabotage can turn Fair into Easy, and the pay with it, so its button says the new word ("Then Easy: about 5 in 6").
+  So does another General sent into the running battle from the tray: an attack that is easier with them pays as such. What is bought while it runs changes nothing (24K).
 - Returning after ≥ 60 s away shows a **Welcome back** card: time away, gold earned, and how many upgrades of the War Council
   the gold now buys. The War Council's button wears a dot from then on until it is opened (PLAN-PHASE21 21B).
   From five upgrades on the card's gold button opens the War Council, Collect beside it (PLAN-PHASE24 24H).
@@ -426,7 +427,7 @@ Deeds, Legacy (§10.15) and the Reliquary's list of what you have found. Gold, u
 contracts and the streak start over on a **new continent** with tougher enemies.
 
 **The moment it is whole** (PLAN-PHASE24 24G): when the last region falls, by battle or by surrender, the map draws back until the continent is in view and glitters, and a card says it is won, what
-founding gives (stars, Legacy points) and whether a Dragon is left. Its buttons: Stay a while, Watch your conquest, Found a Dynasty. It comes once; the Realm button keeps a dot for as long as a dynasty can be founded.
+founding gives (stars, Legacy points) and whether a Dragon is left. Its buttons: Stay a while, Watch your conquest (the card stays until the story is there to play), Found a Dynasty. It comes once, and not after a fight for the Dragon; the Realm button keeps a dot for as long as a dynasty can be founded.
 A challenge's little continent says nothing. Before, the end of an hour's conquest was a notice like any other.
 
 **Pacing philosophy:** waits stay short (no wait over about 40 min between conquests), and
@@ -494,7 +495,7 @@ react with a line (trigger `scouted`).
   does not move the odds by a whole notch. Once it is paid for, the card says just that. When gold is short
   the same line says how much is missing. It sits inside the button, so a phone's card is no taller for it.
 - The first step costs 4.5 times the next level of Steel, the second 9 times, and never less than 270 and 675 s of the realm's
-  income. An Easy region sells none unless it would change the words of the card (PLAN-PHASE24 24J). It is tuned so that sabotage never beats
+  income. An Easy region sells none unless it would change the words of the card (PLAN-PHASE24 24J), and none is sold while the region's battle runs. It is tuned so that sabotage never beats
   upgrading as a general strategy. It is a finisher for a region sitting just past Fair.
 - The difficulty label and surrender check update immediately.
 - A sabotaged region shows a small torch mark by its map label.
@@ -1171,7 +1172,7 @@ The Phase 4 problem: there was no goal between "this battle" and "this continent
   - Rewards: gold scaled to income, plus Renown or General XP on harder contracts.
   - Reroll: free every 20 active minutes, otherwise 1 Renown.
   - A contract that can no longer be done in this dynasty makes room for another by itself, never while a battle is fought (PLAN-PHASE24 24J).
-  - A region whose conquest would fulfil a contract that names a kind of region wears a gold dot on its map label, a line on its card with the pay, and a sign in the Regions list (24J).
+  - A region whose conquest would fulfil a contract that names a kind of region wears a gold dot on its map label, a line on its card with the pay, and a sign in the Regions list (24J); none where only mountains lead there.
 - **Conquest Streak:** conquests within 8 active minutes of each other multiply gold bounty: ×1.1 / 1.2 / 1.3 (capped at ×1.3; ×1.5 made the first dynasty too fast).
   - A won defense refreshes the window.
   - A lost or retreated *attack* breaks it (a defense retreat does not, PLAN-PHASE5 §5E).

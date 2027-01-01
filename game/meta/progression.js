@@ -20,6 +20,7 @@ import { FRONTIER } from '../config/frontier.js';
 import { RENOWN } from '../config/renown.js';
 import { GENERALS } from '../config/generals.js';
 import { generalById, commanderEffects, recruitChampion, ensureGenerals, generalPart, knowsFoe } from './generalsState.js';
+import { assign } from './generals.js';
 import { rivalsFor, archipelagoFor } from './rivals.js';
 import { earnRenown, defaultRenown } from './renownState.js';
 import { typeBountyMult, typeRewards, ensureBoons, defaultBoons, monasteryScoutsFree } from './featuresState.js';
@@ -79,8 +80,8 @@ export function playerBattleStats(state, world, targetRegionId, opts = {}) {
   const mult = (id) => 1 + levelOf(state, id) * UPGRADES[id].magnitude;
   const deeds = deedBonuses(state); // Phase 4: the settlement defence here, the attack against the target's owner in foeAttackMult
   const foe = targetRegionId == null ? null : targetFaction(state, world, targetRegionId);
-  const vsFoe = foe == null ? 1 : foeAttackMult(state, foe) * cmd.attackMult * (knowsFoe(general, foe) ? 1 + GENERALS.knows.attack : 1); // the Champion's passive, and who knows this rival: in an attack, never in a defense
-  const bySea = cmd.seaGrowthMult > 1 && targetRegionId != null && hasSeafront(world, targetRegionId) ? cmd.seaGrowthMult : 1; // the Admiral's: where the sea is
+  const led = { atk: foe == null ? 1 : cmd.attackMult * (knowsFoe(general, foe) ? 1 + GENERALS.knows.attack : 1), growth: cmd.growthMult }; // the Champion's passive, and who knows this rival: in an attack, never in a defense
+  if (cmd.seaGrowthMult > 1 && targetRegionId != null && hasSeafront(world, targetRegionId)) led.growth *= cmd.seaGrowthMult; // the Admiral's: where the sea is
 
   const powers = {};
   for (const id of POWER_IDS) powers[id] = levelOf(state, id);
@@ -91,9 +92,9 @@ export function playerBattleStats(state, world, targetRegionId, opts = {}) {
 
   const bm = boonMods(state); // PLAN-PHASE7: Boons and Relics (Blood Price's attack, the Dragon Banner's and Martyr's Crown's camp)
   const out = {
-    atk: PLAYER_BASE.atk * mult('steel') * perks.atk * starAtkDef * vsFoe * em.atkMult * dragonscale * bm.atkMult,
+    atk: PLAYER_BASE.atk * mult('steel') * perks.atk * starAtkDef * (foe == null ? 1 : foeAttackMult(state, foe)) * led.atk * em.atkMult * dragonscale * bm.atkMult,
     def: PLAYER_BASE.def * mult('armour') * perks.def * starAtkDef,
-    growth: PLAYER_BASE.growth * mult('recruitment') * perks.growth * cmd.growthMult * bySea,
+    growth: PLAYER_BASE.growth * mult('recruitment') * perks.growth * led.growth,
     speed: PLAYER_BASE.speed * mult('logistics') * perks.speed * works.speedMult * cmd.speedMult * em.speedMult, // Swift Banners
     campTroops: (PLAYER_BASE.campTroops + levelOf(state, 'muster') * UPGRADES.muster.magnitude + works.campTroops) * cmd.campTroopsMult * em.campTroopsMult * bm.campTroopsMult, // Veteran Camp; the Dragon Banner x2
     garrisonShare: PLAYER_BASE.garrisonShare,
@@ -107,9 +108,9 @@ export function playerBattleStats(state, world, targetRegionId, opts = {}) {
     campGrowthMult: works.campGrowthMult,       // Barracks next door: the War Camp's troops-per-second x this
     supplyIntervalMult: works.supplyIntervalMult, // Stables next door: supply lines fire this much sooner (x the interval)
     fieldStrengthMult: works.fieldStrengthMult,   // Stables next door: squads clash in the open this much stronger (the charge)
-    worksCampTroops: works.campTroops,      // the part of campTroops that came from Barracks (the difficulty card credits only part of it)
     powers,
   };
+  if (general) out.led = led; // what of the attack and the growth is the commander's: another one sent in takes it along (generals.js assign)
   if (em.noPowers) out.powersBlocked = 'ironWill'; // Iron Will: battle/powers.js refuses every power
   if (cmd.laneShield) out.laneShield = true;                 // the Admiral's passive (PLAN-PHASE12, battle/boons.js towerIgnores)
   if (cmd.laneSpeedMult > 1) out.laneSpeedMult = cmd.laneSpeedMult; // the Admiral's laneFast skill (battle/boons.js marchBoonMult)
@@ -131,6 +132,20 @@ function targetFaction(state, world, regionId) {
   const owner = state.owner[regionId];
   if (owner == null || owner === PLAYER_FACTION) return null;
   return owner;
+}
+
+const LABELS = ['Easy', 'Fair', 'Hard', 'Deadly'];
+/**
+ * Another commander for a running battle (generals.js assign). An attack that is easier with them pays as such: the bounty and the Boon go by the odds it was begun at, and one
+ * begun under the Captain and handed to the General it was easy for paid double. Nothing that was bought meanwhile counts, only the change of hands. MUTATES the run.
+ */
+export function sendCommander(run, generalId, state, world) {
+  const rank = () => LABELS.indexOf(difficulty(state, world, run.regionId, { commander: run.commander }).label);
+  const before = run.kind === 'attack' && run.labelAtAttack ? rank() : null;
+  assign(run, generalId, state, world, playerBattleStats);
+  if (before == null) return;
+  const now = rank();
+  if (now < before && now < LABELS.indexOf(run.labelAtAttack)) run.labelAtAttack = LABELS[now];
 }
 
 // --- Enemy -----------------------------------------------------------------

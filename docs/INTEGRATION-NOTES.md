@@ -808,7 +808,7 @@ its reward, a defense lost -> occupied (forts, works, frozen prosperity moved), 
 - **Commanders:** an attack's commander is the card's pick (`world.js commanderPick`, a native select on the frontier card: the free Generals + the Militia
   Captain), else `bestFreeGeneral` (by `generalCredit(generalPart(...))`, 24I); `goto.battle({ regionId, commander })` -> `battle.js startBattle` -> `playerBattleStats(..., { commander })` and
   `manager.start({ ..., commander })`; Retry keeps it if still free. A defense gets `nearestFreeGeneral` at the announcement (`frontierLoop commanderFor`,
-  in memory), re-checked at arrival. The tray row has a commander select: `assign(run, id, state, world, playerBattleStats)` mid-battle. The steward of an
+  in memory), re-checked at arrival. The tray row has a commander select: `sendCommander(run, id, state, world)` (meta/progression.js) mid-battle, which calls `assign` and lowers `run.labelAtAttack` when the attack is easier with the new one (PLAN-PHASE24 24K). The steward of an
   unwatched or Captain run is `stewardDecide(b, t, undefined, commanderStyle(g) ?? 'captain')`.
 - **What a General is worth against a region** (PLAN-PHASE24 24I): `generalPart(general, world, regionId, foe, noPowers)` (meta/generalsState.js) is the one answer both `armyParts` and `bestFreeGeneral` use: null for who can do nothing there, else
   `{ kind, level, knows }`. `knowsFoe(general, factionId)` is the General's id, `champion:<faction>`; `playerBattleStats` multiplies the attack by it, the card by `DIFFICULTY.rivals.knows`; `knowsText` is the panel's and the recruit's line,
@@ -1297,7 +1297,7 @@ parent. Browsers without `cqw` get 12 px letters (the rules stand in `@supports 
 **A region remembers the attacks lost there** (PLAN-PHASE18 18D; DESIGN 5.3):
 - `state.intel[regionId].beatenAt` (before Phase 24 `lost`, on another scale and not read any more): the Army Power each of them began with, oldest first, the last `INTEL.defeat.keep`. An entry may have only that: `scouted: false, sabotage: 0`. Everything that writes to
   an entry goes through `note` (meta/intel.js), which keeps the rest of it. `conquer` and a founding clear it with the scouting.
-- `run.powerAtAttack` (also of a Quick Conquest's job) is `difficulty(...).power` of the moment the battle began, beside `labelAtAttack`; the save keeps it for running battles. A battle saved before it
+- `run.armyAtAttack` (also of a Quick Conquest's job) is `difficulty(...).power` of the moment the battle began, beside `labelAtAttack`; the save keeps it for running battles. A battle saved before it
   existed has none, and its loss is not remembered.
 - Written by `rememberDefeat(state, run)` where an attack's end is applied: `finish` in app/battles.js and `finishQuickConquest`. The results card stands before that: `againText` in scenes/battle.js works on
   a copy of the state, with the defeat remembered and this attack's General resting, so that it says what the region's card will say a moment later. (Taking him out of the roster would not do:
@@ -1321,7 +1321,9 @@ is the settlement the enemy cannot come to (hint V7).
 **Peaks and contracts** (PLAN-PHASE24 24J): `isPeak(region)` (meta/progression.js: a capital, or a type in `PEAKS.types`) is the one answer to "must it be fought": `difficulty().surrender` and `canQuickConquer` both ask it. `draftSourceOf(region)`
 (meta/boons.js) names the kind of draft a win deals, one of `BOON_SOURCES`; every source but 'battle' deals with `champEyeWeights`. `winBringsRare(state, world, regionId, label)` is what the card promises. `ensureBounties(state, world, { fighting })` replaces
 contracts that can no longer be done; pass `fighting` while any battle runs. `contractsAt(state, world, regionId, label)` gives the contracts a win there would fulfil; the UI reads them through `goals.contractsFor(regionId, label)` (`text` for lists, `here`
-for the card: at most 30 letters, it has one line; `gold`, `renown`), and the label's datum gets `contract: true`, which is part of the chip's bake key. `sabotageHelps(now, then)` (app/chanceWords.js) decides whether the card offers Sabotage.
+for the card: at most 30 letters, it has one line; `gold`, `renown`), and the label's datum gets `contract: true`, which is part of the chip's bake key. `sabotageHelps(now, then)` (app/chanceWords.js) decides whether the card offers Sabotage; none while the region's battle runs.
+**What a commander brings** (24K): `playerBattleStats(...).led = { atk, growth }` is the part of `atk` and `growth` that is the General's (absent: the Militia Captain). It is kept in the battle as `battle.player.led` and divided out again by `assign`; anything new a General adds to either has to go through it.
+**The card of a finished continent** (`showContinentCard({ lines, watch, … })`): `watch.load()` tells whether the story can be played, and the card closes only then. `endedByBattle(world, payload.conquered)` (app/continent.js) says whether the battle the map was entered from is the one that made it whole.
 **What a win brings** (PLAN-PHASE24 24F; DESIGN 5.1): `conquestBounty(state, world, regionId, label)` (meta/progression.js) is the one place the pay is computed; give it the label of the attack (`run.labelAtAttack`; the card's own
 label before one; the running battle's label while one is fought there), and none for a surrender. `oddsBounty(state, regionId, label)` is the factor in it, 1 for a retake. `winBringsBoon(state, world, regionId, label)` (meta/boons.js) is what
 `conquer` itself asks before it deals a Boon; the card asks the same. The words come from `winLine({ label, mult, boon })` (app/winCopy.js): card `data.win = { text, boon } | null`, victory card `data.odds`. `card.fightFor` has `boon` too.

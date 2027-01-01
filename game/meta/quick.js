@@ -60,7 +60,7 @@ export function createQuickConquest(state, world, regionId, opts = {}) {
   const battle = createBattle(arena, player, enemy);
   const { label, power } = difficulty(state, world, regionId, general ? { commander: general.id } : {});
   return {
-    v: 1, quick: true, regionId, commander: general ? general.id : null, labelAtAttack: label, powerAtAttack: power,
+    v: 1, quick: true, regionId, commander: general ? general.id : null, labelAtAttack: label, armyAtAttack: power,
     style: general ? commanderStyle(general) : QUICK.captainStyle,
     driver: opts.driver || QUICK.driver,
     capSec: opts.capSec ?? Math.min(QUICK.maxSimSec, patienceFor(world.regions[regionId], state.dynasty.level) * QUICK.patienceMult),

@@ -23,16 +23,26 @@ export function createWholeWatch() {
   };
 }
 
+/**
+ * Was it this battle that made the continent whole? One for the Dragon's Lair never is: the continent counts as whole without it (after a reload in the middle of that
+ * fight the map has not been seen before, and the card came a second time).
+ * @param {{ regions: { type?: string }[] }} world
+ * @param {{ regionId: number }|null|undefined} conquered what the battle won, as scenes/battle.js hands it to the map
+ */
+export const endedByBattle = (world, conquered) => !!conquered && world.regions[conquered.regionId]?.type !== 'dragon';
+
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * What the card says under "The continent is yours".
- * @param {{ house: string, lair: string|null, stars: number, legacy: number }} facts `lair`: the Dragon's Lair's name while it still stands; `stars`, `legacy`: what founding now gives
+ * @param {{ house: string, lairs: string[], stars: number, legacy: number }} facts `lairs`: the names of the Dragon's Lairs that still stand (the Age of Dragons has two); `stars`, `legacy`: what founding now gives
  * @returns {string[]} its lines
  */
-export function wholeLines({ house, lair, stars, legacy }) {
+export function wholeLines({ house, lairs, stars, legacy }) {
+  const dragons = lairs.length > 1 ? ` Only the Dragons of ${lairs.join(' and ')} are left, and you may leave them their peaks.`
+    : lairs.length ? ` Only the Dragon of ${lairs[0]} is left, and you may leave it its peak.` : '';
   return [
-    `Every banner from sea to sea is the House of ${house}’s.${lair ? ` Only the Dragon of ${lair} is left, and you may leave it its peak.` : ''}`,
+    `Every banner from sea to sea is the House of ${house}’s.${dragons}`,
     `Found a dynasty and begin again on a new, tougher continent, with your Generals, ${count(stars, 'more star', 'more stars')} and ${count(legacy, 'Legacy point', 'Legacy points')} to spend.`,
   ];
 }

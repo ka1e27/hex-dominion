@@ -113,7 +113,7 @@ export const winBringsBoon = (state, world, regionId, label) => boonsUnlocked(st
 
 /** ... and whether all it deals are Rare or better (a capital, the Dragon, while there are enough of them left), for the card. */
 export const winBringsRare = (state, world, regionId, label) => winBringsBoon(state, world, regionId, label) && draftSourceOf(world.regions[regionId]) === 'capital'
-  && poolOf(state, world, 'capital').every((x) => BOONS.champEyeWeights[x.rarity] > 0);
+  && poolOf({ ...state, owner: state.owner.map((o, id) => (id === regionId ? PLAYER_FACTION : o)) }, world, 'capital').every((x) => BOONS.champEyeWeights[x.rarity] > 0); // (as it is when they are dealt: without the last Dragon, Dragonbane is out)
 
 const unit = (...parts) => hash32(...parts) / 4294967296;
 

@@ -196,3 +196,28 @@ Looked at and left as it is: a capital pays about as much bounty as its neighbou
 
 Checked by `meta.progression.test.js`, `meta.phase4.test.js`, `meta.phase7.test.js`, `meta.oddsBounty.test.js`, `ui.regions.test.js`, `render.labels.test.js`, `app.codexTruth.test.js` (48 rules undone one by one, all noticed) and the browser sections
 `goals`, `phase7`, `panels`, `desktop`, `presses`. The section `phase7` had not been run since 24H: after a reload its battle waited for a player who never came. The check now presses on.
+
+## 24K. The second reading
+Two readers went through everything Phase 24 had changed, one through the rules and one through the screens. Fifteen points held when they were tried in the game, most of them in parts this phase had added.
+
+The rules:
+
+- **Another General sent into a running battle** took the place of the old one by the strength the old one has *now*. A General who learnt something while the battle ran, or one from a save of the live version, left a part of the bonus behind or took too much away.
+  A battle now keeps what its commander brought (`p.led`), and exactly that is taken out.
+- **A fight begun under the Militia Captain and handed to the best General** paid for the Captain's odds: Hard at the start and so triple pay, Easy a second later. An attack that is easier with the new commander now pays as such. What is bought meanwhile does not count.
+- A Gold Mine of yours that the enemy holds counted as one still to be conquered, so the contract stayed although winning it back does not fulfil it; and the swift win against the odds had no sign there, where it does count.
+- The card of the last Dragon promised no Rare Boon, because the pool still held Dragonbane, which is out once the Dragon is yours.
+- A defeat in a battle saved by the live version was remembered on the old scale of Army Power. The field has a new name; the old one is not read.
+- Four sentences: what the Crown of the Reeve does, when a General who knows a rival is stronger (only in an attack), which wins bring a Boon from Ascension 5 on, and the advice after a lost defense, which named a General under the Lone Banner and things to buy where nothing can be bought.
+
+The screens:
+
+- **"Watch your conquest" could start over a battle.** The card of the finished continent closed at the press, and on a slow line the map was free until the story had loaded; begun meanwhile, a battle lay frozen under it. The card now stays, its button says "Unrolling the map...", and a
+  card closed meanwhile plays nothing. Offline it says so itself; before, that notice lay unseen under the card that came back.
+- **"The continent is yours" came a second time** after a reload in the middle of the fight for the Dragon.
+- **Sabotage was sold while the region's battle ran**, with "Then it surrenders": paid, and nothing changed.
+- In an Age of Dragons the card named one of the two Dragons that were left.
+- The gold dot and the sign in the list stood at regions behind mountains, where no battle can be begun; the card was silent there. All three now ask the same function.
+
+Checked by `meta.generals.test.js`, `meta.phase4.test.js`, `meta.phase7.test.js`, `app.continent.test.js`, `app.defeatTip.test.js`, `app.codexTruth.test.js` (23 rules undone one by one, 22 noticed; the last only saves computing) and the browser sections `whole` (a new page `dragon`), `panels`, `generals`, `replay`,
+`goals`. Each new browser check fails on the version before.

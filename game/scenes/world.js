@@ -45,7 +45,7 @@ import { saveTapestry } from './worldImage.js';
 import { CROWN_BONUS_PCT, crownChoice } from '../app/crownCopy.js';
 import { winLine } from '../app/winCopy.js';
 import { winBringsBoon, winBringsRare } from '../meta/boons.js';
-import { createWholeWatch, wholeLines } from '../app/continent.js';
+import { createWholeWatch, endedByBattle, wholeLines } from '../app/continent.js';
 import { showContinentCard } from '../ui/continentCard.js';
 import { shortNumber } from '../ui/format.js';
 import { theFaction } from '../core/format.js';
@@ -106,7 +106,7 @@ export function createWorldScene(services) {
   let lastBattleRegion = -1; // the region of the battle this scene was entered from: a realm too wide for the screen is shown around it (realmTarget)
   let fogAlpha = 1;
   let enteredAtMs = 0;
-  let enteredFromBattle = false;
+  let cameFromTheEnd = false; // the map was entered from the battle that made the continent whole
   let visualOwners = [];
   let flood = null; // active conquest flood (scenes/flood.js)
   let creditHold = null; // { amount, releaseAtMs } bounty not yet shown on the HUD
@@ -348,7 +348,7 @@ export function createWorldScene(services) {
       inChallenge: !!services.inChallenge?.(),
       income: effectiveRegionIncome(state, world, region),
       bounty: conquestBounty(state, world, regionId, d.surrender ? null : fought || d.label), // what winning pays: the conquest bounty, or a retake's share (the payout's own function)
-      contracts: attackBlock ? [] : services.goals?.contractsFor(regionId, fought || d.label) || [],
+      contracts: services.goals?.contractsFor(regionId, fought || d.label) || [],
       win: attackBlock || d.surrender ? null : winBrings(regionId, fought || d.label),
       crownsPayable: payable,
       difficulty: d,
@@ -356,7 +356,7 @@ export function createWorldScene(services) {
       beatYou: beatYouLine(d.winChance, chanceAgain(state, regionId, d)), // "It beat you. The same way again: about 1 in 6" (PLAN-PHASE18 18D)
       attackBlock, // no arena can be built: the card says why
       fightFor: crownChoice(d.surrender, attackBlock, payable, winBringsBoon(state, world, regionId, d.label)), // it yields, but a battle would earn more crowns, and a Boon where its win brings one (DESIGN 4.8, PLAN-PHASE19 19F, 24F)
-      intel: pays || isScoutedOrFree(state, world, regionId) ? { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d, sabotaged), offers: pays && (intelOf(state, regionId).sabotage > 0 || sabotageHelps(d, sabotaged)) } : null,
+      intel: pays || isScoutedOrFree(state, world, regionId) ? { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d, sabotaged), offers: pays && !battleRunning && (intelOf(state, regionId).sabotage > 0 || sabotageHelps(d, sabotaged)) } : null,
       parSec: parFor(world, regionId, state),
       crownBonusPct: CROWN_BONUS_PCT,
       battleRunning,
@@ -757,7 +757,7 @@ export function createWorldScene(services) {
     const { state, world } = container.get();
     return {
       label: saveText('button'), busyLabel: saveText('busy'), busy: savingMap, hint: saveText('hint'),
-      watch: canReplay(state, world, Date.now()) ? { label: replayText('button'), busyLabel: replayText('busy'), busy: replayLoading } : null,
+      watch: canReplay(state, world, Date.now()) ? { label: replayText('button'), busyLabel: replayText('busy'), busy: !!replayLoading } : null,
     };
   };
 
@@ -799,25 +799,32 @@ export function createWorldScene(services) {
 
   // "Watch your conquest" (DESIGN 5.9): the map as it changed hands, played on this very map (scenes/replay.js, loaded at the first press). `frame` hands over while it plays.
   let replay = null;
-  let replayLoading = false;
-  async function onWatch() {
-    if (replayLoading || replay?.playing) return;
-    const from = [ui.realm, ui.ceremony].find((p) => !p.el.hidden); // none: asked for by the card of a continent just won
-    if (!replay) {
-      replayLoading = true;
-      updateRealm();
-      refreshCeremony();
-      try {
-        const m = await importReplay();
+  let replayLoading = null; // the load under way
+  /** Loads the module that plays it. @returns {Promise<boolean>} false: it could not be (offline). Who asked says so, and plays it only if its panel or card is still open then. */
+  function loadReplay() {
+    if (replay) return Promise.resolve(true);
+    const showBusy = () => { updateRealm(); refreshCeremony(); };
+    if (!replayLoading) {
+      replayLoading = importReplay().then((m) => {
         replay = m.createReplay({ renderer, camera, sfx, reduceMotion: () => !!container.get().state.settings.reduceMotion });
         document.body.append(replay.el);
-      } catch (err) { console.warn('[replay] could not load:', err); }
-      replayLoading = false;
-      updateRealm();
-      refreshCeremony();
-      if (from && from.el.hidden) return; // the panel was closed meanwhile
-      if (!replay) { if (from) from.watch.setStatus(replayText('failed'), 'warning'); else ui.toasts.update({ type: 'warning', icon: 'map', message: replayText('failed') }); return; }
+      }).catch((err) => { console.warn('[replay] could not load:', err); }).then(() => { replayLoading = null; showBusy(); return !!replay; });
+      showBusy();
     }
+    return replayLoading;
+  }
+  async function onWatch() {
+    if (replayLoading || replay?.playing) return;
+    const from = [ui.realm, ui.ceremony].find((p) => !p.el.hidden);
+    if (!from) return;
+    if (!replay) {
+      const loaded = await loadReplay();
+      if (from.el.hidden) return; // the panel was closed meanwhile
+      if (!loaded) { from.watch.setStatus(replayText('failed'), 'warning'); return; }
+    }
+    await playReplay();
+  }
+  async function playReplay() {
     const { state, world } = container.get();
     await replay.play(replayScript(state, world, Date.now()), { state, world });
     applyCameraLimits();
@@ -1181,7 +1188,7 @@ export function createWorldScene(services) {
   let wholeShow = null; // { at, left }: the map's own moment, before the card
   /** Every frame of the map: the last region's fall is played once the map is calm, and its card comes once it is calm again after that. */
   function tickWhole(nowMs, calm) {
-    if (wholeWatch.ask({ epoch: container.epoch, whole: !!derived.whole, calm: calm && !services.crown?.pending(), fromBattle: enteredFromBattle })) beginWhole(nowMs);
+    if (wholeWatch.ask({ epoch: container.epoch, whole: !!derived.whole, calm: calm && !services.crown?.pending(), fromBattle: cameFromTheEnd })) beginWhole(nowMs);
     if (!wholeShow) return;
     if (!derived.whole || wholeShow.epoch !== container.epoch) { wholeShow = null; return; }
     const { world } = container.get();
@@ -1210,7 +1217,10 @@ export function createWorldScene(services) {
     showContinentCard({
       lines: wholeLines(services.dynasty.wholeFacts()),
       onFound: onFoundDynasty,
-      onWatch: canReplay(state, world, Date.now()) ? async () => { await onWatch(); if (derived.whole && sceneIsActive()) openContinentCard(); } : null,
+      watch: canReplay(state, world, Date.now()) ? {
+        label: replayText('button'), busyLabel: replayText('busy'), failed: replayText('failed'), load: loadReplay,
+        play: async () => { await playReplay(); if (derived.whole && sceneIsActive()) openContinentCard(); },
+      } : null,
       onStay: () => flyToRealm(VICTORY.pullBackMs),
     });
   }
@@ -1599,7 +1609,7 @@ export function createWorldScene(services) {
 
     applyCameraLimits();
     lastBattleRegion = payload.regionId ?? -1;
-    enteredFromBattle = !!payload.cameFromBattle;
+    cameFromTheEnd = endedByBattle(world, payload.conquered);
     if (payload.cameFromBattle) {
       fogAlpha = 1;
       if (payload.conquered) {

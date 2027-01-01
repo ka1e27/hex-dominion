@@ -23,8 +23,8 @@ import { createBattleTray } from './ui/battleTray.js';
 import { createGeneralsPanel, generalEmblem } from './ui/generalsPanel.js';
 import { createModal } from './ui/modal.js';
 import { recordChronicle } from './meta/chronicle.js';
-import { assign, generalById, freeGenerals, calledName, knowsText, pendingPicks } from './meta/generals.js';
-import { playerBattleStats, attackableFrontier } from './meta/progression.js';
+import { generalById, freeGenerals, calledName, knowsText, pendingPicks } from './meta/generals.js';
+import { sendCommander, attackableFrontier } from './meta/progression.js';
 import { GENERALS } from './config/generals.js';
 import { onDialogChange, dialogCount, openedBy } from './ui/dialogs.js';
 import { announce } from './ui/live.js';
@@ -650,7 +650,7 @@ function boot() {
       onCommander: (id, gid) => {
         const run = services.battles.get(id);
         if (!run) return;
-        assign(run, edictCommander(cur().state, gid || null), cur().state, cur().world, playerBattleStats); // Lone Banner keeps the Militia Captain
+        sendCommander(run, edictCommander(cur().state, gid || null), cur().state, cur().world); // Lone Banner keeps the Militia Captain
         const g = gid ? generalById(cur().state, gid) : null;
         announce(`${g ? g.name : GENERALS.copy.captainName} commands at ${cur().world.regions[run.regionId]?.name || 'the battle'}`);
         services.autosave.save();

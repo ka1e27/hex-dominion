@@ -252,7 +252,7 @@ test('an attack in which nothing was ordered can be called off: it never was a b
   const before = realm();
   const heard = [];
   manager.on('finished', () => heard.push('finished'));
-  const run = manager.start({ kind: 'attack', regionId: a, battle: fight(a), commander: 'someone', powerAtAttack: 80 });
+  const run = manager.start({ kind: 'attack', regionId: a, battle: fight(a), commander: 'someone', armyAtAttack: 80 });
   manager.focus(run.id);
   for (let i = 0; i < 100; i++) manager.tick(TICK_SEC);
   assert.ok(run.battle.t > 4 && manager.canCallOff(run.id), `${run.battle.t} s in`);
@@ -339,10 +339,10 @@ test('an attack that is lost is remembered at its region by the Army Power it be
   const { state, manager, fight } = setup();
   const [a, b] = attackableFrontier(state, world);
   state.stats.battlesWon = 1;
-  const watched = manager.start({ kind: 'attack', regionId: a, battle: fight(a), powerAtAttack: 87.5 });
-  const alone = manager.start({ kind: 'attack', regionId: b, battle: fight(b), powerAtAttack: 90 });
+  const watched = manager.start({ kind: 'attack', regionId: a, battle: fight(a), armyAtAttack: 87.5 });
+  const alone = manager.start({ kind: 'attack', regionId: b, battle: fight(b), armyAtAttack: 90 });
   const saved = deserialize(serialize(state)).battles;
-  assert.deepEqual(saved.map((r) => r.powerAtAttack), [87.5, 90], 'a save keeps it');
+  assert.deepEqual(saved.map((r) => r.armyAtAttack), [87.5, 90], 'a save keeps it');
   manager.focus(watched.id);
   alone.battle.result = 'lose';
   manager.tick(TICK_SEC);
@@ -352,12 +352,12 @@ test('an attack that is lost is remembered at its region by the Army Power it be
   manager.finish(watched.id);
   assert.deepEqual(defeatsAt(state, a), [87.5]);
   // a retreat at once was a change of mind
-  const third = manager.start({ kind: 'attack', regionId: a, battle: fight(a), powerAtAttack: 95 });
+  const third = manager.start({ kind: 'attack', regionId: a, battle: fight(a), armyAtAttack: 95 });
   third.battle.result = 'retreat';
   manager.finish(third.id);
   assert.deepEqual(defeatsAt(state, a), [87.5]);
   // and a won one ends what is remembered
-  const last = manager.start({ kind: 'attack', regionId: a, battle: fight(a), powerAtAttack: 95 });
+  const last = manager.start({ kind: 'attack', regionId: a, battle: fight(a), armyAtAttack: 95 });
   last.battle.result = 'win';
   manager.finish(last.id);
   assert.deepEqual(defeatsAt(state, a), []);

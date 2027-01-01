@@ -353,17 +353,22 @@ async function realm(open, BASE, ok, sleep, allErrors) {
       window.__army(12);
       hd.state.stats.battlesWon = Math.max(3, hd.state.stats.battlesWon);
       const would = window.__P.difficulty(hd.state, hd.world, id).surrender;
+      hd.state.intel[id] = { ...hd.state.intel[id], scouted: true, sabotage: 0 };
+      hd.grantGold(1e7);
       hd.selectRegion(id);
       await new Promise((r) => setTimeout(r, 300));
       const words = document.querySelector('.region-card').innerText.replace(/\s+/g, ' ');
+      const report = !!document.querySelector('.intel-report')?.getClientRects().length;
+      const sold = !!document.querySelector('.intel-sabotage-btn')?.getClientRects().length;
       const owner = hd.state.owner[id];
       const conquered = hd.state.stats.regionsConquered;
       hd.surrender(id); // as from a card a moment old
       await new Promise((r) => setTimeout(r, 300));
-      const res = { would, words, taken: hd.state.owner[id] !== owner || hd.state.stats.regionsConquered !== conquered, battles: (hd.state.battles || []).length, scene: hd.scene };
+      const res = { would, words, report, sold, taken: hd.state.owner[id] !== owner || hd.state.stats.regionsConquered !== conquered, battles: (hd.state.battles || []).length, scene: hd.scene };
       return res;
     }, target);
     ok(offer.would && !/surrender/i.test(offer.words) && /watch the battle/i.test(offer.words), say(`its people would surrender, but the card of a region under attack says "Watch the battle" ("${offer.words.slice(-90)}")`));
+    ok(offer.report && !offer.sold, say('nor is a Sabotage sold there: the battle has begun, it would change nothing'));
     ok(!offer.taken && offer.battles === 1, say('and an old card\'s Accept Surrender takes nothing: the battle goes on'));
     ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 10000), say('it opens the battle instead'));
     await p.eval(() => window.__hd.winBattle());

@@ -18,7 +18,7 @@ import { hash32 } from '../core/rng.js';
 import { PLAYER_FACTION } from './state.js';
 import { defaultBounties } from './bountiesState.js';
 import { incomePerSec } from './economy.js';
-import { attackableFrontier, difficulty } from './progression.js';
+import { attackableFrontier, attackBlocker, difficulty } from './progression.js';
 import { borderingRivals } from './frontier.js';
 import { isScoutedOrFree } from './intel.js';
 import { fortsOf, fortSlots } from './fortsEffects.js';
@@ -153,6 +153,7 @@ function options(state, world, kind, ctx) {
   }
 }
 
+const occupied = (state, id) => !!(state.occupation && state.occupation[id]);
 const open = (state, world, f) => world.regions.some((r) => state.owner[r.id] !== PLAYER_FACTION && f(r));
 
 /**
@@ -162,7 +163,7 @@ const open = (state, world, f) => world.regions.some((r) => state.owner[r.id] !=
 function possible(state, world, c) {
   const p = c.params || {};
   switch (c.kind) {
-    case 'typed': return open(state, world, (r) => r.type === p.type);
+    case 'typed': return open(state, world, (r) => r.type === p.type && !occupied(state, r.id)); // (a retake is no conquest)
     case 'twist': return open(state, world, (r) => r.twist === p.twist);
     case 'forts': return open(state, world, (r) => fortSiteCount(world, r) >= c.goal);
     case 'noPowers': return open(state, world, (r) => r.twist !== 'holy');
@@ -180,24 +181,24 @@ function possible(state, world, c) {
 
 /**
  * The contracts lying on the board that a win in this region would fulfil, or help along: those that name a kind of region. One any win would do is not among them.
- * The sign points a way: for the swift win against the odds at a region that is Hard, not at one that is Deadly.
+ * The sign points a way: for the swift win against the odds at a region that is Hard, not at one that is Deadly; and never at one that lies behind mountains only, where
+ * no battle can be begun.
  * @param {string} label the card's word for an attack now ('Hard' ...)
  */
 export function contractsAt(state, world, regionId, label) {
   const b = active(state);
   const r = world.regions[regionId];
-  if (!b || !r || state.owner[regionId] === PLAYER_FACTION) return [];
-  const occupied = !!(state.occupation && state.occupation[regionId]);
+  if (!b || !r || state.owner[regionId] === PLAYER_FACTION || ['no-passable-border', 'unbuildable'].includes(attackBlocker(state, world, regionId))) return [];
   return b.slots.filter((c) => {
     if (!c || c.done) return false;
     const p = c.params || {};
     switch (c.kind) {
-      case 'typed': return r.type === p.type && !occupied;
+      case 'typed': return r.type === p.type && !occupied(state, regionId);
       case 'twist': return r.twist === p.twist;
       case 'forts': return fortSiteCount(world, r) >= c.goal;
       case 'scout': return Array.isArray(p.marked) && p.marked.includes(regionId);
-      case 'swiftHard': return label === 'Hard' && !occupied; // (a Deadly one would do too, but nobody is sent there for it: all along a hard border every region wore the sign)
-      case 'retake': return occupied;
+      case 'swiftHard': return label === 'Hard'; // (a Deadly one would do too, but nobody is sent there for it: all along a hard border every region wore the sign)
+      case 'retake': return occupied(state, regionId);
       default: return false;
     }
   });

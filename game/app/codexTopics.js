@@ -186,7 +186,7 @@ export const CODEX_TOPICS = [
   { id: 'generals', group: 'people', title: 'Generals and abilities', icon: 'star', seen: (s) => won(s) || roster(s).length > 1,
     lines: ['Generals lead your battles. Each has a passive bonus, a battle ability you trigger yourself and skills picked as it levels.',
       'They gain experience from every battle; a General who loses or retreats is wounded for a while. The others learn from your best: nobody is more than two levels behind.',
-      `Topple a rival's capital and its leader joins you. They know their own people: with them in command your troops have ${pct(GENERALS.knows.attack)} more attack against that rival.`],
+      `Topple a rival's capital and its leader joins you. They know their own people: with them in command your troops have ${pct(GENERALS.knows.attack)} more attack when you attack that rival.`],
     numbers: [['Top level', String(GENERALS.maxLevel)], ['XP to next level', `${GENERALS.xpPerLevel} × level`], ['Wounded for', mins(GENERALS.woundMs / 1000)]] },
   { id: 'renown', group: 'people', title: 'Renown', icon: 'laurel', seen: renownEarned,
     lines: ['Renown is earned by deeds: crowns, defenses held, retakes and capitals. Now and then a merchant sells a little.', 'Spend it on Festivals, training and hiring Generals, Musters and rerolls.'],
@@ -250,7 +250,7 @@ export const CODEX_TOPICS = [
 
   // --- Boons and Relics ---
   { id: 'boons', group: 'boons', title: 'Boons', icon: 'boonCard', seen: (s) => later(s) || (Array.isArray(boons2(s).owned) && boons2(s).owned.length > 0) || !!boons2(s).pending,
-    lines: ['Win a battle whose odds were Fair or worse, or any battle for a capital or a region with a special sign, and you pick one of three Boons. They last the whole dynasty and stack. A capital and the Dragon bring Rare ones or better.', 'Rarer Boons are stronger; a cursed one has a price. A pick can be left for later from the HUD chip.'],
+    lines: ['Win a battle whose odds were Fair or worse, or any battle for a capital or a region with a special sign, and you pick one of three Boons. They last the whole dynasty and stack. A capital and the Dragon bring Rare ones or better.', 'Rarer Boons are stronger; a cursed one has a price. A pick can be left for later from the HUD chip. From Ascension 5 on (Lean Fortunes) only Hard and Deadly wins bring one.'],
     numbers: [['Choices', String(BOONS.choices)], ['In the pool', String(BOON_LIST.length)], ['Rarity', Object.entries(BOONS.rarityWeights).map(([k, v]) => `${cap(k)} ${pct(v)}`).join(' · ')], ['Reroll', `${BOONS.rerollRenown} Renown`]] },
   { id: 'duos', group: 'boons', title: 'Duos', icon: 'duoLink', seen: (s) => later(s) || (Array.isArray(boons2(s).owned) && boons2(s).owned.length >= 3),
     lines: ['Two Boons that belong together make a Duo: owning both unlocks a third effect at no cost.'],

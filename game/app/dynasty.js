@@ -102,8 +102,8 @@ export function createDynasty({ getState, getWorld, ui, services }) {
   /** What the card after the last conquest says (app/continent.js): whose continent it is, what is left of it, and what a founding now brings. */
   function wholeFacts() {
     const state = getState();
-    const lair = getWorld().regions.find((r) => r.type === 'dragon' && state.owner[r.id] !== PLAYER_FACTION);
-    return { house: houseName(), lair: lair ? lair.name : null, stars: DYNASTY.starBase + state.dynasty.level, legacy: legacyPointsForFounding(state) };
+    const lairs = getWorld().regions.filter((r) => r.type === 'dragon' && state.owner[r.id] !== PLAYER_FACTION).map((r) => r.name);
+    return { house: houseName(), lairs, stars: DYNASTY.starBase + state.dynasty.level, legacy: legacyPointsForFounding(state) };
   }
 
   /** The founding ceremony's pages for a founding onto `nextSeed`. */

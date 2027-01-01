@@ -306,7 +306,7 @@ export function sanitizeBattles(src, owner) {
     }
     // the label the card showed when an attack began (the Bounty Board's swiftHard contract reads it at the end)
     if (kind === 'attack' && ['Easy', 'Fair', 'Hard', 'Deadly'].includes(r.labelAtAttack)) run.labelAtAttack = r.labelAtAttack;
-    if (kind === 'attack' && Number.isFinite(r.powerAtAttack) && r.powerAtAttack > 0) run.powerAtAttack = r.powerAtAttack; // (and its Army Power, for a defeat to be remembered by)
+    if (kind === 'attack' && Number.isFinite(r.armyAtAttack) && r.armyAtAttack > 0) run.armyAtAttack = r.armyAtAttack; // (and its Army Power, for a defeat to be remembered by; `powerAtAttack` before Phase 24, on another scale)
     if (kind === 'attack' && Number.isFinite(r.stirred) && r.stirred >= 0) run.stirred = r.stirred; // (and the Unrest it calmed, should it be called off)
     if (kind === 'duel') {
       run.fromRegionId = Number.isInteger(r.fromRegionId) && r.fromRegionId >= 0 && r.fromRegionId < owner.length ? r.fromRegionId : null;

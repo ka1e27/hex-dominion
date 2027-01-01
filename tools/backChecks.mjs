@@ -125,7 +125,7 @@ async function scenario(x) {
   await t.clickSel('.ch-hub .ch-play');
   await sleep(500);
   const mid = await q(ASKED);
-  ok(!!mid && /^Start another run\? You are 0:0\d into Daily #\d+\./.test(mid.words) && mid.buttons.join() === 'Start anew,Keep playing', tag(`from within a run: "${mid && mid.words}"`));
+  ok(!!mid && /^Start over\? You are 0:0\d into Daily #\d+\./.test(mid.words) && mid.buttons.join() === 'Start anew,Keep playing', tag(`from within a run: "${mid && mid.words}"`));
   ok(await t.clickText('.modal-backdrop button', 'Keep playing') && await t.waitFor(() => document.querySelector('.ch-hub').hidden && !document.documentElement.hasAttribute('data-dialog'), 3000), tag('Keep playing leads back into it'));
 }
 

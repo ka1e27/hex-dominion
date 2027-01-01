@@ -173,9 +173,9 @@ export function sabotage(state, world, regionId) {
 /**
  * An attack that ended without the region: remembered when it was really fought, and never before the first battle is won (the realm's first fights are
  * for learning). MUTATES state.
- * @param {{ regionId: number, powerAtAttack?: number, battle: object }} run a BattleRun or a Quick Conquest's job; its Army Power as the card had it
+ * @param {{ regionId: number, armyAtAttack?: number, battle: object }} run a BattleRun or a Quick Conquest's job; its Army Power as the card had it
  */
-export function rememberDefeat(state, { regionId, powerAtAttack: power, battle }) {
+export function rememberDefeat(state, { regionId, armyAtAttack: power, battle }) {
   const fought = battle.result === 'lose' || battle.stats.lost >= INTEL.defeat.foughtShare * battle.player.campTroops;
   if (fought && power > 0 && state.stats.battlesWon > 0) note(state, regionId, { beatenAt: [...defeatsAt(state, regionId), power].slice(-INTEL.defeat.keep) });
 }

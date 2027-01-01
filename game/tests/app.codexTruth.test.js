@@ -31,6 +31,7 @@ import { GENERALS } from '../config/generals.js';
 import { WORK_TYPES } from '../config/works.js';
 import { BOUNTIES } from '../config/bounties.js';
 import { BOON_LIST } from '../config/boons.js';
+import { ASCENSION } from '../config/ascension.js';
 import { EVENTS } from '../config/events.js';
 import { ASHEN } from '../config/ashen.js';
 import { TIDE, LANE, SEA_FACTION } from '../config/sea.js';
@@ -53,6 +54,10 @@ test('Codex Boons: the battles the page names are the ones that bring a Boon', (
   assert.match(line, /^Win a battle whose odds were Fair or worse, or any battle for a capital or a region with a special sign, and you pick one of three Boons/);
   const plain = world.regions.find((r) => !r.type && !r.isCapital);
   assert.deepEqual(['Easy', 'Fair', 'Hard', 'Deadly'].map((l) => winDrafts(plain, l)), [false, true, true, true]);
+  // under Lean Fortunes the line above is not true of capitals, or of Fair odds: the page says so
+  const lean = ASCENSION.ladder.find((x) => x.mods.boonHardOnly);
+  assert.ok(topic('boons').lines[1].endsWith(`From Ascension ${lean.level} on (${lean.name}) only Hard and Deadly wins bring one.`));
+  for (const r of [plain, world.regions.find((x) => x.isCapital)]) assert.deepEqual(['Easy', 'Fair', 'Hard', 'Deadly'].map((l) => winDrafts(r, l, true)), [false, false, true, true]);
   assert.ok(winDrafts(world.regions.find((r) => r.isCapital), 'Easy') && winDrafts(world.regions.find((r) => r.type && !r.isCapital), 'Easy'));
 });
 

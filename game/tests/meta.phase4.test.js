@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { attackableFrontier, conquer, conquestBounty, difficulty, foundDynasty, playerBattleStats } from '../meta/progression.js';
+import { attackableFrontier, attackBlocker, conquer, conquestBounty, difficulty, foundDynasty, frontier, playerBattleStats } from '../meta/progression.js';
 import { bounty, incomePerSec } from '../meta/economy.js';
 import {
   tickFrontier, defenseRunFor, defenseReward, ensureFrontier, resolveAway, raidEnemyStats, estimateDefense, vendettaTarget,
@@ -554,6 +554,10 @@ test('board: a contract that can no longer be done makes room for another, but n
   ensureBounties(state, world);
   assert.equal(state.bounties.slots[0].id, 900, 'one that is done, and not paid yet, is not taken away');
   assert.equal(stays('typed', { type: 'goldmine' }), false, 'the last Gold Mine is taken');
+  state.owner[mine[0].id] = 2;
+  state.occupation = { [mine[0].id]: { by: 2, since: 0, forts: [] } };
+  assert.equal(stays('typed', { type: 'goldmine' }), false, 'the enemy holds one of yours: taking it back is no conquest');
+  state.occupation = {};
   state.owner = before.slice();
   const dark = all().find((r) => r.twist);
   assert.equal(stays('twist', { twist: dark.twist }), true);
@@ -624,12 +628,25 @@ test('board: which contracts a win in this region would fulfil (24J)', () => {
   state.occupation = { [lost.id]: { by: 2, since: 0, forts: [] } };
   check(contract(2, 'retake'), lost.id, open.find((r) => r.id !== lost.id).id);
   assert.deepEqual(at(contract(2, 'typed', { type: lost.type }), lost.id), []);
-  assert.deepEqual(at(contract(2, 'swiftHard'), lost.id, 'Hard'), []);
+  assert.deepEqual(at(contract(2, 'swiftHard'), lost.id, 'Hard'), [2], '(a swift win against the odds counts there too)');
   // done already, or yours: nothing to mark
   assert.deepEqual(at({ ...contract(2, 'scout', { marked: [open[0].id] }), done: true }, open[0].id), []);
   assert.deepEqual(at(contract(2, 'scout', { marked: [world.startRegion] }), world.startRegion), []);
   state.bounties.unlocked = false;
   assert.deepEqual(at(contract(2, 'scout', { marked: [open[0].id] }), open[0].id), [], 'a board still shut marks nothing');
+});
+
+test('board: no sign at a region on the border that lies behind mountains only: no battle can be begun there (24K)', () => {
+  const { world, state } = realm(29, 2);
+  ensureBounties(state, world);
+  const walled = frontier(state, world).filter((id) => attackBlocker(state, world, id));
+  assert.deepEqual(walled.map((id) => [world.regions[id].type, attackBlocker(state, world, id)]), [['goldmine', 'no-passable-border']], 'a Gold Mine behind a wall of mountains');
+  const at = (id, c = contract(2, 'scout', { marked: [id] })) => { state.bounties.slots = [c]; return contractsAt(state, world, id, 'Fair').length; };
+  assert.equal(at(walled[0]), 0);
+  assert.equal(at(walled[0], contract(2, 'typed', { type: 'goldmine' })), 0);
+  assert.equal(at(attackableFrontier(state, world)[0]), 1);
+  const beyond = world.regions.find((r) => state.owner[r.id] !== 0 && !frontier(state, world).includes(r.id));
+  assert.equal(at(beyond.id), 1, 'one further in may yet be reached another way');
 });
 
 test('board: reroll free once per 20 active minutes, then 1 Renown; nothing is charged when it fails', () => {
@@ -734,8 +751,9 @@ test('save: a Vendetta run and a marching Vendetta keep their flag; an attack ke
   const attackRun = (more) => sanitizeBattles({ battles: [{ ...JSON.parse(JSON.stringify(run)), kind: 'attack', labelAtAttack: 'Hard', ...more }] },
     state.owner.map((o, i) => (i === run.regionId ? 2 : o)))[0];
   assert.equal(attackRun().labelAtAttack, 'Hard');
-  assert.equal(attackRun({ powerAtAttack: 87.5 }).powerAtAttack, 87.5, 'and its Army Power (PLAN-PHASE18 18D)');
-  for (const junk of [undefined, null, 0, -4, '87', NaN]) assert.equal('powerAtAttack' in attackRun({ powerAtAttack: junk }), false, String(junk));
+  assert.equal(attackRun({ armyAtAttack: 87.5 }).armyAtAttack, 87.5, 'and its Army Power (PLAN-PHASE18 18D)');
+  assert.deepEqual(Object.keys(attackRun({ powerAtAttack: 2417 })).filter((k) => /AtAttack/.test(k)), ['labelAtAttack'], 'not the one of the version before, which stood on another scale: a defeat would be remembered by it');
+  for (const junk of [undefined, null, 0, -4, '87', NaN]) assert.equal('armyAtAttack' in attackRun({ armyAtAttack: junk }), false, String(junk));
 });
 
 test('every Deed says what its next tier asks, in its own words (PLAN-PHASE17 17I: Reliquarian, Crown of Ages and Ascendant read "Reach 1")', () => {

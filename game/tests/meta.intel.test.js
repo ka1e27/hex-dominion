@@ -754,7 +754,7 @@ test('state.intel survives a JSON round trip (the save format)', () => {
 });
 
 // PLAN-PHASE18 18D: the numbers of the law are measured (tools/defeatAudit.mjs); these tests pin what the game makes of them
-const attack = (regionId, powerAtAttack, result = 'lose', lost = 0) => ({ regionId, powerAtAttack, battle: { result, stats: { lost }, player: { campTroops: 40 } } });
+const attack = (regionId, armyAtAttack, result = 'lose', lost = 0) => ({ regionId, armyAtAttack, battle: { result, stats: { lost }, player: { campTroops: 40 } } });
 
 test('a region remembers the attacks lost there: the same attack again is worth a third, a fifth, a seventh of the card\'s chance, until the army has clearly grown', () => {
   const state = { intel: {}, stats: { battlesWon: 1 } };

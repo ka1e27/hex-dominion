@@ -180,7 +180,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       ok(await q((n) => window.__hd.state.generals.roster.length === n + 1 && window.__hd.state.generals.roster.some((g) => g.id.startsWith('champion:')), before2), `generals ${name}: the champion is on the roster`);
       ok(await q(() => window.__hd.state.chronicle.entries.some((e) => e.kind === 'recruit')), `generals ${name}: and in the Chronicle`);
       const champ = await q(() => window.__hd.state.generals.roster.at(-1).id);
-      ok(await q(() => /Knows the .+: \+35% attack against them\./.test(document.querySelector('.recruit-card').textContent)), `generals ${name}: the card says the champion knows their old banner`);
+      ok(await q(() => /Knows the .+: \+35% when attacking them\./.test(document.querySelector('.recruit-card').textContent)), `generals ${name}: the card says the champion knows their old banner`);
       await look(t.page, sleep);
       await t.clickText('.modal-actions button', 'Welcome');
       ok(await t.waitFor(() => window.__hd.scene === 'world', 15000), `generals ${name}: the capital: back on the map`);
@@ -210,7 +210,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       await sleep(400);
       ok(await pressSel('.hud-generals'), `generals ${name}: open Generals`);
       await sleep(900);
-      ok(await q((id) => { const c = document.querySelector(`.general-card[data-id="${id}"]`), k = c && c.querySelector('.is-knows'); return !!k && !k.hidden && /\+35% attack against them/.test(k.textContent)
+      ok(await q((id) => { const c = document.querySelector(`.general-card[data-id="${id}"]`), k = c && c.querySelector('.is-knows'); return !!k && !k.hidden && /\+35% when attacking them/.test(k.textContent)
         && [...document.querySelectorAll('.general-card .is-knows')].filter((e) => !e.hidden).length === 1; }, champ), `generals ${name}: the panel says it of that one General only`);
       await t.clickSel('.generals-close');
       await sleep(400);

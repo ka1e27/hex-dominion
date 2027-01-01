@@ -109,16 +109,16 @@ export function idlePowersLine(battle, usable) {
  * attackers who were plainly more; '' when neither was so.
  * @param {object} battle  the finished defense
  * @param {(power: string) => boolean} usable
- * @param {{ led?: boolean }} [opts]  a General led the defense (that advice is not given then)
+ * @param {{ led?: boolean, canLead?: boolean, canBuy?: boolean }} [opts]  a General led the defense, or none can (Lone Banner): that advice is not given then; nothing can be bought here: none
  * @returns {string}
  */
-export function lostDefenseLine(battle, usable, { led = false } = {}) {
+export function lostDefenseLine(battle, usable, { led = false, canLead = true, canBuy = true } = {}) {
   const idle = idlePowersLine(battle, usable);
   if (idle) return idle;
   const at = (mine) => Math.round(battle.arena.sites.reduce((n, s) => n + ((s.owner === PLAYER_OWNER) === mine ? s.troops : 0), 0));
   const [band, home] = [at(false), at(true)];
   if (band < home * AFTER_ACTION.bandShare) return '';
-  return `They were more: ${shortNumber(band)} troops against your ${shortNumber(home)}. ${led ? 'Fortifications and Muster strengthen the next defense.' : 'Fortifications and Muster strengthen the next defense, and a free General would lead it.'}`;
+  return `They were more: ${shortNumber(band)} troops against your ${shortNumber(home)}.${!canBuy ? '' : ` Fortifications and Muster strengthen the next defense${led || !canLead ? '' : ', and a free General would lead it'}.`}`;
 }
 
 /**

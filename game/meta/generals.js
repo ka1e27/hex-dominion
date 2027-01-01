@@ -83,6 +83,8 @@ export function nearestFreeGeneral(state, world, regionId, nowMs, except = null)
   return best;
 }
 
+const NOT_LED = Object.freeze({ atk: 1, growth: 1 }); // the Militia Captain
+
 /**
  * Puts a General in command of a run (ARCHITECTURE §10.1 `run.commander`), or clears it (null: the Militia Captain). MUTATES the run.
  * When `state` and `world` are given and the battle is already built, the battle's player stats are re-folded with the new
@@ -90,7 +92,6 @@ export function nearestFreeGeneral(state, world, regionId, nowMs, except = null)
  * @returns {object} the run
  */
 export function assign(run, generalId, state = null, world = null, statsFn = null) {
-  const before = run.commander;
   run.commander = generalId || null;
   if (state && world && typeof statsFn === 'function' && run.battle && run.battle.player) {
     const fresh = statsFn(state, world, run.regionId, { commander: run.commander });
@@ -100,10 +101,13 @@ export function assign(run, generalId, state = null, world = null, statsFn = nul
     p.cooldownMult = fresh.cooldownMult;
     p.garrisonMult = fresh.garrisonMult;
     // only what the two Generals bring (the Champion's attack, the Outrider's and the Admiral's growth): a defense's attack also has what was won from this raider (frontier.js againstRaiders)
-    const was = statsFn(state, world, run.regionId, { commander: before });
-    p.atk *= fresh.atk / was.atk;
-    p.growth *= fresh.growth / was.growth;
-    for (const s of run.battle.sites || []) if (s.owner === PLAYER_FACTION) s.growth *= fresh.growth / was.growth; // (each keeps its own, battle/combat.js effectiveGrowth)
+    // as the battle has them: the General may have learnt since it began, and one that a save from before Phase 24 brings had neither
+    const was = p.led || NOT_LED;
+    const now = fresh.led || NOT_LED;
+    p.atk *= now.atk / was.atk;
+    p.growth *= now.growth / was.growth;
+    for (const s of run.battle.sites || []) if (s.owner === PLAYER_FACTION) s.growth *= now.growth / was.growth; // (each keeps its own, battle/combat.js effectiveGrowth)
+    if (fresh.led) p.led = fresh.led; else delete p.led;
     p.reclaim = fresh.reclaim;
     p.ability = fresh.ability ? { ...fresh.ability } : null;
     p.commander = fresh.commander;
@@ -156,10 +160,10 @@ export function passiveText(general) {
   }
 }
 
-/** Whom this General once led, and what that is worth ("Knows the Crimson Legion: +35% attack against them"); '' for anyone else. */
+/** Whom this General once led, and what that is worth ("Knows the Crimson Legion: +35% when attacking them"); '' for anyone else. */
 export function knowsText(general) {
   const foe = FACTIONS.find((f) => knowsFoe(general, f.id));
-  return foe ? `Knows the ${foe.name}: +${pct(GENERALS.knows.attack)} attack against them` : '';
+  return foe ? `Knows the ${foe.name}: +${pct(GENERALS.knows.attack)} when attacking them` : '';
 }
 /** The same on that rival's own region card ("Knows them: +35% attack"); '' for anyone who does not know them. */
 export const knowsThemText = (general, factionId) => (knowsFoe(general, factionId) ? `Knows them: +${pct(GENERALS.knows.attack)} attack` : '');

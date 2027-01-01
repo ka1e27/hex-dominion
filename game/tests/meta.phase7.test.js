@@ -281,6 +281,16 @@ test("a capital's Boon and the Dragon's are Rare or better, and the card says so
   own(s, ...BOON_LIST.filter((b) => b.rarity !== 'common').map((b) => b.id).slice(1));
   assert.equal(winBringsBoon(s, W, cap.id, 'Easy'), true);
   assert.equal(winBringsRare(s, W, cap.id, 'Easy'), false);
+  // three rare ones are left, one of them the Dragonbane: once the last Dragon is beaten it is not dealt, and a common one fills the table
+  const lair = W.regions.find((r) => r.type === 'dragon');
+  const last = fresh();
+  for (const q of W.regions.filter((x) => x.tier <= 1)) last.owner[q.id] = 0;
+  const bane = BOON_LIST.find((b) => b.requires === 'dragon');
+  assert.ok(bane.rarity !== 'common' && W.regions.filter((r) => r.type === 'dragon').length === 1);
+  const rare = BOON_LIST.filter((b) => b.rarity !== 'common' && !b.requires && b !== bane);
+  own(last, ...BOON_LIST.filter((b) => b.rarity !== 'common' && b !== bane && !rare.slice(0, 2).includes(b)).map((b) => b.id));
+  assert.equal(winBringsRare(last, W, cap.id, 'Easy'), true, 'a capital: all three are dealt');
+  assert.equal(winBringsRare(last, W, lair.id, 'Easy'), false, 'the Dragon itself');
   // no Boon at all (the first win of a first realm): nothing rare either
   assert.equal(winBringsRare(fresh(), W, cap.id, 'Easy'), false);
 });

@@ -1191,3 +1191,4 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     and later grew with it (x2.1 instead of x1.7): a dynasty takes as long as before. "Best value" was measured and is honest: nothing changed there.
   - **The big moments are fights, and contracts lead somewhere** (24J): capitals, Bandit Holds and the Dragon never surrender (the Dragon did in 9 of 12 realms), a capital's Boon is Rare or better, a contract that can no longer be done is replaced, the region
     that fulfils one wears a gold dot, and Sabotage is not sold where it changes nothing.
+  - **The second reading** (24K): fifteen points, among them a fight paid at the Captain's odds though the best General fought it, a General's bonus that stayed behind in the battle, a story that could play over a battle, Sabotage sold while the battle ran.

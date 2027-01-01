@@ -2,13 +2,9 @@
 // Every number the feature uses lives here. Read by game/meta/generals.js, game/meta/generalsState.js, game/battle/abilities.js
 // and game/battle/steward.js (through the commander's style object). Balance notes sit on the lines.
 //
-// Measured (tools/balance.mjs, seeds 1-8 attacks / 9-20 raids, the bots using the ability as a person would):
-//   commanding in person, Army Power vs no General   level 1: Marshal x1.09, Champion x1.07, Oracle x1.07, Outrider x1.05
-//                                                    level 10 (skills option 0): x1.16, x1.20, x1.20, x1.15
-//   holding a raid unattended, no forts (Captain 55%) level 1: Marshal 81%, Champion 66%, Oracle 74%, Outrider 68%
-//                                                    level 10: 89%, 73%, 84%, 73%
-// DESIGN's starting values that moved: the Champion's assault passive +15% -> +4% (+15% made it x1.17 at level 1), the Raid 15% ->
-// 45% of the camp (x1.03), +2% passive a level read as a share of the passive (two points a level: a level-10 Marshal held 98%).
+// What each is worth (PLAN-PHASE24 24E), in the same 1,499 fights, of which the Militia Captain wins half: more wins in a hundred at level 1 / level 10.
+//   Gravewarden +22 / +36, Marshal +16 / +32, Champion +20 / +32, Admiral by the sea +15 / +25, Oracle +14 / +26, Outrider +13 / +22, a mercenary +5 / +12
+// What holds a raid: battle/defenseEstimate.js. +2% passive a level is a share of the passive (two points a level: a level-10 Marshal held 98%).
 
 import { BROADSIDE } from './sea.js';
 
@@ -93,8 +89,8 @@ export const GENERALS = Object.freeze({
         Object.freeze(['raiseBigger', 'passivePlus2']),
       ]),
     }),
-    // The Admiral (PLAN-PHASE12 §12B), recruited by toppling the Tide Fortress. passive laneShield: your squads sailing sea lanes take no
-    // tower fire (a yes/no passive: its level growth and passivePlus mean nothing, so its tree has neither). Active Broadside (battle/sea.js).
+    // The Admiral (PLAN-PHASE12 §12B), recruited by toppling the Tide Fortress. passive seaborne: more troop growth in a region by the sea
+    // (it grows with the level), and your squads on sea lanes take no tower fire (yes or no: its tree has no passivePlus). Active Broadside (battle/sea.js).
     admiral: Object.freeze({
       title: 'Admiral', style: 'swift', passive: Object.freeze({ stat: 'seaborne', value: 0.25 }), ability: 'broadside',
       skills: Object.freeze([
