@@ -86,7 +86,7 @@ export const THRONE = Object.freeze({
   // --- Phase 3: the Usurper takes the field ---
   fieldAt: 0.4,           // PLAN 13A: when the keep drops below 40% (of its starting garrison, or its cap if lower) while you assault it
   // Every Usurper site of the Throne (the Gate, the posts, the keep, its settlements) holds this x a capital's cap, and starts full
-  // (battle/garrison.js): this is the lever on how hard the Throne is (the card counts it: progression.js estimateStrength). PLAN-PHASE23 23D: 1.5,
+  // (battle/garrison.js): this is the lever on how hard the Throne is (the card counts it: progression.js regionParts). PLAN-PHASE23 23D: 1.5,
   // was 3 with caps that grew x1.1 per depth. The same 130 tries at a Throne, D7: won 42 % before, 36 % at 2, 45 % at 1.5, 56 % at 1.2, and
   // a won one took 1011, 1113, 890 and 784 s
   capMult: 1.5,
@@ -101,17 +101,6 @@ export const THRONE = Object.freeze({
   usurperPower: 2.5,      // ... each worth this many (as a Champion's 2.0): a hero, not an army
   hitStep: 20,            // a usurperHit event at every 1/20 of his health (the Dragon's step)
   retargetSec: 1,         // with no target in reach he holds where he stands and looks again this often
-  // The card (progression.js estimateStrength): the Throne's Gate (capMult), the three posts and the Usurper's health are counted as sites
-  // (his health at usurperWeight of a garrison's worth, as the Dragon's dragonHpWeight), then the whole is x factor. Measured on the 12
-  // D7 campaign Thrones with the enemy scaled (scratch sweep, see the Phase 13 report): at factor 1 the card read Deadly (3-6%) for fights
-  // the bot won 12/12 in 7 minutes, and the bot still won 79% with the Throne 4x as strong. A late fight is bleed- and structure-bound, so
-  // the honest factor (about 0.1) makes the bot attack at the margin, where fights run 12-15 minutes. 0.35 keeps the card on the safe side
-  // (12 seeds: attacks at Fair 60-80%, 12 of 14 won, median 8.3 min, 2 timeouts; 0.45 stalled 1 seed of 12 after a lost Throne).
-  // PLAN-PHASE14: 0.25. A person (tools/campaign.mjs --policy=human) attacks at Hard; at 0.35 it attacked every Throne the moment the card
-  // first read Hard (35-36%) and won 6 of 6 in 5-10 minutes, after waiting up to 4.6 h with nothing else left on the continent. At 0.25
-  // (12 seeds) it attacks at 35-67% right after the last other region falls and wins 12 of 12 (median 8.9 min); the optimal campaign attacks
-  // at Fair or Easy and wins 12 of 12 (median 9.2 min). 0.2 also won every fight (cards 39-83%), but 0.25 stays on the safe side.
-  card: Object.freeze({ usurperWeight: 0, factor: 0.25 }),
   // The tools' patience for the Throne (patienceFor): a fight still going after this long counts as a timeout. PLAN 13A wants a median
   // of 6-9 minutes, so 15 minutes is well past a slow win and short of a stalemate.
   patienceSec: 900,

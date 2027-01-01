@@ -28,7 +28,7 @@ hooks.onConquest = (live, world) => {
     const solo = a.sites.filter((s) => s.owner === 0).length === 1;
     const row = t[solo ? 'solo' : 'multi'];
     row[0] += 1;
-    if (args.fight && d.label !== 'Deadly') { row[2] += 1; const r = fight(state, world, id, a, p, e); if (r === 'win') row[1] += 1; if (solo) { const r0 = fight(state, world, id, a, p, e, false); const o0 = outcomes.soloOld; o0[r0] = (o0[r0] || 0) + 1; } const o = outcomes[solo ? 'solo' : 'multi']; o[r] = (o[r] || 0) + 1; if (solo && args.list) console.log(`  solo ${state.dynasty.level} ${world.regions[id].name} t${world.regions[id].tier} ${world.regions[id].twist || '-'}/${world.regions[id].type || '-'} ${e.personality} ${d.label} raw ${d.rawRatio.toFixed(2)} approach ${d.approach} marches ${a.marches.map((m) => (m.approach ? 'A' : '') + m.tiles.length).join(',')} -> ${r}`); }
+    if (args.fight && d.label !== 'Deadly') { row[2] += 1; const r = fight(state, world, id, a, p, e); if (r === 'win') row[1] += 1; if (solo) { const r0 = fight(state, world, id, a, p, e, false); const o0 = outcomes.soloOld; o0[r0] = (o0[r0] || 0) + 1; } const o = outcomes[solo ? 'solo' : 'multi']; o[r] = (o[r] || 0) + 1; if (solo && args.list) console.log(`  solo ${state.dynasty.level} ${world.regions[id].name} t${world.regions[id].tier} ${world.regions[id].twist || '-'}/${world.regions[id].type || '-'} ${e.personality} ${d.label} ratio ${d.ratio.toFixed(2)} marches ${a.marches.map((m) => (m.approach ? 'A' : '') + m.tiles.length).join(',')} -> ${r}`); }
   }
 };
 for (const seed of (args.seeds || '1,2,3').split(',').map(Number)) runDynasties(seed, Number(args.d || 3), {});

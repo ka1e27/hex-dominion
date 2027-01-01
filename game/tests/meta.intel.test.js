@@ -813,10 +813,11 @@ test('a defeat stays through scouting, Sabotage and a save, tells nobody that th
   conquer(state, world, id, 0);
   assert.deepEqual(I.defeatsAt(state, id), []);
   // whatever a save holds
-  assert.deepEqual(I.sanitizeIntel({ 1: { lost: [120, 0, -3, null, '7', 130] }, 2: { lost: [] }, 3: { lost: 'x' }, 4: { scouted: true, lost: { 0: 5 } }, 5: { lost: Array(30).fill(9) } }), {
-    1: { scouted: false, sabotage: 0, lost: [120, 130] },
+  assert.deepEqual(I.sanitizeIntel({ 1: { beatenAt: [120, 0, -3, null, '7', 130] }, 2: { beatenAt: [] }, 3: { beatenAt: 'x' }, 4: { scouted: true, beatenAt: { 0: 5 } }, 5: { beatenAt: Array(30).fill(9) }, 6: { scouted: true, lost: [120] }, 7: { lost: [120] } }), {
+    1: { scouted: false, sabotage: 0, beatenAt: [120, 130] },
     4: { scouted: true, sabotage: 0 },
-    5: { scouted: false, sabotage: 0, lost: Array(INTEL.defeat.keep).fill(9) },
+    5: { scouted: false, sabotage: 0, beatenAt: Array(INTEL.defeat.keep).fill(9) },
+    6: { scouted: true, sabotage: 0 }, // a save from before Phase 24: its Army Power was counted differently
   });
 });
 
@@ -916,44 +917,17 @@ test('scoutReport falls back to the arena formula for a region buildArena cannot
   assert.ok(checked > 0, 'at least one unattackable frontier region exists in these worlds (seed 4 region 11, seed 6 region 23: a ridge thicker than BATTLE.corridorMaxTiles)');
 });
 
-test('a region at night that is scouted for free has the odds of a scouted one: a Watchtower next door, a Monastery within reach (PLAN-PHASE20 20B)', () => {
-  const met = new Set();
-  for (let seed = 1; seed <= 40 && met.size < 2; seed += 1) {
+test('a scout shows what is there, it does not change the odds: they are the same for a region at Night before and after (PLAN-PHASE24 24B)', () => {
+  let seen = 0;
+  for (let seed = 1; seed <= 12; seed += 1) {
     const world = worldFor(seed);
+    const state = createGame(seed, world, 0);
     for (const region of world.regions.filter((r) => r.twist === 'night' && r.tier > 0)) {
-      const night = () => {
-        const state = createGame(seed, world, 0);
-        const beside = region.neighbors.find((n) => world.regions[n].type !== 'monastery');
-        if (beside == null) return null;
-        state.owner[beside] = 0;
-        return { state, beside };
-      };
-      const plain = night();
-      if (!plain || I.isScoutedOrFree(plain.state, world, region.id)) continue;
-      const dark = difficulty(plain.state, world, region.id);
-      const paid = night();
-      paid.state.intel = { [region.id]: { scouted: true, sabotage: 0 } };
-      const seen = difficulty(paid.state, world, region.id);
-      assert.ok(seen.rawRatio > dark.rawRatio, 'scouted, the night is no longer dark');
-
-      const tower = night();
-      tower.state.works = { [tower.beside]: [{ type: 'watchtower', level: 3 }] };
-      assert.ok(I.isScoutedOrFree(tower.state, world, region.id));
-      const both = structuredClone(tower.state);
-      both.intel = { [region.id]: { scouted: true, sabotage: 0 } };
-      assert.equal(difficulty(tower.state, world, region.id).rawRatio, difficulty(both, world, region.id).rawRatio, `seed ${seed}, region ${region.id}: a Watchtower`);
-      met.add('watchtower');
-
-      const cloister = world.regions.find((r) => r.type === 'monastery' && r.id !== region.id);
-      if (!cloister) continue;
-      const monks = night().state;
-      monks.owner[cloister.id] = 0;
-      if (!I.isScoutedOrFree(monks, world, region.id)) continue;
-      const asked = structuredClone(monks);
-      asked.intel = { [region.id]: { scouted: true, sabotage: 0 } };
-      assert.equal(difficulty(monks, world, region.id).rawRatio, difficulty(asked, world, region.id).rawRatio, `seed ${seed}, region ${region.id}: a Monastery`);
-      met.add('monastery');
+      const scouted = structuredClone(state);
+      scouted.intel = { [region.id]: { scouted: true, sabotage: 0 } };
+      assert.deepEqual(difficulty(scouted, world, region.id), difficulty(state, world, region.id), `seed ${seed}, region ${region.id}`);
+      seen += 1;
     }
   }
-  assert.deepEqual([...met].sort(), ['monastery', 'watchtower'], 'both were met');
+  assert.ok(seen >= 10, `${seen} regions at Night`);
 });

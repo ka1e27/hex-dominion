@@ -5,10 +5,11 @@ import { edictMods } from './edicts.js'; // the leaf (PLAN-PHASE5): Drillmasters
 import { GENERALS } from '../config/generals.js';
 import { RENOWN } from '../config/renown.js';
 import {
-  ensureGenerals, generalById, isWounded, addXp, wound, passiveOf, abilityOf, pendingPicks, nextPickOptions, skillTiers, xpToNext, recordGeneralLevels,
+  ensureGenerals, generalById, isWounded, addXp, wound, passiveOf, abilityOf, pendingPicks, nextPickOptions, skillTiers, xpToNext, recordGeneralLevels, isStranded,
 } from './generalsState.js';
 import { deedBonuses } from './deeds.js';
-import { hasSeafront } from '../world/archipelago.js';
+import { cardOf, generalCredit } from './cardOdds.js';
+import { PLAYER_FACTION } from './state.js';
 
 export * from './generalsState.js';
 
@@ -38,27 +39,19 @@ export function freeGenerals(state, nowMs) {
   return ensureGenerals(state).roster.filter((g) => !busy.has(g.id) && !isWounded(g, nowMs));
 }
 
-// How well a General suits a kind of battle: attackers for attacks, the Marshal (and Stalwarts) for defenses.
-const SUIT = Object.freeze({
-  attack: Object.freeze({ crimson: 0.6, amber: 0.5, admiral: 0.45, violet: 0.4, gravewarden: 0.3, mercenary: 0.2, marshal: 0 }),
-  defense: Object.freeze({ marshal: 0.6, gravewarden: 0.5, violet: 0.3, mercenary: 0.2, admiral: 0.15, amber: 0.1, crimson: 0 }),
-});
-
-/** Far from the sea an Admiral can do nothing (no lane to shield, no coast to shell: battle/sea.js), so anyone else is sent there first. */
-const isStranded = (g, world, regionId) => g.kind === 'admiral' && !hasSeafront(world, regionId);
-
 /**
- * The best free General for a battle (the region card's default, DESIGN §10.11): the highest level, ties broken by how well the
- * kind suits the battle, then by roster order. null when none is free (the Militia Captain commands).
- * @param {'attack'|'defense'} kind
+ * The best free General for an attack (the region card's default, DESIGN §10.11): whom the card of this region credits the most (cardOdds.js generalCredit; against the
+ * Free Folk, who never come for you, others than against a rival); ties to the higher level,
+ * then by roster order. null when none is free (the Militia Captain commands). PLAN-PHASE24 24E: it went by level, and among equals by a table that named the Champion,
+ * the Outrider and the Admiral first, who were measured to win the least.
  */
-export function bestFreeGeneral(state, world, regionId, kind, nowMs) {
-  const suit = SUIT[kind] || SUIT.attack;
+export function bestFreeGeneral(state, world, regionId, nowMs) {
+  const card = cardOf(world.factions[state.owner[regionId]]?.personality);
   let best = null;
-  let bestScore = -Infinity;
+  let most = -Infinity;
   for (const g of freeGenerals(state, nowMs)) {
-    const score = isStranded(g, world, regionId) ? 0 : g.level + (suit[g.kind] ?? 0);
-    if (score > bestScore) { best = g; bestScore = score; }
+    const worth = (isStranded(g, world, regionId) ? 1 : generalCredit(g, card)) * (1 + 1e-6 * g.level);
+    if (worth > most) { best = g; most = worth; }
   }
   return best;
 }
@@ -94,6 +87,7 @@ export function nearestFreeGeneral(state, world, regionId, nowMs, except = null)
  * @returns {object} the run
  */
 export function assign(run, generalId, state = null, world = null, statsFn = null) {
+  const before = run.commander;
   run.commander = generalId || null;
   if (state && world && typeof statsFn === 'function' && run.battle && run.battle.player) {
     const fresh = statsFn(state, world, run.regionId, { commander: run.commander });
@@ -102,7 +96,11 @@ export function assign(run, generalId, state = null, world = null, statsFn = nul
     p.speed = fresh.speed * beacon;
     p.cooldownMult = fresh.cooldownMult;
     p.garrisonMult = fresh.garrisonMult;
-    p.assaultMult = fresh.assaultMult;
+    // only what the two Generals bring (the Champion's attack, the Outrider's and the Admiral's growth): a defense's attack also has what was won from this raider (frontier.js againstRaiders)
+    const was = statsFn(state, world, run.regionId, { commander: before });
+    p.atk *= fresh.atk / was.atk;
+    p.growth *= fresh.growth / was.growth;
+    for (const s of run.battle.sites || []) if (s.owner === PLAYER_FACTION) s.growth *= fresh.growth / was.growth; // (each keeps its own, battle/combat.js effectiveGrowth)
     p.reclaim = fresh.reclaim;
     p.ability = fresh.ability ? { ...fresh.ability } : null;
     p.commander = fresh.commander;
@@ -144,12 +142,13 @@ export function passiveText(general) {
   if (!p) return '';
   switch (p.stat) {
     case 'garrisonMult': return `Your settlements +${pct(p.value)} defence`;
-    case 'assaultMult': return `Squads +${pct(p.value)} strength when assaulting`;
+    case 'attack': return `In an attack, your troops +${pct(p.value)} attack`;
+    case 'haste': return `Squads +${pct(p.value)} march speed, settlements +${pct(p.value)} troop growth`;
     case 'cooldown': return `Power cooldowns −${pct(p.value)}`;
     case 'speed': return `Squads +${pct(p.value)} march speed`;
     case 'campTroops': return `+${pct(p.value)} camp troops`;
     case 'reclaim': return `${pct(p.value)} of the enemies slain attacking your settlements join them`;
-    case 'laneShield': return 'Your squads sailing sea lanes take no tower fire';
+    case 'seaborne': return `By the sea: +${pct(p.value)} troop growth, and squads on sea lanes take no tower fire`;
     default: return '';
   }
 }

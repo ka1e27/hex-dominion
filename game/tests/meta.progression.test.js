@@ -7,6 +7,8 @@ import {
 import { PLAYER_FACTION } from '../meta/state.js';
 import { DYNASTY, DIFFICULTY, ECONOMY, UPGRADE_TUNING, PLAYER_BASE } from '../config/meta.js';
 import { ENEMY_SCALING, BATTLE } from '../config/battle.js';
+import { generateWorld } from '../world/generate.js';
+import { createGame } from '../meta/state.js';
 import { makeWorld, makeGame, ownEverything } from './meta.fixtures.js';
 import { incomePerSec } from '../meta/economy.js';
 
@@ -150,14 +152,12 @@ function easiestNeighbour(state, world) {
   return frontier(state, world).map((id) => difficulty(state, world, id)).sort((a, b) => b.ratio - a.ratio)[0];
 }
 
-test('difficulty: the gentlest tier-1 Free Folk neighbour reads Easy at game start', () => {
-  const world = makeWorld();
-  const state = makeGame(world);
-  const d = easiestNeighbour(state, world);
-  close(d.power, 30 * 1.08, 'power: campTroops × (1 + 0.08 × unlocked rally)');
-  assert.equal(d.label, 'Easy');
-  assert.equal(d.surrender, false);
-  assert.ok(d.ratio > ECONOMY.difficultyLabels[0].min);
+test('difficulty: the gentlest neighbour of a new realm reads Easy, and does not offer its surrender', () => {
+  for (let seed = 1; seed <= 25; seed += 1) {
+    const world = generateWorld(seed);
+    const d = easiestNeighbour(createGame(seed, world, 0), world);
+    assert.ok(d.label === 'Easy' && d.winChance > 0.9 && !d.surrender, `seed ${seed}: ${d.label}, ${d.winChance}`);
+  }
 });
 
 test('difficulty: a distant faction capital reads much harder at game start', () => {
@@ -168,13 +168,23 @@ test('difficulty: a distant faction capital reads much harder at game start', ()
   assert.ok(d.ratio < ECONOMY.difficultyLabels[ECONOMY.difficultyLabels.length - 2].min);
 });
 
-test('difficulty: surrender flips on once power outmatches strength by ECONOMY.surrenderRatio', () => {
+test('difficulty: surrender flips on once power outmatches strength by the surrender ratio: 5 for a rival, 15 for the Free Folk', () => {
   const world = makeWorld();
-  // campTroops 30 → 330; a battle already won (surrender is never offered before the first win)
-  const state = makeGame(world, { upgrades: { muster: 50 }, stats: { battlesWon: 1 } });
-  const d = easiestNeighbour(state, world);
-  assert.equal(d.surrender, true);
-  assert.equal(d.label, 'Easy');
+  assert.ok(ECONOMY.surrenderRatioFreeFolk > ECONOMY.surrenderRatio);
+  // a battle already won (surrender is never offered before the first win)
+  const seen = new Set();
+  for (const region of world.regions.filter((r) => r.faction > 0)) {
+    const free = world.factions[region.faction].personality === 'passive';
+    const at = (steel) => difficulty(makeGame(world, { upgrades: { steel }, stats: { battlesWon: 1 } }), world, region.id);
+    let steel = 0;
+    while (at(steel).ratio < (free ? ECONOMY.surrenderRatioFreeFolk : ECONOMY.surrenderRatio)) steel += 1;
+    assert.ok(steel > 0 && at(steel - 1).surrender === false, 'not a level before');
+    const d = at(steel);
+    assert.equal(d.surrender, true);
+    assert.equal(d.label, 'Easy');
+    seen.add(free);
+  }
+  assert.equal(seen.size, 2, 'a region of each was tried');
 });
 
 // --- perkTotals (UI) ----------------------------------------------------------

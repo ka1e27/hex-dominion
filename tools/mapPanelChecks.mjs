@@ -307,7 +307,7 @@ async function realm(open, BASE, ok, sleep, allErrors) {
       const says = (id, n) => {
         const s = structuredClone(hd.state);
         s.intel[id] = { ...s.intel[id], scouted: true, sabotage: n };
-        const commander = G.bestFreeGeneral(s, hd.world, id, 'attack', Date.now())?.id ?? null; // the card counts its commander
+        const commander = G.bestFreeGeneral(s, hd.world, id, Date.now())?.id ?? null; // the card counts its commander
         return W.chanceWords(P.difficulty(s, hd.world, id, { commander }).winChance);
       };
       for (let k = 0; k < 20; k++, window.__army(1)) {
@@ -339,7 +339,7 @@ async function realm(open, BASE, ok, sleep, allErrors) {
       const hd = window.__hd;
       const P = await import(src);
       window.__P = P;
-      const fr = P.frontier(hd.state, hd.world).filter((id) => P.attackable(hd.state, hd.world, id)).sort((a, b) => P.difficulty(hd.state, hd.world, b).rawRatio - P.difficulty(hd.state, hd.world, a).rawRatio);
+      const fr = P.frontier(hd.state, hd.world).filter((id) => P.attackable(hd.state, hd.world, id)).sort((a, b) => P.difficulty(hd.state, hd.world, b).ratio - P.difficulty(hd.state, hd.world, a).ratio);
       hd.selectRegion(fr[0]);
       return fr[0];
     }, `${BASE}/game/meta/progression.js`);
@@ -729,8 +729,8 @@ async function defeat(open, BASE, ok, sleep, allErrors) {
         const hd = window.__hd;
         const P = await import(`${base}/game/meta/progression.js`);
         const G = await import(`${base}/game/meta/generals.js`);
-        const d = P.difficulty(hd.state, hd.world, r, { commander: G.bestFreeGeneral(hd.state, hd.world, r, 'attack', Date.now())?.id ?? null });
-        const growth = d.power / hd.state.intel[r].lost.at(-1);
+        const d = P.difficulty(hd.state, hd.world, r, { commander: G.bestFreeGeneral(hd.state, hd.world, r, Date.now())?.id ?? null });
+        const growth = d.power / hd.state.intel[r].beatenAt.at(-1);
         for (const k of ['steel', 'armour']) hd.state.upgrades[k] = (hd.state.upgrades[k] || 0) + 1;
         return { growth: +growth.toFixed(2), text };
       }, [BASE, id, now && now.text]));
@@ -752,7 +752,7 @@ async function calloff(open, BASE, ok, sleep, allErrors) {
   const say = (s) => `panels calloff: ${s}`;
   const realm = () => p.eval(() => {
     const s = window.__hd.state;
-    return JSON.stringify({ lost: s.stats.battlesLost, streak: s.streak.count, wounded: s.generals.roster.filter((g) => g.woundedUntil > 0).length, unrest: s.unrest.target, thin: !!s.unrest.thin[s.unrest.target], beat: Object.keys(s.intel || {}).filter((k) => s.intel[k].lost) });
+    return JSON.stringify({ lost: s.stats.battlesLost, streak: s.streak.count, wounded: s.generals.roster.filter((g) => g.woundedUntil > 0).length, unrest: s.unrest.target, thin: !!s.unrest.thin[s.unrest.target], beat: Object.keys(s.intel || {}).filter((k) => s.intel[k].beatenAt) });
   });
   const retreat = async () => {
     await t.clickSel('.battle-retreat');

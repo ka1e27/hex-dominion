@@ -12,7 +12,7 @@ for (const r of rows) {
 }
 const out = [];
 for (const [k, xs] of g) {
-  const hi = xs.filter((r) => (r.rawRatio ?? r.ratio) >= min);
-  if (hi.length >= 3 && !hi.some((r) => r.won)) out.push(`${k}: 0/${hi.length} at raw >= ${min} (max raw ${Math.max(...hi.map((r) => r.rawRatio ?? r.ratio)).toFixed(2)}; all ${xs.filter((r) => r.won).length}/${xs.length})`);
+  const hi = xs.filter((r) => r.ratio >= min);
+  if (hi.length >= 3 && !hi.some((r) => r.won)) out.push(`${k}: 0/${hi.length} at raw >= ${min} (max ratio ${Math.max(...hi.map((r) => r.ratio)).toFixed(2)}; all ${xs.filter((r) => r.won).length}/${xs.length})`);
 }
 console.log(out.length ? out.join('\n') : 'none');

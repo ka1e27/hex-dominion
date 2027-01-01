@@ -584,7 +584,7 @@ export function createBattleScene(services) {
       const roster = state.generals.roster.map((g) => (g.id === run.commander ? { ...g, woundedUntil: Infinity } : g));
       const after = { ...state, intel: { ...state.intel }, generals: { ...state.generals, roster } };
       rememberDefeat(after, run);
-      const commander = run.commander == null ? null : bestFreeGeneral(after, world, regionId, 'attack', Date.now())?.id ?? null;
+      const commander = run.commander == null ? null : bestFreeGeneral(after, world, regionId, Date.now())?.id ?? null;
       const p = chanceAgain(after, regionId, difficulty(state, world, regionId, { commander }));
       return p == null ? '' : chanceWords(p);
     } catch (err) {
@@ -2308,7 +2308,7 @@ export function createBattleScene(services) {
     regionId = id;
     // the commander (DESIGN 10.11): the card's pick, else the best free General, else the Militia Captain (null); their passive and ability fold into the stats
     // Lone Banner (PLAN-PHASE5 §5C): the Militia Captain commands, always (meta/edicts.js commanderFor)
-    const commander = edictCommander(state, opts.commander !== undefined ? opts.commander : (bestFreeGeneral(state, world, regionId, 'attack', Date.now())?.id ?? null));
+    const commander = edictCommander(state, opts.commander !== undefined ? opts.commander : (bestFreeGeneral(state, world, regionId, Date.now())?.id ?? null));
     lastCommander = commander;
     const player = playerBattleStats(state, world, regionId, { commander }); // with the Works next to the target (DESIGN 5.8)
     const enemy = enemyBattleStats(world, state, regionId);

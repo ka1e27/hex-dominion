@@ -8,6 +8,8 @@ import {
   militiaGarrisons, militiaScale, militiaFill, drainMilitia, refillMilitia, militiaTowerGarrison, militiaCapMult,
   defenseLossFraction, sanitizeMilitia, resetMilitia, depthTroopMult,
 } from '../meta/militia.js';
+import { UPGRADES } from '../meta/upgrades.js';
+import { playerBattleStats } from '../meta/progression.js';
 import { FRONTIER, FORTS } from '../config/frontier.js';
 import { ENEMY_SCALING } from '../config/battle.js';
 
@@ -39,6 +41,20 @@ test('scale: Muster makes the militia bigger; a deeper region holds more', () =>
   assert.ok(militiaScale(state, world, deep.id) > militiaScale(state, world, shallow.id));
   assert.ok(Math.abs(depthTroopMult(state, 1) - ENEMY_SCALING.troopAtDepth1) < 1e-12);
   assert.ok(depthTroopMult({ dynasty: { level: 2 } }, 1) > depthTroopMult(state, 1), 'a later dynasty fields bigger garrisons');
+});
+
+test('what the War Council says of Muster is what it does, to the War Camp and to every militia (PLAN-PHASE24 24A: it named the camp alone, where it wins next to nothing)', () => {
+  const state = realm();
+  const held = world.regions.filter((r) => state.owner[r.id] === 0).map((r) => r.id);
+  const camp = () => playerBattleStats(state, world).campTroops;
+  const [camp0, militia0] = [camp(), held.map((id) => militiaScale(state, world, id))];
+  for (const level of [1, 7, 30]) {
+    state.upgrades.muster = level;
+    const [, share] = /^\+(\d+)% War Camp and militia$/.exec(UPGRADES.muster.effectText(level));
+    const near = (x, what) => assert.ok(Math.abs(100 * (x - 1) - Number(share)) <= 0.5 + 1e-9, `level ${level}, ${what}: +${100 * (x - 1)} %, said ${share}`);
+    near(camp() / camp0, 'the War Camp');
+    held.forEach((id, i) => near(militiaScale(state, world, id) / militia0[i], world.regions[id].name));
+  }
 });
 
 test('a Militia Hall raises the garrisons and the caps, and refills faster', () => {

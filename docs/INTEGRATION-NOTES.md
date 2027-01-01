@@ -410,7 +410,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   "Stuck? Firestorm their strongest site, or Rally everything at once." (only the ready ones are named); it leaves after 9 s and its × dismisses just this hint (the coach takes a per-update
   `onDismiss`; the default × still skips the tutorial step). Probed in the real game: never shown during a real tutorial battle, shown at t = 61 s otherwise, not with hints off.
 - **"Best value"** (`game/app/bestValue.js`): the one Army-tab upgrade that raises Army Power the most per gold. Army Power is the region card's "Your power" (`difficulty().power`, built
-  from `playerBattleStats`), averaged over the frontier regions, recomputed with the upgrade one level higher; the scene recomputes on open and purchase and at most once a second while the
+  from `armyParts` by `meta/cardOdds.js` since PLAN-PHASE24 24B), averaged over the frontier regions, recomputed with the upgrade one level higher; the scene recomputes on open and purchase and at most once a second while the
   council is open, and passes the council a `bestValue` flag per card (the UI kit stays pure).
 - **Intent lines** (render/units.js `intentWorthDrawing`): only hostile squads marching on a site that is not their owner's (ours: a threat; neutral: a race). An enemy reinforcing its own site is not drawn.
 - Dynasty copy never promises "larger" (the generator realises the requested region count only roughly): the modal, the toast and the Realm text say "A new continent awaits, with tougher enemies".

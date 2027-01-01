@@ -111,7 +111,7 @@ export function createBot(page, { touch = false, W, H, log, shopStyle = 'three' 
       const { bestFreeGeneral } = await import(new URL('game/meta/generals.js', document.baseURI).href);
       const { commanderFor } = await import(new URL('game/meta/edicts.js', document.baseURI).href);
       // the label the map shows (world.js, PLAN-PHASE11): the card's default commander credited
-      const cmd = (id) => { const g = bestFreeGeneral(hd.state, hd.world, id, 'attack', Date.now()); return commanderFor(hd.state, g ? g.id : null); };
+      const cmd = (id) => { const g = bestFreeGeneral(hd.state, hd.world, id, Date.now()); return commanderFor(hd.state, g ? g.id : null); };
       const ids = attackableFrontier(hd.state, hd.world);
       const rows = ids.map((id) => { const d = difficulty(hd.state, hd.world, id, { commander: cmd(id) }); return { id, label: d.label, ratio: d.ratio, surrender: !!d.surrender }; })
         .filter((r) => r.surrender || r.label === 'Easy' || r.label === 'Fair' || (hard && r.label === 'Hard')).sort((a, b) => b.ratio - a.ratio);

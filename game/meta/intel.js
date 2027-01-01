@@ -1,7 +1,7 @@
 // Scout and Sabotage (DESIGN §5.7): costs, the scout report and the data the region card's intel
 // panel needs. Pure: no DOM, no Date.now, no Math.random, no storage.
 //
-//   state.intel = { [regionId]: { scouted: boolean, sabotage: 0 | 1 | 2, lost?: number[] } }   (see intelState.js)
+//   state.intel = { [regionId]: { scouted: boolean, sabotage: 0 | 1 | 2, beatenAt?: number[] } }   (see intelState.js)
 //
 // The state accessors and the sabotage multiplier live in ./intelState.js (a leaf with no meta
 // dependencies, so progression.js can import them without a cycle); this module re-exports them
@@ -177,7 +177,7 @@ export function sabotage(state, world, regionId) {
  */
 export function rememberDefeat(state, { regionId, powerAtAttack: power, battle }) {
   const fought = battle.result === 'lose' || battle.stats.lost >= INTEL.defeat.foughtShare * battle.player.campTroops;
-  if (fought && power > 0 && state.stats.battlesWon > 0) note(state, regionId, { lost: [...defeatsAt(state, regionId), power].slice(-INTEL.defeat.keep) });
+  if (fought && power > 0 && state.stats.battlesWon > 0) note(state, regionId, { beatenAt: [...defeatsAt(state, regionId), power].slice(-INTEL.defeat.keep) });
 }
 
 /** The share of the card's chance that the same attack keeps after the defeats at a region (the law of INTEL.defeat): each weighs less the more Army Power has grown since. @returns {number} 0..1, 1 where none was lost */

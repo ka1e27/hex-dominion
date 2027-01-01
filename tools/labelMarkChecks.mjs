@@ -39,7 +39,7 @@ const SEARCH = async (mode) => {
   const { ensureLegacy, buyLegacy } = await imp('game/meta/legacy.js');
   const RANK = { Easy: 0, Fair: 1, Hard: 2, Deadly: 3 };
   const ranks = (st) => new Map(frontier(st, hd.world).map((id) => {
-    const g = bestFreeGeneral(st, hd.world, id, 'attack', Date.now());
+    const g = bestFreeGeneral(st, hd.world, id, Date.now());
     const d = difficulty(st, hd.world, id, { commander: commanderFor(st, g ? g.id : null) });
     return [id, d.surrender ? -1 : RANK[d.label]];
   }));
@@ -284,7 +284,7 @@ const YIELD = async () => {
   const { bestFreeGeneral } = await imp('game/meta/generals.js');
   const { commanderFor } = await imp('game/meta/edicts.js');
   const RANK = { Easy: 0, Fair: 1, Hard: 2, Deadly: 3 };
-  const read = (st) => new Map(frontier(st, world).map((id) => { const g = bestFreeGeneral(st, world, id, 'attack', Date.now()); const d = difficulty(st, world, id, { commander: commanderFor(st, g ? g.id : null) }); return [id, d.surrender ? -1 : RANK[d.label]]; }));
+  const read = (st) => new Map(frontier(st, world).map((id) => { const g = bestFreeGeneral(st, world, id, Date.now()); const d = difficulty(st, world, id, { commander: commanderFor(st, g ? g.id : null) }); return [id, d.surrender ? -1 : RANK[d.label]]; }));
   for (let lv = 0; lv <= 30; lv++) for (const id of ['steel', 'armour', 'recruitment']) {
     const st = structuredClone(hd.state); st.gold = 1e12;
     for (const u of ['recruitment', 'steel', 'armour']) st.upgrades[u] = lv;
@@ -413,7 +413,7 @@ const WALL = async (short) => {
   const { difficulty, attackableFrontier } = await imp('game/meta/progression.js');
   const { bestFreeGeneral } = await imp('game/meta/generals.js');
   const { commanderFor } = await imp('game/meta/edicts.js');
-  const card = (st, id) => { const g = bestFreeGeneral(st, world, id, 'attack', Date.now()); return difficulty(st, world, id, { commander: commanderFor(st, g ? g.id : null) }); };
+  const card = (st, id) => { const g = bestFreeGeneral(st, world, id, Date.now()); return difficulty(st, world, id, { commander: commanderFor(st, g ? g.id : null) }); };
   const good = (st, id) => { const d = card(st, id); return d.surrender || d.label === 'Easy' || d.label === 'Fair'; };
   window.__card = (id) => card(state, id).label;
   let best = null;

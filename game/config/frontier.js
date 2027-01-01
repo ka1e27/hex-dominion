@@ -74,23 +74,26 @@ export const FRONTIER = Object.freeze({
     perFortLevel: 0.12,        // siege preparation: x (1 + this x the target's total fortification levels)
   }),
 
-  // The defense odds (game/battle/defenseEstimate.js, meta/frontier.js estimateDefense): weights of the closed form and, per
-  // commander, a logistic fit of the measured hold rate, logit(P) = a + b ln(yours / theirs). Fitted on raids as the game makes
-  // them (tools/balance.mjs --defense --dump, seeds 1-24, war bands x1 and the first raid's x0.6, no fortifications, Walls + Tower,
-  // Walls + Hall, a lone Tower: 15,528 battles). The weights were chosen by log-loss over 9,288 battles at x0.5 to x3.
+  // The odds of a raid (game/battle/defenseEstimate.js, meta/frontier.js estimateDefense): what each part of the two sides is worth and, per commander, the curve
+  // logit(P) = a + b ln(yours / theirs). PLAN-PHASE24 24D: fitted by tools/raidAudit.mjs --fit on 66,622 raids of real campaigns (88 worlds, D1-D6), each fought as it
+  // stood and once more with the army's upgrades, the fortifications and the General moved at random. The numbers before said 69 in 100 of raids the Militia Captain
+  // held 50 times, and 88 of those a person holds 75 times.
   estimate: Object.freeze({
-    horizonSec: 0,             // a defender's growth over the siege: the fit gives it no weight (the war band's growth already sets the clock)
-    keepWeight: 1,             // the keep counts like any other garrison (heavier weights fitted worse)
-    towerWeight: 0.5,          // an Arrow Tower's kills over the siege, at half (it shoots only what comes in range)
-    campGrowthWeight: 1,       // the war band's camp keeps feeding the raid for the whole siege
-    haloWeight: 1,             // the raider's own settlements next door count in full
-    fit: Object.freeze({
-      inPerson: Object.freeze([5.14, 3.42]),
-      captain: Object.freeze([2.68, 3.06]),
-      stalwart: Object.freeze([5.39, 3.48]),
-      general1: Object.freeze([3.56, 3.24]),   // a level-1 General's steward, passive in the ratio (5,008 raids, the four kinds, x0.6 / x1, no forts / Walls + Tower)
-      general10: Object.freeze([4.21, 3.21]),  // a level-10 General's steward (5,008 raids)
+    keepWeight: 1.63,          // a troop in the keep against one in another settlement: it is the keep they come for
+    makeSec: 36,               // what your settlements make counts for this long
+    towerWeight: 1.03,         // what an Arrow Tower shoots over the whole siege, against troops
+    haloWeight: 2.88,          // a troop in the raider's settlements next door against one in the camp: it is there at once, and from another side
+    unitExp: 1.97,             // (your attack x defence) ^ this: how good your troops are counts twice
+    foeExp: 1.16,              // ... and theirs (a camp of better troops is a bigger camp already)
+    siteExp: 0.58,             // (your settlements) ^ this: each has to be stormed or passed by
+    rival: Object.freeze({ defensive: 1.14, undying: 1.19 }), // what a rival's band is worth beyond its troops; the Fallen rise from those they kill
+    fit: Object.freeze({       // [a, b]
+      inPerson: Object.freeze([-2.22, 3.19]),
+      captain: Object.freeze([-3.7, 2.9]),
+      general: Object.freeze([-2.4, 3.32, 1.19]), // the Marshal at level 1; the third number is what the highest level adds
     }),
+    // the other Generals, x yours / theirs against the Marshal: the Gravewarden is the better defender still, the others are made for attacks
+    kinds: Object.freeze({ crimson: 0.59, violet: 0.67, amber: 0.61, gravewarden: 1.53, admiral: 0.6, mercenary: 0.66 }),
     range: Object.freeze([0.02, 0.98]),
   }),
 

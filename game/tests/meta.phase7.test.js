@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { conquer, foundDynasty, playerBattleStats, enemyBattleStats, difficulty, conquestBounty } from '../meta/progression.js';
+import { conquer, foundDynasty, playerBattleStats, enemyBattleStats, difficulty, armyParts, conquestBounty } from '../meta/progression.js';
 import {
   offerBoons, holdOffer, offerSeen, dealWaiting, pickBoon, rerollBoons, rerollBoonsInfo, pendingBoons, boonInfo, allBoons, ownedBoons, duoInfo, boonsUnlocked,
   offerChampionEye, boonBattleEnd, boonMods, boonSimStats, winDrafts, boonRelevant,
@@ -13,6 +13,7 @@ import { placeRelics, syncRelics, relicAt, relicsOnMap, claimRelic, reliquary, r
 import { sanitizeBoons2, sanitizeRelics, sanitizeReliquary, defaultBoons2 } from '../meta/boonsState.js';
 import { BOON_LIST, BOON_NEUTRAL, DUO_LIST, BOONS } from '../config/boons.js';
 import { RELIC_LIST, RELICS } from '../config/relics.js';
+import { ECONOMY } from '../config/meta.js';
 import { serialize, deserialize } from '../meta/save.js';
 import { earnRenown, renownPoints } from '../meta/renownState.js';
 import { incomePerSec } from '../meta/economy.js';
@@ -36,7 +37,8 @@ test('boonMods: neutral with nothing, every Boon and Relic folds, Duos need both
   assert.ok(boonMods(s).fireArrowsDps > 0, 'Fire Arrows');
   s.relics.owned.push('dragonBanner', 'crownOfReeve');
   assert.equal(boonMods(s).campTroopsMult, 2);
-  assert.equal(boonMods(s).freeFolkSurrender, 2);
+  assert.equal(boonMods(s).freeFolkSurrender, RELIC_LIST.find((r) => r.id === 'crownOfReeve').mods.freeFolkSurrender);
+  assert.ok(boonMods(s).freeFolkSurrender < ECONOMY.surrenderRatioFreeFolk, 'sooner than without it');
   const sim = boonSimStats(s);
   assert.equal(sim.scorchSec, M('scorchedEarth').scorchSec);
   assert.equal(sim.atkMult, undefined, 'meta keys stay out of the sim block');
@@ -358,7 +360,9 @@ test('meta effects: the card and stats count Blood Price, the Dragon Banner and 
   assert.ok(Math.abs(p1.campTroops / p0.campTroops - 2) < 1e-9);
   assert.equal(enemyBattleStats(W, s, target).keepTroopMult, 0.8);
   assert.equal(e0.keepTroopMult, 1);
-  assert.ok(difficulty(s, W, target).ratio > d0.ratio * 2);
+  const p = armyParts(s, W, W.regions[target], p1);
+  assert.ok(p.camp === p1.campTroops && p.atk === p1.atk && p.boons.includes('kingslayer') && p.boons.includes('dragonBanner'), 'the card is made of them');
+  assert.ok(difficulty(s, W, target).ratio > d0.ratio * M('bloodPrice').atkMult);
   assert.equal(p1.boons.captureBleed, M('bloodPrice').captureBleed);
   // Fortune Favours (Kingslayer in a defense: the test above)
   const f = fresh();

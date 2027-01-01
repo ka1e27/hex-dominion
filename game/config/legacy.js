@@ -26,8 +26,8 @@ export const LEGACY_BRANCHES = Object.freeze([
       // upgrades at dynasty 2, a head start, not a skip
       Object.freeze({ id: 'royalTreasury', name: 'Royal Treasury', cost: 4, mods: Object.freeze({ treasuryGoldSec: 120 }), effect: 'Start each dynasty with gold: 2 minutes of your first income x the dynasty level' }),
       Object.freeze({ id: 'quickConquest', name: 'Quick Conquest', cost: 5, mods: Object.freeze({ quickConquest: true }), effect: 'Auto-resolve regions labelled Easy' }),
-      // ECONOMY.surrenderRatio is 3.0: 2.4 makes a Free Folk region surrender about one army upgrade-tier sooner
-      Object.freeze({ id: 'oldAlliances', name: 'Old Alliances', cost: 6, mods: Object.freeze({ freeFolkSurrender: 2.4 }), effect: 'Free Folk regions surrender sooner' }),
+      // instead of ECONOMY.surrenderRatioFreeFolk, 15
+      Object.freeze({ id: 'oldAlliances', name: 'Old Alliances', cost: 6, mods: Object.freeze({ freeFolkSurrender: 10 }), effect: 'Free Folk regions surrender sooner' }),
     ]),
   }),
   Object.freeze({

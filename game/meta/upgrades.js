@@ -22,7 +22,7 @@
 
 import { POWERS } from '../config/battle.js';
 import { powerCooldown, rallyShare, firestormDamage, bulwarkSec, marchSec, marchMult, levyTroops } from '../battle/powerLevels.js';
-import { UPGRADE_TUNING, ECONOMY, upgradeCostRamp } from '../config/meta.js';
+import { UPGRADE_TUNING, PLAYER_BASE, ECONOMY, upgradeCostRamp } from '../config/meta.js';
 
 function pct(magnitude, level) {
   return `${Math.round(magnitude * level * 100)}%`;
@@ -67,9 +67,9 @@ export const UPGRADES = Object.freeze({
   },
   muster: {
     id: 'muster', tab: 'army', name: 'Muster', icon: 'tent',
-    desc: 'A bigger War Camp starts every battle stronger.',
+    desc: 'More troops in your War Camp, and a bigger militia in every region you hold.',
     ...UPGRADE_TUNING.muster,
-    effectText: (level) => `+${Math.round(UPGRADE_TUNING.muster.magnitude * level)} War Camp troops`,
+    effectText: (level) => `+${pct(UPGRADE_TUNING.muster.magnitude / PLAYER_BASE.campTroops, level)} War Camp and militia`, // (both: meta/militia.js militiaScale)
   },
 
   // --- Realm ---------------------------------------------------------------

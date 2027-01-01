@@ -3,10 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildArena, canBuildArena, arenaBlockedReason, approachTiles } from '../battle/arena.js';
-import { estimateDifficulty } from '../battle/difficulty.js';
 import { buildTileIndex, axialNeighbors, hexKey, hexDistance } from '../battle/geom.js';
 import { BATTLE, SITE_TYPES } from '../config/battle.js';
-import { DIFFICULTY } from '../config/meta.js';
 import {
   buildTestWorld, HOME_REGION, TARGET_REGION, SETTLEMENT, DEFAULT_OWNERS,
 } from './fixtures/battle-world.js';
@@ -426,36 +424,24 @@ test('a world with no tile data (a fixture) has no arenas, quietly: canBuildAren
   assert.equal(approachTiles(bare, [0, 2], 1), null);
 });
 
-test('the arena-level difficulty twin charges the approach strip exactly like the card (DIFFICULTY.approachPerTile per tile)', () => {
-  const { world } = mountainWorld({ ridge: 2 });
-  const arena = buildArena(world, [0, 2], 1, PLAYER, ENEMY);
-  const strip = arena.marches.filter((m) => m.approach).reduce((n, m) => n + m.tiles.length, 0);
-  assert.equal(strip, 2);
-  const withStrip = estimateDifficulty(arena, PLAYER, ENEMY);
-  const without = estimateDifficulty({ ...arena, marches: [] }, PLAYER, ENEMY);
-  assert.equal(withStrip.power, without.power);
-  assert.ok(Math.abs(withStrip.strength / without.strength - (1 + DIFFICULTY.approachPerTile * strip)) < 1e-9);
-  assert.ok(withStrip.ratio < without.ratio);
-});
-
-test('difficulty() reports the approach strip length and charges for it (real worlds, seeds 1-8)', () => {
+test('approachTiles says how long the strip is that the arena opens (real worlds, seeds 1-8)', () => {
   let withStrip = 0;
   for (let seed = 1; seed <= 8; seed++) {
     const world = generateWorld(seed);
     const state = createGame(seed, world, 0);
     for (let step = 0; step < 25; step++) {
-      const fr = frontier(state, world);
-      if (!fr.length) break;
-      for (const id of fr) {
-        const d = difficulty(state, world, id);
-        assert.equal(d.approach, approachTiles(world, state.owner, id) || 0);
-        assert.ok(d.approach >= 0 && d.approach <= BATTLE.corridorMaxTiles);
-        if (d.approach > 0) withStrip += 1;
-      }
       const open = attackableFrontier(state, world);
       if (!open.length) break;
+      for (const id of open) {
+        const tiles = approachTiles(world, state.owner, id);
+        assert.ok(tiles >= 0 && tiles <= BATTLE.corridorMaxTilesLastResort);
+        if (!tiles || withStrip >= 30) continue;
+        withStrip += 1;
+        const { marches } = buildArena(world, state.owner, id, PLAYER, ENEMY);
+        assert.equal(marches.filter((m) => m.approach).reduce((n, m) => n + m.tiles.length, 0), tiles, `seed ${seed}, region ${id}`);
+      }
       conquer(state, world, open[step % open.length], 0);
     }
   }
-  assert.ok(withStrip > 0, 'some region in these worlds has a border of mountains, or this checks nothing');
+  assert.ok(withStrip > 10, 'some regions in these worlds have a border of mountains, or this checks nothing');
 });

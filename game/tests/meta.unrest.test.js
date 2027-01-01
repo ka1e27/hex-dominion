@@ -13,7 +13,7 @@ import { createUnrestLoop } from '../app/unrestLoop.js';
 
 const STEP = 5;
 const label = (state, world, id) => {
-  const g = bestFreeGeneral(state, world, id, 'attack', 0);
+  const g = bestFreeGeneral(state, world, id, 0);
   const d = difficulty(state, world, id, { commander: commanderFor(state, g ? g.id : null) });
   return d.surrender ? 'Easy' : d.label;
 };
@@ -63,7 +63,7 @@ test('a region that has thinned until it reads Fair stays so, and is told once',
 });
 
 test('its card says what is going on: thinning, thinned, recovering', () => {
-  const { world, state } = wall(10); // (a wall that takes more than the first step)
+  const { world, state } = wall(12); // (a wall that takes more than the first step)
   const words = (id) => { const i = unrestInfo(state, id); return i && [i.thinning, i.text.replace(/\d+/, 'N')]; };
   run(state, world, UNREST.idleSec + STEP);
   const id = state.unrest.target;
@@ -99,7 +99,7 @@ test('it lets go when it is attacked, or when another region can be fought', () 
 
 test('wherever that other region stands on the frontier, also in the very moment the first one turns Fair', () => {
   const sides = new Set();
-  for (const seed of [2, 4, 7, 11, 20]) {
+  for (let seed = 1; seed <= 14; seed += 1) {
     const { world, state } = wall(seed);
     run(state, world, 300);
     const id = state.unrest.target;
@@ -122,7 +122,7 @@ test('wherever that other region stands on the frontier, also in the very moment
 });
 
 test('when its General is away it reads Hard again: it waits as thin as it is, and thins on only after the whole wait', () => {
-  const { world, state } = wall(7);
+  const { world, state } = wall(12); // (a rival's region: against the Free Folk the Marshal is worth no more than the Captain)
   run(state, world, 300);
   const id = state.unrest.target;
   const thin = unrestThin(state, id);

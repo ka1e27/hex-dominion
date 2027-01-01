@@ -53,7 +53,7 @@
 // label is Easy or Fair, attack the best VALUE target: regionIncome(region) / strength, with
 // a preference bump for a region whose perk the player does not already hold any copy of
 // (PERK_PREFERENCE_MULT) — "prefer perks the player lacks". A surrender-eligible target
-// (ratio >= ECONOMY.surrenderRatio, and only once a first battle has been won) is conquered
+// (difficulty().surrender, and only once a first battle has been won) is conquered
 // instantly with no battle. If nothing is
 // Easy/Fair, the player waits: the wall clock jumps analytically to the moment the current
 // savings target becomes affordable (income is constant across a wait, so this is exact, not
@@ -814,7 +814,7 @@ function attemptConquest(state, world, regionId, wallSecRef, battleDurations, fo
     ...(battle.throne ? { thronePhase: battle.throne.phase, usurperFell: battle.throne.usurper.fell, winChance: diffAtAttack.winChance, throneAt: { ...battle.throne.at }, borrows: battle.throne.borrow.n } : {}),
     boons: state.boons2 ? state.boons2.owned.slice() : [], dynasty: state.dynasty.level, // PLAN-PHASE7: the per-Boon report
     // PLAN-PHASE15 (tools/labelAudit.mjs): what the card promised and the slices the audit cuts by
-    promised: diffAtAttack.winChance, rawRatio: diffAtAttack.rawRatio, twist: region.twist || null, type: region.type || null, ascension: state.ascension || 0,
+    promised: diffAtAttack.winChance, twist: region.twist || null, type: region.type || null, ascension: state.ascension || 0,
     crown: !!state.crownOfAges, archipelago: !!world.archipelago,
   });
 

@@ -1,6 +1,6 @@
 // PLAN-PHASE15 follow-up: the Penhold wall. Seed 11's third continent has a tier-4 Gold Mine on Holy Ground whose village sat behind the
 // keep's land, out of reach of a War Camp no border garrison joined: the keep was fed from behind and the camp was taken, so the fight
-// was lost at any strength (0 of 21 probes, up to a 2.7 raw ratio). arena.js now opens a longer last-resort strip to such a settlement
+// was lost at any strength (0 of 21 probes, up to 2.7 times what the card of Phase 15 called even). arena.js now opens a longer last-resort strip to such a settlement
 // (BATTLE.corridorMaxTilesLastResort).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,13 +20,16 @@ test('Penhold (seed 11, D3): every settlement is reachable before the keep, and 
     if (live.dynasty.level !== 3) return;
     const id = attackableFrontier(live, world).find((i) => world.regions[i].name === 'Penhold');
     if (id == null) return;
-    const d = difficulty(live, world, id);
-    if (d.rawRatio >= 2.1) snaps.push({ state: structuredClone(live), world, id, raw: d.rawRatio });
+    if (difficulty(live, world, id).ratio < 0.5) return;
+    // as the realm stands there, with an army as strong as its card asks for (Fair)
+    const state = structuredClone(live);
+    while (difficulty(state, world, id).ratio < 1.2) for (const u of ['steel', 'armour', 'recruitment']) state.upgrades[u] = (state.upgrades[u] || 0) + 1;
+    snaps.push({ state, world, id });
   };
   try { runDynasties(11, 3, { policy: 'human' }); } finally { hooks.onConquest = null; }
-  assert.ok(snaps.length >= 3, `Penhold was offered at a raw ratio of 2.1+ only ${snaps.length} times`);
+  assert.ok(snaps.length >= 6, `Penhold was offered only ${snaps.length} times`);
   let won = 0;
-  for (const { state, world, id } of snaps.slice(0, 6)) {
+  for (const { state, world, id } of snaps.slice(-6)) {
     const player = playerBattleStats(state, world, id);
     const enemy = enemyBattleStats(world, state, id);
     const arena = buildArena(world, state.owner, id, player, enemy, attackArenaOpts(state, world, id));
@@ -53,5 +56,5 @@ test('Penhold (seed 11, D3): every settlement is reachable before the keep, and 
     if (fight.result === 'win') won += 1;
   }
   void PLAYER_FACTION;
-  assert.ok(won >= Math.min(snaps.length, 6) - 1, `a 2.1+ army won Penhold only ${won} of ${Math.min(snaps.length, 6)} times`);
+  assert.ok(won >= 5, `an army that reads Fair won Penhold only ${won} of 6 times`);
 });

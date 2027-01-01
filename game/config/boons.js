@@ -24,7 +24,7 @@ export const BOON_NEUTRAL = Object.freeze({
   enemyKeepTroopMult: 1,    // the enemy keep's starting garrison (keepTroopMult: enemyBattleStats, and raidEnemyStats for a raider's keep in a defense)
   noChampion: false,        // Vendettas come without their Champion (frontier.defenseRunFor)
   trophyMult: 1,            // a Trophy's attack bonus x this (grudges.trophyBonus)
-  freeFolkSurrender: 0,     // Free Folk regions surrender from this card ratio (0 = ECONOMY.surrenderRatio); the lowest source wins
+  freeFolkSurrender: 0,     // Free Folk regions surrender from this card ratio (0 = ECONOMY.surrenderRatioFreeFolk); the lowest source wins
   scoutAll: false,          // every region counts as scouted (intel.isScoutedOrFree, the card's Night reading)
   raidTroopMult: 1,         // incoming war bands (frontier.raidEnemyStats)
   // Phase 8 (PLAN-PHASE8 §8C), meta:

@@ -89,7 +89,7 @@ test('with no site standing out, the tip falls back to the battle\'s shape', () 
   const lopsided = battleWith(['camp', 'keep'], [-1, 0]);
   casualty(lopsided, 0, 9, 2);
   casualty(lopsided, 2, 2, 0);
-  assert.match(defeatTip(lopsided, world, all), /trading troops badly/);
+  assert.match(defeatTip(lopsided, world, all), /^Upgrade Steel or Armour .*trading troops badly/); // what wins attacks (PLAN-PHASE24 24A): Muster does not
   assert.equal(defeatTip(lopsided, world, all, { canBuy: false }), undefined, 'where nothing can be bought (a scenario without gold) no tip says "Upgrade" (PLAN-PHASE17 17AF)');
 });
 
@@ -204,8 +204,8 @@ test('a lost defense says why: the powers that stood unused, else attackers who 
     b.stats = { ...b.stats, sent: 0, captured: 0, lostHome: 40 };
     return { ...b, ...more };
   };
-  assert.equal(lostDefenseLine(lost(180, 320), all), 'They were more: 320 troops against your 180. Fortifications hold the next war band up, and a free General would lead the defense.');
-  assert.equal(lostDefenseLine(lost(180, 320), all, { led: true }), 'They were more: 320 troops against your 180. Fortifications hold the next war band up.', 'a General led: no advice to send one');
+  assert.equal(lostDefenseLine(lost(180, 320), all), 'They were more: 320 troops against your 180. Fortifications and Muster strengthen the next defense, and a free General would lead it.');
+  assert.equal(lostDefenseLine(lost(180, 320), all, { led: true }), 'They were more: 320 troops against your 180. Fortifications and Muster strengthen the next defense.', 'a General led: no advice to send one');
   assert.match(lostDefenseLine(lost(1800, 32000), all), /32\.0K troops against your 1\.80K\./, 'written as the game writes such numbers');
   assert.equal(lostDefenseLine(lost(200, 200), all), '', 'as strong as yours: no such claim');
   assert.equal(lostDefenseLine(lost(200, 200 * AFTER_ACTION.bandShare), all).slice(0, 14), 'They were more');

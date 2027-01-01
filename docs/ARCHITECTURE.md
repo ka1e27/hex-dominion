@@ -62,10 +62,11 @@ game/
                     caravanRoutes.js    polylines over tile.road where carts may roll (settlement-to-keep, keep-to-keep)
                     prosperityPlan.js   WHERE each prosperity decoration goes, once per world
                     ambientPlaces.js    where boats, smoke plumes and bird flocks may appear
-  battle/   (pure)  arena.js sim.js combat.js ai.js powers.js bot.js difficulty.js      see §6
+  battle/   (pure)  arena.js sim.js combat.js ai.js powers.js bot.js      see §6
                     movement.js resolve.js squads.js position.js    pieces split out of sim.js
                     runtime.js geom.js owner.js     non-JSON cache (WeakMap), battle-local hex helpers, owner ids
   meta/     (pure)  state.js economy.js upgrades.js progression.js save.js perks.js        see §5
+                    cardOdds.js         Army Power, Region Strength and what the place itself is worth, from the parts progression.js hands it (armyParts, regionParts)
                     crowns.js           battle crowns: par time, tracker, bounty bonus (DESIGN §4.8)
                     leaders.js          rival leaders: seeded names, trigger lines, cooldowns (§3.6)
                     intel.js intelState.js    Scout and Sabotage: costs, report, state.intel, garrison multiplier; the attacks lost at a region and the odds of the same again
@@ -284,7 +285,8 @@ Pure API (all take `now` explicitly where time matters):
 - `frontier(state, world) → regionId[]` (not owned, adjacent to owned);
 - `revealed(state, world) → boolean[]` per region (owned or adjacent to owned);
 - `conquer(state, world, regionId, now) → { bounty, perk }` (applies decapitation);
-- `difficulty(state, world, regionId) → { power, strength, ratio, label, surrender }`;
+- `difficulty(state, world, regionId) → { power, strength, ratio, label, surrender, winChance, mechanic? }`: the card (`cardOdds.js`);
+  `ratio` is power / strength x what the place is worth, and label, chance and surrender all go by it;
 - `canFoundDynasty(state)`, `foundDynasty(state, newSeed)`;
 - `save.js`: `serialize(state) → string`, `deserialize(string) → GameState` (validates,
   migrates by `version`), `exportCode(state, record?)`, `importCode(str)`, `recordOfCode(str)`
@@ -505,7 +507,7 @@ The other new state:
 - `buildArena(...)` (attack) gains `opts.busy`, so busy sites and regions are excluded from
   the halo.
 - `estimateDefense(state, world, regionId, raid) → { winChance, label, theirs, yours }` for UI
-  labels.
+  labels (`battle/defenseEstimate.js`; its numbers are fitted to real raids by `tools/raidAudit.mjs --fit`). Who defends counts: `'inPerson'`, `'captain'` or `{ kind, grown }` of a General.
 
 ### 10.4 Meta (pure, `game/meta/*`, owned by the sim engineer)
 **`frontier.js`:**

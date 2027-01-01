@@ -72,7 +72,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       // read with the commander the card credits (battle.js labelAtAttack); PLAN-PHASE11's softer early ladder can leave the whole second ring Easy,
       // so then the hardest non-capital region is staged (winBattle decides the fight either way)
       const { bestFreeGeneral } = await import(new URL('game/meta/generals.js', document.baseURI).href);
-      const card = (id) => { const g = bestFreeGeneral(hd.state, hd.world, id, 'attack', Date.now()); return difficulty(hd.state, hd.world, id, g ? { commander: g.id } : {}); };
+      const card = (id) => { const g = bestFreeGeneral(hd.state, hd.world, id, Date.now()); return difficulty(hd.state, hd.world, id, g ? { commander: g.id } : {}); };
       const soft = ids.filter((id) => !hd.world.regions[id].isCapital);
       const rid = soft.find((id) => card(id).label !== 'Easy') ?? soft.slice().sort((a, b) => card(a).ratio - card(b).ratio)[0] ?? ids[0];
       hd.placeRelic(rid, 'sundial');

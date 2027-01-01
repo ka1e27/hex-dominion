@@ -7,15 +7,16 @@
 // leaf. game/meta/intel.js re-exports everything here, so the rest of the game (UI wiring,
 // tests, tools) can import the whole API from one place.
 //
-//   state.intel = { [regionId]: { scouted: boolean, sabotage: 0 | 1 | 2, lost?: number[] } }
-//   lost: the Army Power of each attack that was lost here, oldest first (PLAN-PHASE18 18D)
+//   state.intel = { [regionId]: { scouted: boolean, sabotage: 0 | 1 | 2, beatenAt?: number[] } }
+//   beatenAt: the Army Power of each attack that was lost here, oldest first (PLAN-PHASE18 18D). Until PLAN-PHASE24 it was `lost`, in an Army Power that was counted
+//   differently and compares with nothing now: an older save's is left out, so the card says nothing of those defeats rather than something wrong.
 //
 // Missing entries mean "not scouted, not sabotaged, never lost to", so an old save or a state built by a
 // test fixture works untouched; entries are only created when the player pays or loses.
 import { INTEL } from '../config/intel.js';
 
 /** @typedef {{ scouted: boolean, sabotage: number }} RegionIntel */
-/** @typedef {Object<string, RegionIntel & { lost?: number[] }>} IntelTable */
+/** @typedef {Object<string, RegionIntel & { beatenAt?: number[] }>} IntelTable */
 
 const NONE = Object.freeze({ scouted: false, sabotage: 0 });
 
@@ -62,7 +63,7 @@ export function sabotageLevel(state, regionId) {
 /** The Army Power of each attack that was lost at a region, oldest first. @returns {number[]} */
 export function defeatsAt(state, regionId) {
   const entry = state.intel && state.intel[regionId];
-  return (entry && entry.lost) || [];
+  return (entry && entry.beatenAt) || [];
 }
 
 /**
@@ -116,8 +117,8 @@ export function sanitizeIntel(raw) {
     if (!/^\d+$/.test(key) || !value || typeof value !== 'object') continue;
     const sabotage = clampLevel(value.sabotage);
     const scouted = !!value.scouted || sabotage > 0;
-    const lost = (Array.isArray(value.lost) ? value.lost : []).filter((p) => Number.isFinite(p) && p > 0).slice(-INTEL.defeat.keep);
-    if (scouted || lost.length) out[key] = { scouted, sabotage, ...(lost.length && { lost }) };
+    const beatenAt = (Array.isArray(value.beatenAt) ? value.beatenAt : []).filter((p) => Number.isFinite(p) && p > 0).slice(-INTEL.defeat.keep);
+    if (scouted || beatenAt.length) out[key] = { scouted, sabotage, ...(beatenAt.length && { beatenAt }) };
   }
   return out;
 }

@@ -357,20 +357,21 @@ test('Broadside is seen and heard on a land continent as it is among islands: th
 test('the Admiral is nobody\'s first choice far from the sea (PLAN-PHASE17 17O)', () => {
   for (const w of [generateWorld(7, { dynasty: 3 }), archWorld(3)]) {
     const { s, admiral } = withAdmiral(w, 7);
-    admiral.level = 9; // by level alone the Admiral would command everywhere
-    recruitChampion(s, 2).level = 5;
+    admiral.level = 9;
+    recruitChampion(s, 3).level = 1; // an Oracle: the lesser of the two wherever the sea is
+    s.generals.roster.find((g) => g.kind === 'marshal').woundedUntil = 1e15;
     const kinds = { coast: new Set(), inland: new Set() };
     for (const r of w.regions) {
       const shore = w.settlements.some((x) => x.region === r.id && seaside(w)(x)) || quayTile(w, r.id) != null;
       const where = kinds[shore ? 'coast' : 'inland'];
-      where.add(bestFreeGeneral(s, w, r.id, 'attack', 0).kind).add(bestFreeGeneral(s, w, r.id, 'defense', 0).kind);
+      where.add(bestFreeGeneral(s, w, r.id, 0).kind);
       for (const g of s.generals.roster) g.regionId = w.regions.find((x) => x.id !== r.id).id;
-      admiral.regionId = r.id; // the nearest there is, and of the others the Champion has the higher level
+      admiral.regionId = r.id; // the nearest there is
       where.add(nearestFreeGeneral(s, w, r.id, 0).kind);
     }
-    assert.deepEqual([[...kinds.coast], [...kinds.inland]], [['admiral'], ['crimson']]);
+    assert.deepEqual([[...kinds.coast], [...kinds.inland]], [['admiral'], ['violet']]);
     const inland = w.regions.find((r) => !r.tiles.some((i) => touchesOpenSea(w.tiles, i, w.cols, w.rows))).id;
     for (const g of s.generals.roster) if (g !== admiral) g.woundedUntil = 1e15;
-    assert.deepEqual([bestFreeGeneral(s, w, inland, 'attack', 0).kind, nearestFreeGeneral(s, w, inland, 0).kind], ['admiral', 'admiral'], 'with nobody else free the Admiral goes, and learns from it');
+    assert.deepEqual([bestFreeGeneral(s, w, inland, 0).kind, nearestFreeGeneral(s, w, inland, 0).kind], ['admiral', 'admiral'], 'with nobody else free the Admiral goes, and learns from it');
   }
 });

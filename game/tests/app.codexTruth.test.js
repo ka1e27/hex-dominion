@@ -73,14 +73,14 @@ test('Codex, Choosing a fight: a label promises the chance that the card gives a
   assert.ok(Math.abs(enemyBattleStats(world, state, id).troopMult / before - (1 - (step / 100) * times)) < 1e-9);
 });
 
-// PLAN-PHASE18 18O: the page named "a General's skill", and no skill has ever moved a region's card (it credits its commander by level: GENERALS.cardCredit); what moves it
+// PLAN-PHASE18 18O: the page named "a General's skill", and no skill has ever moved a region's card (it credits its commander by kind and level: config/meta.js DIFFICULTY); what moves it
 // most, a wounded General healed and the Legacy of the Veteran Camp, was neither on the page nor marked on the map.
 test('Codex, The War Council: all that the page says can make a region easier does so somewhere, and a skill, which it no longer names, nowhere', () => {
   const [, list] = /shows a green ▲ for a while: (.+)\.$/.exec(topic('council').lines.find((l) => l.includes('▲')));
   const named = list.split(/, | or /);
   const now = 1e12;
   const RANK = { Easy: 0, Fair: 1, Hard: 2, Deadly: 3 };
-  const ranks = (s, w) => new Map(frontier(s, w).map((id) => [id, RANK[difficulty(s, w, id, { commander: commanderFor(s, bestFreeGeneral(s, w, id, 'attack', now)?.id ?? null) }).label]]));
+  const ranks = (s, w) => new Map(frontier(s, w).map((id) => [id, RANK[difficulty(s, w, id, { commander: commanderFor(s, bestFreeGeneral(s, w, id, now)?.id ?? null) }).label]]));
   const lead = (s) => s.generals.roster[0];
   const hurt = (s) => { wound(lead(s), now); return s; };
   /** What each of them is: [the state it is bought in, the purchases, any of which will do]. */

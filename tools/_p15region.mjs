@@ -23,7 +23,7 @@ hooks.onConquest = (live, world) => {
     const memo = {}; const cap = patienceFor(r, D);
     while (!b.result && b.t < cap) { for (const c of think(b, b.t)) issue(b, c); for (const c of decide(b, b.t, memo)) issue(b, c); step(b, TICK_SEC); }
     const own = {}; for (const s of b.sites) own[s.owner] = (own[s.owner] || 0) + 1;
-    console.log(`${r.name} t${r.tier} ${r.type || ''}/${r.twist || ''} sites ${r.settlements.length} raw ${d.rawRatio.toFixed(2)} ${d.label} -> ${b.result || 'timeout'} at ${b.t.toFixed(0)}s/${cap}; owners ${JSON.stringify(own)}; types ${b.sites.map((s) => s.type + ':' + s.owner + ':' + Math.round(s.troops)).join(' ')}`);
+    console.log(`${r.name} t${r.tier} ${r.type || ''}/${r.twist || ''} sites ${r.settlements.length} ratio ${d.ratio.toFixed(2)} ${d.label} -> ${b.result || 'timeout'} at ${b.t.toFixed(0)}s/${cap}; owners ${JSON.stringify(own)}; types ${b.sites.map((s) => s.type + ':' + s.owner + ':' + Math.round(s.troops)).join(' ')}`);
     shown += 1;
   }
 };

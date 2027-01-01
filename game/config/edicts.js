@@ -43,7 +43,7 @@ export const EDICT_NEUTRAL = Object.freeze({
   warChestLevels: 0,        // War Chest: free levels of the cheapest Army upgrade at each founding
   treasuryGoldSec: 0,       // Royal Treasury: start gold = this many seconds of the start region's income x the dynasty level
   fortFirstLevelMult: 1,    // Masons: a region's FIRST fortification (level I, none there yet) costs x this
-  freeFolkSurrender: 0,     // Old Alliances: Free Folk regions surrender from this card ratio (0 = ECONOMY.surrenderRatio)
+  freeFolkSurrender: 0,     // Old Alliances: Free Folk regions surrender from this card ratio (0 = ECONOMY.surrenderRatioFreeFolk)
   edictChoicesAdd: 0,       // Heralds: more Edicts to choose from
   bountySlotsAdd: 0,        // Scribes: more Bounty Board slots (on top of bountySlots)
   startRenown: 0,           // Patronage: Renown at the start of each dynasty

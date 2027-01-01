@@ -77,7 +77,11 @@ export const ECONOMY = Object.freeze({
   bountySeconds: 51,         // a win pays about 3 upgrades at conquest 1 and 2-3 at 15-25; one crown (+25%) is 0.6-0.85 of one. 90 s or 120 s make every milestone 10-25% faster
   offlineCapHours: 2,        // base; Treasury +1 h per level (DESIGN §5.2). A check-in twice a day then takes about a day per dynasty
   welcomeBackMinSec: 60,
-  surrenderRatio: 3.0,
+  // a region so far outmatched yields (the same ratio as the label's and the chance's; PLAN-PHASE24 24B: until then the old formula's own ratio, at 3). The Free Folk's card
+  // rises faster with the army, and their first ring reads up to 9 before anything is bought: they hold out longer. A patient player is offered 3 of 32 regions in the
+  // first dynasty and 5 to 9 in the later ones (8 worlds, tools/campaign.mjs); at 10 or 24 instead of 15 it is one or two more or fewer, and the pace is the same
+  surrenderRatio: 5,
+  surrenderRatioFreeFolk: 15,
   surrenderWord: 'Surrenders', // what the map, the card and the list say of such a region instead of its label
   difficultyLabels: [        // ratio = power / strength
     { min: 1.55, label: 'Easy' },
@@ -112,99 +116,80 @@ export const DYNASTY = Object.freeze({
   starBase: 3,               // stars earned on founding = starBase + the dynasty level just completed
 });
 
-// Difficulty readout (DESIGN §5.3): Army Power vs region Strength, ratio -> label. Calibrated by
-// tools/balance.mjs + a band-violation fit over ~35k bot-vs-AI battles (synthetic level ladders on seeds 1-12 in
-// three border-ownership modes, plus every frontier fight at every decision point of 52 campaigns, with a battle that outlasts the
-// bot's patience (PATIENCE_SEC in config/battle.js) counted as lost) so ECONOMY.difficultyLabels mean what they say across tiers, factions and how
-// much border you hold: Easy >= 85 % wins, Fair 60-85, Hard 35-60, Deadly < 35, and ratio >= surrenderRatio
-// wins ~99 %. The yardstick is the bot in game/battle/bot.js (a good human: one look at the board every 3 s).
-//   power    = (campTroops + supportWeight x border garrisons) x atk x def x growth^growthExp
-//              x (1 + bonus x powerUnits)
-//   strength = strengthScale x personality x tierFactor[tier] x depthPerTier^(tier-3) x
-//              sum over sites of (what it starts with + growth x horizonSec)      (battle/garrison.js)
-//              x site def x atk x def
+/**
+ * The region card's odds (DESIGN §5.3; the formula is game/meta/cardOdds.js). PLAN-PHASE24 24B: fitted by tools/labelFit.mjs on fights of tools/labelAudit.mjs --shake: every
+ * attackable region at every third conquest of whole campaigns (D1-D7, the Crown, Ascension 0/5/10; the bot and a patient player), each fought with the army the player has there
+ * and once more with one whose upgrades, powers, Boons and General were moved at random. In a campaign everything rises together: only the shaken armies can tell what
+ * each part is worth by itself. A number is here only if it made the card more honest on worlds the fit had not seen. The yardstick is the bot in game/battle/bot.js (a good
+ * human: one look at the board every 3 s); a battle that outlasts its patience (config/battle.js patienceFor) counts as lost.
+ * There are two cards of one shape. The Free Folk never come for you (but once: STRIKE_BACK), so holding counts for little there: a defensive General wins nothing, and how
+ * strong each of their troops is decides more. One card for both called their regions Fair that were won 57 times in 100, and it said 74.
+ */
 export const DIFFICULTY = Object.freeze({
-  powerBonusPerUnlocked: 0.08,   // Rally at level 1 (DESIGN §5.3's pinned example)
-  powerWeight: { rally: 1, firestorm: 1.51, bulwark: 0.72, march: 0.55, levy: 4.23 }, // x the above: what each power is worth in a fight
-  powerLevelWeight: 0.163,    // each power level past the first adds this share of its unlock
-  supportWeight: 1.3,         // border sites also keep producing troops through the fight
-  // The War Camp's arrows (Region Works, DESIGN §5.8): one Watchtower level next door is worth about this share of Army Power
-  // (measured by tools/balance.mjs --works=watchtower1:N against CAMP_VOLLEY: x1.11 / x1.13 / x1.18 at volley level 1 / 2 / 3).
-  volleyPerLevel: 0.06,
-  // Barracks troops (Region Works) are real troops at the War Camp, but fewer of the fight's weight than a Muster level's: they
-  // only start there, with no extra production behind them. The bot won about 6% / 11% / 14% less than the card said at
-  // Barracks level I / II / III when it credited them in full (tools/balance.mjs --works=barracks:N); this share of them counts.
-  worksCampCredit: 0.3,
-  // Barracks' camp growth and Stables' supply interval (Region Works), credited per unit of (growth multiplier - 1) and of
-  // (1 / interval multiplier - 1). Measured with tools/balance.mjs --works=barracks1:N / stables1:N, see the table at the end of
-  // game/config/works.js.
-  campGrowthCredit: 0.25,
-  // A region whose border with the player is mountains is attacked from a War Camp that stands 1-3 tiles back, behind a strip of
-  // no-man's-land (arena.js planApproach). Those fights play harder than the card reads: the bot won 31% / 24% / 11% of them at a
-  // strip of 1 / 2 / 3 tiles where the labels promised the same as an ordinary border (30 sweep seeds, 412 fights). Strength x
-  // (1 + this x strip tiles) brings the label back (the needed factors were 1.27 / 1.59 / 2.7).
-  approachPerTile: 0.3,
+  // a rival's region
+  rivals: Object.freeze({
+    // Army Power: the troops an army brings and makes x its attack x its defence
+    army: Object.freeze({
+      scale: 0.064,         // only for the eye: the numbers on the card are about as large as they were before
+      makeSec: 400,         // this many seconds of what the camp and the border's settlements make (with Levy and Firestorm): more than a battle lasts, for
+                            // whatever you take makes troops too, and the same Recruitment speeds it all up. (Fights cannot tell 300 from 600: what the
+                            // camp starts with counts for very little beside what is made.)
+      levy: 0.62,           // a troop of Levy's against one the settlements make
+      levyCamp: 2.56,       // the War Camp's Levy against a settlement's
+      firestorm: 0.71,      // a troop that Firestorm burns against one of yours
+      fireCap: 0.032,       // ... and it burns no more than about this share of what the region's garrisons start with: a town's worth
+      bulwark: 0.46,        // x (1 + this x the share of the fight that Bulwark can stand)
+      volley: 0.092,        // x (1 + this) a level of the camp's arrows (Watchtowers next door)
+      field: 0.08,          // Stables' charge, per unit of (strength multiplier - 1): +75% in clashes at level III is worth about x1.06 (game/config/works.js)
+      // the Boons and Relics that move a fight beyond what the stats above already say; the others were measured at next to nothing
+      boons: Object.freeze({ ironRations: 1.25, gravewardensLantern: 1.05, warlordsMark: 1.09, engineers: 1.05, emberHeart: 1.04, sealOfMargrave: 1.03, scorchedEarth: 1.11 }),
+    }),
+    // the General who leads it, x Army Power against the Militia Captain: [at level 1, at level 10]
+    generals: Object.freeze({
+      marshal: Object.freeze([1.21, 1.62]), crimson: Object.freeze([1.29, 1.54]), violet: Object.freeze([1.18, 1.42]), amber: Object.freeze([1.21, 1.37]),
+      gravewarden: Object.freeze([1.42, 1.86]), admiral: Object.freeze([1.21, 1.33]), mercenary: Object.freeze([1.06, 1.14]),
+    }),
+    // Region Strength: (what its garrisons start with and make in horizonSec) ^ troops x (attack x defence of one) ^ unit
+    region: Object.freeze({ scale: 6.96, horizonSec: 90, troops: 0.487, unit: 0.882 }),
+    // What neither army says, x the ratio of the two (above 1: won more often than they tell)
+    place: Object.freeze({
+      dynasty: Object.freeze([0.95, 1.07, 1.07, 1.02, 1, 0.96, 0.93]), // the last one also serves the Crown and later
+      challenge: 1.7,       // on a challenge's small continent, whose ladder is short (on top of the first dynasty's)
+      personality: Object.freeze({ defensive: 1.4, swarm: 0.87, undying: 0.83, raider: 0.98, usurper: 0.92 }), // against the aggressive rival
+      tier: Object.freeze({ 1: 1.73, 2: 1.18, 4: 1.08, 5: 1.1, 6: 1.08 }), // against tier 3
+      lastTier: 6,          // 7+ are rare: they read as this one
+      capital: 1.04,
+      barrow: 0.51,         // the Fallen's capital, the Barrow Keep: its Risings (battle/fallen.js)
+      throne: 0.37,         // the Throne of Ages: the borrowing, the Champions, the Usurper himself
+      type: Object.freeze({ bandit: 0.9, ruins: 0.74, dragon: 0.88 }),
+      twist: Object.freeze({ blizzard: 1.23, holy: 1.17 }),
+    }),
+  }),
+  // a region of the Free Folk
+  freeFolk: Object.freeze({
+    army: Object.freeze({
+      scale: 0.078, makeSec: 400, levy: 2.12, levyCamp: 0.44, firestorm: 0.13, fireCap: 1, bulwark: 0.21,
+      volley: 0,            // nobody comes to be shot at
+      field: 0.08,
+      boons: Object.freeze({ warlordsMark: 1.17, engineers: 1.2 }),
+    }),
+    // the Marshal, the Gravewarden and the Oracle win nothing more here than the Militia Captain does
+    generals: Object.freeze({ crimson: Object.freeze([1.44, 2.02]), amber: Object.freeze([1.23, 1.3]), admiral: Object.freeze([1.31, 1.31]), mercenary: Object.freeze([1.03, 1.08]) }),
+    region: Object.freeze({ scale: 0.318, horizonSec: 90, troops: 0.618, unit: 1.979 }),
+    place: Object.freeze({
+      dynasty: Object.freeze([0.61, 0.9, 1.07, 1.03, 0.95, 0.79, 0.7]),
+      challenge: 0.86,
+      personality: Object.freeze({}),
+      tier: Object.freeze({ 1: 0.86, 3: 1.21 }), // against tier 2
+      lastTier: 3,          // the few beyond it read as this one
+      type: Object.freeze({ ruins: 0.46 }),
+      twist: Object.freeze({ holy: 1.53, raid: 1.76, siege: 0.93 }),
+    }),
+  }),
   // The chance of winning the card shows (progression.js winChance): the win rate each label promises at its LOWER edge (DESIGN
   // §5.3: Easy >= 85%, Fair 60-85%, Hard 35-60%, Deadly under 35%). Between the three edges the chance runs along a straight line in
-  // (ln ratio, logit of the win rate); the two segments have almost the same slope (3.97 and 3.88), the slope of the measured
-  // curve, and beyond them the nearer segment is extended. Against the bot in 5468 fights from real campaign states (36 seeds,
-  // every frontier region at every decision point) the curve is within 5 points in every ratio bin, whole-sample and for each
-  // rival personality; the first ring (tier 1) plays safer than it reads (the card deliberately reads it harder), tier 2 a little
-  // harder. The range is kept off the certainties: a surrender (ratio 3) is about 0.99.
+  // (ln ratio, logit of the win rate); the two segments have almost the same slope (3.97 and 3.88), and beyond them the nearer
+  // segment is extended. The range is kept off the certainties.
   winAtLabelEdge: Object.freeze({ Easy: 0.85, Fair: 0.60, Hard: 0.35 }),
   winChanceRange: Object.freeze([0.01, 0.99]),
-  fieldCredit: 0.08,        // Stables' charge (squad-against-squad strength), per unit of (multiplier - 1): +75% in clashes at level III is worth about x1.06
-  supplyCredit: 0,          // the bot turns faster supply lines into no strength at all (lines lose to its own pooling), so none is credited
-  // Shorter power cooldowns (Shrines, the Old Shrine perk): per unit of (1 / cooldown multiplier - 1).
-  cooldownCredit: 0.3,
-  growthExp: 0.5,
-  strengthScale: 0.0681,     // band fit on sweep rows plus every frontier fight of 36 + 16 x 3 campaigns, with battles that outlast PATIENCE_SEC lost (config/battle.js)
-  horizonSec: 90,            // a garrison regrows while you fight: this many seconds of growth
-  // PLAN-PHASE6: an 'undying' capital (the Barrow Keep: Gate + the Rising + The Fallen Rise) reads this much stronger on the card
-  undyingCapital: 1.45, // 1.3: Fair Barrow Keeps were won 7 of 13
-  // PLAN-PHASE12: a 'raider' capital (the Tide Fortress: Gate + the Tide + sea reinforcements) reads this much stronger on the card, and an
-  // archipelago region reads (1 + fordWeight x the share of its tiles that are fords) stronger: fords are slow ground for the attacker
-  tideCapital: 1.15, // 1.3: the campaign won 12 of 12 Tide Fortresses (7 read Fair); the bot rarely stands on a ford at flood time
-  fordWeight: 0.3,
-  depthPerTier: 0.79,        // strength x this per tier above 3: the ladder's atk/def climb slightly over-credits depth
-  // Tier 1 plays far easier than its size says (the bot wins it at any upgrade level); the card deliberately
-  // reads it harder (2.27 x the Free Folk factor 0.585 x the scale) so the first ring shows Easy-but-not-trivial
-  // and stays under the surrender ratio on every seed.
-  tierFactor: [1, 1.5, 1.094], // tier 1: the first ring reads Easy on 28 of 30 seeds (the tutorial pick on 10 of 12) and stays under the surrender ratio (card ratio 1.3-2.7); tier 2 was 0.948 before the ladder cliff was smoothed
-  // PLAN-PHASE15 (Honest labels): the card's calibration, read by progression.js calibrateRatio: the label, the chance and the strength bar
-  // read factor x raw ratio^exponent (above 1 reads easier); surrender stays on the raw ratio. Before it, Fair fights were won 93 %, Hard 90 %,
-  // Deadly 60 %. Refitted in PLAN-PHASE23 23D by maximum likelihood (tools/labelFit.mjs) on 110,797 fights of tools/labelAudit.mjs, after garrisons
-  // stopped starting above their caps, the Free Folk began to strike back and powers stopped coming ever sooner: every attackable frontier region at
-  // every third conquest of 72 worlds x {bot, patient player} x {D1-D7, the Crown, D3-D4 at Ascension 0/5/10}. A number is here only if it made the
-  // card more honest on worlds the fit had not seen: on those, 3 of 158 kinds of fight are off target (Phase 15 fitted 12 worlds: right on those, off
-  // on others).
-  calibration: Object.freeze({
-    // per dynasty [exponent, factor for a rival's region, factor for the Free Folk's]; D7 also serves the Crown and later. The real win rate
-    // climbs more slowly with the raw ratio than the label curve (the card over-spreads region strength), and ever more slowly as the patience
-    // grows each dynasty (config/battle.js PATIENCE_PER_DYNASTY); the factor rises as the dynasty multiplier over-counts the garrisons. The
-    // Free Folk are a little easier than a rival at the same strength (their keep's strike back counted, battle/strikeBack.js)
-    dynasty: Object.freeze([[0.83, 1.1, 1.25], [0.79, 1.4, 1.75], [0.75, 1.52, 2.13], [0.72, 1.62, 2.11], [0.72, 1.76, 1.94], [0.71, 1.75, 2.01], [0.66, 1.84, 1.86]]),
-    // in the first dynasty depth counts for more than later: a rival's region is this much harder per tier above 3, and easier below it
-    firstDepth: 0.89,
-    freeFolkFar: 0.49,        // the few Free Folk beyond tier 2 are won far less often than their size says
-    islands: 1.06,            // on an archipelago the card counts the fords a little too much (fordWeight)
-    capital: 1.28,            // capitals play easier than their Gate, keep and capital stats say ...
-    // ... but the Fallen's, the Barrow Keep, not so much: [factor, factor per tier above 4]. Its Risings (battle/fallen.js) are not on the card
-    barrow: Object.freeze([0.83, 0.88]),
-    throne: 0.65,             // the Throne of Ages plays harder than its card (the borrowing, the Champions), on top of THRONE.card.factor
-    // per rival, against the aggressive and the undying ones: the defensive rival is a little softer than its stats say, the others harder
-    personality: Object.freeze({ defensive: 1.12, swarm: 0.93, raider: 0.88, usurper: 0.89 }),
-    // Bandit Holds and the Lair (its health is over-counted) play easier; the other types are right as FEATURES.difficulty has them
-    type: Object.freeze({ bandit: 1.18, dragon: 1.63 }),
-    // a twist, [a rival's region, the Free Folk's]: rivals march to take the Shrines of a Raid back, the Free Folk do not, and FEATURES.difficulty
-    // has one number for both. The other twists are right as they are there
-    twist: Object.freeze({ raid: Object.freeze([0.83, 1.09]) }),
-    // per tier, against tier 3 (7+ read as 6): the first ring is won almost always, tier 2 less than its size says
-    tier: Object.freeze({ 1: 1.4, 2: 0.71, 4: 1.23, 5: 1.29, 6: 1.16 }),
-    // a twist with a line of its own, [exponent, factor, factor per tier above 3, factor for the Free Folk], instead of the dynasty, capital and tier
-    // numbers. Holy Ground (no powers) plays the same in every dynasty but the first (firstDepth). Phase 15 capped its card at 71 %, below Easy: at
-    // two to three times its strength it is won 85 % of the time
-    twistLine: Object.freeze({ holy: Object.freeze([0.71, 1.15, 0.86, 1.31]) }),
-  }),
-  personality: Object.freeze({ passive: 1.468, defensive: 1.63, aggressive: 1.63, swarm: 2.4, undying: 2.1, raider: 1.63, usurper: 1.63 }), // usurper (PLAN-PHASE13): starts at the classic factions', measured below; // raider (PLAN-PHASE12): starts at aggressive's, measured below; // undying (PLAN-PHASE6): measured with The Fallen Rise live, see below; Free Folk never attack; rival AIs punish a 3-second-cadence player (swarm 2.48 -> 2.4 with Generals and a varied map: its campaign Fair fights were won 93%; 2.3 broke the synthetic ladder)
 });

@@ -23,7 +23,7 @@ for (const seed of seeds) {
     state.generals.legacy = { v: 1, points: 5, spent: 5, nodes: { oldRoads: true, masons: true, royalTreasury: true, quickConquest: true }, pendingBonus: 0 };
     for (const id of frontier(state, world)) {
       if (!canQuickConquer(state, world, id).ok) continue;
-      const g = bestFreeGeneral(state, world, id, 'attack', 0);
+      const g = bestFreeGeneral(state, world, id, 0);
       for (const [key, cmd] of [['general', g ? g.id : null], ['none', null]]) {
         let job;
         try { job = createQuickConquest(state, world, id, { commander: cmd, driver, capSec }); } catch { continue; }

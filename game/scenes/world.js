@@ -150,7 +150,7 @@ export function createWorldScene(services) {
   // Upgrades made visible (backlog "label arrows"): a purchase that makes a frontier region's label easier marks it "▲" on the map, so the
   // loop "fight, then upgrade" shows what the upgrade bought. The marks last while the council is open and 20 s after it closes.
   // PLAN-PHASE17: the same for a Work built or upgraded (it helps the battles next door) and a mercenary hired. PLAN-PHASE18 18O: and for a General trained or
-  // healed and a Legacy bought here; not for a skill, for the card credits its commander by level alone (GENERALS.cardCredit).
+  // healed and a Legacy bought here; not for a skill, for the card credits its commander by kind and level alone (config/meta.js DIFFICULTY).
   // PLAN-PHASE19 19F: a region that has come to offer its surrender counts too, and is told even when it wears the mark already.
   const LABEL_RANK = { Easy: 0, Fair: 1, Hard: 2, Deadly: 3 };
   const YIELDS = -1;
@@ -443,7 +443,7 @@ export function createWorldScene(services) {
       if (want === '') return null;
       if (free.some((g) => g.id === want)) return want;
     }
-    const best = bestFreeGeneral(state, world, regionId, 'attack', now);
+    const best = bestFreeGeneral(state, world, regionId, now);
     return best ? best.id : null;
   }
   function onCommander(regionId, id) {
@@ -1815,8 +1815,7 @@ export function createWorldScene(services) {
         // names a good first buy (the council's own Best value pick), so a new player is not left to guess among nine cards
         refreshBestValue(performance.now(), false);
         const best = bestValueId && UPGRADES[bestValueId] ? bestValueId : null;
-        const text = best === 'muster' ? 'Muster gives your War Camp more troops: a good first buy.'
-          : best ? `${UPGRADES[best].name} is the best value right now: a good first buy.` : undefined;
+        const text = best ? `${UPGRADES[best].name} is the best value right now: a good first buy.` : undefined;
         return { target: { find: () => hudBtn('War Council') }, text, key: best || 'none' };
       }
       case 'scout': {

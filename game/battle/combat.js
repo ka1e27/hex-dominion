@@ -56,9 +56,7 @@ export function effectiveGrowth(type, owner, player, enemyFaction, enemy) {
 export function squadPerTroopStrength(owner, player, enemyFaction, enemy, field = false) {
   const s = ownerStats(owner, player, enemyFaction, enemy);
   const charge = field && owner === PLAYER_OWNER ? (player.fieldStrengthMult ?? 1) : 1;
-  // a commander's passive (DESIGN §10.11, the Champion): the player's squads hit harder when they assault a settlement
-  const assault = !field && owner === PLAYER_OWNER ? (player.assaultMult ?? 1) : 1;
-  return s.atk * s.def * charge * assault;
+  return s.atk * s.def * charge;
 }
 
 /** A site's own defence multiplier: type defence x its Walls (a fortification, DESIGN §10.3: `site.defMult`, default 1). */

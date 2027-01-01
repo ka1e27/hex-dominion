@@ -2,11 +2,13 @@
 // for the dynasty; the lasting Reliquary (state.generals.reliquary) remembers every Relic ever found. Every number lives here; read by
 // game/meta/relics.js (placement, claim, copy) and game/meta/boonsState.js (boonMods folds an owned Relic's `mods`, BOON_NEUTRAL keys).
 
+import { ECONOMY } from './meta.js';
+
 export const RELIC_LIST = Object.freeze([
   { id: 'dragonBanner', name: 'Dragon Banner', icon: 'banner', mods: { campTroopsMult: 2 },
     text: 'Your War Camp starts every battle with double troops' },
-  { id: 'crownOfReeve', name: 'Crown of the Reeve', icon: 'crown', mods: { freeFolkSurrender: 2 },
-    text: 'Free Folk regions surrender at {freeFolkSurrender}× instead of 3×' },
+  { id: 'crownOfReeve', name: 'Crown of the Reeve', icon: 'crown', mods: { freeFolkSurrender: 7 },
+    text: `Free Folk regions surrender at {freeFolkSurrender}× instead of ${ECONOMY.surrenderRatioFreeFolk}×` },
   { id: 'sundial', name: 'Sundial', icon: 'clock', mods: { sundial: true },
     text: 'Power cooldowns keep ticking while the battle is paused and during the flight into battle' },
   { id: 'hornOfAges', name: 'Horn of Ages', icon: 'horn', mods: { rallyCdMult: 0.6 },

@@ -11,6 +11,7 @@ import {
 } from '../meta/edicts.js';
 import { legacyInfo, buyLegacy, legacyPointsForFounding, sanitizeLegacy } from '../meta/legacy.js';
 import { EDICT_LIST, EDICT_NEUTRAL } from '../config/edicts.js';
+import { LEGACY_BRANCHES } from '../config/legacy.js';
 import { DYNASTY, ECONOMY } from '../config/meta.js';
 import { BOUNTIES } from '../config/bounties.js';
 import { PROSPERITY } from '../config/prosperity.js';
@@ -321,7 +322,7 @@ test('Quick Conquest lost: it costs what any lost battle costs, and hands the ca
   assert.equal(out.won, false);
   assert.deepEqual([s.unrest.target, s.unrest.idleSec, unrestInfo(s, easy).thinning], [null, 0, false], 'attacked, it calms and recovers, as after a battle fought by hand (PLAN-PHASE20 20D)');
   assert.notEqual(s.owner[easy], 0, 'no land changes hands');
-  assert.deepEqual(s.intel[easy].lost, [power], 'the region remembers it (PLAN-PHASE18 18D)');
+  assert.deepEqual(s.intel[easy].beatenAt, [power], 'the region remembers it (PLAN-PHASE18 18D)');
   assert.deepEqual(out.streakEnded, { was: 4, reason: 'retreat' }, 'the streak it ended');
   assert.equal(streakInfo(s).count, 0);
   assert.equal(out.commander.wounded, true, "the commander's wound");
@@ -359,15 +360,15 @@ test('Legacy and Edict effects: Masons, Old Alliances, Veteran Camp, Swift Banne
   const before = g.xp;
   settleCommander(s, { kind: 'attack', regionId: 1, commander: 'marshal' }, 'win', 0);
   assert.equal(g.xp - before, 125, '100 XP x1.25');
-  // Old Alliances: a Free Folk region surrenders from 2.4
+  // Old Alliances: a Free Folk region surrenders a whole step sooner
   s.stats.battlesWon = 1;
   const ff = attackableFrontier(s, world).find((id) => world.factions[world.regions[id].faction].personality === 'passive');
-  s.upgrades.muster = 0; let lvl = 0;
-  // surrender reads the raw ratio (PLAN-PHASE15: the label reads the calibrated one)
-  while (difficulty(s, world, ff).rawRatio < 2.45 && lvl < 400) { lvl += 1; s.upgrades.muster = lvl; }
-  const r = difficulty(s, world, ff).rawRatio;
-  assert.ok(r >= 2.4 && r < ECONOMY.surrenderRatio, `test setup: ratio ${r}`);
-  assert.equal(difficulty(s, world, ff).surrender, false, 'below 3.0 no surrender without the node');
+  s.upgrades.steel = 0;
+  const sooner = LEGACY_BRANCHES.flatMap((b) => b.nodes).find((n) => n.id === 'oldAlliances').mods.freeFolkSurrender;
+  while (difficulty(s, world, ff).ratio < sooner && s.upgrades.steel < 400) s.upgrades.steel += 1;
+  const r = difficulty(s, world, ff).ratio;
+  assert.ok(r >= sooner && r < ECONOMY.surrenderRatioFreeFolk, `test setup: ratio ${r}`);
+  assert.equal(difficulty(s, world, ff).surrender, false, `below ${ECONOMY.surrenderRatioFreeFolk} no surrender without the node`);
   withNodes(s, 'veteranCamp', 'swiftBanners', 'drillmasters', 'oldRoads', 'masons', 'royalTreasury', 'quickConquest', 'oldAlliances');
   assert.equal(difficulty(s, world, ff).surrender, true);
   // Long Winter: +1 Renown for a Blizzard region; Age of Dragons: the Lair pays x2 Renown

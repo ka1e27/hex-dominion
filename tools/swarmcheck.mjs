@@ -39,7 +39,7 @@ if (args.probe) {
       for (const id of frontier(state, world)) {
         const region = world.regions[id];
         if (world.factions[region.faction].personality !== want) continue;
-        const g = bestFreeGeneral(state, world, id, 'attack', 0);
+        const g = bestFreeGeneral(state, world, id, 0);
         const d = difficulty(state, world, id, g ? { commander: g } : {});
         if (d.label === 'Deadly' || d.surrender) continue;
         const player = playerBattleStats(state, world, id, g ? { commander: g } : {});

@@ -2,7 +2,6 @@
 //   - the player bot keeps attacking while Supply Wagons' lines run (supply squads are not squads it manages; re-pointing a line is not a look)
 //   - the tools' patience stops growing at PATIENCE_MAX_SEC (the Throne keeps its own)
 //   - what is cut from a Holy Ground garrison is gone when the battle starts (that it starts full at most: battle.garrison.test.js)
-//   - the Throne's card factor (THRONE.card.factor) is the measured 0.25
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBattle } from '../battle/sim.js';
@@ -15,7 +14,7 @@ import { EVENTS } from '../config/events.js';
 import { BOON_LIST } from '../config/boons.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { difficulty, enemyBattleStats, playerBattleStats } from '../meta/progression.js';
+import { enemyBattleStats, playerBattleStats, regionParts } from '../meta/progression.js';
 import { buildArena } from '../battle/arena.js';
 
 function lineArena(length, specs) {
@@ -88,16 +87,17 @@ function lateHolyGround() {
 
 test('what you cut from a Holy Ground garrison comes off the one it starts with, and off the card (PLAN-PHASE17 17O)', () => {
   const { world, state, holy } = lateHolyGround();
-  /** The region as it stands: its own garrisons by site, and its strength on the card against what those garrisons are worth in it. */
+  /** The region as it stands: its own garrisons by site, and what the card counts against what those garrisons are worth in it. */
   const look = (change = () => {}) => {
     const s = structuredClone(state);
     change(s);
     const enemy = enemyBattleStats(world, s, holy.id);
     const sites = buildArena(world, s.owner, holy.id, playerBattleStats(s, world, holy.id), enemy).sites.filter((x) => x.owner !== 0);
     const own = (x) => x.owner === holy.faction;
-    const worth = sites.reduce((n, x) => n + (x.troops + SITE_TYPES[x.type].growth * (own(x) ? enemy.growth : BATTLE.freeFolkGrowthMult) * DIFFICULTY.horizonSec)
+    const worth = sites.reduce((n, x) => n + (x.troops + SITE_TYPES[x.type].growth * (own(x) ? enemy.growth : BATTLE.freeFolkGrowthMult) * DIFFICULTY.rivals.region.horizonSec)
       * SITE_TYPES[x.type].def * (own(x) ? enemy.atk * enemy.def : 1), 0);
-    return { garrisons: sites.filter(own), worth, card: difficulty(s, world, holy.id).rawStrength };
+    const parts = regionParts(world, holy, enemy);
+    return { garrisons: sites.filter(own), worth, card: (parts.start + DIFFICULTY.rivals.region.horizonSec * parts.makes) * parts.unit };
   };
   const whole = look();
   assert.ok(whole.garrisons.every((x) => Math.abs(x.troops - SITE_TYPES[x.type].cap * x.capMult) < 1e-9), 'every one of them starts full');
@@ -112,10 +112,6 @@ test('what you cut from a Holy Ground garrison comes off the one it starts with,
     const cut = look(change);
     cut.garrisons.forEach((x, i) => assert.ok(Math.abs(x.troops - whole.garrisons[i].troops * left(x.type)) < 1e-9,
       `${what}: the ${x.type} starts with ${x.troops.toFixed(1)} of ${whole.garrisons[i].troops.toFixed(1)}`));
-    assert.ok(Math.abs(cut.card / whole.card - cut.worth / whole.worth) < 1e-9, `${what}: the card's strength x${(cut.card / whole.card).toFixed(3)}, the garrisons' x${(cut.worth / whole.worth).toFixed(3)}`);
+    assert.ok(Math.abs(cut.card / whole.card - cut.worth / whole.worth) < 1e-9, `${what}: the card counts x${(cut.card / whole.card).toFixed(3)}, the garrisons' x${(cut.worth / whole.worth).toFixed(3)}`);
   }
-});
-
-test('the Throne card factor is the Phase 14 measurement', () => {
-  assert.equal(THRONE.card.factor, 0.25);
 });

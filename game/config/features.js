@@ -48,6 +48,7 @@ export const FEATURES = Object.freeze({
 
   // --- The Dragon (game/battle/dragon.js) -------------------------------------------------------------------------------------
   dragon: Object.freeze({
+    cardWeight: 0.3,           // on the region card its health counts this much as garrison strength (progression.js regionParts)
     hp: 250,                   // health, x the region's troop multiplier (strength units: troops x atk x def traded at its perch)
     perchDef: 1.4,             // the site it perches on defends x this
     breathSec: 12,             // a breath every this many seconds ...
@@ -71,19 +72,6 @@ export const FEATURES = Object.freeze({
     bandit: Object.freeze({ bounty: 2, renown: 2 }),
     ruins: Object.freeze({ bounty: 1, renown: 5 }),
     dragon: Object.freeze({ bounty: 1, renown: 10 }),   // and the Dragonscale boon: every fortification counts one level higher
-  }),
-
-  // --- The difficulty card (progression.js difficulty, battle/difficulty.js) --------------------------------------------------
-  // Strength x this per twist / type, fitted by tools/balance.mjs --twist sweeps so the labels stay honest. Night counts only
-  // while the region is not scouted. The extra sites (Bandit Camp, Ancient Tower, Gate, Shrines) are also counted as sites.
-  difficulty: Object.freeze({
-    // measured against plain regions of tier 2+ (balance.mjs --feature=X, seeds 1-12, ratio for a 60% win): Night x0.78 (the halved
-    // towers help the attacker; the hidden garrisons only hurt a person, so unscouted it reads as a plain fight), Blizzard x0.94,
-    // Holy Ground x0.93 (its powers already taken out of Army Power), Siege x0.88 (the Gate is also counted as a site), Raid x0.72 (a
-    // second way to win), Bandit Hold x1.10, Ruins x1.31; Flooded had too few fights to measure (32) and reads a little easier
-    night: 0.86, nightUnscouted: 0.92, blizzard: 0.94, flooded: 0.9, holy: 0.98, siege: 0.75, raid: 0.68, // siege 0.88 -> 0.75 once the AI stopped refilling the Gate (sweep x0.97; campaign Fair Siege capitals then won 10 of 10)
-    bandit: 1.1, ruins: 1.31, dragon: 1.3, // the Lair (with its health also counted below): won 70% at card ratios 1.55-2 before this
-    dragonHpWeight: 0.3,       // the Dragon's health counts this much as garrison strength (0.5 read later dynasties' Lairs Deadly for hours; 0.15 read D1's Fair at 17%)
   }),
 
   copy: Object.freeze({

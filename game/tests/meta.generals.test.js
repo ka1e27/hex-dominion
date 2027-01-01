@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
-import { playerBattleStats, conquer, foundDynasty } from '../meta/progression.js';
+import { playerBattleStats, conquer, foundDynasty, difficulty } from '../meta/progression.js';
+import { hasSeafront } from '../world/archipelago.js';
 import {
   ensureGenerals, generalById, recruitChampion, addXp, xpToNext, pendingPicks, pickSkill, nextPickOptions, skillIds, clearSkills,
   isWounded, commanderEffects, commanderStyle, abilityOf, passiveOf, sanitizeGenerals, freeGenerals, bestFreeGeneral,
@@ -105,7 +106,7 @@ test('passives scale with level and skills; abilities fold in their skills', () 
   g.skills = [0, 0];
   assert.equal(abilityOf(g).duration, GENERALS.abilities.shieldWall.duration + GENERALS.skillValues.wallLong);
   assert.ok(Math.abs(passiveOf(g).value - (0.15 * (1 + 9 * GENERALS.passivePerLevel) + GENERALS.skillValues.passivePlus)) < 1e-12);
-  assert.deepEqual(commanderEffects(null), { garrisonMult: 1, assaultMult: 1, cooldownMult: 1, speedMult: 1, campTroopsMult: 1, reclaim: 0, ability: null }); // reclaim: the Gravewarden's passive (PLAN-PHASE6)
+  assert.deepEqual(commanderEffects(null), { garrisonMult: 1, attackMult: 1, seaGrowthMult: 1, growthMult: 1, cooldownMult: 1, speedMult: 1, campTroopsMult: 1, reclaim: 0, ability: null }); // reclaim: the Gravewarden's passive (PLAN-PHASE6)
   assert.deepEqual(commanderStyle(g), { style: 'stalwart', level: 10, skills: skillIds(g) });
   assert.equal(commanderStyle(null), null);
 });
@@ -154,10 +155,6 @@ test('wounds: a loss wounds for 10 min; wounded or busy Generals are not free; a
   assert.equal(def.xp, 80);
   // best and nearest
   m.woundedUntil = null;
-  assert.equal(bestFreeGeneral(s, world, 5, 'attack', 0).id, 'champion:2', 'levels tie: the Champion suits an attack');
-  assert.equal(bestFreeGeneral(s, world, 5, 'defense', 0).id, 'marshal');
-  m.level = 3;
-  assert.equal(bestFreeGeneral(s, world, 5, 'attack', 0).id, 'marshal', 'a higher level wins');
   const far = world.regions.reduce((a, b) => (b.tier > a.tier ? b : a)).id;
   generalById(s, 'champion:2').regionId = far;
   m.regionId = world.startRegion;
@@ -166,6 +163,67 @@ test('wounds: a loss wounds for 10 min; wounded or busy Generals are not free; a
   const r2 = assign({ commander: null }, 'marshal');
   assert.equal(r2.commander, 'marshal');
   assert.equal(assign(r2, null).commander, null);
+});
+
+test('the recommended General is the one whose card reads best, for every pair of kinds and levels (PLAN-PHASE24 24E)', () => {
+  const s = fresh();
+  const coast = world.regions.find((r) => r.tier > 0 && hasSeafront(world, r.id)).id;
+  const inland = world.regions.find((r) => r.tier > 0 && !hasSeafront(world, r.id)).id;
+  const kinds = Object.keys(GENERALS.kinds);
+  const general = (kind, level, k) => ({ id: kind === 'marshal' ? 'marshal' : `champion:${k}`, kind, name: kind, style: 'bold', level, xp: 0, skills: [], woundedUntil: null, regionId: null, passive: GENERALS.mercenaryPassives[0] });
+  let pairs = 0;
+  for (const region of [coast, inland]) {
+    for (const a of kinds) for (const b of kinds) for (const [la, lb] of [[1, 1], [1, 10], [4, 7], [10, 2]]) {
+      if (a === b) continue;
+      const two = [general(a, la, 2), general(b, lb, 3)];
+      s.generals.roster = a === 'marshal' || b === 'marshal' ? two : [{ ...general('marshal', 10), woundedUntil: 1e15 }, ...two]; // (there is always one)
+      const best = bestFreeGeneral(s, world, region, 0);
+      const [x, y] = two.map((g) => difficulty(s, world, region, { commander: g }).ratio);
+      const [mine, other] = best.kind === a ? [x, y] : [y, x];
+      assert.ok(mine >= other * (1 - 1e-4), `${a} ${la} or ${b} ${lb} at ${region === coast ? 'the coast' : 'an inland region'}: ${best.kind} for ${mine}, not ${other}`);
+      pairs += 1;
+    }
+  }
+  assert.ok(pairs > 300);
+  s.generals.roster = [general('marshal', 1, 2), { ...general('marshal', 3, 3), id: 'champion:3' }];
+  assert.equal(bestFreeGeneral(s, world, inland, 0).level, 3, 'the higher level');
+});
+
+test('the Champion\'s attack counts in an attack only, the Outrider\'s growth everywhere, the Admiral\'s where the sea is; each keeps what else the army has', () => {
+  const s = fresh();
+  const coast = world.regions.find((r) => r.tier > 0 && hasSeafront(world, r.id)).id;
+  const inland = world.regions.find((r) => r.tier > 0 && !hasSeafront(world, r.id)).id;
+  const held = world.startRegion;
+  const ratio = (kind, region) => {
+    const g = { id: 'champion:2', kind, name: kind, style: 'bold', level: 1, xp: 0, skills: [], woundedUntil: null, regionId: null };
+    const [plain, led] = [playerBattleStats(s, world, region), playerBattleStats(s, world, region, { commander: g })];
+    return ['atk', 'def', 'growth', 'speed'].map((k) => Math.round((led[k] / plain[k] - 1) * 1000) / 1000);
+  };
+  const v = (kind) => GENERALS.kinds[kind].passive.value;
+  assert.deepEqual([ratio('crimson', inland), ratio('crimson', held)], [[v('crimson'), 0, 0, 0], [0, 0, 0, 0]]);
+  assert.deepEqual([ratio('amber', inland), ratio('amber', held)], [[0, 0, v('amber'), v('amber')], [0, 0, v('amber'), v('amber')]]);
+  assert.deepEqual([ratio('admiral', coast), ratio('admiral', inland)], [[0, 0, v('admiral'), 0], [0, 0, 0, 0]]);
+});
+
+test('a General sent into a running battle brings the passive, and one called away takes it along: nothing else of the battle changes', () => {
+  const s = fresh();
+  const target = world.regions.find((r) => r.tier === 1).id;
+  for (const [faction, key] of [[2, 'atk'], [4, 'growth']]) {
+    const g = recruitChampion(s, faction);
+    const won = 1.3; // what this army has against this enemy beyond its own (frontier.js againstRaiders)
+    const player = playerBattleStats(s, world, target);
+    const run = { kind: 'defense', regionId: target, commander: null, battle: { player: { ...player, atk: player.atk * won }, arena: {}, sites: [{ owner: 0, growth: 2 }, { owner: 2, growth: 2 }] } };
+    const near = (a, b, what) => assert.ok(Math.abs(a / b - 1) < 1e-9, `${g.kind}, ${what}: ${a}, not ${b}`);
+    const v = passiveOf(g).value;
+    assign(run, g.id, s, world, playerBattleStats);
+    near(run.battle.player.atk, player.atk * won * (key === 'atk' ? 1 + v : 1), 'attack');
+    near(run.battle.player.growth, player.growth * (key === 'growth' ? 1 + v : 1), 'growth');
+    near(run.battle.sites[0].growth, 2 * (key === 'growth' ? 1 + v : 1), 'what a settlement of yours makes');
+    near(run.battle.sites[1].growth, 2, 'what one of theirs makes');
+    assign(run, null, s, world, playerBattleStats);
+    near(run.battle.player.atk, player.atk * won, 'attack, called away');
+    near(run.battle.sites[0].growth, 2, 'growth, called away');
+  }
 });
 
 test('assign re-folds a running battle\'s stats with the new commander, keeping a used ability used', () => {

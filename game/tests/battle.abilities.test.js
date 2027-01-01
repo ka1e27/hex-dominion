@@ -7,7 +7,7 @@ import { createBattle, step, issue, abilityState, abilityAdvice, abilityBlocked 
 import { stewardDecide, stewardStyle } from '../battle/steward.js';
 import { think } from '../battle/ai.js';
 import { noteLoss } from '../battle/fallen.js';
-import { garrisonPerTroopStrength, squadPerTroopStrength } from '../battle/combat.js';
+import { garrisonPerTroopStrength } from '../battle/combat.js';
 import { STEWARD } from '../config/frontier.js';
 import { GENERALS } from '../config/generals.js';
 import { POWERS } from '../config/battle.js';
@@ -158,12 +158,10 @@ test('Raid: free squads from your strongest reachable site; needs a target; can 
   assert.ok(keepFar.events.some((e) => e.type === 'refused'));
 });
 
-test('passives in combat: the Marshal\'s garrisons and the Champion\'s assaults', () => {
+test('passives in combat: the Marshal\'s garrisons', () => {
   const site = { type: 'village', bulwarkUntil: 0 };
   assert.equal(garrisonPerTroopStrength(site, 0, { ...BASE, garrisonMult: 1.15 }, 2, ENEMY, 0), 1.15);
   assert.equal(garrisonPerTroopStrength(site, 2, { ...BASE, garrisonMult: 1.15 }, 2, ENEMY, 0), 1, 'only the player\'s');
-  assert.equal(squadPerTroopStrength(0, { ...BASE, assaultMult: 1.15 }, 2, ENEMY, false), 1.15);
-  assert.equal(squadPerTroopStrength(0, { ...BASE, assaultMult: 1.15 }, 2, ENEMY, true), 1, 'not in field clashes');
 });
 
 test('abilityAdvice: the Bonus at once; Raid waits for the opening; nothing without an ability', () => {

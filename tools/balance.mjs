@@ -27,7 +27,7 @@
 //                (the Living Frontier, DESIGN §10.1: raids on the border regions of real campaign states, the realm's state after
 //                 every `every`-th conquest from 4 on, one raid per bordering rival; each raid is fought by each commander, at each
 //                 war-band strength multiplier and fortification set; reports the hold rate per commander, by raid depth, and how
-//                 estimateDefense's win chance matches it, with a logistic fit per commander for FRONTIER.estimate.fit)
+//                 estimateDefense's win chance matches it; the numbers of the odds themselves are fitted by tools/raidAudit.mjs --fit)
 //
 // Exported for game/tests/balance.labels.test.js: sweepRows, summarize, LABELS, fitLogistic.
 import fs from 'node:fs';
@@ -198,11 +198,6 @@ export function decideHuman(battle, t, memo = {}) {
   return commands;
 }
 
-/** PLAN-PHASE15: the label a raw (uncalibrated) ratio would read: the synthetic ladder judges the fitted estimate itself. */
-export function rawLabelOf(ratio) {
-  return (ECONOMY.difficultyLabels.find((l) => ratio >= l.min) || ECONOMY.difficultyLabels[ECONOMY.difficultyLabels.length - 1]).label;
-}
-
 export function tierBand(region) {
   if (region.isCapital) return 'capital';
   return region.tier <= 2 ? 'tier1-2' : 'mid';
@@ -241,7 +236,6 @@ export function sweepRows({
           seed, region: region.id, tier: region.tier, capital: region.isCapital, worksKind: works ? works.kind : 'none',
           band: tierBand(region), personality: enemy.personality, level, powerRatio,
           ratio: d.ratio, label: d.label, power: d.power, strength: d.strength,
-          rawRatio: d.rawRatio, rawLabel: rawLabelOf(d.rawRatio), // PLAN-PHASE15: the fitted estimate before the card's calibration
           win: result === 'win', sec, timedOut, approach: arena.marches.filter((m) => m.approach).reduce((n, m) => n + m.tiles.length, 0), // tiles of the approach strip (a mountain border) in this arena, 0 for none
           enemySites: arena.sites.filter((s) => s.owner !== 0).map((s) => [s.type, s.troops, s.owner, s.capMult ?? 1]),
           friendSites: arena.sites.filter((s) => s.owner === 0).map((s) => [s.type, s.troops]),
@@ -462,7 +456,7 @@ export function defenseRows({ seeds = [1, 2, 3, 4, 5, 6, 7, 8], mults = [1], for
           const stats = general ? playerBattleStats(state, snap.world, pair.to, { commander: general }) : null;
           for (const w of who) {
             if (w === 'general' && !general) continue;
-            const est = Frontier.estimateDefense(state, snap.world, pair.to, raid, w === 'general' ? { nowMs: 0, general } : { nowMs: 0, commander: w, stats });
+            const est = Frontier.estimateDefense(state, snap.world, pair.to, raid, w === 'general' ? { nowMs: 0, general } : { nowMs: 0, commander: w === 'stalwart' ? { kind: 'marshal', grown: 0 } : w, stats });
             const run = Frontier.defenseRunFor(state, snap.world, raid, w === 'captain' ? null : stats, { nowMs: 0 });
             const feat = defenseFeatures(run.battle);
             const { result, sec } = playDefense(run, w, general);

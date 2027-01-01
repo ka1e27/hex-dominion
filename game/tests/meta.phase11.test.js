@@ -132,7 +132,7 @@ function walled() {
 test('Unrest: after UNREST.idleSec with nothing Easy or Fair, the best-ratio region thins by perMin up to max, and its card reads it', () => {
   const { world, state } = walled();
   const ids = attackableFrontier(state, world);
-  const card = (id) => { const g = bestFreeGeneral(state, world, id, 'attack', 0); return difficulty(state, world, id, g ? { commander: g.id } : {}); };
+  const card = (id) => { const g = bestFreeGeneral(state, world, id, 0); return difficulty(state, world, id, g ? { commander: g.id } : {}); };
   const best = ids.slice().sort((a, b) => card(b).ratio - card(a).ratio)[0];
   const before = difficulty(state, world, best);
   let started = null;

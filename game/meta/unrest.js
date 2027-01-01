@@ -14,7 +14,7 @@ export * from './unrestState.js';
 
 /** The card's reading of a frontier region: its default commander (the best free General) credited, as world.js shows it. */
 function cardDifficulty(state, world, regionId, nowMs) {
-  const g = bestFreeGeneral(state, world, regionId, 'attack', nowMs);
+  const g = bestFreeGeneral(state, world, regionId, nowMs);
   return difficulty(state, world, regionId, { commander: commanderFor(state, g ? g.id : null) });
 }
 

@@ -29,21 +29,10 @@ export const GENERALS = Object.freeze({
   skillLevels: Object.freeze([2, 4, 6, 8, 10]), // a 1-of-2 pick at each (DESIGN §10.11)
   woundMs: 10 * MIN_MS,       // losing a battle wounds its General this long
   maxMercenaries: 2,
-  // What the difficulty card credits a commander (progression.js difficulty(..., { commander })): Army Power x (1 + base + perLevel x
-  // (level - 1)), the measured worth above (about x1.07 at level 1, x1.18 at level 10)
-  // vs: the credit x this against a personality. Swarm (PLAN-PHASE5 §5E): campaign Fair fights against the Amber Horde were won 50/51 with
-  // Generals and 43/57 without (seeds 1-12): a General (its defence passive, Shield Wall, its steward) is worth far more against the
-  // swarm's waves than the flat credit says. tools/swarmcheck.mjs --probe (every swarm frontier region of campaign states fought by the
-  // bot with its best General, seeds 1-12), by the card's credited label: x1 Easy 100% / Fair 89% / Hard 62% (the card read too hard);
-  // x2 94 / 83 / 48 (6 seeds); x3 94% (49/52) / 71% (46/65) / 40% (14/35); x4 93 / 66 / 35 (6 seeds). The synthetic ladder has no
-  // commander and is unchanged.
-  // PLAN-PHASE6 §6C: with the campaign reading the credited card, vs swarm x3 made Fair swarm fights a coin flip (16 of 32 won, D1, 12 seeds)
-  // and broke balance.labels' calibration (bin 1.3-1.55: 68% won vs 80% said); x1.5 restores it (75% vs 80%).
-  cardCredit: Object.freeze({ base: 0.07, perLevel: 0.012, vs: Object.freeze({ swarm: 1.5 }) }),
-
   // --- The kinds (DESIGN §10.11 table) -------------------------------------------------------------------------------------
   // passive: { stat, value } on PlayerStats while commanding (see meta/generals.js commanderEffects):
-  //   garrisonMult: your settlements' defence x (1 + value)          assaultMult: squads assaulting a settlement x (1 + value)
+  //   garrisonMult: your settlements' defence x (1 + value)          attack: your troops' attack x (1 + value), in an attack only
+  //   haste: squad march speed and troop growth x (1 + value)        seaborne: troop growth x (1 + value) where the sea is, and lanes without arrows
   //   cooldown: power cooldowns x (1 - value)                        speed: squad march speed x (1 + value)
   //   campTroops: War Camp troops x (1 + value)
   kinds: Object.freeze({
@@ -58,7 +47,7 @@ export const GENERALS = Object.freeze({
       ]),
     }),
     crimson: Object.freeze({
-      title: 'Champion', style: 'bold', passive: Object.freeze({ stat: 'assaultMult', value: 0.04 }), ability: 'charge',
+      title: 'Champion', style: 'bold', passive: Object.freeze({ stat: 'attack', value: 0.25 }), ability: 'charge',
       skills: Object.freeze([
         Object.freeze(['chargeMore', 'chargeHarder']),
         Object.freeze(['passivePlus', 'thinkFast']),
@@ -78,7 +67,7 @@ export const GENERALS = Object.freeze({
       ]),
     }),
     amber: Object.freeze({
-      title: 'Outrider', style: 'swift', passive: Object.freeze({ stat: 'speed', value: 0.2 }), ability: 'raid',
+      title: 'Outrider', style: 'swift', passive: Object.freeze({ stat: 'haste', value: 0.2 }), ability: 'raid',
       skills: Object.freeze([
         Object.freeze(['raidTwo', 'raidNoArrows']),
         Object.freeze(['passivePlus', 'relocateFast']),
@@ -102,7 +91,7 @@ export const GENERALS = Object.freeze({
     // The Admiral (PLAN-PHASE12 §12B), recruited by toppling the Tide Fortress. passive laneShield: your squads sailing sea lanes take no
     // tower fire (a yes/no passive: its level growth and passivePlus mean nothing, so its tree has neither). Active Broadside (battle/sea.js).
     admiral: Object.freeze({
-      title: 'Admiral', style: 'swift', passive: Object.freeze({ stat: 'laneShield', value: 1 }), ability: 'broadside',
+      title: 'Admiral', style: 'swift', passive: Object.freeze({ stat: 'seaborne', value: 0.25 }), ability: 'broadside',
       skills: Object.freeze([
         Object.freeze(['broadsideLong', 'broadsideHarder']),
         Object.freeze(['laneFast', 'holdForts']),

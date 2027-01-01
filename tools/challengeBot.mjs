@@ -180,7 +180,8 @@ function attackRun(state, world, id, label, busy, army = 1) {
 /**
  * Plays a challenge game to its end. Returns `{ result, log, sec, progress }` (result: challengeResult).
  * @param {{ state, world }} game createChallengeGame's
- * @param {{ concurrent?: number, maxSec?: number, army?: number }} [opts] army: every War Camp starts with so many times its troops (a run a hair apart from another)
+ * @param {{ concurrent?: number, maxSec?: number, army?: number, onState?: (state, world) => void }} [opts] army: every War Camp starts with so many times its troops (a run
+ *   a hair apart from another); onState: shown the realm at the start and after every conquest, once the gold is spent (tools/labelAudit.mjs)
  */
 export function playChallenge(game, opts = {}) {
   const { state, world } = game;
@@ -188,8 +189,11 @@ export function playChallenge(game, opts = {}) {
   const log = [];
   const maxSec = opts.maxSec ?? 3600;
   state.challenge.stuck = 0;
+  let seen = -1; // conquests onState was shown
   for (let guard = 0; guard < 5000 && !state.challenge.done && state.challenge.activeSec < maxSec; guard++) {
     buyPass(state);
+    const wins = log.filter((x) => x.kind === 'attack' && x.result === 'win').length;
+    if (opts.onState && wins !== seen) { seen = wins; opts.onState(state, world); }
     // holding out for a time is pure defense: the player does not open new fronts (every attack weakens the line it must hold)
     const cands = spec.goal.kind === 'survive' ? [] : candidates(state, world, spec);
     if (!cands.length) { state.challenge.stuck += 1; advance(state, world, IDLE_SEC, 'idle', log); continue; } // (survive: just the clock and the raids)

@@ -8,7 +8,7 @@ import { usurperTroops } from '../battle/throneArena.js';
 import { risingTroops } from '../battle/fallen.js';
 import { generateWorld } from '../world/generate.js';
 import { createGame, PLAYER_FACTION } from '../meta/state.js';
-import { enemyBattleStats, playerBattleStats, difficulty, enemyDepth } from '../meta/progression.js';
+import { enemyBattleStats, playerBattleStats, regionParts, enemyDepth } from '../meta/progression.js';
 import { raidEnemyStats } from '../meta/frontier.js';
 import { rivalsFor } from '../meta/rivals.js';
 import { edictMods } from '../meta/edicts.js';
@@ -84,7 +84,7 @@ test('what is cut from a region is gone when the battle starts, and off its card
   /** What the garrisons of a region are worth (the card's own measure, without its factors). */
   const worth = ({ arena, enemy }, region) => arena.sites.filter((x) => x.owner !== PLAYER_FACTION).reduce((n, x) => {
     const own = x.owner === region.faction;
-    return n + (x.troops + SITE_TYPES[x.type].growth * (own ? enemy.growth : BATTLE.freeFolkGrowthMult) * DIFFICULTY.horizonSec) * SITE_TYPES[x.type].def * (x.defMult ?? 1) * (own ? enemy.atk * enemy.def : 1);
+    return n + (x.troops + SITE_TYPES[x.type].growth * (own ? enemy.growth : BATTLE.freeFolkGrowthMult) * DIFFICULTY.rivals.region.horizonSec) * SITE_TYPES[x.type].def * (x.defMult ?? 1) * (own ? enemy.atk * enemy.def : 1);
   }, 0);
   const seen = {};
   for (const seed of [1, 2, 3, 4]) {
@@ -105,7 +105,7 @@ test('what is cut from a region is gone when the battle starts, and off its card
           near(y.troops, x.troops * left(x), `${what}, ${region.name}'s ${x.type}`);
           near(y.capMult, x.capMult * (caps ? left(x) : 1), `${what}, what ${region.name}'s ${x.type} holds`);
         });
-        const card = (q) => { const d = difficulty(q.s, world, region.id); return d.rawStrength / (1 + DIFFICULTY.approachPerTile * d.approach); };
+        const card = (q) => { const p = regionParts(world, region, q.enemy); return (p.start + DIFFICULTY.rivals.region.horizonSec * p.makes) * p.unit; };
         near(card(cut) / card(whole), worth(cut, region) / worth(whole, region), `${what}: the card of ${region.name}`);
         seen[what] = (seen[what] || 0) + 1;
       }

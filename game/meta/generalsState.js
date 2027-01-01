@@ -11,6 +11,7 @@
 //     regionId: where it last fought (nearestFreeGeneral); passive: a mercenary's own rolled passive.
 import { GENERALS, CHAMPION_OF_FACTION } from '../config/generals.js';
 import { hash32 } from '../core/rng.js';
+import { hasSeafront } from '../world/archipelago.js';
 import { recordDeed, sanitizeDeeds } from './deeds.js'; // a leaf: the Deeds live inside this record (state.generals.deeds)
 import { sanitizeLegacy } from './legacy.js'; // a leaf: so does the Legacy (state.generals.legacy)
 import { sanitizeReliquary } from './boonsState.js'; // a leaf: and the Reliquary (state.generals.reliquary, PLAN-PHASE7)
@@ -186,9 +187,12 @@ export function wound(general, nowMs) {
   general.woundedUntil = nowMs + GENERALS.woundMs;
 }
 
+/** Far from the sea an Admiral can do nothing (nothing comes by sea, no lane to shield, no coast to shell), so anyone else is sent there first. */
+export const isStranded = (general, world, regionId) => general.kind === 'admiral' && !hasSeafront(world, regionId);
+
 // --- What a commander brings to a battle -------------------------------------------------------------------------------------
 
-const NEUTRAL = Object.freeze({ garrisonMult: 1, assaultMult: 1, cooldownMult: 1, speedMult: 1, campTroopsMult: 1, reclaim: 0 });
+const NEUTRAL = Object.freeze({ garrisonMult: 1, attackMult: 1, seaGrowthMult: 1, growthMult: 1, cooldownMult: 1, speedMult: 1, campTroopsMult: 1, reclaim: 0 });
 
 /** The General's passive value now: base x (1 + passivePerLevel x (level - 1)) + its passive skills. null for none. */
 export function passiveOf(general) {
@@ -240,7 +244,8 @@ export function abilityOf(general) {
 /**
  * Everything a commander adds to a battle's PlayerStats (DESIGN §10.11; folded in by progression.js playerBattleStats):
  * multipliers (1 = none) and the ability. A missing commander (the Militia Captain) adds nothing.
- * @returns {{ garrisonMult:number, assaultMult:number, cooldownMult:number, speedMult:number, campTroopsMult:number, ability:object|null }}
+ * `attackMult` counts only in an attack, `seaGrowthMult` only where the sea is (playerBattleStats knows).
+ * @returns {{ garrisonMult:number, attackMult:number, seaGrowthMult:number, growthMult:number, cooldownMult:number, speedMult:number, campTroopsMult:number, ability:object|null }}
  */
 export function commanderEffects(general) {
   if (!general) return { ...NEUTRAL, ability: null };
@@ -248,12 +253,13 @@ export function commanderEffects(general) {
   const p = passiveOf(general);
   if (p) {
     if (p.stat === 'garrisonMult') out.garrisonMult = 1 + p.value;
-    else if (p.stat === 'assaultMult') out.assaultMult = 1 + p.value;
+    else if (p.stat === 'attack') out.attackMult = 1 + p.value; // the Champion
+    else if (p.stat === 'haste') out.speedMult = out.growthMult = 1 + p.value; // the Outrider
     else if (p.stat === 'cooldown') out.cooldownMult = Math.max(0.3, 1 - p.value);
     else if (p.stat === 'speed') out.speedMult = 1 + p.value;
     else if (p.stat === 'campTroops') out.campTroopsMult = 1 + p.value;
     else if (p.stat === 'reclaim') out.reclaim = p.value; // the Gravewarden: share of attackers' dead joining your settlement
-    else if (p.stat === 'laneShield') out.laneShield = true; // the Admiral (PLAN-PHASE12): lane squads take no tower fire
+    else if (p.stat === 'seaborne') { out.seaGrowthMult = 1 + p.value; out.laneShield = true; } // the Admiral (PLAN-PHASE12: lane squads take no tower fire)
   }
   const fast = skillIds(general).filter((s) => s === 'laneFast').length;
   if (fast) out.laneSpeedMult = 1 + GENERALS.skillValues.laneFast * fast; // the Admiral's skill: lane squads sail faster

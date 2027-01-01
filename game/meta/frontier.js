@@ -642,8 +642,8 @@ function likelyRaid(state, world, regionId) {
 /**
  * The odds of holding `regionId` against `raid` (ARCHITECTURE §10.3; the toast and the card). `raid` may be omitted: the most
  * likely raider is assumed. Builds the real defense arena (militia at `opts.nowMs`, fortifications) and reads it in closed form.
- * @param {object} [opts] { commander: 'captain'|'stalwart'|... (default 'captain', who holds it if you do not go),
- *   general: a General (or id) commanding it unattended (its passive counts, its steward's odds by level), nowMs, stats, busy }
+ * @param {object} [opts] { commander: 'captain'|'inPerson' (default 'captain', who holds it if you do not go),
+ *   general: a General (or id) commanding it unattended (their passive counts, and how well their kind has proved to hold at their level), nowMs, stats, busy }
  * @returns {{ winChance:number, label:string, theirs:number, yours:number, ratio:number, inPerson:number, siegeSec:number,
  *   none?:true }} theirs / yours are troop counts at the start; `inPerson` is the chance if the player defends it;
  *   `none` when no rival can reach the region (then winChance is 1)
@@ -675,11 +675,7 @@ export function estimateDefense(state, world, regionId, raid, opts = {}) {
   }
   const playerInBattle = arena.playerSpeedMult ? { ...player, speed: (player.speed ?? 1) * arena.playerSpeedMult } : player;
   const s = defenseStrengths(arena, playerInBattle, enemy);
-  // a General commanding unattended (Phase 2): the fit runs from a level-1 to a level-10 General's steward
-  const k = general ? (general.level - 1) / (GENERALS.maxLevel - 1) : 0;
-  const winChance = general
-    ? defenseWinChance(s.ratio, 'general1') * (1 - k) + defenseWinChance(s.ratio, 'general10') * k
-    : defenseWinChance(s.ratio, opts.commander || 'captain');
+  const winChance = defenseWinChance(s.ratio, general ? { kind: general.kind, grown: (general.level - 1) / (GENERALS.maxLevel - 1) } : opts.commander || 'captain');
   return {
     winChance, label: defenseLabel(winChance), theirs: Math.round(s.theirsTroops), yours: Math.round(s.yoursTroops),
     ratio: s.ratio, inPerson: defenseWinChance(s.ratio, 'inPerson'), siegeSec: arena.siegeSec,

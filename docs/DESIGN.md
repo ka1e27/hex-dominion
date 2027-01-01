@@ -353,7 +353,7 @@ Winning a region's battle awards up to three crowns:
 Three tabs, each item shows level, current → next effect, and cost (exponential):
 
 - **Army:** Recruitment (growth), Steel (attack), Armour (defence), Logistics (march speed),
-  Muster (War Camp troops).
+  Muster (War Camp troops, and the militia of every region held: worth little in an attack, as much as any other in a defense; PLAN-PHASE24 24A).
 - **Realm:** Taxes (income), Treasury (+1 h offline cap, **base 2 h**), Plunder (bounty).
 - Per-level sizes are small and costs rise gently, so there is a purchase every few minutes and
   no single level decides a fight. The exact numbers are in `UPGRADE_TUNING` in
@@ -368,7 +368,7 @@ Three tabs, each item shows level, current → next effect, and cost (exponentia
   game ran, and told on one card (PLAN-PHASE17 17AA).
 - **Powers:** unlock Firestorm / Bulwark / Forced March / Levy, then level each (bigger
   effect, shorter cooldown). Rally levels here too.
-- **Best value** marks the card that raises the army's power the most for its price. **Buy Max** puts all the gold into one card. **Buy all** spends it on the cheapest
+- **Best value** marks the card that raises the army's power the most for its price, and the power is what real fights say each thing is worth (§5.3). **Buy Max** puts all the gold into one card. **Buy all** spends it on the cheapest
   upgrades of all three tabs; it is offered only when the council is opened with 50 or more of them in reach, as after an absence (PLAN-PHASE21 21E): at an ordinary visit each purchase is a choice.
 
 **What a purchase made easier is marked.** When something the player buys or chooses lowers a frontier region's label (Hard to Fair), a green ▲ stands beside it: a level here, a Work, a General
@@ -379,9 +379,9 @@ spending idle income, which is what makes the idle half matter.
 
 ### 5.3 Difficulty readout and surrender
 Every region card shows your **Army Power** against the region's **Strength**, with a label:
-Easy / Fair / Hard / Deadly. If you outmatch a region by ≥ 3×, it **offers surrender**:
-conquer it instantly without a battle. (Makes second dynasties fast in the early game.) It is reckoned from the plain ratio
-of the two armies, before the corrections the chance on the card takes in, so the two numbers there can stand a little apart from 3 to 1.
+Easy / Fair / Hard / Deadly. If you outmatch a region by ≥ 5× (a region of the Free Folk by ≥ 15×), it **offers surrender**:
+conquer it instantly without a battle. (Makes second dynasties fast in the early game.) It goes by the same ratio as the chance, which also
+takes in what the two numbers don't show (the kind of region, its twist, whose it is), so they can stand a little apart from 5 to 1. (The Free Folk's first regions are up to 11 times outmatched before anything is bought, hence their 15.)
 The map, the card and the Regions list then say "Surrenders" instead of the label.
 Surrender is never offered before you have won your first battle, so the tutorial battle
 always happens.
@@ -390,11 +390,16 @@ always happens.
 - **The bar shows your chance of winning**, not a raw power ratio. It's derived from the same
   calibration as the labels (e.g. "about 1 in 5"), so a Deadly region never looks like a close
   fight. Your Army Power and their Strength stay as small numbers beside it.
-- **The chance is measured, not guessed.** It's fitted to about 111,000 fights from simulated campaigns on
-  72 worlds, by a hasty and by a patient player, and checked on worlds the fit had never seen
-  (`tools/labelAudit.mjs`, `tools/labelFit.mjs`). Every kind of region can read Easy once your army
+- **The chance is measured, not guessed.** It's fitted to about 369,000 fights from simulated campaigns on
+  118 worlds, by a hasty and by a patient player, and checked on worlds the fit had never seen
+  (`tools/labelAudit.mjs`, `tools/labelFit.mjs`). A third of them were fought again with the army's upgrades moved at random, because in a campaign everything
+  grows together and only such fights tell what each upgrade is worth by itself.
+- **Army Power counts what an army makes, not only what it starts with** (PLAN-PHASE24 24B). A fight lasts a minute or two; the troops made in that time,
+  and those Levy brings, win it far more often than the camp's first ones. Firestorm counts for what it burns, which is never more than stands there: on a region with small garrisons a stronger one adds little. So do attack and defence: both count for every troop, one that holds as much as one that storms. Every kind of region can read Easy once your army
   is strong enough, Holy Ground included. What only some regions have counts too: the Risings of
   the Fallen's capital, and Shrines that rivals take back and the Free Folk don't (PLAN-PHASE17 17P).
+- **The Free Folk have a card of their own.** They never come for you, so a fight there is decided by other things than one against a rival: how good each troop is counts far more, how fast you make them less. Against them
+  the Champion is the General to take; the Marshal, the Gravewarden and the Oracle win no more there than the Militia Captain. So the same army has a slightly different Army Power on a rival's card.
 - **A region that beat you says so.** The chance is right over many regions. But battles have no dice: an army
   that has just been beaten is beaten again. After one defeat the next attack is won a third as often as the
   card says, after two in a row a fifth. So the defeat card says "Chance to win the same way again: about 1 in 8",
@@ -1018,12 +1023,17 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
 | General | Joins | Style | Passive (while commanding) | Active (once per battle) |
 |---|---|---|---|---|
 | **Marshal** (seeded name, e.g. "Marshal Edric") | at the start | Stalwart | your settlements +15% defence | **Shield Wall:** Bulwark on every settlement you hold, for 5 s |
-| **Crimson Champion** (seeded, e.g. "Gorran Redhand") | when you topple the Crimson capital | Bold | squads +4% strength when assaulting settlements | **Charge:** your next 3 squads march +50% faster and hit +30% harder |
+| **Crimson Champion** (seeded, e.g. "Gorran Redhand") | when you topple the Crimson capital | Bold | in an attack, all your troops +25% attack | **Charge:** your next 3 squads march +50% faster and hit +30% harder |
 | **Violet Oracle** (e.g. "Sister Veyl") | when you topple the Violet capital | Cunning | power cooldowns −20% | **Foresight:** every enemy squad's target is revealed and enemy squads march −30% for 8 s |
-| **Amber Outrider** (e.g. "Tamsin of the Steppe") | when you topple the Amber capital | Swift | squads +20% march speed | **Raid:** a free squad (45% of the camp's starting troops) rides from your strongest site to the target |
+| **Amber Outrider** (e.g. "Tamsin of the Steppe") | when you topple the Amber capital | Swift | squads +20% march speed, settlements +20% troop growth | **Raid:** a free squad (45% of the camp's starting troops) rides from your strongest site to the target |
 | **Gravewarden** (e.g. "Sexton Mourne") | when you topple the Ashen Host's Barrow Keep (PLAN-PHASE6) | Stalwart | 10% of the enemies killed attacking a settlement of yours join it | **Raise the Fallen:** the troops you lost in the last 20 s rise at your strongest site (at most 25% of the camp's starting troops) |
-| **Admiral** (e.g. "Dagny of the Reef") | when you topple the Sea Kings' Tide Fortress (PLAN-PHASE12) | Swift | your squads on sea lanes take no tower fire | **Broadside:** every enemy settlement on the coast loses 2% of its troops a second for 8 s |
+| **Admiral** (e.g. "Dagny of the Reef") | when you topple the Sea Kings' Tide Fortress (PLAN-PHASE12) | Swift | by the sea: +25% troop growth, and your squads on sea lanes take no tower fire | **Broadside:** every enemy settlement on the coast loses 2% of its troops a second for 8 s |
 | **Mercenary** (up to 2, hired with Renown) | on hire | a seeded style | one smaller passive (+10% camp troops, +10% speed, or +10% defence) | **Pay the Bonus:** +20% troops at the camp |
+
+**Every one of them is worth taking along** (PLAN-PHASE24 24E). In fights the Militia Captain wins half the time, a General of level 1 wins 13 to 22 more in a hundred, one of level 10
+22 to 36 more; before, the Champion, the Outrider and the Admiral won 1 to 4 more. What decides a fight is how many troops there are and how strong, all through it: a passive of that kind counts,
+and an ability that helps once hardly does. They are good at different things: the Champion is the one to take against the Free Folk (the Marshal, the Gravewarden and the Oracle win no more
+there than the Captain), and the Gravewarden and the Marshal hold a region best. The cards' chances say so.
 
 **Levels 1–10.** XP comes from battles commanded:
 - a win: 100
@@ -1043,8 +1053,8 @@ sixth level). "Steward thinks faster" counts again each time.
 
 **Assignment:**
 - Each battle has a commander slot; a General commands one battle at a time.
-- **Attacks:** pick on the region card ("Commander: Marshal Edric ▾"); the default is the best free General (the Admiral,
-  whose skills need the sea, comes last for a region without a coast; so too for a defense).
+- **Attacks:** pick on the region card ("Commander: Marshal Edric ▾"); the default is the free General with whom the card's chance is best, which is how good that kind of General has proved at their
+  level (the Admiral, whose skills need the sea, comes last for a region without a coast).
 - **Defenses:** the free General nearest the region is assigned when the attack is announced; change it from the tray chip. Two bands on the march
   never count on the same General: the second gets the next nearest, or the Militia Captain (PLAN-PHASE22 22C).
 - With no free General, the Militia Captain commands.

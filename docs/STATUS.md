@@ -1175,3 +1175,10 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - **Done and checked:** 1749 unit tests, the whole gate, Safari's engine, the random player and 2,380 random battles (PLAN-PHASE23, "What was measured besides").
   - Deployed on the user's word (`main` dc262d5, Actions run 52966429105, every check passed at the first attempt): Phases 22 and 23 are live since 2026-12-31 14:01 UTC.
     All 378 files of the live address (the game, the root pages and icons; without docs, tools, tests and v1) are those of dc262d5; `playtest`, `desktop`, `phone`, `goals`, `frontier` and `toplane` at 740x310 pass on it.
+
+## Round sixteen (Phase 24), begun 2026-12-31: the numbers the game gives you are true (docs/PLAN-PHASE24.md), branch claude/phase24-next
+- The user: "Keep working until I tell you to stop" (to the question whether "Best value" and the odds behind it should be corrected). On a branch of its own on top of Phase 23; the live game is not touched.
+  - **The region card tells the truth** (24B): of the fights players chose it said 90 in a hundred and 85 were won; now 93 and 93. The Free Folk have a card of their own. "Best value" follows it.
+  - **So does the card of a raid** (24D): the Militia Captain was said to hold 69 in a hundred and held 50.
+  - **Every General is worth taking along** (24E): the Champion, the Outrider and the Admiral did next to nothing in an attack.
+  - Muster says what it is good for: defense and militia (24A).

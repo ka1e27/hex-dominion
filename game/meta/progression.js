@@ -11,16 +11,15 @@ import { bounty } from './economy.js';
 import { worksBattleEffects, worksScoutedFree, NO_WORKS_EFFECTS } from './worksEffects.js'; // the leaf: works.js imports this file
 import { hexDistance } from '../core/hex.js';
 import { hash32 } from '../core/rng.js';
-import { canBuildArena, arenaBlockedReason, approachTiles } from '../battle/arena.js';
+import { canBuildArena, arenaBlockedReason } from '../battle/arena.js';
 import { sabotageTroopMult, clearRegionIntel, isScouted } from './intelState.js'; // the dependency-free leaf: intel.js imports this file
 import { unrestTroopMult, clearRegionUnrest } from './unrestState.js'; // PLAN-PHASE11b: the leaf (unrest.js imports this file)
 import { occupationOf, retake, ensureFrontier, defaultFrontier } from './frontierState.js'; // the Living Frontier's leaf: frontier.js imports this file
 import { fortEffects } from './fortsEffects.js';
 import { FRONTIER } from '../config/frontier.js';
 import { RENOWN } from '../config/renown.js';
-import { generalById, commanderEffects, recruitChampion, ensureGenerals } from './generalsState.js';
+import { generalById, commanderEffects, recruitChampion, ensureGenerals, isStranded } from './generalsState.js';
 import { rivalsFor, archipelagoFor } from './rivals.js';
-import { GENERALS } from '../config/generals.js';
 import { earnRenown, defaultRenown } from './renownState.js';
 import { typeBountyMult, typeRewards, ensureBoons, defaultBoons, monasteryScoutsFree } from './featuresState.js';
 import { plagueMult, defaultWorldEvents } from './eventsState.js';
@@ -35,14 +34,13 @@ import { CHALLENGES } from '../config/edicts.js';
 import { boonMods, boonSimStats, defaultBoons2, defaultRelics } from './boonsState.js'; // the leaf (PLAN-PHASE7): Boons and Relics, one modifier source
 import { offerBoons, boonsUnlocked, titheOnConquest, winDrafts } from './boons.js';
 import { claimRelic, syncRelics } from './relics.js';
-import { quayTile } from '../world/archipelago.js';
+import { quayTile, hasSeafront } from '../world/archipelago.js';
 import { ARCHIPELAGO, HARBOUR, SEA_FACTION } from '../config/sea.js';
 import { THRONE } from '../config/crown.js';
 import { onThroneToppled, clearAscension, crownOfAgesAvailable, noteReign } from './crown.js'; // PLAN-PHASE13
 import { crownRivals } from '../world/crown.js';
-import { usurperTroops } from '../battle/throneArena.js';
 import { startTroops } from '../battle/garrison.js';
-import { armyPower, powerUnits } from '../battle/armyPower.js';
+import { cardOf, armyPower, regionStrength, placeFactor } from './cardOdds.js';
 import { cleanAscensionChoice } from './ascension.js';
 import { rememberOwner } from './timelineState.js';
 
@@ -80,7 +78,8 @@ export function playerBattleStats(state, world, targetRegionId, opts = {}) {
   const mult = (id) => 1 + levelOf(state, id) * UPGRADES[id].magnitude;
   const deeds = deedBonuses(state); // Phase 4: the settlement defence here, the attack against the target's owner in foeAttackMult
   const foe = targetRegionId == null ? null : targetFaction(state, world, targetRegionId);
-  const vsFoe = foe == null ? 1 : foeAttackMult(state, foe);
+  const vsFoe = foe == null ? 1 : foeAttackMult(state, foe) * cmd.attackMult; // the Champion's passive: in an attack, never in a defense
+  const bySea = cmd.seaGrowthMult > 1 && targetRegionId != null && hasSeafront(world, targetRegionId) ? cmd.seaGrowthMult : 1; // the Admiral's: where the sea is
 
   const powers = {};
   for (const id of POWER_IDS) powers[id] = levelOf(state, id);
@@ -93,14 +92,13 @@ export function playerBattleStats(state, world, targetRegionId, opts = {}) {
   const out = {
     atk: PLAYER_BASE.atk * mult('steel') * perks.atk * starAtkDef * vsFoe * em.atkMult * dragonscale * bm.atkMult,
     def: PLAYER_BASE.def * mult('armour') * perks.def * starAtkDef,
-    growth: PLAYER_BASE.growth * mult('recruitment') * perks.growth,
+    growth: PLAYER_BASE.growth * mult('recruitment') * perks.growth * cmd.growthMult * bySea,
     speed: PLAYER_BASE.speed * mult('logistics') * perks.speed * works.speedMult * cmd.speedMult * em.speedMult, // Swift Banners
     campTroops: (PLAYER_BASE.campTroops + levelOf(state, 'muster') * UPGRADES.muster.magnitude + works.campTroops) * cmd.campTroopsMult * em.campTroopsMult * bm.campTroopsMult, // Veteran Camp; the Dragon Banner x2
     garrisonShare: PLAYER_BASE.garrisonShare,
     capBonus: PLAYER_BASE.capBonus,
     cooldownMult: perks.cooldownMult * works.cooldownMult * cmd.cooldownMult * em.powerCooldownMult, // Warrior Kings +50%, Warlord -15%
     garrisonMult: cmd.garrisonMult * deeds.defenceMult, // the commander's passive (Marshal) x the Warden deed: the player's garrisons defend x this
-    assaultMult: cmd.assaultMult,         // the commander's passive: squads assaulting a settlement x this (Champion)
     reclaim: cmd.reclaim,                 // the Gravewarden's passive (PLAN-PHASE6, battle/fallen.js): share of attackers' dead joining your settlement
     ability,                              // the commander's active (battle/abilities.js; `uses` > 1 under Warrior Kings), null with no General
     commander: general ? general.id : null,
@@ -182,15 +180,16 @@ function tableAt(table, x) {
 }
 
 /**
- * Holy Ground (DESIGN §10.13) takes the powers away, which late in a realm are most of an army's worth (the card's power bonus).
- * Its garrisons and caps shrink by the same factor, so the fight plays differently without walling the campaign:
- * 1 / (1 + powerBonusPerUnlocked x power units) x FEATURES.holy.garrison, never below FEATURES.holy.floor. What a power counts here is FEATURES.holy.powers:
- * a rule of the fight, not the card's estimate (DIFFICULTY), which is fitted to fights and moves.
+ * Holy Ground (DESIGN §10.13) takes the powers away, which late in a realm are most of an army's worth. Its garrisons and caps shrink by what the powers
+ * count for there (FEATURES.holy.powers: every unlocked one its weight, a little more per level past the first), so the fight plays differently without
+ * walling the campaign: FEATURES.holy.garrison / (1 + powerBonusPerUnlocked x those units), never below FEATURES.holy.floor. A rule of the fight, not the
+ * card's estimate (cardOdds.js), which is fitted to fights and moves.
  */
 function holyGarrisonMult(state) {
-  const powers = {};
-  for (const id of POWER_IDS) powers[id] = levelOf(state, id);
-  return Math.max(FEATURES.holy.floor, FEATURES.holy.garrison / (1 + FEATURES.holy.powers.powerBonusPerUnlocked * powerUnits(powers, FEATURES.holy.powers)));
+  const cfg = FEATURES.holy.powers;
+  let units = 0;
+  for (const id of Object.keys(cfg.powerWeight)) { const level = levelOf(state, id); if (level > 0) units += cfg.powerWeight[id] * (1 + cfg.powerLevelWeight * (level - 1)); }
+  return Math.max(FEATURES.holy.floor, FEATURES.holy.garrison / (1 + cfg.powerBonusPerUnlocked * units));
 }
 
 /**
@@ -513,97 +512,62 @@ function borderSupport(state, world, region, player) {
   return out;
 }
 
-/** What the player brings to a fight for `region`, as the parts Army Power is made of (battle/armyPower.js): the War Camp, the border's garrisons, the stats and the powers. */
-export function armyParts(state, world, region, player) {
+/** What the player brings to a fight for `region`, as the parts Army Power is made of (cardOdds.js armyPower): the War Camp, the border's garrisons, the stats, the powers, Boons and the General. */
+export function armyParts(state, world, region, player, general = null) {
   return {
-    camp: player.campTroops, works: player.worksCampTroops || 0, ...borderSupport(state, world, region, player),
-    atk: player.atk, def: player.def, growth: player.growth, speed: player.speed, powers: player.powers,
+    camp: player.campTroops, ...borderSupport(state, world, region, player),
+    atk: player.atk, def: player.def, growth: player.growth, powers: player.powers,
     blocked: region.twist === 'holy' || !!player.powersBlocked, // Holy Ground (DESIGN §10.13) or Iron Will (PLAN-PHASE5): no powers in this fight
-    volley: player.campVolleyLevel || 0, campGrowth: player.campGrowthMult || 1, supply: player.supplyIntervalMult || 1,
-    field: player.fieldStrengthMult || 1, cooldown: player.cooldownMult || 1,
+    volley: player.campVolleyLevel || 0, campGrowth: player.campGrowthMult || 1, field: player.fieldStrengthMult || 1, cooldown: player.cooldownMult || 1,
+    boons: [...(state.boons2?.owned || []), ...(state.relics?.owned || [])], general: general && !isStranded(general, world, region.id) ? { kind: general.kind, level: general.level } : null,
   };
 }
 
-/** What a region's feature sites add to its strength (the arena places them: arena.js addFeatureSites), into `out` (regionParts). */
-function addFeatures(out, region, enemy, world = null) {
+/** The share of its garrisons that Sabotage and Unrest have left a region. */
+export const thinnedTo = (state, regionId) => sabotageTroopMult(state, regionId) * unrestTroopMult(state, regionId);
+
+/**
+ * What a region's garrisons are made of (cardOdds.js regionStrength): `start`, what they start with (battle/garrison.js, as buildArena places them), and `makes`, what
+ * they make a second while you fight, each x its site's defence; `unit`: the attack x defence of one of the owner's troops. Neutral Free Folk hamlets inside a rival
+ * region are base-stat troops, exactly as buildArena places them: they count for as much less.
+ * `whole`: what they would start with had they not been thinned to this share (`thinnedTo`).
+ * @returns {{ start: number, makes: number, unit: number, whole: number }}
+ */
+export function regionParts(world, region, enemy, captured = null, left = 1) {
+  const rival = enemy.factionId !== FREE_FOLK_FACTION;
+  const out = { start: 0, makes: 0, unit: enemy.atk * enemy.def, whole: 0 };
   const capK = region.throne ? THRONE.capMult : 1; // the Throne's sites hold more (PLAN-PHASE13)
-  const site = (type, troops, { extra = 1, x = 1 } = {}) => {
+  const site = (type, { troops = BATTLE.enemyStart[type] ?? 0, extra = 1, x = 1 } = {}) => {
     const cfg = SITE_TYPES[type];
+    if (!cfg) return;
     out.start += startTroops(type, troops, enemy, { extra, capK }) * cfg.def * x;
     out.makes += cfg.growth * enemy.growth * cfg.def * x;
   };
-  if (region.type === 'bandit') site('bandit', FEATURES.bandit.troops, { x: FEATURES.bandit.vet * FEATURES.bandit.vet });
-  if (region.type === 'ruins') site('tower', FEATURES.ancientTower.troops, { x: 1 + FRONTIER.occupation.towerCredit * 3 });
-  const gateTroops = region.throne ? THRONE.gateTroops : FEATURES.gate.troops; // PLAN-PHASE13: the Throne's Gate is the realm's last wall
-  if (region.twist === 'siege') site('gate', gateTroops, { extra: enemy.gateTroopMult ?? 1 }); // Kingmaker
-  if (region.throne) { // PLAN-PHASE13: the three Champions' posts (veterans) and the Usurper's health
-    site('bandit', THRONE.championTroops, { x: THRONE.championVet * THRONE.championVet * THRONE.champions.length });
-    out.start += usurperTroops(enemy) * THRONE.usurperPower * THRONE.card.usurperWeight;
-  }
-  if (region.twist === 'raid') site('shrine', FEATURES.shrine.troops, { x: FEATURES.shrine.count });
-  if (region.type === 'dragon') out.free += FEATURES.dragon.hp * enemy.troopMult * (enemy.dragonHpMult ?? 1) * FEATURES.difficulty.dragonHpWeight; // Age of Dragons
-  if (world && quayTile(world, region.id) != null) site('harbour', HARBOUR.quayTroops); // PLAN-PHASE12: the quay (seaArena.js)
-}
-
-/** PLAN-PHASE12: the share of a region's walkable tiles that are fords (an archipelago's straits: slow ground for the attacker). */
-export function fordShare(world, region) {
-  if (!world || !world.archipelago || !world.tiles || !world.tiles.length) return 0;
-  let fords = 0;
-  let walk = 0;
-  for (const i of region.tiles) { const t = world.tiles[i]; if (!t.passable) continue; walk += 1; if (t.ford) fords += 1; }
-  return walk ? fords / walk : 0;
-}
-
-/** The measured strength factor of a region's type and twist (FEATURES.difficulty; Night only while the region is unscouted). */
-function featureFactor(region, scouted) {
-  const d = FEATURES.difficulty;
-  let k = 1;
-  if (region.twist) k *= region.twist === 'night' && !scouted ? d.nightUnscouted : d[region.twist] ?? 1;
-  if (region.type) k *= d[region.type] ?? 1;
-  return k;
-}
-
-/**
- * What a region's garrisons are made of: what they start with (battle/garrison.js, as buildArena places them) and what they make a second while you fight,
- * each x its site's defence. Neutral Free Folk hamlets inside a rival region are base-stat troops, exactly as buildArena places them.
- * @returns {{ start: number, makes: number, free: number, freeMake: number, unit: number, factor: number }} `start` and `makes` count x `unit` (the owner's
- *   attack x defence), `free` and `freeMake` as they are; `factor`: what was measured on top, for its type, twist, rival and place
- */
-export function regionParts(world, region, enemy, captured = null, scouted = false) {
-  const rival = enemy.factionId !== FREE_FOLK_FACTION;
-  const out = { start: 0, makes: 0, free: 0, freeMake: 0, unit: enemy.atk * enemy.def, factor: 1 };
-  const site = (type, neutral, defMult = 1, capK = 1) => {
-    const cfg = SITE_TYPES[type];
-    if (!cfg) return;
-    const base = BATTLE.enemyStart[type] ?? 0;
-    const def = cfg.def * defMult;
-    if (neutral) { out.free += base * def; out.freeMake += cfg.growth * BATTLE.freeFolkGrowthMult * def; return; }
+  for (const siteId of region.settlements) {
+    const { type } = world.settlements[siteId];
+    if (rival && type === 'hamlet') { // nobody's
+      out.start += (BATTLE.enemyStart.hamlet * SITE_TYPES.hamlet.def) / out.unit;
+      out.makes += (SITE_TYPES.hamlet.growth * BATTLE.freeFolkGrowthMult * SITE_TYPES.hamlet.def) / out.unit;
+      continue;
+    }
     const fortMult = type === 'tower' || type === 'fort' ? (enemy.fortTroopMult ?? 1) : 1; // Merchant Princes
     const keepMult = type === 'keep' ? (enemy.keepTroopMult ?? 1) : 1; // Kingslayer (PLAN-PHASE7)
-    out.start += startTroops(type, base, enemy, { extra: fortMult * keepMult, capK }) * def;
-    out.makes += cfg.growth * enemy.growth * def;
-  };
-  for (const siteId of region.settlements) {
-    const type = world.settlements[siteId].type;
-    const walls = captured && (type === 'keep' || type === 'fort') ? captured.wallsMult : 1;
-    site(type, rival && type === 'hamlet', walls, region.throne ? THRONE.capMult : 1); // the Throne's sites hold more (PLAN-PHASE13)
+    site(type, { extra: fortMult * keepMult, x: captured && (type === 'keep' || type === 'fort') ? captured.wallsMult : 1 });
   }
-  // An occupied region's captured fortifications fight for the occupier (DESIGN §10.2): its Arrow Tower is one more tower site,
-  // worth more per level (FRONTIER.occupation.towerCredit), and its Walls harden the keep and forts (above).
-  if (captured && captured.towerLevel > 0) site('tower', false, 1 + FRONTIER.occupation.towerCredit * captured.towerLevel);
-  addFeatures(out, region, enemy, world); // a varied map (DESIGN §10.13): the feature sites, then a measured factor per type and twist (Night only while unscouted)
-  let k = featureFactor(region, scouted);
-  if (region.isCapital && enemy.personality === 'undying') k *= DIFFICULTY.undyingCapital; // the Barrow Keep (PLAN-PHASE6)
-  if (region.isCapital && enemy.personality === 'raider' && world.archipelago) k *= DIFFICULTY.tideCapital; // the Tide Fortress (PLAN-PHASE12)
-  if (region.throne) k *= THRONE.card.factor; // the Throne of Ages (PLAN-PHASE13): the borrowing, measured
-  k *= 1 + DIFFICULTY.fordWeight * fordShare(world, region); // PLAN-PHASE12: fords slow the attack
-  out.factor = k * (DIFFICULTY.personality[enemy.personality] ?? 1) * Math.pow(DIFFICULTY.depthPerTier, Math.max(0, region.tier - 3)) * (DIFFICULTY.tierFactor[region.tier] ?? 1);
+  // An occupied region's captured fortifications fight for the occupier (DESIGN §10.2): its Arrow Tower is one more tower site, worth more per level
+  // (FRONTIER.occupation.towerCredit), and its Walls harden the keep and forts (above).
+  if (captured && captured.towerLevel > 0) site('tower', { x: 1 + FRONTIER.occupation.towerCredit * captured.towerLevel });
+  // a varied map (DESIGN §10.13): the feature sites the arena places (arena.js addFeatureSites)
+  if (region.type === 'bandit') site('bandit', { troops: FEATURES.bandit.troops, x: FEATURES.bandit.vet * FEATURES.bandit.vet });
+  if (region.type === 'ruins') site('tower', { troops: FEATURES.ancientTower.troops, x: 1 + FRONTIER.occupation.towerCredit * 3 });
+  const gateTroops = region.throne ? THRONE.gateTroops : FEATURES.gate.troops; // PLAN-PHASE13: the Throne's Gate is the realm's last wall
+  if (region.twist === 'siege') site('gate', { troops: gateTroops, extra: enemy.gateTroopMult ?? 1 }); // Kingmaker
+  if (region.throne) site('bandit', { troops: THRONE.championTroops, x: THRONE.championVet * THRONE.championVet * THRONE.champions.length }); // PLAN-PHASE13: the three Champions' posts (veterans)
+  if (region.twist === 'raid') site('shrine', { troops: FEATURES.shrine.troops, x: FEATURES.shrine.count });
+  if (region.type === 'dragon') out.start += (FEATURES.dragon.hp * enemy.troopMult * (enemy.dragonHpMult ?? 1) * FEATURES.dragon.cardWeight) / out.unit; // Age of Dragons
+  if (quayTile(world, region.id) != null) site('harbour', { troops: HARBOUR.quayTroops }); // PLAN-PHASE12: the quay (seaArena.js)
+  out.whole = out.start / left;
   return out;
-}
-
-/** Region Strength: what its garrisons are worth in a real fight: what they start with, and DIFFICULTY.horizonSec seconds of what they make. */
-export function regionStrength(p, cfg = DIFFICULTY) {
-  return ((p.start + p.makes * cfg.horizonSec) * p.unit + p.free + p.freeMake * cfg.horizonSec) * p.factor * cfg.strengthScale;
 }
 
 /** The label bands as { label, min (ratio), lo, hi (win chance) }, best first; built once from ECONOMY and DIFFICULTY. */
@@ -625,9 +589,8 @@ const WIN_SLOPES = WIN_ANCHORS.slice(1).map((a, i) => (a.logit - WIN_ANCHORS[i].
  * The estimated chance of winning a fight, 0..1, from the card's ratio (power / strength): what the region card's bar shows
  * (DESIGN §5.3). Monotonic in the ratio and clamped to DIFFICULTY.winChanceRange. It agrees with the label at every edge: the
  * chance is 0.85 at the Easy edge (ratio 1.55) and above it for Easy, 0.60..0.85 for Fair, 0.35..0.60 for Hard and under 0.35 for
- * Deadly; a ratio just under an edge reads just under the band's lower value. Calibrated on real campaign states (see
- * DIFFICULTY.winAtLabelEdge). One curve serves every rival: the card's personality and tier factors already put each of them on
- * the same ratio scale (the measured curves of the four personalities lie within 6 points of this one).
+ * Deadly; a ratio just under an edge reads just under the band's lower value. One curve serves every fight: cardOdds.js puts each
+ * of them on the same scale (tools/labelFit.mjs fits its numbers against this curve).
  * @param {number} ratio  power / strength; 0, negatives and NaN read as hopeless, Infinity as certain
  * @returns {number}
  */
@@ -644,37 +607,6 @@ export function winChance(ratio) {
   const p = 1 / (1 + Math.exp(-logit));
   // inside the label's own band, whatever rounding does at the edges (a ratio exactly on an edge belongs to the better label)
   return Math.min(Math.max(p, band.lo), band.hi === ceil ? ceil : band.hi - 1e-9);
-}
-
-/**
- * PLAN-PHASE15 (Honest labels), refitted in PLAN-PHASE17 17P: the card's calibration. The raw ratio (power / strength) is what the fitted
- * model above estimates; tools/labelAudit.mjs fights every frontier region from real campaign states and found the real win rate climbs more
- * slowly with the ratio than the label curve does, and how fast differs by dynasty. The calibrated ratio is factor x raw^exponent: the
- * dynasty's exponent and its factor for a rival or for the Free Folk, times one factor per rival personality, region type, capital, the
- * Throne, tier and what only some of them have in common (DIFFICULTY.calibration, each with its reason). Holy Ground (a twist with no
- * powers) has a line of its own instead of the dynasty, capital and tier numbers. Above 1 reads easier. Rises with the raw ratio for one region,
- * so a stronger army never reads worse. `cal` overrides the config (the fit tool, tools/labelFit.mjs).
- * @param {number} raw power / strength
- * @param {{ dynasty?: number, personality?: string, twist?: string|null, type?: string|null, capital?: boolean, throne?: boolean, tier?: number,
- *   islands?: boolean }} ctx
- * @returns {number}
- */
-export function calibrateRatio(raw, ctx, cal = DIFFICULTY.calibration) {
-  if (!cal || !(raw > 0) || raw === Infinity) return raw;
-  const tier = Math.min(ctx.tier, 6); // tiers 7+ are rare: they read as tier 6
-  const dynasty = Math.max(1, Math.min(cal.dynasty.length, ctx.dynasty || 1));
-  const free = ctx.personality === 'passive'; // the Free Folk
-  let f = (cal.personality[ctx.personality] ?? 1) * (cal.type[ctx.type] ?? 1) * (ctx.islands ? cal.islands : 1);
-  if (dynasty === 1 && !free) f *= Math.pow(cal.firstDepth, tier - 3);
-  const line = cal.twistLine[ctx.twist];
-  if (line) return f * line[1] * Math.pow(line[2], tier - 3) * (free ? line[3] : 1) * Math.pow(raw, line[0]);
-  const [exp, rivals, freeFolk] = cal.dynasty[dynasty - 1];
-  f *= free ? freeFolk * (tier > 2 ? cal.freeFolkFar : 1) : rivals;
-  const twist = cal.twist[ctx.twist];
-  if (twist) f *= twist[free ? 1 : 0];
-  if (ctx.throne) f *= cal.throne;
-  else if (ctx.capital) f *= cal.capital * (ctx.personality === 'undying' ? cal.barrow[0] * Math.pow(cal.barrow[1], tier - 4) : 1);
-  return f * (cal.tier[tier] ?? 1) * Math.pow(raw, exp);
 }
 
 function labelFor(ratio) {
@@ -699,48 +631,35 @@ export function isScoutedOrFree(state, world, regionId) {
  * @param {import('./state.js').GameState} state
  * @param {import('../world/generate.js').World} world
  * @param {number} regionId
- * @returns {{ power: number, strength: number, ratio: number, rawRatio: number, rawStrength: number, label: string, surrender: boolean,
- *   approach: number, winChance: number }}
- *   `ratio`: the calibrated ratio (calibrateRatio, PLAN-PHASE15) the label and `winChance` read; `strength` = power / ratio (the bar)
- *   `rawRatio` / `rawStrength`: the fitted estimate before calibration; surrender is offered at rawRatio >= ECONOMY.surrenderRatio
- *   `winChance`: the estimated chance of winning, 0..1 (see `winChance(ratio)`), what the card's bar shows
- *   `approach`: tiles of the War Camp's approach strip (0 for an ordinary border; the card charges for them)
+ * @param {{ commander?: object|string|null }} [opts] who would lead it (DESIGN §10.11): credited at the measured worth of its kind and level
+ * @returns {{ power: number, strength: number, ratio: number, label: string, surrender: boolean, winChance: number }}
+ *   `power`: Army Power; `strength`: the region's, as the bar shows it: power / strength = `ratio`, which the label, `winChance` and the surrender read
  */
 export function difficulty(state, world, regionId, opts = {}) {
   const region = world.regions[regionId];
   const player = playerBattleStats(state, world, regionId);
   const enemy = enemyBattleStats(world, state, regionId);
-
-  // the commander (DESIGN §10.11; the card's "Commander: ..." choice): credited at its measured worth, GENERALS.cardCredit
   const general = opts && opts.commander && !edictMods(state).forceCaptain ? generalById(state, opts.commander) : null; // Lone Banner: no General to credit
-  const vs = (GENERALS.cardCredit.vs && GENERALS.cardCredit.vs[enemy.personality]) ?? 1; // worth more against some rivals (swarm)
-  const cmd = general ? 1 + (GENERALS.cardCredit.base + GENERALS.cardCredit.perLevel * (general.level - 1)) * vs : 1;
-  const power = armyPower(armyParts(state, world, region, player)) * cmd;
-  // a border of mountains puts the War Camp behind a strip of no-man's-land: those fights play harder (DIFFICULTY.approachPerTile)
-  const approach = approachTiles(world, state.owner, regionId) || 0;
+  const card = cardOf(enemy.personality);
   const occ = occupationOf(state, regionId);
-  const captured = occ && occ.forts && occ.forts.length ? fortEffects(occ.forts) : null;
-  const scouted = isScoutedOrFree(state, world, regionId);
-  const strength = regionStrength(regionParts(world, region, enemy, captured, scouted)) * (1 + DIFFICULTY.approachPerTile * approach);
-  const rawRatio = strength > 0 ? power / strength : Infinity;
-  // PLAN-PHASE15: the label, the chance and the strength bar read the calibrated ratio; surrender stays on the raw one (a proven army).
-  // A challenge's small continent (world.ladderSpan, PLAN-PHASE9) keeps the raw card: its short ladder was tuned on it, not audited here.
-  const ratio = Number.isFinite(world.ladderSpan) ? rawRatio : calibrateRatio(rawRatio, {
-    dynasty: state.dynasty.level, personality: enemy.personality, twist: region.twist, type: region.type,
-    capital: region.isCapital, throne: region.throne, tier: region.tier, islands: !!world.archipelago,
-  });
+  const foe = regionParts(world, region, enemy, occ && occ.forts && occ.forts.length ? fortEffects(occ.forts) : null, thinnedTo(state, regionId));
+  const power = armyPower(armyParts(state, world, region, player, general), foe, card);
+  const garrisons = regionStrength(foe, card);
+  const place = placeFactor({
+    dynasty: state.dynasty.level, personality: enemy.personality, twist: region.twist, type: region.type, capital: region.isCapital, throne: region.throne, tier: region.tier,
+    challenge: Number.isFinite(world.ladderSpan), // a small continent of its own (PLAN-PHASE9)
+  }, card);
+  const strength = garrisons / place;
+  const ratio = strength > 0 ? power / strength : Infinity;
 
-  // Surrender is a reward for a proven army: never offered before the first battle is won, so the
-  // tutorial fight always happens (DESIGN §5.3).
+  // Surrender is a reward for a proven army: never offered before the first battle is won, so the tutorial fight always happens (DESIGN §5.3).
   // Old Alliances (PLAN-PHASE5 Legacy): Free Folk regions surrender at a lower ratio
   // ... and the Crown of the Reeve Relic (PLAN-PHASE7): the lowest ratio that is set wins
   const ffs = [edictMods(state).freeFolkSurrender, boonMods(state).freeFolkSurrender].filter((x) => x > 0);
-  const ff = ffs.length ? Math.min(...ffs) : 0;
-  const surrenderAt = ff > 0 && enemy.personality === 'passive' ? Math.min(ff, ECONOMY.surrenderRatio) : ECONOMY.surrenderRatio;
-  const surrender = rawRatio >= surrenderAt && state.stats.battlesWon > 0;
+  const surrenderAt = enemy.personality === 'passive' ? Math.min(ECONOMY.surrenderRatioFreeFolk, ...ffs) : ECONOMY.surrenderRatio;
+  const surrender = ratio >= surrenderAt && state.stats.battlesWon > 0;
 
-  const shown = ratio > 0 && ratio < Infinity ? power / ratio : strength; // the strength bar agrees with the label (power / shown = ratio)
-  const out = { power, strength: shown, ratio, rawRatio, rawStrength: strength, label: labelFor(ratio), surrender, approach, winChance: winChance(ratio) };
+  const out = { power, strength, ratio, label: labelFor(ratio), surrender, winChance: winChance(ratio) };
   if (enemy.personality === 'undying') out.mechanic = 'fallen'; // PLAN-PHASE6: the card shows The Fallen Rise (meta/rivals.js fallenLine)
   if (enemy.personality === 'raider') out.mechanic = 'sea'; // PLAN-PHASE12: the card shows the sea lines (meta/rivals.js seaLines)
   if (enemy.personality === 'usurper') out.mechanic = 'throne'; // PLAN-PHASE13: the card shows the Usurper's lines (meta/crown.js throneLines)

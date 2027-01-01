@@ -75,7 +75,7 @@ export function afterActionLine(battle, world, usable) {
   return null;
 }
 
-/** The powers, the one that is worth the most first (config/meta.js DIFFICULTY.powerWeight), and what each would have done. */
+/** The powers, the one that wins the most fights first, and what each would have done. */
 const WOULD_HAVE = Object.freeze([
   ['levy', 'it brings fresh troops to every settlement you hold'],
   ['firestorm', 'it burns a garrison down before your squads arrive'],
@@ -118,7 +118,7 @@ export function lostDefenseLine(battle, usable, { led = false } = {}) {
   const at = (mine) => Math.round(battle.arena.sites.reduce((n, s) => n + ((s.owner === PLAYER_OWNER) === mine ? s.troops : 0), 0));
   const [band, home] = [at(false), at(true)];
   if (band < home * AFTER_ACTION.bandShare) return '';
-  return `They were more: ${shortNumber(band)} troops against your ${shortNumber(home)}. ${led ? 'Fortifications hold the next war band up.' : 'Fortifications hold the next war band up, and a free General would lead the defense.'}`;
+  return `They were more: ${shortNumber(band)} troops against your ${shortNumber(home)}. ${led ? 'Fortifications and Muster strengthen the next defense.' : 'Fortifications and Muster strengthen the next defense, and a free General would lead it.'}`;
 }
 
 /**
@@ -143,6 +143,6 @@ export function defeatTip(battle, world, usable, { canBuy = true } = {}) {
   }
   if (battle.stats.sent === 0) return 'Drag from your War Camp to a settlement to send troops: the fight will not start itself.';
   // even a won fight usually loses more than it kills (every garrison defends at 1× or more): only a lopsided trade earns this line
-  if (canBuy && battle.stats.lost > battle.stats.killed * AFTER_ACTION.badTrade) return 'Upgrade Muster or Steel in the War Council: you are trading troops badly.';
+  if (canBuy && battle.stats.lost > battle.stats.killed * AFTER_ACTION.badTrade) return 'Upgrade Steel or Armour in the War Council: you are trading troops badly.';
   return undefined;
 }

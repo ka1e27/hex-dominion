@@ -252,7 +252,7 @@ export function arenaBlockedReason(world, owners, regionId) {
 /**
  * How many tiles long the War Camp's approach strip is when this region is attacked from the current border: 0 for an ordinary
  * border (the camp touches the target), 1..BATTLE.corridorMaxTiles for a border of mountains, null when the region cannot be
- * attacked at all. The difficulty card charges for it (DIFFICULTY.approachPerTile): such fights play harder than they read.
+ * attacked at all. The card charges nothing for it: such fights are won as often as others (PLAN-PHASE24 24B, 2,900 of them).
  * @returns {number|null}
  */
 export function approachTiles(world, owners, regionId) {
@@ -322,7 +322,7 @@ export function buildArena(world, owners, regionId, player, enemy, opts = {}) {
     .filter((s) => tileSet.has(s.tile) && !(busy.sites.size && busy.sites.has(busyKey(world, s.id))))
     .sort((a, b) => a.id - b.id);
   const isRivalRegion = owners[regionId] !== FREE_FOLK_OWNER;
-  // PLAN-PHASE13: the Throne's own sites hold THRONE.capMult x a capital's (the card counts it: progression.js estimateStrength)
+  // PLAN-PHASE13: the Throne's own sites hold THRONE.capMult x a capital's (the card counts it: progression.js regionParts)
   const isThrone = region.throne && enemy.personality === 'usurper' && !opts.noFeatures;
   const holders = isThrone ? { ...enemy, capMult: (enemy.capMult ?? 1) * THRONE.capMult } : enemy;
   const captured = opts.forts ? fortEffects(opts.forts) : null; // an occupied region's fortifications fight for the occupier

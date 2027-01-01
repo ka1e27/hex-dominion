@@ -23,7 +23,7 @@ hooks.onConquest = (live, world) => {
   const state = structuredClone(live);
   const d = difficulty(state, world, id);
   const player = playerBattleStats(state, world, id); const enemy = enemyBattleStats(world, state, id);
-  console.log('raw', d.rawRatio.toFixed(2), d.label, 'player', JSON.stringify({ atk: player.atk, def: player.def, growth: player.growth, camp: player.campTroops, speed: player.speed }));
+  console.log('ratio', d.ratio.toFixed(2), d.label, 'player', JSON.stringify({ atk: player.atk, def: player.def, growth: player.growth, camp: player.campTroops, speed: player.speed }));
   console.log('enemy', JSON.stringify({ atk: enemy.atk, troopMult: enemy.troopMult, capMult: enemy.capMult, growth: enemy.growth, personality: enemy.personality, startCap: enemy.startCapCredit }));
   const arena = buildArena(world, state.owner, id, player, enemy, attackArenaOpts(state, world, id));
   console.log('sites', arena.sites.map((s) => `${s.id}:${s.type}:o${s.owner}:${Math.round(s.troops)}@${s.tile}`).join(' '), 'marches', arena.marches.length, (arena.marches || []).map((m) => `${m.approach ? 'A' : ''}${m.tiles.length}`).join(','));
@@ -46,7 +46,7 @@ hooks.onConquest = (live, world) => {
     step(b, TICK_SEC);
     if (b.t - last >= Number(args.every || 5)) { last = b.t; console.log(`t${b.t.toFixed(0)} ` + b.sites.map((s) => `${s.type}:o${s.owner}:${Math.round(s.troops)}`).join(' ') + ` squads ${b.squads ? b.squads.length : '?'}`); }
   }
-  console.log('result', b.result, b.t.toFixed(0), 'raw', d.rawRatio.toFixed(2));
+  console.log('result', b.result, b.t.toFixed(0), 'ratio', d.ratio.toFixed(2));
   console.log('my orders', issued.me.slice(0, Number(args.n || 12)).join(' | '));
   console.log('ai orders', issued.ai.slice(0, Number(args.n || 12)).join(' | '));
 };

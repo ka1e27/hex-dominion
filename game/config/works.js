@@ -16,8 +16,8 @@
 //   Shrine     x1.03   x1.06   x1.11
 //   Watchtower x1.06   x1.08   x1.10   camp arrows, see CAMP_VOLLEY in config/battle.js
 //   Market     income, not strength: Markets alone finish the continent about 4% sooner than the normal Works mix and 16% sooner than no Works (campaign --works=markets|normal|none, 24 seeds)
-// The card credits each of them at its measured worth (config/meta.js DIFFICULTY: worksCampCredit, campGrowthCredit, cooldownCredit,
-// volleyPerLevel, fieldCredit; speed and the supply interval are not credited), so a Works-heavy army reads as strong as it plays.
+// The card credits each of them for what it does to the army (game/meta/cardOdds.js: the camp's troops and how fast it fills, sooner powers, arrows, the
+// charge; speed and the supply interval are not credited), so a Works-heavy army reads as strong as it plays.
 // Stables are the weakest Work in a fight: the bot pools its troops by hand (its own supply lines lose 1-4 points of win rate against
 // that), and clashes between squads in the open are a small part of a battle, so +75% squad strength is worth only about x1.06
 // (+60% measured x1.045, +90% x1.06: the effect saturates). It is the one Work whose second and third effects are real for a player
