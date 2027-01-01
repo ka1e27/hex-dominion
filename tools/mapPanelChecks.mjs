@@ -19,7 +19,7 @@
 //               and the way out Settings names works: Copy here, Import in an empty copy of the game,
 //               the results of the challenges with it (PLAN-PHASE17 17AD)
 //           14. the map speaks of that week in time, to somebody who is there, and its button leads to the code; no browser that keeps what it stores says it (PLAN-PHASE18 18A)
-//   defeat  15. an attack lost twice, on a phone: the defeat card and the region's card give the same odds of the same attack again, a third and then a fifth of the card's
+//   defeat  15. an attack lost twice, on a phone: the defeat card and the region's card give the same odds of the same attack again, less than half and then a quarter of the card's (INTEL.defeat)
 //               chance; still there after a reload, and gone once the army is clearly stronger (PLAN-PHASE18 18D)
 //   hints   16. paced as the player has them (every other check skips their waits): "Build Works" waits for a quiet map and leads on inside the card of the region it points
 //               at, to Build and to Barracks; a rival's card has the screen for itself; and the first war band is explained although that lesson still waits (PLAN-PHASE18 18K)
@@ -29,6 +29,7 @@
 //   calloff 18. an attack left before anybody marched, on a phone: it is asked about in those words and costs nothing, a region in Unrest goes on as it was; once a squad has
 //               marched the same button is a retreat, and a defeat. A region lost says why, and advises a General only where none led (PLAN-PHASE23 23E)
 import { makeOpen } from './robustChecks.mjs';
+import { INTEL } from '../game/config/intel.js';
 
 async function begin(open, url, opts, sleep) {
   const t = await open(url, opts);
@@ -712,16 +713,17 @@ async function defeat(open, BASE, ok, sleep, allErrors) {
     ok(await card(id) === null, say('a region nobody lost to says nothing of a defeat'));
     await t.clickSel('.region-card .btn', 'Attack');
     const first = await lose();
-    const third = `Chance to win the same way again: ${await odds(id, 1 / 3)}`;
-    ok(first && first.text === third && first.whole && first.inView, say(`lost: the defeat card says "${first && first.text}" (want "${third}", its General resting), whole, over both buttons`));
+    const { weight, fade, tellBelow } = INTEL.defeat;
+    const once = `Chance to win the same way again: ${await odds(id, 1 / (1 + weight))}`;
+    ok(first && first.text === once && first.whole && first.inView, say(`lost: the defeat card says "${first && first.text}" (want "${once}", its General resting), whole, over both buttons`));
     await t.clickSel('.results-action', 'Retry');
     const second = await lose();
-    const fifth = await odds(id, 1 / 5);
-    ok(second && second.text === `Chance to win the same way again: ${fifth}`, say(`lost again: "${second && second.text}" (want ${fifth})`));
+    const twice = await odds(id, 1 / (1 + 2 * weight));
+    ok(second && second.text === `Chance to win the same way again: ${twice}`, say(`lost again: "${second && second.text}" (want ${twice})`));
     await t.clickSel('.results-action', 'Back to Map');
     await t.waitFor(() => window.__hd.scene === 'world', 10000);
     await sleep(900);
-    const line = `It beat you. The same way again: ${fifth}`;
+    const line = `It beat you. The same way again: ${twice}`;
     const onMap = await card(id);
     ok(onMap && onMap.text === line && onMap.whole && onMap.inView, say(`the region's card says "${onMap && onMap.text}" (want "${line}"), whole, its buttons in view`));
     await p.eval(() => window.__hd.save?.());
@@ -730,7 +732,7 @@ async function defeat(open, BASE, ok, sleep, allErrors) {
     await sleep(900);
     const later = await card(id);
     ok(later && later.text === line, say(`and still does after a reload: "${later && later.text}"`));
-    // the army grows, a level at a time: the odds only ever rise, and the line goes when Army Power is about a third above the last defeat's (the first had its General)
+    // the army grows, a level at a time: the odds only ever rise, and the line goes at the growth the law gives for two defeats, or a little later: the first had its General, and so a stronger army
     const grown = [];
     for (let i = 0; i < 12; i += 1) {
       const now = await card(id);
@@ -747,7 +749,8 @@ async function defeat(open, BASE, ok, sleep, allErrors) {
     }
     const gone = grown.at(-1);
     const before = grown.at(-2);
-    ok(gone.text === null && gone.growth >= 1.25 && before.growth < 1.4 && new Set(grown.map((g) => g.text)).size >= 3, say(`it goes as the army grows: ${grown.map((g) => `x${g.growth} ${g.text ? g.text.split(': ')[1] : 'nothing'}`).join(', ')}`));
+    const due = 1 + (2 * weight / (1 / tellBelow - 1) - 1) / fade;
+    ok(gone.text === null && gone.growth >= due - 0.01 && before.growth < due + 0.15 && new Set(grown.map((g) => g.text)).size >= 3, say(`it goes as the army grows (due at x${due.toFixed(2)}): ${grown.map((g) => `x${g.growth} ${g.text ? g.text.split(': ')[1] : 'nothing'}`).join(', ')}`));
     ok(t.unexpected().length === 0, say(`no unexpected console errors${t.unexpected().length ? `: ${t.unexpected()[0]}` : ''}`));
   } finally {
     allErrors.push(...t.unexpected());

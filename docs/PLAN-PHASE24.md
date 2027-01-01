@@ -221,3 +221,10 @@ The screens:
 
 Checked by `meta.generals.test.js`, `meta.phase4.test.js`, `meta.phase7.test.js`, `app.continent.test.js`, `app.defeatTip.test.js`, `app.codexTruth.test.js` (23 rules undone one by one, 22 noticed; the last only saves computing) and the browser sections `whole` (a new page `dragon`), `panels`, `generals`, `replay`,
 `goals`. Each new browser check fails on the version before.
+
+## 24L. What a defeat says, measured again
+"It beat you. The same way again: about 1 in 6" (18D) rests on a measurement made with the old Army Power. With the new one (24B) it had to be made again: 28 worlds, 12,316 attackable regions, each fought four times with an army up to 4 % better or worse.
+
+- The same army that has just lost wins **43 %** of what the card says, not a third (after two defeats 26 %, after three 19 %). The card's own chance is closer to the truth than it was, so a defeat tells less.
+- The rule is set to that: weight 1.3, fade 36 (`INTEL.defeat`). The line goes once the army is 8 % stronger, after two defeats 19 %. Before, it was said for longer than it was true.
+- `tools/defeatAudit.mjs` had read the defeats under a name they no longer have and so compared with a rule that always said "no change". It stops with an error now when the game does not see them.

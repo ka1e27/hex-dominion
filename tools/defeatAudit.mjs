@@ -31,6 +31,13 @@ const BUY = [1.04, 1.08, 1.13, 1.19, 1.26, 1.35, 1.47, 1.7]; // how much stronge
 const BUY_EVERY = 4; // ... at every so many conquests, for the regions that won a fight against it
 const ARMY = ['recruitment', 'steel', 'armour', 'logistics', 'muster'];
 
+/** What the game says is left of the card's chance after `times` defeats with an army of Army Power `then`, now that it has `now`. */
+function law(then, now, times) {
+  const of = (power) => shareAgain({ intel: { 0: { beatenAt: Array(times).fill(then) } } }, 0, power);
+  if (of(then) >= 1) throw new Error('the game does not see these defeats: has the field in state.intel another name by now?'); // (it had, from 24B to 24K, and the law read 1.00 everywhere)
+  return of(now);
+}
+
 /** Every attackable region at every conquest of one world: { seed, d, id, k (the conquest), power, p (the card's chance), sab, won, n, bought?: [{ power, p, won, n }] }. */
 function play(seed, dynasties, n) {
   const rng = createRng(seed);
@@ -84,7 +91,7 @@ function report(rows) {
       const growth = Math.max(1, r.power / lost.power);
       const bin = into[GROWTH.findIndex(([a, b]) => growth >= a && growth < b)];
       if (!bin || !n) return;
-      const share = shareAgain({ intel: { [lost.id]: { lost: Array(times).fill(lost.power) } } }, lost.id, r.power);
+      const share = law(lost.power, r.power, times);
       bin.defeats += weight; bin.won += weight * won / n; bin.card += weight * r.p; bin.law += weight * r.p * share;
     };
     for (const list of regions.values()) {

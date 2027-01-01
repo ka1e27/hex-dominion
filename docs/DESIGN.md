@@ -411,10 +411,10 @@ One that was yours and was taken from you does surrender.
 - **The Free Folk have a card of their own.** They never come for you, so a fight there is decided by other things than one against a rival: how good each troop is counts far more, how fast you make them less. Against them
   the Champion is the General to take; the Marshal, the Gravewarden and the Oracle win no more there than the Militia Captain. So the same army has a slightly different Army Power on a rival's card.
 - **A region that beat you says so.** The chance is right over many regions. But battles have no dice: an army
-  that has just been beaten is beaten again. After one defeat the next attack is won a third as often as the
-  card says, after two in a row a fifth. So the defeat card says "Chance to win the same way again: about 1 in 8",
-  and the region's card, under its own chance, "It beat you. The same way again: about 1 in 8". The line goes once
-  your Army Power has grown by about an eighth (after two defeats by a quarter), when the region offers its
+  that has just been beaten is beaten again. After one defeat the next attack is won less than half as often as the
+  card says, after two in a row a quarter as often. So the defeat card says "Chance to win the same way again: about 1 in 6",
+  and the region's card, under its own chance, "It beat you. The same way again: about 1 in 6". The line goes once
+  your Army Power has grown by about a twelfth (after two defeats by a fifth; PLAN-PHASE24 24L), when the region offers its
   surrender or is yours, and with the dynasty.
   - A retreat was a defeat too once half of your War Camp's troops had fallen; sooner it was a change of mind.
     Before your first victory nothing is remembered.

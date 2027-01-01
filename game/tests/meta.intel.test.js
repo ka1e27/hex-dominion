@@ -756,25 +756,25 @@ test('state.intel survives a JSON round trip (the save format)', () => {
 // PLAN-PHASE18 18D: the numbers of the law are measured (tools/defeatAudit.mjs); these tests pin what the game makes of them
 const attack = (regionId, armyAtAttack, result = 'lose', lost = 0) => ({ regionId, armyAtAttack, battle: { result, stats: { lost }, player: { campTroops: 40 } } });
 
-test('a region remembers the attacks lost there: the same attack again is worth a third, a fifth, a seventh of the card\'s chance, until the army has clearly grown', () => {
+test('a region remembers the attacks lost there: the same attack again is worth less than half, a good quarter, a fifth of the card\'s chance, until the army has clearly grown', () => {
   const state = { intel: {}, stats: { battlesWon: 1 } };
   const again = (power, winChance = 0.9) => I.chanceAgain(state, 4, { power, winChance });
   const near = (got, want) => assert.ok(Math.abs(got - want) < 1e-9, `${got} for ${want}`);
   assert.equal(again(200), null, 'never lost to');
   I.rememberDefeat(state, attack(4, 200));
-  near(again(200), 0.3);
-  near(again(200, 0.3), 0.1);
-  near(again(150), 0.3); // a weaker army (its General wounded) has no better odds than the one that lost
-  near(again(205), 0.45); // an army 2.5 % stronger: the defeat weighs half as much
-  assert.ok(again(210) > 0.5 && again(220) > again(210), 'better with every upgrade');
-  assert.ok(again(224) > 0.66 && again(226) === null, 'and an eighth stronger, the card is right again');
+  near(again(200), 0.9 / 2.3);
+  near(again(200, 0.3), 0.3 / 2.3);
+  near(again(150), 0.9 / 2.3); // a weaker army (its General wounded) has no better odds than the one that lost
+  near(again(200 * (1 + 1 / 36)), 0.9 / 1.65); // an army 2.8 % stronger: the defeat weighs half as much
+  assert.ok(again(208) > 0.5 && again(214) > again(208), 'better with every upgrade');
+  assert.ok(again(216) > 0.66 && again(217) === null, 'and a twelfth stronger, the card is right again');
   I.rememberDefeat(state, attack(4, 200));
-  near(again(200), 0.18);
-  assert.ok(again(230) < 0.6 && again(250) < 0.68, 'beaten twice it takes more');
-  assert.equal(again(260), null);
+  near(again(200), 0.25);
+  assert.ok(again(217) < 0.58 && again(237) < 0.68, 'beaten twice it takes more');
+  assert.equal(again(239), null);
   I.rememberDefeat(state, attack(4, 150));
-  near(again(150), 0.9 / 7);
-  assert.ok(again(200) > 0.9 / 7 && again(200) < 0.18, `the defeat of the weaker army says less of the stronger one: ${again(200)}`);
+  near(again(150), 0.9 / 4.9);
+  assert.ok(again(200) > 0.9 / 4.9 && again(200) < 0.25, `the defeat of the weaker army says less of the stronger one: ${again(200)}`);
   assert.equal(I.chanceAgain(state, 5, { power: 200, winChance: 0.9 }), null, 'its neighbour is not concerned');
   assert.equal(I.chanceAgain(state, 4, { power: 200, winChance: 0.9, surrender: true }), null, 'nor one that lays down its arms');
   for (let i = 0; i < 20; i += 1) I.rememberDefeat(state, attack(4, 300 + i));
