@@ -4,7 +4,7 @@
 // A defense arena built with `opts.vendetta` (buildDefenseArena) carries `arena.champion = { troops, power }`; createBattle turns it
 // into `battle.champion` (plain JSON, saved with the battle):
 //   { owner, troops, power, from, to, launchAt, launched, squad: squadId|null, site: siteId|null, fellAt: battleSec|null }
-// At `launchAt` the Champion marches from the war-band camp on your keep as one squad (`squad.champion = true`, `power` x a war-band
+// At `launchAt` the Champion marches from the war-band camp on your keep (or on the settlement in his way) as one squad (`squad.champion = true`, `power` x a war-band
 // troop; it never merges with other squads). If it takes a site (or reaches one of its own side's) it holds that site
 // (`site.champion = true`). It FALLS when its squad dies or the site it holds is taken: the war band's attack drops by
 // GRUDGES.vendetta.champion.attackDrop for the rest of the battle and a `championFell` event fires:
@@ -44,12 +44,33 @@ export function championAlive(battle) {
   return !!battle.champion && battle.champion.fellAt == null;
 }
 
+/**
+ * Where the Champion marches: on the keep, or, while the front-line rule closes that road (your other settlements stand before it: most defenses begin so),
+ * on the settlement of yours within his reach that stands nearest to the keep.
+ */
+function goalOf(battle, c) {
+  const keep = battle.sites[c.to];
+  if (!keep || routeFor(battle, c.owner, c.from, c.to)) return keep || null;
+  const k = tileAt(battle, keep.tile);
+  let best = null;
+  let least = Infinity;
+  for (const s of battle.sites) {
+    if (s.owner !== keep.owner || !routeFor(battle, c.owner, c.from, s.id)) continue;
+    const p = tileAt(battle, s.tile);
+    const d = Math.hypot(p.x - k.x, p.y - k.y);
+    if (d < least - 1e-9) { best = s; least = d; }
+  }
+  return best;
+}
+
 function launch(battle, c) {
   c.launched = true;
   const camp = battle.sites[c.from];
   if (!camp || camp.owner !== c.owner) { fall(battle, c, battle.t, camp ? tileAt(battle, camp.tile) : null); return; }
-  const route = c.to >= 0 && battle.sites[c.to] ? routeFor(battle, c.owner, c.from, c.to) : null;
+  const goal = goalOf(battle, c);
+  const route = goal ? routeFor(battle, c.owner, c.from, goal.id) : null;
   if (!route) { c.site = c.from; camp.champion = true; return; } // no way in: the Champion holds the camp
+  c.to = goal.id;
   const squad = {
     id: battle.nextId++, owner: c.owner, count: c.troops, from: c.from, to: c.to, path: route.tiles.slice(), seg: 0, prog: 0,
     state: 'march', foe: null, power: c.power, champion: true,

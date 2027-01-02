@@ -135,7 +135,7 @@ export async function playtestChecks({ launch, BASE, ok, sleep, allErrors, shots
   // ---- 4, 6, 7, 8, 9: the battle ---------------------------------------------------------------------------------------------------------------------------------
   {
     console.log('\n== playtest: battle controls ==');
-    const t = await open(`${URL0}&seed=7`, { width: 1440, height: 900 });
+    const t = await open(`${URL0}&seed=27`, { width: 1440, height: 900 });
     const q = (fn, ...a) => t.page.eval(fn, ...a);
     try {
       ok(await t.atTitle(), 'battle: boots');
@@ -241,7 +241,7 @@ export async function playtestChecks({ launch, BASE, ok, sleep, allErrors, shots
   // ---- 10, 12, 14: welcome, scout panel, Works, Settings ----------------------------------------------------------------------------------------------------------
   {
     console.log('\n== playtest: welcome card, scout panel, Works, Settings ==');
-    const t = await open(`${URL0}&seed=7`, { width: 1440, height: 900 });
+    const t = await open(`${URL0}&seed=27`, { width: 1440, height: 900 });
     const q = (fn, ...a) => t.page.eval(fn, ...a);
     try {
       ok(await t.atTitle(), 'cards: boots');
@@ -284,7 +284,7 @@ export async function playtestChecks({ launch, BASE, ok, sleep, allErrors, shots
       await t.page.close();
     }
     // 10: the welcome card, away longer than the cap
-    const w = await open(`${URL0}&seed=7`, { width: 1440, height: 900 });
+    const w = await open(`${URL0}&seed=27`, { width: 1440, height: 900 });
     try {
       ok(await w.atTitle(), 'welcome: boots');
       ok(await w.clickText('button', 'New Realm'), 'welcome: New Realm');
@@ -292,7 +292,7 @@ export async function playtestChecks({ launch, BASE, ok, sleep, allErrors, shots
       await w.page.eval(() => window.__hd.conquerRegions(2));
       ok(await w.waitFor(() => { try { return JSON.parse(localStorage.getItem('hexdominion.v2')).owner.filter((o) => o === 0).length >= 3; } catch { return false; } }, 15000), 'welcome: the realm is saved');
       await w.page.send('Page.addScriptToEvaluateOnNewDocument', { source: '(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + 30 * 3600 * 1000; })();' });
-      await w.page.goto(`${URL0}&seed=7`);
+      await w.page.goto(`${URL0}&seed=27`);
       ok(await w.atTitle(), 'welcome: reloaded 30 hours later');
       ok(await w.clickText('button', 'Continue'), 'welcome: Continue');
       ok(await w.waitFor(() => { const c = document.querySelector('.welcome-card'); return !!c && !c.closest('[hidden]') && c.getClientRects().length > 0; }, 8000), 'welcome: the Welcome back card shows');

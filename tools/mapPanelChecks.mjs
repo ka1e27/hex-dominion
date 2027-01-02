@@ -402,11 +402,14 @@ async function realm(open, BASE, ok, sleep, allErrors) {
     const picked = await p.eval(async () => {
       const hd = window.__hd;
       const P = window.__P;
-      const ids = hd.world.regions.map((r) => r.id).filter((i) => hd.state.owner[i] !== 0 && P.attackable(hd.state, hd.world, i));
       const chosen = [];
-      for (const id of ids) {
+      const border = () => hd.world.regions.map((r) => r.id).find((i) => !chosen.includes(i) && !passed.has(i) && hd.state.owner[i] !== 0 && P.attackable(hd.state, hd.world, i));
+      const passed = new Set();
+      for (let id = border(); id != null || chosen.length < hd.world.regions.length * 0.6; id = border()) { // (many, so that one of their numbers is on the next continent's border)
+        if (id == null) { if (!hd.conquerRegions(2)) break; await new Promise((r) => setTimeout(r, 300)); if (border() == null) break; continue; }
+        passed.add(id);
         hd.selectRegion(id);
-        await new Promise((r) => setTimeout(r, 120));
+        await new Promise((r) => setTimeout(r, 1300)); // (nobody looks through them faster; the shift guard would take the next region's price for a picture that is built again and again)
         const s = [...document.querySelectorAll('.region-card-commander-select')].find((x) => x.getClientRects().length);
         if (!s || ![...s.options].some((o) => o.value)) continue;
         s.value = '';
@@ -706,8 +709,10 @@ async function defeat(open, BASE, ok, sleep, allErrors) {
       hd.conquerRegions(4);
       hd.state.stats.battlesWon = 4;
       const P = await import(`${base}/game/meta/progression.js`);
-      const chance = (i) => P.difficulty(hd.state, hd.world, i, { commander: null }).winChance;
-      return P.attackableFrontier(hd.state, hd.world).sort((a, b) => Math.abs(chance(a) - 0.6) - Math.abs(chance(b) - 0.6))[0]; // (a chance with room for words under it)
+      const off = (i) => { const d = P.difficulty(hd.state, hd.world, i, { commander: null }); return d.surrender ? 9 : Math.abs(d.winChance - 0.6); };
+      const best = () => P.attackableFrontier(hd.state, hd.world).sort((a, b) => off(a) - off(b))[0];
+      for (let k = 0; k < 30 && off(best()) > 0.12; k++) for (const u of ['recruitment', 'steel']) hd.state.upgrades[u] = (hd.state.upgrades[u] || 0) + 1;
+      return best(); // (a fight, with a chance that has room for words under it)
     }, BASE);
     await sleep(1200);
     ok(await card(id) === null, say('a region nobody lost to says nothing of a defeat'));
@@ -780,10 +785,10 @@ async function calloff(open, BASE, ok, sleep, allErrors) {
     const id = await p.eval(async (base) => {
       const hd = window.__hd;
       Object.assign(hd.state.settings, { hints: false, leaderVoices: false });
-      hd.conquerRegions(5);
+      hd.conquerRegions(7); // (nothing easy is left at the border: one easy neighbour ends any Unrest)
       hd.state.stats.battlesWon = 8;
-      const { attackableFrontier } = await import(`${base}/game/meta/progression.js`);
-      const region = attackableFrontier(hd.state, hd.world)[0];
+      const { attackableFrontier, difficulty } = await import(`${base}/game/meta/progression.js`);
+      const region = attackableFrontier(hd.state, hd.world).sort((a, b) => difficulty(hd.state, hd.world, a).winChance - difficulty(hd.state, hd.world, b).winChance)[0]; // (one that is easy already is in no Unrest)
       hd.state.unrest = { idleSec: 400, target: region, thin: { [region]: 0.2 }, toasted: true };
       return region;
     }, BASE);
@@ -997,6 +1002,7 @@ async function lessons(open, BASE, ok, sleep, allErrors) {
     const read = () => !!window.__hd.state.tutorial.seen.V1;
     try {
       ok(await begun(t, 6), say('the game starts'));
+      await p.eval(async () => { const hd = window.__hd; const { frontier } = await import(new URL('game/meta/progression.js', document.baseURI).href); for (let k = 0; k < 12 && !frontier(hd.state, hd.world).some((i) => hd.world.regions[i].type || hd.world.regions[i].twist); k++) hd.conquerRegions(1); }); // (the hint needs such a region at the border)
       await stage(t, ['V1'], { V1: 7 });
       await sleep(18500); // (the last press was the title's: 20 s ago somebody is no longer there)
       await p.eval(() => { const hd = window.__hd; hd.services.pacer.introduce('variety'); hd.state.settings.hints = true; });

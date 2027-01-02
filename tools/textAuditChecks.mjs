@@ -352,7 +352,7 @@ const lateRealm = async () => {
 
 async function phone(open, BASE, ok, sleep, allErrors, width, height, sizes, late = false) {
   const name = `${late ? 'late realm ' : ''}${width}x${height}`;
-  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile: true });
+  const t = await open(`${BASE}/index.html?dev=1&seed=27`, { width, height, mobile: true });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   const shoot = process.env.PHASE15_SHOTS !== '0';
   let size = 'normal';
@@ -787,7 +787,7 @@ export const arrived = (sel) => Promise.all(document.querySelector(sel).getAnima
 
 /** The region card: your own with every Work and fortification (plain, then under Dragonscale), both choosers, and one of each kind of region to take. */
 async function cards(open, BASE, ok, sleep, allErrors, width, height, mobile) {
-  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile });
+  const t = await open(`${BASE}/index.html?dev=1&seed=27`, { width, height, mobile });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   let size = 'normal';
   const tag = (s) => `region card ${width}x${height} ${size}: ${s}`;

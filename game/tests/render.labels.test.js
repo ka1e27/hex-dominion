@@ -110,3 +110,22 @@ test("a region's perk stands as a sign at the front of its chip, each perk a sha
   const [perk, twist] = both.signs; // (a twist's glyph is drawn round its middle)
   assert.ok(perk.x + perk.size <= twist.x - twist.size / 2 + 0.5 && twist.x + twist.size / 2 < both.word - 3 * 6, JSON.stringify([perk.x, perk.size, twist.x, twist.size, both.word]));
 });
+
+test('a name steps aside when no height is free of garrison numbers, and not further than it must (PLAN-PHASE26 26I)', () => {
+  const ctx = new Proxy({}, {
+    get: (own, key) => (key === 'measureText' ? (text) => ({ width: text.length * 6 }) : key in own ? own[key] : () => {}),
+    set: (own, key, value) => { own[key] = value; return true; },
+  });
+  const camera = { zoom: 14, viewW: 1000, viewH: 600, worldToScreen: (x, y) => ({ x, y }) };
+  const place = (garrisons) => drawRegionLabels(ctx, camera, [{ x: 500, y: 300, name: 'Frostborough' }], { garrisons })[0];
+  const clear = (box, g) => box.x1 <= g.x - g.w / 2 || box.x0 >= g.x + g.w / 2 || box.y1 <= g.y - g.h / 2 || box.y0 >= g.y + g.h / 2;
+  const middle = (box) => (box.x0 + box.x1) / 2;
+  assert.equal(middle(place([])), 500);
+  const low = { x: 470, y: 300, w: 20, h: 14 }; // one number beside the middle: another height is enough
+  assert.equal(middle(place([low])), 500);
+  assert.ok(clear(place([low]), low));
+  const column = [-3, -2, -1, 0, 1, 2, 3].map((k) => ({ x: 470, y: 292 + k * 15, w: 20, h: 14 })); // numbers one above the other, all along
+  const box = place(column);
+  assert.ok(column.every((g) => clear(box, g)), `over no number: ${JSON.stringify(box)}`);
+  assert.ok(middle(box) > 500 && middle(box) <= 500 + 0.9 * 36 + 1e-9, 'to the free side, still at its region');
+});

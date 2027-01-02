@@ -520,7 +520,7 @@ export function createRegionCard({
       if (quickBtn.getAttribute('aria-label') !== label) { quickBtn.setAttribute('aria-label', label); quickBtn.title = label; }
     }
     blockedEl.hidden = !blocked;
-    grudgeEl.hidden = !data.grudge;
+    grudgeEl.hidden = !(data.grudge && (data.grudge.broken || data.grudge.value >= 1)); // an empty meter says nothing, and a phone's card has no line to spare
     if (data.grudge) grudgeMeter.update(data.grudge);
   }
 

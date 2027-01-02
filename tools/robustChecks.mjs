@@ -185,7 +185,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
 
   // ---- 1. Attack soft-lock ------------------------------------------------------------------------------------------------------------------------------
   if (wants(1)) {
-    const t = await open(`${URL0}&seed=3`);
+    const t = await open(`${URL0}&seed=23`);
     try {
       ok(await t.atTitle(), 'robust 1: the game boots');
       // a frontier region the arena cannot be built for (mountains all along the border): the scan tries a few seeds and conquest counts
@@ -256,7 +256,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   // ---- 2. a welcome belongs to the realm it was made for -------------------------------------------------------------------------------------------------
   if (wants(2)) {
     // A: a returning player (save on disk, 3 h away) presses NEW REALM instead of Continue
-    const first = await open(`${URL0}&seed=7`);
+    const first = await open(`${URL0}&seed=27`);
     let savedOwned = 0;
     try {
       ok(await first.atTitle(), 'robust 2: boots');
@@ -267,7 +267,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       savedOwned = await first.page.eval(() => JSON.parse(localStorage.getItem('hexdominion.v2')).owner.filter((o) => o === 0).length);
       const profile = first.page; // keep this Chrome: the same profile is reloaded "3 hours later"
       await profile.send('Page.addScriptToEvaluateOnNewDocument', { source: '(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + 3 * 3600 * 1000; })();' });
-      await profile.goto(`${URL0}&seed=7`);
+      await profile.goto(`${URL0}&seed=27`);
       ok(await first.atTitle(), 'robust 2: reloaded 3 hours later: the title shows');
       ok(await first.waitFor(() => !!window.__hd.services && !!window.__hd.services.pendingWelcome, 4000), 'robust 2: (control) a welcome card was prepared for the resumed realm');
       ok(await first.clickText('button', 'New Realm'), 'robust 2: New Realm pressed instead of Continue (opens the confirmation)');
@@ -300,7 +300,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
     }
 
     // B: a first-ever visit, the tab hidden for 10 minutes on the title, then New Realm: nothing was earned by an untouched realm
-    const b = await open(`${URL0}&seed=7`);
+    const b = await open(`${URL0}&seed=27`);
     try {
       ok(await b.atTitle(), 'robust 2B: fresh profile boots to the title');
       const behind = () => b.page.eval(async () => {
@@ -333,17 +333,17 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
     // skipped the Welcome-back card and left it waiting: never shown (the gold, the regions that prospered, a region lost while away, all unsaid), or shown
     // much later (a challenge's Leave re-shows a parked card) holding back gold since spent, below zero. It is shown once the map is back and calm, and an
     // absence during the battle adds to the card that waits instead of replacing it.
-    const c = await open(`${URL0}&seed=7`);
+    const c = await open(`${URL0}&seed=27`);
     const cardUp = () => { const e = document.querySelector('.welcome-card'); return !!e && !e.closest('[hidden]') && e.getClientRects().length > 0; };
     try {
       ok(await c.atTitle(), 'robust 2C: boots');
-      await c.page.eval(() => window.__hd.reseed(7));
+      await c.page.eval(() => window.__hd.reseed(27));
       ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 2C: a session starts');
       await c.page.eval(() => { const id = window.__hd.world.regions.find((r) => r.tier === 1).id; window.__hd.startBattle(id); });
       ok(await c.waitFor(() => window.__hd.scene === 'battle', 12000), 'robust 2C: a battle starts');
       ok(await c.waitFor(() => { try { const s = JSON.parse(localStorage.getItem('hexdominion.v2')); return Array.isArray(s.battles) && s.battles.length > 0; } catch { return false; } }, 40000), 'robust 2C: the battle is in the save');
       await c.page.send('Page.addScriptToEvaluateOnNewDocument', { source: '(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + 3 * 3600 * 1000; })();' });
-      await c.page.goto(`${URL0}&seed=7`);
+      await c.page.goto(`${URL0}&seed=27`);
       ok(await c.atTitle(), 'robust 2C: reloaded 3 hours later: the title shows');
       ok(await c.waitFor(() => !!window.__hd.services && !!window.__hd.services.pendingWelcome, 4000), 'robust 2C: (control) a welcome card was prepared for the resumed realm');
       const first = await c.page.eval(() => ({ sec: window.__hd.services.pendingWelcome.timeAwaySec, gold: window.__hd.services.pendingWelcome.goldEarned }));
@@ -413,10 +413,10 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
 
     // D (PLAN-PHASE17 17J): a card waiting for a calm map (after a battle, with a panel open) and a return to the tab meanwhile. The return showed its own
     // card at once and left the waiting one, which came up after Collect: two cards, the later absence first. It is one card, telling both.
-    const d = await open(`${URL0}&seed=7`);
+    const d = await open(`${URL0}&seed=27`);
     try {
       ok(await d.atTitle(), 'robust 2D: boots');
-      await d.page.eval(() => window.__hd.reseed(7));
+      await d.page.eval(() => window.__hd.reseed(27));
       ok(await d.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 2D: a session starts');
       await d.page.eval(() => { const id = window.__hd.world.regions.find((r) => r.tier === 1).id; window.__hd.startBattle(id); });
       ok(await d.waitFor(() => window.__hd.scene === 'battle', 12000), 'robust 2D: a battle starts');
@@ -465,10 +465,10 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
 
   // ---- 3. two tabs, one save -----------------------------------------------------------------------------------------------------------------------------
   if (wants(3)) {
-    const a = await open(`${URL0}&seed=7`, { width: 1100, height: 700 });
+    const a = await open(`${URL0}&seed=27`, { width: 1100, height: 700 });
     try {
       ok(await a.atTitle(), 'robust 3: tab A boots');
-      await a.page.eval(() => window.__hd.reseed(7));
+      await a.page.eval(() => window.__hd.reseed(27));
       ok(await a.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 3: tab A is in a session');
       await a.page.eval(() => { window.__hd.grantGold(100000); window.__hd.conquerRegions(1); });
       const savedOwned = () => a.page.eval(() => { const s = JSON.parse(localStorage.getItem('hexdominion.v2')); return s.owner.filter((o) => o === 0).length; });
@@ -508,10 +508,10 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
 
   // ---- 4. an unresumable battle never bricks Continue ---------------------------------------------------------------------------------------------------
   if (wants(4)) {
-    const t = await open(`${URL0}&seed=7`);
+    const t = await open(`${URL0}&seed=27`);
     try {
       ok(await t.atTitle(), 'robust 4: boots');
-      await t.page.eval(() => window.__hd.reseed(7));
+      await t.page.eval(() => window.__hd.reseed(27));
       ok(await t.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 4: a session starts');
       await t.page.eval(() => { const id = window.__hd.world.regions.find((r) => r.tier === 1).id; window.__hd.startBattle(id); });
       ok(await t.waitFor(() => window.__hd.scene === 'battle', 12000), 'robust 4: a battle starts');
@@ -581,10 +581,10 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
 
   // ---- 5. a retreat is a lost battle (PLAN-PHASE17 17J) ------------------------------------------------------------------------------------------------
   if (wants(5)) {
-    const c = await open(`${URL0}&seed=7`);
+    const c = await open(`${URL0}&seed=27`);
     try {
       ok(await c.atTitle(), 'robust 5: boots');
-      await c.page.eval(() => window.__hd.reseed(7));
+      await c.page.eval(() => window.__hd.reseed(27));
       ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 5: a session starts');
       // a streak of two quick conquests, a second General (a mercenary), a battle on record (the HUD offers Map from the second battle), no hints
       const setup = await c.page.eval(async () => {
@@ -603,7 +603,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       await c.page.eval(() => window.__hd.services.autosave.save({ force: true }));
       ok(await c.waitFor(() => { try { const s = JSON.parse(localStorage.getItem('hexdominion.v2')); return Array.isArray(s.battles) && s.battles.length > 0; } catch { return false; } }, 40000), 'robust 5: the battle is in the save');
       // reloaded and resumed: this tab no longer remembers who was sent, only the run does
-      await c.page.goto(`${URL0}&seed=7`);
+      await c.page.goto(`${URL0}&seed=27`);
       ok(await c.atTitle(), 'robust 5: reloaded: the title shows');
       ok(await c.clickText('button', 'Continue'), 'robust 5: Continue');
       ok(await c.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000), 'robust 5: Continue resumes the battle');
@@ -656,11 +656,11 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
 
   // ---- 6. one of your settlements falls while it is selected, or while a send is drawn from it (PLAN-PHASE17 17W) -----------------------------------------
   if (wants(6)) {
-    const c = await open(`${URL0}&seed=7`, { width: 1280, height: 720 });
+    const c = await open(`${URL0}&seed=27`, { width: 1280, height: 720 });
     const q = (fn, ...a) => c.page.eval(fn, ...a);
     try {
       ok(await c.atTitle(), 'robust 6: boots');
-      await q(() => window.__hd.reseed(7));
+      await q(() => window.__hd.reseed(27));
       ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 6: a session starts');
       await q(() => { const hd = window.__hd; hd.state.settings.hints = false; hd.conquerRegions(4); hd.startBattle(hd.challengeNext()); });
       ok(await c.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000), 'robust 6: a battle goes live');
@@ -723,7 +723,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   // ---- 7. the hours away are always paid (PLAN-PHASE17 17AA) ---------------------------------------------------------------------------------------------
   if (wants(7)) {
     const H = 3600 * 1000;
-    const c = await open(`${URL0}&seed=7`);
+    const c = await open(`${URL0}&seed=27`);
     const q = (fn, ...a) => c.page.eval(fn, ...a);
     const card = () => { const e = document.querySelector('.welcome-card'); return e && !e.closest('[hidden]') && e.getClientRects().length ? document.querySelector('.welcome-time').textContent : ''; };
     const later = (ms) => { const rn = Date.now.bind(Date); Date.now = () => rn() + ms; };
@@ -746,7 +746,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
     };
     try {
       ok(await c.atTitle(), 'robust 7: boots');
-      await q(() => { window.__HD_TEST_NO_PACING = true; window.__hd.reseed(7); });
+      await q(() => { window.__HD_TEST_NO_PACING = true; window.__hd.reseed(27); });
       ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 7: a session starts');
       await q(() => { window.__hd.state.settings.hints = false; window.__hd.conquerRegions(4); });
       await sleep(1500);
@@ -799,7 +799,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       const closed = await stored();
       ok(closed.gold - left.gold < was.perSec && closed.lastSeen - left.lastSeen < 1000, `robust 7: a background tab closed three hours later is saved as last seen when it was left (moved by ${((closed.lastSeen - left.lastSeen) / 60000).toFixed(1)} min, ${(closed.gold - left.gold).toFixed(1)} gold)`); // (one frame may still come)
       await c.page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const rn = Date.now.bind(Date); Date.now = () => rn() + ${9 * H + 60000}; })();` });
-      await c.page.goto(`${URL0}&seed=7`);
+      await c.page.goto(`${URL0}&seed=27`);
       ok(await c.atTitle(), 'robust 7: opened again a minute after that');
       const front = await paidFor(true);
       ok(Math.abs(front) < 0.7, `robust 7: a title that was in front for a minute pays a short absence, not that minute again (${front >= 0 ? '+' : ''}${front.toFixed(2)} s)`);
@@ -834,7 +834,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   if (wants(8)) {
     // `tight`: a page that may hold far too little for all it draws. Pictures are refused; each is left out for a frame, the game keeps less from then on, and no frame ever fails.
     const session = async (name, width, height, limit, tight = false) => {
-      const c = await open(`${URL0}&seed=7`, { width, height, mobile: true, init: `window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true; (${countCanvases})(${limit});` });
+      const c = await open(`${URL0}&seed=27`, { width, height, mobile: true, init: `window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true; (${countCanvases})(${limit});` });
       const q = (fn, ...a) => c.page.eval(fn, ...a);
       const steps = [];
       const step = async (what) => { const r = await q(() => window.__canvases()); steps.push(`${what} ${r.peak}`); return r; };
@@ -879,7 +879,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       };
       try {
         ok(await c.atTitle(), `robust 8, ${name}: the title`);
-        await q(() => { window.__hd.reseed(7); window.__hd.state.settings.hints = false; });
+        await q(() => { window.__hd.reseed(27); window.__hd.state.settings.hints = false; });
         ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), `robust 8, ${name}: a realm`);
         ok(await q(() => import(new URL('game/render/canvas.js', document.baseURI).href).then((m) => m.onHandheld(), () => false)), `robust 8, ${name}: the game knows that it runs on a phone or a tablet`);
         await q(() => window.__hd.conquerRegions(9));
@@ -918,7 +918,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   }
   // ---- 9. The pictures the browser loses -----------------------------------------------------------------------------------------------------------------
   if (wants(9)) {
-    const c = await open(`${URL0}&seed=7`, { init: `window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true; (${blankCanvases})();` });
+    const c = await open(`${URL0}&seed=27`, { init: `window.__HD_TEST_NO_BOON_MOMENTS = true; window.__HD_TEST_NO_PACING = true; (${blankCanvases})();` });
     const q = (fn, ...a) => c.page.eval(fn, ...a);
     // the map in 64 x 40 points, and how much of the rival's seal and of the region card's icon is painted
     const look = () => q(() => {
@@ -932,7 +932,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
     const other = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if ([0, 1, 2].some((k) => Math.abs(a[i + k] - b[i + k]) > 40)) n += 1; return Math.round(n / 25.6); };
     try {
       ok(await c.atTitle(), 'robust 9: the title');
-      await q(() => { window.__hd.reseed(7); window.__hd.state.settings.hints = false; });
+      await q(() => { window.__hd.reseed(27); window.__hd.state.settings.hints = false; });
       ok(await c.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 9: a realm');
       const id = await q(async () => { // a region with an icon on its card
         const hd = window.__hd;
@@ -992,7 +992,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   // ---- 10. The map that nobody touches -------------------------------------------------------------------------------------------------------------------
   // The browser's frames are held against the ones the game drew, so a slow machine (whose every frame is a long one) proves less, but never fails.
   if (wants(10)) {
-    const m = await open(`${URL0}&seed=7`, { width: 390, height: 844, mobile: true });
+    const m = await open(`${URL0}&seed=27`, { width: 390, height: 844, mobile: true });
     const q = (fn, ...a) => m.page.eval(fn, ...a);
     /**
      * The frames of the next `ms`, the ones the game drew, and those of them it left out after `from`: when `does` was done, or a key, the mouse or a finger came
@@ -1032,7 +1032,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
       await sleep(5600);
       const title = await watch(1000);
       ok(title.nearest >= 22 && title.drawn >= 4, `robust 10: the title, left open, is drawn in ${title.drawn} of ${title.all} frames, none sooner than ${title.nearest.toFixed(1)} ms after the one before (22 or more)`);
-      await q(() => { window.__hd.reseed(7); window.__hd.state.settings.hints = false; });
+      await q(() => { window.__hd.reseed(27); window.__hd.state.settings.hints = false; });
       ok(await m.waitFor(() => window.__hd.scene === 'world', 12000), 'robust 10: a realm');
       await untouched();
       const pace = await q(() => window.__hd.frameMs);
@@ -1091,7 +1091,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   }
   // ---- 11. A region and its card on an upright phone -----------------------------------------------------------------------------------------------------
   if (wants(11)) {
-    const c = await open(`${URL0}&seed=7`, { width: 390, height: 664, mobile: true });
+    const c = await open(`${URL0}&seed=27`, { width: 390, height: 664, mobile: true });
     const q = (fn, ...a) => c.page.eval(fn, ...a);
     const finger = (type, x, y) => c.page.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
     /** A finger goes down at (x, y), moves by (dx, dy) and rests there: a map dragged so does not glide on when it is lifted. */
@@ -1246,10 +1246,10 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
     }
 
     // on a desktop the card stands at the side and hides no region of its own, but the arrow keys took the map's cursor under it
-    const d = await open(`${URL0}&seed=7`, {});
+    const d = await open(`${URL0}&seed=27`, {});
     try {
       ok(await d.atTitle(), 'robust 11: the title on a desktop');
-      await d.page.eval(() => { const hd = window.__hd; hd.reseed(7); hd.state.settings.hints = false; hd.state.tutorial.done = true; });
+      await d.page.eval(() => { const hd = window.__hd; hd.reseed(27); hd.state.settings.hints = false; hd.state.tutorial.done = true; });
       await sleep(1500);
       await d.page.eval(() => window.__hd.conquerRegions(12));
       await sleep(4500);
@@ -1353,7 +1353,7 @@ export async function robustChecks({ launch, BASE, ok, sleep, allErrors }) {
   // Its hints counted in the old realm's play time (none came for as long as that had been played), the "▲ easier now" marks went by the regions' numbers, and
   // a merchant's offer stayed on the screen, over the title too, with buttons that did nothing. A challenge is another realm as well (for a founding: phase5).
   if (wants(12)) {
-    const t = await open(`${URL0}&seed=7`, { width: 390, height: 844, mobile: true });
+    const t = await open(`${URL0}&seed=27`, { width: 390, height: 844, mobile: true });
     const hint = () => { const c = document.querySelector('.coach'); return !!c && !c.hidden && c.querySelector('.coach-text').textContent.trim().length > 0; };
     const words = () => t.page.eval(() => document.querySelector('.coach-text').textContent);
     try {

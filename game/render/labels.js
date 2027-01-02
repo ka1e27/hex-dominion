@@ -105,6 +105,7 @@ export const SIGN_ZOOM = 9;
 const NUDGES = [0, 0.25, -0.25, 0.5, -0.5]; // fractions of the label's own height (PLAYFEEL: up to 0.5)
 const FAR_NUDGES = [...NUDGES, 0.75, -0.75, 1, -1]; // off the garrisons scouts report
 const CHOSEN_NUDGES = [...FAR_NUDGES, 1.5, -1.5, 2, -2]; // the selected region's: far out its settlements stand close together
+const SIDESTEPS = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]; // fractions of half the label's width: where no height is free of numbers, a name steps aside
 const PAD = 2;
 
 function overlaps(a, b) {
@@ -115,7 +116,7 @@ function overlaps(a, b) {
  * Draws region labels with greedy, priority-ordered collision avoidance: labels are placed in
  * priority order (selected > frontier > rival capital > owned > the rest); a label whose box
  * (name + crown + difficulty chip, which always travel together) overlaps one already placed is
- * first nudged up/down by up to half its height and only then skipped.
+ * first nudged up/down by up to half its height and only then skipped. Near garrison numbers it may go further, and aside.
  * @param {CanvasRenderingContext2D} ctx screen-space
  * @param {object} camera
  * @param {RegionLabelDatum[]} labelData
@@ -169,9 +170,11 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
     let chosen = null;
     const near = (opts.garrisons || []).filter((b) => Math.abs(b.x - c.x) < c.halfW + b.w && Math.abs(b.y - c.top - c.h / 2) < c.h * 2.5 + b.h);
     const own = c.priority === 0;
-    for (const n of near.length ? (own ? CHOSEN_NUDGES : FAR_NUDGES) : NUDGES) {
+    const heights = near.length ? (own ? CHOSEN_NUDGES : FAR_NUDGES) : NUDGES;
+    for (const [side, n] of (near.length ? SIDESTEPS : [0]).flatMap((s) => heights.map((k) => [s, k]))) {
+      const dx = side * c.halfW;
       const dy = n * c.h;
-      const box = { x0: c.x - c.halfW, x1: c.x + c.halfW, y0: c.top + dy, y1: c.top + dy + c.h };
+      const box = { x0: c.x + dx - c.halfW, x1: c.x + dx + c.halfW, y0: c.top + dy, y1: c.top + dy + c.h };
       if (placed.some((o) => overlaps(box, o))) continue;
       let hides = 0;
       let taken = false;
@@ -181,11 +184,12 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
         if (part >= 0.5 && b.chosen && !own) taken = true;
       }
       if (taken) continue;
-      if (!chosen || hides < chosen.hides - 0.5) chosen = { box, dy, hides };
+      if (!chosen || hides < chosen.hides - 0.5) chosen = { box, dx, dy, hides };
       if (hides < 0.5) break;
     }
     if (!chosen) continue;
     placed.push(chosen.box);
+    c.x += chosen.dx;
     out.push({ c, dy: chosen.dy });
   }
 

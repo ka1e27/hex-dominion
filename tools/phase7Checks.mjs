@@ -1,5 +1,5 @@
 // Real-browser checks for Phase 7, Boons and Relics (docs/PLAN-PHASE7.md; docs/briefs/phase7-hookup.md): run by tools/check.mjs (`--only=phase7`),
-// desktop and phone, seed 7. Real presses wherever a press matters; dev hooks only to set the stage and to read state. Screenshots go to
+// desktop and phone, seed 27. Real presses wherever a press matters; dev hooks only to set the stage and to read state. Screenshots go to
 // screenshots/phase7/ (the gallery) unless PHASE7_SHOTS=0.
 //   1. a Relic on a frontier region: the glinting chest is drawn (its screen point is on the map), the region card shows the Relic line before you commit
 //   2. Attack (a real press), win (dev hook), Continue (a real press): the Relic's claim moment, then the Boon draft with three framed cards
@@ -17,7 +17,7 @@ import { makeOpen, settledCentre, look } from './robustChecks.mjs';
 const OUT = 'screenshots/phase7';
 
 async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
-  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile });
+  const t = await open(`${BASE}/index.html?dev=1&seed=27`, { width, height, mobile });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   const tag = (s) => `phase7 ${name}: ${s}`;
   const shoot = process.env.PHASE7_SHOTS !== '0';
@@ -294,7 +294,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     await shot('13-scorched-earth');
     // §7C: save, reload, Continue: the burning ground comes back from the battle's own record
     await q(() => { window.__hd.services.autosave.save(); });
-    await t.page.goto(`${BASE}/index.html?dev=1&seed=7`);
+    await t.page.goto(`${BASE}/index.html?dev=1&seed=27`);
     ok(await t.atTitle(), tag('reloaded'));
     await q(() => { window.__HD_TEST_NO_BOON_MOMENTS = false; });
     ok(await t.clickText('button', 'Continue'), tag('Continue'));
@@ -339,7 +339,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
  * offer took the place of the first, which nobody had seen: no card, no chip, no word (PLAN-PHASE17 17Z). Both come now, one after the other.
  */
 async function heldScenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name }) {
-  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile });
+  const t = await open(`${BASE}/index.html?dev=1&seed=27`, { width, height, mobile });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   const tag = (s) => `phase7 ${name}, the first Boons: ${s}`;
   const offered = () => q(() => {

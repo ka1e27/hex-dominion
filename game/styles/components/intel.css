@@ -135,7 +135,7 @@
 .intel-weak strong { color: var(--text); font-weight: 800; }
 .intel-weak, .intel-personality { flex-wrap: wrap; }
 .intel-emblem + span { flex: 1 1 5.6rem; max-width: max-content; } /* "Watchtower" stays beside it, but on a folded phone at the largest text */
-.intel-gloss { flex-basis: 100%; padding-left: 21px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); line-height: 1.3; }
+.intel-gloss { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); line-height: 1.3; }
 .intel-ring {
   width: 11px;
   height: 11px;

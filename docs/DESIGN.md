@@ -1212,7 +1212,7 @@ The Phase 4 problem: there was no goal between "this battle" and "this continent
 - **Grudges and Vendettas:**
   - **Grudge:** each rival leader has 0–100. Taking a region adds +16 (+12 rarely filled before the capital fell), a capital +40. Beaten raids, sabotage and Duels add smaller amounts. It decays slowly while you play.
   - **Warning at 50:** a voice line.
-  - **Vendetta at 100:** a raid the leader leads in person, with a 90 s warning, a ×1.8 war band, and a **Champion** squad (power 2.0). Killing the Champion cuts the war band's attack by 20%.
+  - **Vendetta at 100:** a raid the leader leads in person, with a 90 s warning, a ×1.5 war band, and a **Champion** squad (power 2.0) that marches on your keep, or on the settlement in his way. Killing the Champion cuts the war band's attack by 20%.
   - **Win:** a Trophy (their banner in the Realm panel, +5% attack against them in every battle, stacking to 3) and +4 Renown.
   - **Loss:** the region is occupied and the Grudge drops to 30.
   - A leader whose capital you hold is broken and never swears a Vendetta. Measured: Vendettas are held 82% of the time (target 70–85%: a peak, not a formality).

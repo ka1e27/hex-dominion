@@ -1,5 +1,5 @@
 // Real-browser checks for the "▲ easier now" marks (PLAN-PHASE16 §16C, PLAN-PHASE17), run by tools/check.mjs (`--only=marks`; MARKS_ONLY=desktop|phone, MARKS_STEPS=1,6; 7 to 11 are each on a page of their own), desktop
-// 1440x900 and a 390x844 phone, seed 7 (8 too is on a page of its own). Dev hooks only set the stage (conquests, Army levels, gold) and read state; every purchase is a real press.
+// 1440x900 and a 390x844 phone, seed 27 (8 too is on a page of its own). Dev hooks only set the stage (conquests, Army levels, gold) and read state; every purchase is a real press.
 // The stage is FOUND, not assumed: a search in the page clones the save and tries every Work (or War Council upgrade) at rising Army levels
 // until one flips a frontier label (or, for step 1, flips none), conquering one more region when this realm has none, so a retune of the
 // numbers moves the stage, never the check.
@@ -106,7 +106,7 @@ const RIVAL_BORDER = async () => {
 };
 
 async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobile, name, panels }) {
-  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { width, height, mobile, init: INIT });
+  const t = await open(`${BASE}/index.html?dev=1&seed=27`, { width, height, mobile, init: INIT });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   const tag = (s) => `marks ${name}: ${s}`;
   const press = async (x, y) => {
@@ -330,7 +330,7 @@ const wordUnder = async (page, id) => {
 async function surrender(open, BASE, ok, sleep, allErrors, view) {
   const { name, mobile } = view;
   const tag = (m) => `marks ${name}: a surrender: ${m}`;
-  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { ...view, init: `${INIT} ${WORDS_INIT}` });
+  const t = await open(`${BASE}/index.html?dev=1&seed=27`, { ...view, init: `${INIT} ${WORDS_INIT}` });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   const word = (id) => wordUnder(t.page, id);
   const card = () => q(() => { const c = document.querySelector('.region-card'); const seen = (e) => e && e.getClientRects().length > 0; return {
@@ -455,7 +455,7 @@ const WALL = async (short) => {
 async function unrest(open, BASE, ok, sleep, allErrors, view) {
   const { name, mobile } = view;
   const tag = (m) => `marks ${name}: Unrest: ${m}`;
-  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { ...view, init: INIT });
+  const t = await open(`${BASE}/index.html?dev=1&seed=27`, { ...view, init: INIT });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   const told = (w) => t.waitFor((words) => [...document.querySelectorAll('.toasts > .toast')].some((n) => (n.dataset.message || '') === words), 60000, w);
   const news = (r) => `▲ ${r.name} is easier now: Unrest has thinned its garrisons.`;
@@ -520,7 +520,7 @@ async function unrest(open, BASE, ok, sleep, allErrors, view) {
 async function fought(open, BASE, ok, sleep, allErrors, view) {
   const { name } = view;
   const tag = (m) => `marks ${name}: a region being fought for: ${m}`;
-  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { ...view, init: INIT });
+  const t = await open(`${BASE}/index.html?dev=1&seed=27`, { ...view, init: INIT });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   try {
     ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('a new realm'));
@@ -559,7 +559,7 @@ async function fought(open, BASE, ok, sleep, allErrors, view) {
 async function odds(open, BASE, ok, sleep, allErrors, view) {
   const { name } = view;
   const tag = (m) => `marks ${name}: worse odds: ${m}`;
-  const t = await open(`${BASE}/index.html?dev=1&seed=5`, { ...view, init: INIT });
+  const t = await open(`${BASE}/index.html?dev=1&seed=25`, { ...view, init: INIT });
   const q = (fn, ...a) => t.page.eval(fn, ...a);
   const gold = (words) => Number((/([\d.]+)(K?) (?:gold|bounty)/.exec(words) || [])[1]) * (/[\d.]K /.test(words) ? 1000 : 1);
   try {
@@ -608,7 +608,7 @@ async function odds(open, BASE, ok, sleep, allErrors, view) {
 async function waiting(open, BASE, ok, sleep, allErrors, view) {
   const { name } = view;
   const tag = (m) => `marks ${name} 11: ${m}`;
-  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { ...view, init: `${INIT} ${WORDS_INIT}` });
+  const t = await open(`${BASE}/index.html?dev=1&seed=27`, { ...view, init: `${INIT} ${WORDS_INIT}` });
   const q = (fn, arg) => t.page.eval(fn, arg);
   const list = (key) => q(async (k) => {
     const hd = window.__hd; const P = await import(new URL('game/meta/progression.js', document.baseURI).href);

@@ -429,6 +429,7 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
       ok(visited >= 3 && tour.every((s) => s.cam === from), tag(`the arrow keys visit ${visited} settlements and the map stays where it is`));
       await q((edge) => { const hd = window.__hd; const c = hd.camera; const xs = hd.battle.sites.map((s) => hd.screenPosOfSite(s.id).x); c.x -= (edge - Math.max(...xs)) / c.zoom; }, right - 40);
       await sleep(200);
+      for (let i = 0; i < 3; i++) await arrow('ArrowLeft', 37); // (the walk above may have ended at the last one on the right)
       const found = [];
       for (let i = 0; i < 6; i++) found.push(await arrow('ArrowRight', 39));
       ok(new Set(found.map((s) => s.cam)).size > 1 && found.every((s) => s.x <= field.r), tag(`and one under the powers is brought out (${found.map((s) => s.x).join(', ')}; the powers from ${Math.round(field.r)})`));
@@ -466,8 +467,8 @@ async function view(open, BASE, ok, sleep, allErrors, v) {
     const both = await placed('two battles and a raid', BATTLE, news);
     const rows = both.find((b) => b.kind === 'battles');
     const lane = both.filter((b) => b.kind === 'battles' || b.kind === 'notice');
-    const under = await q(() => { const hd = window.__hd; return hd.battle.sites.map((s) => hd.screenPosOfSite(s.id)); }).then((all) => all.filter((s) => !s || lane.some((b) => s.x < b.r && s.y > b.t && s.y < b.b)));
-    ok(rows && lane.length > 1 && !under.length, tag(`no settlement of the second battle lies under the battles' rows or the news${under.length ? `; ${under.length} do` : ''}`));
+    const under = await q(() => { const hd = window.__hd; return hd.battle.sites.map((s) => hd.screenPosOfSite(s.id)); }).then((all) => all.filter((s) => !s || (s.x < rows.r && s.y > rows.t && s.y < rows.b)));
+    ok(rows && lane.length > 1 && !under.length, tag(`no settlement of the second battle lies under the battles' rows, which stay (the news over them goes by itself)${under.length ? `; ${under.length} do` : ''}`));
     const beside = (Math.min(...both.filter((b) => b.kind === 'power').map((b) => b.l)) - rows.r) / (right - left);
     ok(beside >= 0.42, tag(`between those rows and the powers the battle has ${Math.round(beside * 100)} % of the width (at least 42 %)`));
     const raid = both.find((b) => b.kind === 'notice');

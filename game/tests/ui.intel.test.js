@@ -191,6 +191,7 @@ test('scouted: the report shows chips, personality, weak point, notes and the sa
   const weak = text(one(panel.el, 'intel-weak'));
   assert.match(weak, /^Weak point:/);
   assert.match(weak, new RegExp(`^Weak point:${r.weakPointName}`));
+  assert.match(weak, /falls fastest, strike it first$/, 'what the words mean stands beside them: a line of its own pushed the General off a phone (PLAN-PHASE26 26I)');
   const notes = find(panel.el, 'intel-note');
   assert.equal(notes.length, r.notes.length);
   assert.ok(notes.length <= 2);

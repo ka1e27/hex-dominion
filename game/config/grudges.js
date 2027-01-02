@@ -25,13 +25,13 @@ export const GRUDGES = Object.freeze({
 
   vendetta: Object.freeze({
     telegraphSec: 90,          // double a raid's 45 s march, so the red banner gives time to prepare
-    warBandMult: 1.8,          // the war band is this x a normal raid's on the same region (1.5 was held 32 of 34 in the campaign: a formality; 1.8 alone 28 of 33)
+    warBandMult: 1.5,          // the war band is this x a normal raid's on the same region (1.8 while the Champion stayed in the camp in 6 of 10 Vendettas; since he comes, 1.5 is as hard: PLAN-PHASE26 26I)
     renown: 4,                 // a Vendetta beaten pays this much Renown on top of the defense's own
     trophyAtk: 0.05,           // a Trophy: +5% attack against that faction (its regions, raids and Duels) for the rest of the dynasty ...
     trophyMax: 3,              // ... stacking to 3
-    // The Champion: the leader's own squad, flagged `champion: true` in the sim (game/battle/champion.js). It marches on your
-    // keep `launchSec` into the battle with `share` x the war-band camp's troops, each worth `power` x a war-band troop. If it
+    // The Champion: the leader's own squad, flagged `champion: true` in the sim (game/battle/champion.js). It marches on your keep,
+    // or the settlement in its way, `launchSec` into the battle with `share` x the war-band camp's troops, each worth `power` x a war-band troop. If it
     // takes a site it holds it; when it dies (or the site it holds falls) the war band's attack drops by `attackDrop`.
-    champion: Object.freeze({ share: 0.2, power: 2.0, launchSec: 6, attackDrop: 0.2 }), // power 1.5 -> 2.0 with the x1.8 band: Vendettas held 28 of 34 (82%) in the 12-seed campaign
+    champion: Object.freeze({ share: 0.2, power: 2.0, launchSec: 6, attackDrop: 0.2 }),
   }),
 });

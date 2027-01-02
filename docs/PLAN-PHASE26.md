@@ -71,6 +71,30 @@ Only for new worlds, like the coasts. Measured over 40 worlds: the same number o
 
 Checked (26F to 26H) by `render.fields.test.js` and `render.clearings.test.js` (24 rules undone one by one, all noticed) and by pictures of woods, marshes, snow and a region at prosperity III.
 
+## 26I. What the new maps' gate found
+**A Vendetta's Champion never came (old fault, also in the live game).** "The leader comes in person", says the banner; but in 111 of 187 Vendettas on old maps
+and 99 of 171 on new ones the Champion stood in the camp for the whole battle, and his men never counted. He asked for the keep alone, and no army passes a settlement
+of yours that stands before it. **Now** he marches on the keep where the road is open, else on your settlement nearest to it that he can reach (`battle/champion.js`).
+A Vendetta became harder by it (held 30 of 100 instead of 36), so its war band is x1.5 instead of x1.8: 37 of 100, with a General 53 (54 before); and what the card
+says is now what happens (with a General said 55, held 53). 1,500 Vendettas in real campaigns of four dynasties, six worlds.
+
+**A scouted region's card on a phone** had to be scrolled in 40 of 52 cases, mostly by 22 px, which hid the General. Now 19 of 52 (those with a Relic, a twist or a
+kind of their own): what "Weak point" means stands beside it, and the Grudge has a line only once there is one.
+
+**Names over numbers** on the zoomed-out map: a name could only move up and down to keep off the garrisons. Now it steps aside too (`render/labels.js`): at the zoom
+where battles are chosen 10 of 213 names lay on a number, now 1 at most. A war band's strength has six more places to go to.
+
+**"Deadly"** in the Regions list: see PLAN-PHASE25.
+
+**A hint that never came.** "Some regions hold a treasure or a twist" points at the lowest-tier one at the border. Where that one lay under the top bar or off the screen,
+the hint waited for it, though others stood in full view. Now it names one in view (`hintTargets.pickHintRegion`), and keeps to it while it is; so do the hints about the
+Ashen, the fords and a Relic's region.
+
+**Looked at and left:** the tide catches squads in 46 of 60 battles on the new maps (49 on the old). On a screen of 592 x 280 a notice may lie over settlements; it goes by itself and can be closed.
+
+**The checks** had grown up on the old map of world 7: some looked for a scene (a region with a settlement on the coast, a battle with several settlements of yours, a
+region that does not yield) where it happened to be. They now look for it, or use world 27.
+
 ## Who gets it
 The coasts, the rivers and the snow: every realm and every dynasty begun from now on. The drawing (rivers, roads, mountains, hills, trees, fields): every realm. **A realm in play keeps its map**: its save does not hold the map, only the number it grows from, so the older way of making it has to stay (`state.shore`, INTEGRATION-NOTES). Challenges and the Daily keep theirs: their Medals
 were measured on them.

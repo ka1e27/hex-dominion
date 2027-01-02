@@ -215,14 +215,23 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       // the flooding tiles are the approaches to the Gate and the keep: hand the Gate to us, so marches toward the keep cross them
       const gate = b.sites.find((s) => s.type === 'gate' && s.owner !== 0);
       if (gate) { gate.owner = 0; gate.troops = 400; }
-      let pair = null;
-      for (const f of b.sites.filter((s) => s.owner === 0)) {
-        for (const g of b.sites.slice().sort((x, y) => (x.type === 'keep') - (y.type === 'keep'))) { if (g.owner === 0) continue; const r = R.routeFor(b, 0, f.id, g.id); if (g.type !== 'keep' && r && !r.lane && r.tiles.slice(0, -1).some((i) => tide.has(i))) { pair = [f.id, g.id]; break; } }
-        if (pair) break;
+      const pairs = [];
+      for (const f of b.sites.filter((s) => s.owner === 0)) for (const g of b.sites) {
+        if (g.owner === 0 || g.type === 'keep') continue;
+        const r = R.routeFor(b, 0, f.id, g.id);
+        if (r && !r.lane && r.tiles.slice(0, -1).some((i) => tide.has(i))) pairs.push([f.id, g.id, g.owner]);
       }
-      // a steady stream across the flooding fords, so some squad is on them when the water comes
+      // a steady stream across the flooding fords, on every road that crosses them, so some squad is on them when the water comes
       clearInterval(window.__p12spam);
-      if (pair) window.__p12spam = setInterval(() => { const bb = window.__hd.battle; if (bb && !bb.result && bb.t > 30) S.issue(bb, { type: 'send', owner: 0, from: pair[0], to: pair[1], fraction: 0.1 }); }, 400);
+      window.__p12spam = setInterval(() => {
+        const bb = window.__hd.battle; if (!bb || bb.result || bb.t <= 30) return;
+        for (const [from, to, foe] of pairs) {
+          const g = bb.sites[to];
+          if (g.owner === 0) { g.owner = foe; g.troops = 300; } // (taken, and the road to it may be another one)
+          S.issue(bb, { type: 'send', owner: 0, from, to, fraction: 0.1 });
+        }
+      }, 400);
+      const pair = pairs[0] || null;
       window.__p12pair = pair;
       const tl = b.arena.sea.tide.tiles.map((i) => b.arena.tiles.find((x) => x.i === i)).filter(Boolean);
       const c = hd.camera; c.cancelFlight(); c.x = tl.reduce((a, x) => a + x.x, 0) / tl.length; c.y = tl.reduce((a, x) => a + x.y, 0) / tl.length;
@@ -261,9 +270,11 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     const target = await q(async () => {
       const hd = window.__hd;
       const P = await import(new URL('game/meta/progression.js', document.baseURI).href);
+      const { touchesOpenSea } = await import(new URL('game/world/archipelago.js', document.baseURI).href);
       const g = hd.state.generals.roster.find((x) => x.kind === 'admiral');
       const busy = new Set(hd.battles.list().map((r) => r.regionId));
       const ids = P.frontier(hd.state, hd.world).filter((id) => !busy.has(id) && hd.world.regions[id].coastal && hd.state.owner[id] > 1
+        && hd.world.regions[id].settlements.some((s) => touchesOpenSea(hd.world.tiles, hd.world.settlements[s].tile, hd.world.cols, hd.world.rows)) // (its coast can be far from every settlement)
         && !P.difficulty(hd.state, hd.world, id, { commander: g && g.id }).surrender);
       const rid = ids.sort((a, b) => (hd.state.owner[b] === 6) - (hd.state.owner[a] === 6) || hd.world.regions[a].tier - hd.world.regions[b].tier || a - b)[0];
       if (rid == null) return null;

@@ -436,9 +436,12 @@ async function card(open, BASE, ok, sleep, allErrors, { name, width, height, mob
       }
       await q(async (marshal) => {
         const hd = window.__hd; for (const b of document.querySelectorAll('.toasts .toast-close')) b.click();
-        const { attackableFrontier } = await import(new URL('game/meta/progression.js', document.baseURI).href);
+        const { attackableFrontier, playerBattleStats, enemyBattleStats } = await import(new URL('game/meta/progression.js', document.baseURI).href);
+        const { buildArena } = await import(new URL('game/battle/arena.js', document.baseURI).href);
+        const count = (id) => { try { const all = buildArena(hd.world, hd.state.owner, id, playerBattleStats(hd.state, hd.world, id), enemyBattleStats(hd.world, hd.state, id)).sites; const own = all.filter((s) => s.owner === 0).length; return [own, all.length - own]; } catch { return [0, 0]; } };
+        const few = new Map(attackableFrontier(hd.state, hd.world).map((id) => [id, count(id)[0] < 3 || count(id)[1] < 4])); // (the War Camp alone is too little to handle; and something of theirs must lie behind something else)
         const fights = () => [...document.querySelectorAll('.region-card-action')].some((n) => n.getClientRects().length && n.textContent.trim() === 'Attack');
-        for (const id of attackableFrontier(hd.state, hd.world).sort((x, y) => hd.world.regions[x].tier - hd.world.regions[y].tier || x - y)) { // (one that does not surrender)
+        for (const id of attackableFrontier(hd.state, hd.world).sort((x, y) => few.get(x) - few.get(y) || hd.world.regions[x].tier - hd.world.regions[y].tier || x - y)) { // (one that does not surrender)
           hd.selectRegion(id); await new Promise((r) => { setTimeout(r, 300); }); if (fights()) break;
         }
         const pick = document.querySelector('.region-card-commander-select'); pick.value = marshal ? 'marshal' : ''; pick.dispatchEvent(new Event('change', { bubbles: true }));
@@ -449,7 +452,7 @@ async function card(open, BASE, ok, sleep, allErrors, { name, width, height, mob
       if (where === 'two') return;
       const { own, clear } = await h.field(); const mine = clear.filter((s) => s.owner === 0);
       const reach = await q(async (from) => { const m = await import(new URL('game/battle/sim.js', document.baseURI).href); return window.__hd.battle.sites.filter((s) => s.owner !== 0 && m.canRoute(window.__hd.battle, 0, from, s.id)).map((s) => s.id); }, mine[0]?.id ?? 0);
-      const foe = clear.filter((s) => reach.includes(s.id)).sort((a, b) => Math.hypot(a.x - mine[0].x, a.y - mine[0].y) - Math.hypot(b.x - mine[0].x, b.y - mine[0].y))[0];
+      const foe = clear.filter((s) => reach.includes(s.id)).sort((a, b) => (a.type === 'keep') - (b.type === 'keep') || Math.hypot(a.x - mine[0].x, a.y - mine[0].y) - Math.hypot(b.x - mine[0].x, b.y - mine[0].y))[0]; // (with the keep the battle would be over)
       if (!g.helped) { g.helped = true; await readCard('a battle\'s "?"', () => t.clickSel('.hd-help'), '.hd-help'); await h.calm(); }
       Object.assign(g, { own, clear, me: mine[0], other: mine[1], foe, theLine: `${mine[0]?.id}>${foe?.id}`, empty: await h.openGround(62, 0) });
       ok(mine.length >= 2 && !!foe && !!g.empty, tag(`with settlements to handle (${mine.length} of ${own.length} of yours, ${clear.length - mine.length} others)`));

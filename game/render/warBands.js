@@ -77,7 +77,8 @@ export function drawWarBands(ctx, camera, bands, { time, avoid = [] } = {}) {
       const w = ctx.measureText(text).width + 10;
       const hgt = 15; const r = 7.5;
       // below the band, else beside it or above, where no name of a region (labels.js returns its boxes) and no garrison's number is
-      const places = [[-w / 2, 9], [12, -hgt / 2], [-w - 12, -hgt / 2], [-w / 2, -24 - hgt], [-w / 2, 22], [0, 22], [-w, 22], [14, -26], [-w - 5, -26]];
+      const places = [[-w / 2, 9], [12, -hgt / 2], [-w - 12, -hgt / 2], [-w / 2, -24 - hgt], [-w / 2, 22], [0, 22], [-w, 22], [14, -26], [-w - 5, -26],
+        [-w / 2, 36], [-w / 2, -40 - hgt], [28, -hgt / 2], [-w - 28, -hgt / 2], [24, 16], [-w - 24, 16]]; // (and, among many numbers, a step further off)
       const [x0, top] = freePlace(places, { x: px, y: py }, w, hgt, avoid);
       const y0 = top + bob;
       ctx.beginPath();

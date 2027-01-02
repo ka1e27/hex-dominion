@@ -65,31 +65,32 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
   const HELPERS = () => {
     const hd = window.__hd;
     window.__v = {
-      reach(target) {
+      /** The cheapest way from the realm to a region beside `target`: round the types and twists this section fights for later, the only one of its kind above all. */
+      way(target) {
         const w = hd.world;
-        const owned = (id) => hd.state.owner[id] === 0;
-        if (w.regions[target].neighbors.some(owned)) return true;
-        const prev = new Map();
-        const queue = w.regions.filter((r) => owned(r.id)).map((r) => r.id);
-        for (const id of queue) prev.set(id, -1);
+        const kinds = (r) => [r.type, r.twist].filter(Boolean);
+        const count = {};
+        for (const r of w.regions) if (hd.state.owner[r.id] !== 0) for (const k of kinds(r)) count[k] = (count[k] || 0) + 1;
+        const price = (r) => 1 + kinds(r).reduce((n, k) => n + (count[k] > 1 ? 50 : 2000), 0);
+        const best = new Map(w.regions.filter((r) => hd.state.owner[r.id] === 0).map((r) => [r.id, { cost: 0, chain: [] }]));
+        const queue = [...best.keys()];
         while (queue.length) {
           const cur = queue.shift();
           for (const n of w.regions[cur].neighbors) {
-            if (prev.has(n) || n === target) continue;
-            prev.set(n, cur);
-            if (w.regions[target].neighbors.includes(n)) {
-              const chain = [];
-              for (let x = n; x !== -1 && !owned(x); x = prev.get(x)) chain.unshift(x);
-              for (const id of chain) hd.conquerRegion(id);
-              return true;
-            }
-            queue.push(n);
+            if (n === target) continue;
+            const cost = best.get(cur).cost + price(w.regions[n]);
+            if (!best.has(n) || cost < best.get(n).cost) { best.set(n, { cost, chain: [...best.get(cur).chain, n] }); queue.push(n); }
           }
         }
-        return false;
+        return w.regions[target].neighbors.map((n) => best.get(n)).filter(Boolean).sort((x, y) => x.cost - y.cost)[0] || null;
+      },
+      reach(target) {
+        const way = this.way(target);
+        for (const id of way ? way.chain : []) hd.conquerRegion(id);
+        return !!way;
       },
       clear() { for (const r of hd.battles.list()) hd.battles.remove(r.id); },
-      region(pred) { const r = hd.world.regions.find((x) => hd.state.owner[x.id] !== 0 && pred(x)); return r ? r.id : null; },
+      region(pred) { const cost = (r) => this.way(r.id)?.cost ?? Infinity; const [r] = hd.world.regions.filter((x) => hd.state.owner[x.id] !== 0 && pred(x)).sort((x, y) => cost(x) - cost(y) || x.id - y.id); return r ? r.id : null; },
     };
     return true;
   };
@@ -321,7 +322,8 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
         // the keyboard's cursor speaks each settlement: a hidden garrison stays hidden there too (PLAN-PHASE17 17N)
         await q(() => document.querySelector('canvas').focus());
         const heard = [];
-        for (const key of ['ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp']) {
+        const tour = ['ArrowRight', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp'];
+        for (const key of [...tour, 'ArrowLeft', 'ArrowLeft', 'ArrowDown', 'ArrowDown', ...tour, 'ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']) { // (all over the field, whatever its shape)
           for (const type of ['keyDown', 'keyUp']) await t.page.send('Input.dispatchKeyEvent', { type, key, code: key });
           await sleep(200);
           heard.push(await q(() => { const id = window.__hd.siteCursor(); const s = window.__hd.battle.sites[id]; return { hidden: window.__hd.featureInfo().hidden.includes(id), n: s ? Math.floor(s.troops) : -1, said: [...document.querySelectorAll('[aria-live]')].map((e) => e.textContent).join(' ') }; }));

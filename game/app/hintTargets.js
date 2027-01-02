@@ -46,6 +46,21 @@ export function regionHintBox(bbox, toScreen, v, label) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+/**
+ * The region a hint that could mean any of several points at (PLAN-PHASE26 26I): the lowest-tier one in view, or the lowest-tier one of all while none is. The
+ * one it named last stays named for as long as it is in view: a hint never jumps from region to region under the reader.
+ * @param {number[]} ids the regions it could mean
+ * @param {(id: number) => number} tierOf
+ * @param {(id: number) => boolean} inView its name lies on the free part of the map
+ * @param {number} [last] the one it named last
+ * @returns {number} or -1: there is none
+ */
+export function pickHintRegion(ids, tierOf, inView, last = -1) {
+  const seen = ids.filter(inView);
+  if (seen.includes(last)) return last;
+  return (seen.length ? seen : ids).reduce((best, id) => (best < 0 || tierOf(id) < tierOf(best) ? id : best), -1);
+}
+
 /** A DOMRect-like ({ left, top, width, height }) as a box. */
 export function boxOfRect(r) {
   return { x: r.left, y: r.top, w: r.width, h: r.height };

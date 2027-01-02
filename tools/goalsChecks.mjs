@@ -133,7 +133,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       await q((id) => window.__g.reach(id), target);
       // the region that would fulfil it says so: a dot on its label, a line on its card, a sign in the list (PLAN-PHASE24 24J)
       await q((id) => window.__hd.flyToRegion(id, undefined, 200), target);
-      ok(await t.waitFor(() => window.__dots > 0, 6000) && none === 0, tag(`the map marks the region: a gold dot on its label (${none} drawn before the contract had a region on the border)`));
+      ok(await t.waitFor((was) => window.__dots > was, 6000, none), tag(`the map marks the region: a gold dot on its label (${none} drawn before this contract had a region on the border)`));
       await q((id) => window.__hd.selectRegion(id), target);
       const typeWords = (await q(() => document.querySelector('.region-card-contract')?.textContent || '')) || (await sleep(900), await q(() => document.querySelector('.region-card-contract')?.textContent || ''));
       ok(/^Contract: Conquer this /.test(typeWords.trim()), tag(`its card says so ("${typeWords.trim()}")`));

@@ -41,6 +41,14 @@ test('a region of yours: the dot stands behind its Prosperity, not before the ti
   assert.deepEqual(line({ level: 5, label: 'V', nextInMs: null, bonusPct: 25 }), [`Prosperity V${NB}· +25% income`, ''], 'the highest: no dot is left over');
 });
 
+test("a rival's region: the Grudge has a line on the card once there is one (PLAN-PHASE26 26I)", () => {
+  const card = ui.createRegionCard();
+  const theirs = { id: 2, name: 'Duskworth', tier: 3, owned: false, owner: { name: 'Amber Horde', color: '#e90', emblem: 'star' }, income: 2.9, parSec: 115, crowns: [], difficulty: { label: 'Fair', power: 50, strength: 60 } };
+  const shown = (grudge) => { card.update({ ...theirs, grudge }); return !find(card.el, 'region-card-grudge')[0].hidden; };
+  const at = (value, more) => shown({ value, max: 100, leader: 'Khan Yuzak', ...more });
+  assert.deepEqual([shown(null), at(0), at(0.4), at(1), at(16), at(0, { broken: true })], [false, false, false, true, true, true]);
+});
+
 test('the War Council: what a power does, now and next, and the words that both share before and after them', () => {
   const effect = (current, next) => {
     const council = ui.createCouncil();

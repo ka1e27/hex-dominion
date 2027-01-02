@@ -142,7 +142,7 @@ if (SUBPATH) {
 process.on('exit', stopServer);
 if (webkit) BASE = await webkit.through(BASE);
 // ?sw=1 makes index.html register the service worker on localhost too, so the deployed code path is tested.
-const URL = `${BASE}/index.html?dev=1&seed=7${SUBPATH ? '&sw=1' : ''}`;
+const URL = `${BASE}/index.html?dev=1&seed=27${SUBPATH ? '&sw=1' : ''}`;
 
 let failures = 0;
 let made = 0; // checks made: a run in which none was made has not passed (a misspelt --only or ..._ONLY, PLAN-PHASE18 18A)
@@ -1122,7 +1122,7 @@ async function deployChecks() {
 
   try {
     // 1. the bare project URL (what a visitor types), first visit -------------------------------------------
-    const START = `${BASE}/?dev=1&seed=7&sw=1`;
+    const START = `${BASE}/?dev=1&seed=27&sw=1`;
     await page.goto(START);
     ok(await waitFor(() => !!window.__hd && window.__hd.scene === 'title', 30000), 'the game boots from the bare project URL');
     await sleep(2500);

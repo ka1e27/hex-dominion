@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { placeHint, TIP_GAP } from '../ui/coach.js';
-import { siteBox, siteHalf, regionLabelBox, unionBox, distPointBox, overlapArea, visibleFraction, boxOfRect } from '../app/hintTargets.js';
+import { siteBox, siteHalf, regionLabelBox, unionBox, distPointBox, overlapArea, visibleFraction, boxOfRect, pickHintRegion } from '../app/hintTargets.js';
 import { migrateTutorial } from '../meta/save.js';
 import { CONTROLS, liveKey } from '../ui/controls.js';
 import { KEY_ACTIONS, defaultBindings, keyLabel, setBindings, withKeys } from '../ui/keymap.js';
@@ -396,3 +396,15 @@ test('a hint never stands under the notice it points into: that one stays until 
   assert.ok(show(coach, 'An offer, in two lines.', button, [notices(179)]).top >= 199, 'alone: under it, clear of it');
   assert.ok(show(coach, 'An offer, in two lines.', button, [notices(400)]).top >= 179, 'with a long one below it: under that one, which goes by itself, and not under the offer');
 }));
+
+test('a hint that could mean any of several regions names one the player can see (PLAN-PHASE26 26I)', () => {
+  const tier = { 25: 2, 27: 4, 29: 3 };
+  const pick = (seen, last) => pickHintRegion([25, 27, 29], (id) => tier[id], (id) => seen.includes(id), last);
+  assert.equal(pick([25, 27, 29]), 25, 'the lowest tier');
+  assert.equal(pick([27, 29]), 29, 'the lowest tier lies under the top bar: the next one on the map');
+  assert.equal(pick([]), 25, 'none in view: the lowest tier, which the hint then waits for');
+  assert.equal(pick([25, 27, 29], 27), 27, 'the one named stays named while it is in view');
+  assert.equal(pick([25, 29], 27), 25, 'and not once it is out of view');
+  assert.equal(pick([25, 29], 99), 25, 'nor when it is no longer one of them');
+  assert.equal(pickHintRegion([], () => 1, () => true, 25), -1, 'there is none');
+});

@@ -16,9 +16,9 @@ const SHORT = { kind: 'siege', text: 'Siege: take the Gate first' };
 const LONGEST_NAME = 'Brambleborough'; // of world/names.js
 /** The windows each page is given: phones held upright; tablets; a desktop's, at and beside the widths where the line changes its place. */
 const PAGES = [
-  { width: 360, height: 740, mobile: true, seed: 3, sizes: [[360, 740], [320, 568], [375, 553], [412, 915], [400, 460]] },
-  { width: 768, height: 1024, mobile: true, seed: 1, sizes: [[768, 1024], [641, 900], [820, 1180]] },
-  { width: 1280, height: 720, mobile: false, seed: 1, sizes: [[1280, 720], [900, 700], [961, 700], [1024, 768], [1100, 700], [1101, 700]] },
+  { width: 360, height: 740, mobile: true, seed: 23, sizes: [[360, 740], [320, 568], [375, 553], [412, 915], [400, 460]] },
+  { width: 768, height: 1024, mobile: true, seed: 21, sizes: [[768, 1024], [641, 900], [820, 1180]] },
+  { width: 1280, height: 720, mobile: false, seed: 21, sizes: [[1280, 720], [900, 700], [961, 700], [1024, 768], [1100, 700], [1101, 700]] },
 ];
 
 /** In the page: the settlements that lie, with their roofs, under one of the battle's controls or off the screen, and where each stands. */

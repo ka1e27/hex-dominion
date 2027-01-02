@@ -59,7 +59,7 @@ import { drawBattleMarkers } from '../render/battleMarkers.js';
 import { drawWarBands } from '../render/warBands.js';
 import { createOccupationLayer } from '../render/occupation.js';
 import { WORLD_SCENE, VICTORY, WHOLE, TUTORIAL_STEPS, HINT_PACE } from './timing.js';
-import { regionHintBox } from '../app/hintTargets.js';
+import { regionHintBox, pickHintRegion } from '../app/hintTargets.js';
 import { FEATURES } from '../app/features.js';
 import { FEATURES as MAP_FEATURES } from '../config/features.js';
 import { ASHEN } from '../config/ashen.js';
@@ -1691,11 +1691,21 @@ export function createWorldScene(services) {
   // they are recomputed at most every 250 ms (Phase 8 perf); what the player just did on screen (a card, a panel, a toast) is read every frame.
   let slowFacts = null;
   let slowFactsAt = -1e9;
+  let hintRect = null; // the free part of the map, as of then
+  const hintNamed = {};
+  /** The region a hint that could mean any of several on the frontier points at (hintTargets.pickHintRegion), or -1. */
+  function hintPick(hint, fits) {
+    const { world } = container.get();
+    const ids = derived.frontier.filter((id) => anchors[id] && fits(id));
+    hintNamed[hint] = pickHintRegion(ids, (id) => world.regions[id].tier, (id) => !hintRect || labelInView(id, hintRect), hintNamed[hint]);
+    return hintNamed[hint];
+  }
   function slowHintFacts(nowMs, state, world, owned) {
     if (slowFacts && nowMs - slowFactsAt < 250 && nowMs >= slowFactsAt) return slowFacts;
     slowFactsAt = nowMs;
+    hintRect = mapRect({ reserveCard: false });
     slowFacts = {
-      free: mapRect({ reserveCard: false }),
+      free: hintRect,
       frontierCount: derived.frontier.length,
       battlesWon: state.stats.battlesWon,
       conquests: Math.max(0, owned - 1),
@@ -1769,41 +1779,24 @@ export function createWorldScene(services) {
     return btns.length ? btns[btns.length - 1] : null;
   }
 
-  /** Tutorial V1: a frontier region with a type or a twist (the one nearest the realm's start), or -1. */
+  /** Tutorial V1: a frontier region with a type or a twist, or -1. */
   function featureTutorialRegion() {
     const { world } = container.get();
-    let best = -1;
-    for (const id of derived.frontier) {
-      const r = world.regions[id];
-      if (!(r.type || r.twist) || !anchors[id]) continue;
-      if (best < 0 || r.tier < world.regions[best].tier) best = id;
-    }
-    return best;
+    return hintPick('V1', (id) => !!(world.regions[id].type || world.regions[id].twist));
   }
 
-  /** Tutorial A1 (PLAN-PHASE6): the lowest-tier frontier region held by an 'undying' faction with a label on screen, or -1. */
+  /** Tutorial A1 (PLAN-PHASE6): a frontier region held by an 'undying' faction, or -1. */
   function ashenTutorialRegion() {
     const { state, world } = container.get();
     if (ashenOnFrontier(state, world) == null) return -1;
-    let best = -1;
-    for (const id of derived.frontier) {
-      const f = world.factions[state.owner[id]];
-      if (!f || f.personality !== 'undying' || !anchors[id]) continue;
-      if (best < 0 || world.regions[id].tier < world.regions[best].tier) best = id;
-    }
-    return best;
+    return hintPick('A1', (id) => world.factions[state.owner[id]]?.personality === 'undying');
   }
 
-  /** Tutorial S1 (PLAN-PHASE12): the lowest-tier frontier region with fords, its label on screen, or -1 (none on a land continent). */
+  /** Tutorial S1 (PLAN-PHASE12): a frontier region with fords, or -1 (none on a land continent). */
   function fordTutorialRegion() {
     const { state, world } = container.get();
     if (!world.archipelago || fordsOnFrontier(state, world) == null) return -1;
-    let best = -1;
-    for (const id of derived.frontier) {
-      if (!anchors[id] || !world.regions[id].tiles.some((i) => world.tiles[i].ford)) continue;
-      if (best < 0 || world.regions[id].tier < world.regions[best].tier) best = id;
-    }
-    return best;
+    return hintPick('S1', (id) => world.regions[id].tiles.some((i) => world.tiles[i].ford));
   }
 
   /** Tutorial U1 (PLAN-PHASE13): a frontier region held by the Usurper (meta/crown.js usurperOnFrontier), its label on screen, or -1. */
@@ -1814,17 +1807,11 @@ export function createWorldScene(services) {
     return id != null && anchors[id] && derived.frontier.includes(id) ? id : -1;
   }
 
-  /** Tutorial L1: the lowest-tier frontier region holding a Relic (with its chest on screen), or -1. */
+  /** Tutorial L1: a frontier region holding a Relic, or -1. */
   function relicTutorialRegion() {
     const marks = derived.relicMarks || [];
     if (!marks.length) return -1;
-    const { world } = container.get();
-    let best = -1;
-    for (const id of derived.frontier) {
-      if (!marks.includes(id) || !anchors[id]) continue;
-      if (best < 0 || world.regions[id].tier < world.regions[best].tier) best = id;
-    }
-    return best;
+    return hintPick('L1', (id) => marks.includes(id));
   }
 
   /** Tutorial V5: the open world event's toast (its first button), or null. */

@@ -102,9 +102,9 @@ export const INTEL = Object.freeze({
     raider: 'Raider: holds lightly, slips away by sea, strikes any coast',
     usurper: 'Usurper: guards his keep and strikes in waves', // PLAN-PHASE13
   }),
-  // One plain line under the weak point (shown on touch too, where there is no hover): what the words mean.
+  // What the words "Weak point" mean, beside them (shown on touch too, where there is no hover).
   glossary: Object.freeze({
-    weakPoint: 'The settlement that falls fastest: strike it first.',
+    weakPoint: 'falls fastest, strike it first',
   }),
   maxNotes: 2,
   notes: Object.freeze({

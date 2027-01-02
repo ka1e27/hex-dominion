@@ -12,7 +12,7 @@
   .matchup-chip.diff-easy { background: rgba(111, 207, 151, 0.18); }
   .matchup-chip.diff-fair { background: rgba(199, 214, 106, 0.18); }
   .matchup-chip.diff-hard { background: rgba(242, 161, 84, 0.18); }
-  .matchup-chip.diff-deadly { color: #f18686; background: rgba(235, 87, 87, 0.18); }
+  .matchup-chip.diff-deadly { color: #f39797; background: rgba(235, 87, 87, 0.18); }
   .intel-chip[data-type='keep'] { background: rgba(245, 196, 81, 0.14); border-color: rgba(245, 196, 81, 0.42); }
   .intel-chip[data-type='fort'], .intel-chip[data-type='tower'] { background: rgba(242, 161, 84, 0.14); border-color: rgba(242, 161, 84, 0.42); }
   .intel-chip[data-weak='1'] { border-color: rgba(243, 234, 215, 0.55); }
