@@ -403,6 +403,7 @@ Easy / Fair / Hard / Deadly. If you outmatch a region by ≥ 5× (a region of th
 conquer it instantly without a battle. (Makes second dynasties fast in the early game.) It goes by the same ratio as the chance, which also
 takes in what the two numbers don't show (the kind of region, its twist, whose it is), so they can stand a little apart from 5 to 1. (The Free Folk's first regions are up to 11 times outmatched before anything is bought, hence their 15.)
 The map, the card and the Regions list then say "Surrenders" instead of the label.
+Where the whole continent is on the screen, the map shows these words alone, without names, and only on regions you can attack (PLAN-PHASE27 27A).
 Surrender is never offered before you have won your first battle, so the tutorial battle
 always happens. Nor by a rival's capital, a Bandit Hold or the Dragon's Lair (PLAN-PHASE24 24J): they are the peaks of a continent and have to be beaten.
 One that was yours and was taken from you does surrender.
@@ -1198,7 +1199,7 @@ speaks: the one challenged for, plagued or deserted, a neighbour who grumbles ab
 Full spec and contract: `docs/PLAN-PHASE4.md`. Tuned values below supersede the plan where they differ.
 
 The Phase 4 problem: there was no goal between "this battle" and "this continent". It adds:
-- **Bounty Board:** 3 seeded contracts (13 kinds; only ones you can currently complete are drawn, under the dynasty's Edict and Challenges too, and never two of the same kind). It lives in the Regions panel, because the phone HUD is full; "Regions" shows a dot when it opens and when a new contract comes, until somebody has looked. A challenge has no board.
+- **Bounty Board:** 3 seeded contracts (13 kinds; only ones you can currently complete are drawn, under the dynasty's Edict and Challenges too, never two of the same kind, after one that was paid another kind where there is one, and a General by name only when you have two; PLAN-PHASE27 27B). It lives in the Regions panel, because the phone HUD is full; "Regions" shows a dot when it opens and when a new contract comes, until somebody has looked. A challenge has no board.
   - Rewards: gold, 0.7 to 2.4 conquest bounties (Plunder, perks, stars and Deeds count for it as they do for a conquest; PLAN-PHASE25 25D), plus Renown or General XP on harder contracts.
   - Reroll: free every 20 active minutes, otherwise 1 Renown.
   - A contract that can no longer be done in this dynasty makes room for another by itself, never while a battle is fought (PLAN-PHASE24 24J).

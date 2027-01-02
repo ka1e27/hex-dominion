@@ -405,7 +405,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   green (capture, `#2bd46b`), red (not enough, `#ff4545`) or gold (over no target, reinforcing), inside a dark casing with a soft shadow, light dashes flowing toward the target and a big outlined
   head. The colours live in `DRAG_ARROW` (scenes/timing.js; check.mjs reads them from there). Checked over the game's own grass, forest, pine, snow, savanna, hills, mountain, beach and sea tiles at
   desktop (zoom 64) and phone (zoom 34) scale. The tutorial's step-3 arrow (gold) is the same bold arrow.
-- **"Stuck?" coach hint** (`scenes/stuckHint.js`, config in `STUCK_HINT`, timing.js): once per battle, hints on, never while the tutorial is in a battle step (3 to 5): after 60 s of battle time
+- **"Stuck?" coach hint** (`scenes/stuckHint.js`, config in `STUCK_HINT`, timing.js): up to three times in a battle and a minute apart (closed by hand: not again in that battle; PLAN-PHASE27 27C), hints on, never while the tutorial is in a battle step (3 to 5): after 60 s of battle time
   without a capture of ours (a capture restarts the clock and hides it), with Firestorm and/or Rally unlocked AND ready, the coach points at that power's button (Firestorm first) and says
   "Stuck? Firestorm their strongest site, or Rally everything at once." (only the ready ones are named); it leaves after 9 s and its × dismisses just this hint (the coach takes a per-update
   `onDismiss`; the default × still skips the tutorial step). Probed in the real game: never shown during a real tutorial battle, shown at t = 61 s otherwise, not with hints off.
