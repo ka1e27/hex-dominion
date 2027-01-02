@@ -183,7 +183,8 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     await q(() => window.__hd.services.autosave.save({ force: true }));
     await q(() => window.__hd.services.goto.title());
     ok(await t.waitFor(() => window.__hd.scene === 'title', 8000), tag('back at the title'));
-    await q(() => { for (const b of document.querySelectorAll('.toast-close')) b.click(); });
+    // (only this check goes to the title in the middle of a realm: its news is put away first, and what waited behind it, or a phone's "Continue" lies under it)
+    for (let k = 0, none = 0; k < 20 && none < 3; k++) { none = await q(() => { const x = [...document.querySelectorAll('.toast:not(.is-out) .toast-close')]; for (const b of x) b.click(); return x.length; }) ? 0 : none + 1; await sleep(400); }
     const crownText = await q(() => { const c = document.querySelector('.title-crown'); return c && !c.hidden ? c.textContent : ''; });
     ok(/Crowned in Year \d+/.test(crownText), tag(`the title wears the Crown ("${crownText}")`));
     await sleep(1200);

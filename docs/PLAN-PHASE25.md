@@ -119,3 +119,21 @@ Someone who had not written it read the whole change. Five points, each shown to
 And two that the checks found:
 - On a folded phone (280 px) at Larger text the "Best value" mark ran under a price in the trillions: it takes two lines there.
 - **The odds of a raid you meet yourself were too low**: on 54 worlds it said 76 of raids that were held 80 times in 100. In person the curve is now 82 of 81 on the worlds it was not fitted to, 86 of 87 in the third to fifth dynasty.
+
+## 25F. The odds know the rivals' moves
+The region card's numbers were fitted in Phase 24, before the rivals had moves of their own (25C) and peaks gathered (25D). On average they were still right, by rival they were not: of 50,808 real fights on 36 worlds (`tools/labelAudit.mjs`),
+"Fair" (said 74 %) was won 57 % against the Amber Horde, 62 % against the Free Folk and 88 % against the Ashen Host; 11 of 156 groups were off.
+- **Fitted anew** to 184,267 fights (60 worlds, 200 Dailies). A fit on the first 36 worlds, judged on 24 it had never seen: 5 of 155 groups off instead of 11, log loss 0.240 instead of 0.252. The final shape, each third of the worlds judged by the other two: 4 of 162 off.
+- **What a General is worth is measured apart** (`tools/generalsWorth.mjs`): the same 1,305 fights, led by nobody and by each at level 1, 5 and 10. Campaign fights cannot tell it: a level comes with a later dynasty, and who knows a rival is sent
+  against that rival. Fitted to them the Outrider was worth less at level 10 than at level 1; in the same fights it is x1.23 and x1.35. The card is as accurate with 22 numbers fewer to fit.
+- **Who knows a rival** has a number of their own: x1.3 to x1.4, the Gravewarden against the Ashen Host x2.2 (it was 1.4 for all).
+- **Thinning the Free Folk is worth more than the card said.** They make few troops, so what Sabotage or Unrest takes is gone: fights called even were won 52 % untouched and 87 % sabotaged twice, and the card said 77. Now it says 58, 75 and 90 for none, one and two, and 62, 78 and 92 are won. Against a rival it was right already.
+- Engineers and the Seal of the Margrave win nothing measurable in an attack: the card no longer counts them.
+- **Left:** the Throne of Ages (Fair: said 73, won 53, of 70 fights), the Dragon's Lair (Hard: said 48, won 63), and the last Usurper's regions (Hard: said 47, won 63).
+- The pace is the same: 8 worlds of short visits, five dynasties: 7 to 8 visits, 37 minutes in the first and 43 in the later ones, 57 % of regions by surrender (58 % before).
+- **Raids** have odds of their own; asked again on 16 worlds (4,330 raids with a General): said 82 %, held 85 %. They stay.
+
+Checked by `balance.calibration`, `balance.labels` and `balance.raids` (the last two on more worlds: 16 and 24) and by 2,858 random battles (`tools/battleFuzz.mjs`). One of them seemed to lose 0.02 of a troop: a squad had come home and filled its settlement
+beyond the cap by less than one tick's bleeding, and the checker did not see that; it does now.
+
+Two checks of the gate were wrong, not the game: `rivals` measured the coach's full-screen layer instead of its bubble, and `phase13` went to the title in the middle of a realm, which no player can.

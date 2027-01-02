@@ -23,7 +23,7 @@ export const cardOf = (personality, cards = DIFFICULTY) => (personality === 'pas
 /** What a General is worth to an attack, x Army Power: as measured for its kind at level 1 and at the last level, a straight line of ln between them; `knows`: against the rival they once led. */
 export function generalCredit(general, card = DIFFICULTY.rivals) {
   const line = general && card.generals[general.kind];
-  return line ? line[0] * (line[1] / line[0]) ** ((general.level - 1) / (GENERALS.maxLevel - 1)) * (general.knows ? card.knows : 1) : 1;
+  return line ? line[0] * (line[1] / line[0]) ** ((general.level - 1) / (GENERALS.maxLevel - 1)) * (general.knows ? card.knows[general.kind] ?? 1 : 1) : 1;
 }
 
 /**
@@ -52,10 +52,12 @@ const burnt = (damage, there) => (there > 0 ? (damage * there) / (damage + there
 
 /**
  * Region Strength: how good its troops are counts almost in full, how many they are far less: you meet them one settlement at a time.
- * @param {{ start: number, makes: number, unit: number }} p its garrisons and what they make a second, each x its site's defence; `unit`: attack x defence of one
+ * The Free Folk's are all there is, for they make few more: what thins them (Sabotage, Unrest) counts there beyond the smaller number (`thinned`).
+ * @param {{ start: number, makes: number, unit: number, whole?: number }} p its garrisons and what they make a second, each x its site's defence; `unit`: attack x defence of one;
+ *   `whole`: what they would start with had nobody thinned them
  */
 export function regionStrength(p, { region: cfg } = DIFFICULTY.rivals) {
-  return cfg.scale * (p.start + cfg.horizonSec * p.makes) ** cfg.troops * p.unit ** cfg.unit;
+  return cfg.scale * (p.start + cfg.horizonSec * p.makes) ** cfg.troops * p.unit ** cfg.unit * (p.whole > 0 ? p.start / p.whole : 1) ** (cfg.thinned ?? 0);
 }
 
 /**

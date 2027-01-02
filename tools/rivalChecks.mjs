@@ -43,7 +43,7 @@ const HOLD = () => {
 const SITE = (id) => { const s = window.__hd.siteInfo().find((x) => x.id === id); return s ? { x: s.x, y: s.y, owner: s.owner } : null; };
 const MOVE = () => { const b = window.__hd.battle; return b && b.move ? { ...b.move, t: b.t } : null; };
 /** In the page: the hint's bubble is whole on the screen and does not lie on what it points at. */
-const CLEAR = (x, y) => { const r = document.querySelector('.coach').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && !(x > r.left - 14 && x < r.right + 14 && y > r.top - 14 && y < r.bottom + 14); };
+const CLEAR = (x, y) => { const r = document.querySelector('.coach-bubble').getBoundingClientRect(); return r.width > 60 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && !(x > r.left - 14 && x < r.right + 14 && y > r.top - 14 && y < r.bottom + 14); };
 const HINT = () => { const c = document.querySelector('.coach'); return c && !c.hidden && c.getClientRects().length ? c.innerText : ''; };
 
 export async function rivalChecks({ launch, BASE, ok, sleep, allErrors }) {

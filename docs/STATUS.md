@@ -1208,6 +1208,7 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - **A short visit is worth it** (25D, from a critic who played as one plays an idle game): after two surrenders the other regions wait to see a battle won, capitals, Holds and the Dragon gather against a great army, contracts pay like a conquest (13 % of
     the gold instead of 1 to 2), from the second dynasty on raids and events come twice as early, "Buy all" is there when the gold of an absence is, and the card of a won continent says what founding brings.
   - **The second reading** (25E): five points, the gravest that the Throne of Ages gathered too and the last battle of the game took half an hour; and the odds of a raid met in person are honest again.
+  - **The odds know the rivals' moves** (25F): the card's numbers were fitted before the rivals had moves of their own; fitted anew to 184,000 fights, each General's worth measured in the same fights, a thinned Free Folk region counted right.
 
 ## Round eighteen (Phase 26), begun 2027-01-02: a continent that looks like one (docs/PLAN-PHASE26.md), branch claude/phase26
 - The user: "Continue". On top of Phase 25; the live game is not touched. A critic had written that the north coast looked cut with a ruler: it was, in every world.

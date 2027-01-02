@@ -2,8 +2,8 @@
 // Every number the feature uses lives here. Read by game/meta/generals.js, game/meta/generalsState.js, game/battle/abilities.js
 // and game/battle/steward.js (through the commander's style object). Balance notes sit on the lines.
 //
-// What each is worth (PLAN-PHASE24 24E), in the same 1,499 fights, of which the Militia Captain wins half: more wins in a hundred at level 1 / level 10.
-//   Gravewarden +22 / +36, Marshal +16 / +32, Champion +20 / +32, Admiral by the sea +15 / +25, Oracle +14 / +26, Outrider +13 / +22, a mercenary +5 / +12
+// What each is worth against a rival nobody knows (tools/generalsWorth.mjs, PLAN-PHASE25 25F), in the same 1,123 fights, of which the Militia Captain wins six in ten: more wins in a hundred at level 1 / level 10.
+//   Gravewarden +23 / +31, Marshal +18 / +30, Champion +21 / +31, Admiral by the sea +14 / +23, Oracle +19 / +34, Outrider +16 / +22, a mercenary +6 / +9
 // What holds a raid: battle/defenseEstimate.js. +2% passive a level is a share of the passive (two points a level: a level-10 Marshal held 98%).
 
 import { BROADSIDE } from './sea.js';
