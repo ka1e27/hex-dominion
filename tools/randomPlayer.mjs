@@ -328,7 +328,7 @@ async function play(seed, device, start) {
       for (const e of errors.splice(0)) await report('ERROR', e);
     }
     await home();
-  } catch (e) { await report('STOPPED', String(e.message || e).split('\n')[0]); }
+  } catch (e) { await report('STOPPED', String(e.stack || e.message || e).split('\n').slice(0, 3).join(' ')); }
   for (const e of errors.splice(0)) await report('ERROR', e);
   const result = { name, actions, audits, sec: Math.round((Date.now() - began) / 1000), found: [...found.values()].filter(Boolean), pressed: Object.fromEntries(pressed), seen: Object.fromEntries(seen), did };
   await writeFile(join(OUT, `${name}.json`), JSON.stringify(result, null, 1));

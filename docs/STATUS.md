@@ -1216,3 +1216,5 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     instead of single white tiles (26H). Pace, raids, twists, perks and the cost of a march measured: as before.
   - **Every map:** rivers and roads run without a mark at each tile (26C), mountains form ranges with summits, ridges and foothills (26D), hills grow out of the ground and a road through a forest is seen from end to end (26E), fields lie beside road and wood,
     haystacks, hedges and orchards belong to them (26F), and trees look like trees (26G).
+  - **What the new maps' gate found** (26I): in a Vendetta the rival leader now really marches (he stood in his camp in more than half of them, also in the live game); a hint names a region that can be seen; a phone's region card fits without scrolling in 33 cases of 52, not 12.
+  - **Complete 2027-01-02, 3509f3a (code), not deployed** (`main` is Phase 23, dc262d5). Checks in docs/PLAN-PHASE26.md, "Checked at the end". Phases 24 and 25 are in it.

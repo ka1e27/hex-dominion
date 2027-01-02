@@ -1,6 +1,6 @@
 # Phase 26: A continent that looks like one
 
-Status: **in work, started 2027-01-02** (branch `claude/phase26`, on top of Phase 25). Lead: the Claude session.
+Status: **complete 2027-01-02, not deployed** (branch `claude/phase26`, on top of Phases 24 and 25). Lead: the Claude session.
 
 **Why this phase.** The map is the game: it is what a player looks at most of the time. A critic of Phase 25 wrote that the north coast looked cut with a ruler. It was, in every world.
 
@@ -101,3 +101,15 @@ region that does not yield) where it happened to be. They now look for it, or us
 ## Who gets it
 The coasts, the rivers and the snow: every realm and every dynasty begun from now on. The drawing (rivers, roads, mountains, hills, trees, fields): every realm. **A realm in play keeps its map**: its save does not hold the map, only the number it grows from, so the older way of making it has to stay (`state.shore`, INTEGRATION-NOTES). Challenges and the Daily keep theirs: their Medals
 were measured on them.
+
+## Checked at the end
+On frozen copies: the whole gate on fa6b959, then on 3509f3a (the bays of 26A, which change 44 of 200 new worlds and no old one) every part that touches a changed world.
+- 1870 tests; 60 parts of the gate in Chrome; 16 in Safari's engine (three failed while two ran at once, and passed alone).
+- 3,000 random battles with every kind of thing that can come up: every rule held. 3,665 regions after a defeat and 1,060 raids: what the cards say is what happens.
+- The random player: 12 games, 5,127 actions, no error of the game. It could not leave a battle twice: it had switched on "hold to confirm" and only tapped. It holds now.
+- A campaign on six of the changed worlds, before and after the bays: first raid at 22 to 24 minutes, longest wait 2.5 to 5 minutes, both times.
+- Speed against the live version, in turns on one machine: title 3.2 s, map 5.5 s on a slow phone line (5.3 live); frames equally fast. The script's time for a slow pan reads 26 ms instead of 13, all of it in `drawImage`:
+  this machine has no graphics card and paints in the script. The game's own functions cost the same.
+
+**Known, and left.** At 740 x 310 two hints of world 7 are reported: "Stuck?" lies 3 px over a keep at the larger text, and the Festival's words stay for the rest of their 1.5 s of reading time after another region's card has been opened
+(world 27: all placed). On a low screen with two battles a notice may lie over the battles' rows for its 9 s: it does not move under a finger (19D). `defeatAudit` marks three defeats in a row with an army 30 % stronger: there the card says nothing any more.
