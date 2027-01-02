@@ -151,57 +151,58 @@ export const DIFFICULTY = Object.freeze({
       makeSec: 400,         // this many seconds of what the camp and the border's settlements make (with Levy and Firestorm): more than a battle lasts, for
                             // whatever you take makes troops too, and the same Recruitment speeds it all up. (Fights cannot tell 300 from 600: what the
                             // camp starts with counts for very little beside what is made.)
-      levy: 0.62,           // a troop of Levy's against one the settlements make
-      levyCamp: 2.56,       // the War Camp's Levy against a settlement's
-      firestorm: 0.71,      // a troop that Firestorm burns against one of yours
-      fireCap: 0.032,       // ... and it burns no more than about this share of what the region's garrisons start with: a town's worth
-      bulwark: 0.46,        // x (1 + this x the share of the fight that Bulwark can stand)
-      volley: 0.092,        // x (1 + this) a level of the camp's arrows (Watchtowers next door)
+      levy: 0.68,           // a troop of Levy's against one the settlements make
+      levyCamp: 2.15,       // the War Camp's Levy against a settlement's
+      firestorm: 0.84,      // a troop that Firestorm burns against one of yours
+      fireCap: 0.021,       // ... and it burns no more than about this share of what the region's garrisons start with: a town's worth
+      bulwark: 0.57,        // x (1 + this x the share of the fight that Bulwark can stand)
+      volley: 0.074,        // x (1 + this) a level of the camp's arrows (Watchtowers next door)
       field: 0.08,          // Stables' charge, per unit of (strength multiplier - 1): +75% in clashes at level III is worth about x1.06 (game/config/works.js)
       // the Boons and Relics that move a fight beyond what the stats above already say; the others were measured at next to nothing
-      boons: Object.freeze({ ironRations: 1.25, gravewardensLantern: 1.05, warlordsMark: 1.09, engineers: 1.05, emberHeart: 1.04, sealOfMargrave: 1.03, scorchedEarth: 1.11 }),
+      boons: Object.freeze({ ironRations: 1.25, gravewardensLantern: 1.05, warlordsMark: 1.05, emberHeart: 1.06, scorchedEarth: 1.04 }),
     }),
-    // the General who leads it, x Army Power against the Militia Captain: [at level 1, at level 10]
+    // the General who leads it, x Army Power against the Militia Captain: [at level 1, at level 10], measured in the same fights led by each of them (tools/generalsWorth.mjs)
     generals: Object.freeze({
-      marshal: Object.freeze([1.21, 1.62]), crimson: Object.freeze([1.29, 1.54]), violet: Object.freeze([1.18, 1.42]), amber: Object.freeze([1.21, 1.37]),
-      gravewarden: Object.freeze([1.42, 1.86]), admiral: Object.freeze([1.21, 1.33]), mercenary: Object.freeze([1.06, 1.14]),
+      marshal: Object.freeze([1.27, 1.61]), crimson: Object.freeze([1.33, 1.63]), violet: Object.freeze([1.28, 1.77]), amber: Object.freeze([1.23, 1.35]),
+      gravewarden: Object.freeze([1.41, 1.74]), admiral: Object.freeze([1.2, 1.4]), mercenary: Object.freeze([1.07, 1.11]),
     }),
-    knows: 1.4,             // ... and against the rival they once led (GENERALS.knows)
-    // Region Strength: (what its garrisons start with and make in horizonSec) ^ troops x (attack x defence of one) ^ unit
-    region: Object.freeze({ scale: 6.96, horizonSec: 90, troops: 0.487, unit: 0.882 }),
+    // ... and against the rival they once led (GENERALS.knows), by kind: nobody is worth as much as the Gravewarden against the Fallen
+    knows: Object.freeze({ crimson: 1.43, violet: 1.31, amber: 1.37, gravewarden: 2.16, admiral: 1.37 }),
+    // Region Strength: (what its garrisons start with and make in horizonSec) ^ troops x (attack x defence of one) ^ unit; the Free Folk's also x (the share nobody thinned) ^ thinned
+    region: Object.freeze({ scale: 3.282, horizonSec: 90, troops: 0.58, unit: 0.864 }),
     // What neither army says, x the ratio of the two (above 1: won more often than they tell)
     place: Object.freeze({
-      dynasty: Object.freeze([0.95, 1.07, 1.07, 1.02, 1, 0.96, 0.93]), // the last one also serves the Crown and later
-      challenge: 1.7,       // on a challenge's small continent, whose ladder is short (on top of the first dynasty's)
-      personality: Object.freeze({ defensive: 1.4, swarm: 0.87, undying: 0.83, raider: 0.98, usurper: 0.92 }), // against the aggressive rival
-      tier: Object.freeze({ 1: 1.73, 2: 1.18, 4: 1.08, 5: 1.1, 6: 1.08 }), // against tier 3
+      dynasty: Object.freeze([1.01, 1.01, 1.01, 1, 0.96, 0.96, 0.93]), // the last one also serves the Crown and later
+      challenge: 1.6,       // on a challenge's small continent, whose ladder is short (on top of the first dynasty's)
+      personality: Object.freeze({ defensive: 1.24, swarm: 0.72, undying: 0.78, raider: 0.95, usurper: 0.98 }), // against the aggressive rival
+      tier: Object.freeze({ 1: 1.26, 2: 1.12, 4: 1.07, 5: 1.11, 6: 1.05 }), // against tier 3
       lastTier: 6,          // 7+ are rare: they read as this one
-      capital: 1.04,
-      barrow: 0.51,         // the Fallen's capital, the Barrow Keep: its Risings (battle/fallen.js)
-      throne: 0.37,         // the Throne of Ages: the borrowing, the Champions, the Usurper himself
-      type: Object.freeze({ bandit: 0.9, ruins: 0.74, dragon: 0.88 }),
-      twist: Object.freeze({ blizzard: 1.23, holy: 1.17 }),
+      capital: 1.06,
+      barrow: 0.55,         // the Fallen's capital, the Barrow Keep: its Risings (battle/fallen.js)
+      throne: 0.44,         // the Throne of Ages: the borrowing, the Champions, the Usurper himself
+      type: Object.freeze({ bandit: 0.95, ruins: 0.76, dragon: 0.87 }),
+      twist: Object.freeze({ blizzard: 1.18, holy: 1.22 }),
     }),
   }),
   // a region of the Free Folk
   freeFolk: Object.freeze({
     army: Object.freeze({
-      scale: 0.078, makeSec: 400, levy: 2.12, levyCamp: 0.44, firestorm: 0.13, fireCap: 1, bulwark: 0.21,
+      scale: 0.078, makeSec: 400, levy: 2.11, levyCamp: 0.42, firestorm: 0.16, fireCap: 1, bulwark: 0.15,
       volley: 0,            // nobody comes to be shot at
       field: 0.08,
-      boons: Object.freeze({ warlordsMark: 1.17, engineers: 1.2 }),
+      boons: Object.freeze({ warlordsMark: 1.4 }),
     }),
-    // the Marshal, the Gravewarden and the Oracle win nothing more here than the Militia Captain does
-    generals: Object.freeze({ crimson: Object.freeze([1.44, 2.02]), amber: Object.freeze([1.23, 1.3]), admiral: Object.freeze([1.31, 1.31]), mercenary: Object.freeze([1.03, 1.08]) }),
-    region: Object.freeze({ scale: 0.318, horizonSec: 90, troops: 0.618, unit: 1.979 }),
+    // the Marshal, the Gravewarden, the Oracle and a mercenary win nothing more here than the Militia Captain does
+    generals: Object.freeze({ crimson: Object.freeze([1.73, 2.14]), amber: Object.freeze([1.21, 1.27]), admiral: Object.freeze([1.3, 1.41]) }),
+    region: Object.freeze({ scale: 0.1183, horizonSec: 90, troops: 0.765, unit: 2.165, thinned: 0.78 }),
     place: Object.freeze({
-      dynasty: Object.freeze([0.61, 0.9, 1.07, 1.03, 0.95, 0.79, 0.7]),
-      challenge: 0.86,
+      dynasty: Object.freeze([0.66, 0.8, 1.04, 1, 0.94, 0.81, 0.73]),
+      challenge: 0.76,
       personality: Object.freeze({}),
-      tier: Object.freeze({ 1: 0.86, 3: 1.21 }), // against tier 2
+      tier: Object.freeze({ 1: 0.74, 3: 1.2 }), // against tier 2
       lastTier: 3,          // the few beyond it read as this one
-      type: Object.freeze({ ruins: 0.46 }),
-      twist: Object.freeze({ holy: 1.53, raid: 1.76, siege: 0.93 }),
+      type: Object.freeze({ ruins: 0.48 }),
+      twist: Object.freeze({ holy: 1.48, raid: 1.9, siege: 0.95 }),
     }),
   }),
   // The chance of winning the card shows (progression.js winChance): the win rate each label promises at its LOWER edge (DESIGN

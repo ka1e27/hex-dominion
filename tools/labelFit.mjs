@@ -3,7 +3,7 @@
 // against rivals, and of DIFFICULTY.freeFolk, by those against the Free Folk (game/config/meta.js). PLAN-PHASE15, PLAN-PHASE17 17P, PLAN-PHASE24 24B.
 //   node tools/labelAudit.mjs --seeds=1-36 --probeEvery=3 --shake --jobs=4 --out=rows.json     the fights (about 25 minutes on 4 cores)
 //   node tools/labelFit.mjs rows.json [more.json ...] [--folds=3] [--l2=3] [--every=1]         the fit (a minute or two; every n-th fight only, to try a shape)
-// It fits every number the config has (but FIXED), so its shape is the config's: put a number in there (at 1) to try it, take one out to do without.
+// What each General is worth is measured apart (generalsWorth.mjs) and stands. It fits every other number the config has (but FIXED), so its shape is the config's: put a number in there (at 1) to try it, take one out to do without.
 //   1. The cross-check: each of --folds groups of worlds is judged by a fit on all the others. Judge a shape by THIS. The fit on every world always looks
 //      better with more numbers, and one made on 12 worlds was right on those and off elsewhere.
 //   2. The fit on every world, rounded as the config has it, each with its uncertainty: paste it there.
@@ -17,8 +17,10 @@ import { auditTable, pairsLine } from './labelAudit.mjs';
 
 export const CARD = { rivals: DIFFICULTY.rivals, freeFolk: DIFFICULTY.freeFolk };
 const FIXED = new Set(['army.scale', 'region.scale', 'army.makeSec', 'region.horizonSec', 'army.field', 'place.lastTier']); // two are only units, two no fight can tell within a factor of two, and no campaign has Stables enough to fit
-const PLAIN = new Set(['army.levy', 'army.levyCamp', 'army.firestorm', 'army.bulwark', 'army.volley', 'region.troops', 'region.unit']); // fitted as they are, the others by their logarithm
+const PLAIN = new Set(['army.levy', 'army.levyCamp', 'army.firestorm', 'army.bulwark', 'army.volley', 'region.troops', 'region.unit', 'region.thinned']); // fitted as they are, the others by their logarithm
 const FREE = /^(place\.(dynasty|challenge)|army\.(?!boons)|region)/; // not held near 1
+/** No Boon is worth less than nothing (nobody would understand worse odds after a gift; where the fights say so it is by chance), and Firestorm burns no more than all there is. */
+const boundsOf = (key) => (key.startsWith('army.boons.') ? [0, Infinity] : key === 'army.fireCap' ? [-Infinity, 0] : [-Infinity, Infinity]);
 
 const ctxOf = (r) => ({ dynasty: r.d, personality: r.personality, twist: r.twist, type: r.type, capital: r.capital, throne: r.throne, tier: r.tier, challenge: r.challenge });
 /** The ratio one of the two cards shows for the fight of this row. */
@@ -33,7 +35,7 @@ function numbersOf(card) {
     for (const [k, v] of Object.entries(x)) {
       const key = [...path, k].join('.');
       if (typeof v === 'object') walk(v, [...path, k]);
-      else if (!FIXED.has(key)) out.push({ key, plain: PLAIN.has(key), free: FREE.test(key) });
+      else if (!FIXED.has(key) && path[0] !== 'generals') out.push({ key, plain: PLAIN.has(key), free: FREE.test(key) });
     }
   };
   walk(card, []);
@@ -120,10 +122,12 @@ function fitOne(rows, from, { l2 = 3 } = {}) {
       for (const [i, a] of mine) { g[i] += e * a; const Hi = H[i]; for (const [j, b] of mine) Hi[j] += w * a * b; }
     });
     ns.forEach((n, i) => { if (!n.free && !held[i]) { g[i] -= 2 * l2 * theta[i]; H[i][i] += 2 * l2; } H[i][i] += 1e-6; });
+    const edge = ns.map((n) => boundsOf(n.key));
+    ns.forEach((n, i) => { if ((theta[i] <= edge[i][0] && g[i] < 0) || (theta[i] >= edge[i][1] && g[i] > 0)) { g[i] = 0; H[i][i] += 1e9; } }); // it stays at its bound, and the others are fitted to that
     let gain = 0;
     for (let tries = 0; tries < 12 && !gain; tries++) {
       const [step] = solve(H.map((row, i) => { const x = Float64Array.from(row); x[i] *= 1 + damp; return x; }), [g]);
-      const next = theta.map((v, i) => (ns[i].plain ? Math.max(1e-4, Math.min(v + step[i], 3 * v)) : v + step[i]));
+      const next = theta.map((v, i) => (ns[i].plain ? Math.max(1e-4, Math.min(v + step[i], 3 * v)) : Math.max(edge[i][0], Math.min(v + step[i], edge[i][1]))));
       const q2 = lnq(next);
       const then = loss(q2, next);
       if (then < now) { gain = now - then; now = then; theta = next; q = q2; damp = Math.max(1e-7, damp / 5); } else damp *= 8;

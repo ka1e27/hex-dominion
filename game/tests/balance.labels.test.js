@@ -98,9 +98,9 @@ test('labels stay honest across faction personalities (synthetic ladder: defensi
 // Campaigns without Plunder, here and for winChance below: twice as many fights in doubt to judge (a richer army meets fewer). With it 40 worlds say the same
 // (PLAN-PHASE25 25D: 70 % won where the card says 67, 81 where it says 80).
 const POOR = Object.freeze({ plunder: 'off' });
-test('labels tell the truth in campaign states, per rival personality (campaign bot, seeds 1-12)', () => {
+test('labels tell the truth in campaign states, per rival personality (campaign bot, seeds 1-24)', () => {
   const rows = [];
-  for (let seed = 1; seed <= 12; seed++) rows.push(...runCampaign(seed, POOR).battleDurations);
+  for (let seed = 1; seed <= 24; seed++) rows.push(...runCampaign(seed, POOR).battleDurations); // (on 12 a cell had 20 fights, and another map of the same worlds made 38 % of 52)
   const wonShare = (xs) => xs.filter((r) => r.won).length / Math.max(1, xs.length);
   let judged = 0;
   for (const personality of ['passive', 'defensive', 'aggressive', 'swarm']) {

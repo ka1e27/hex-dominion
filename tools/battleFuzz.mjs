@@ -294,7 +294,9 @@ function look(battle, was, quiet, bad) {
       growMine += s.growth * dt * 2; // Iron Rations: faster under an assault
       // what a settlement over its cap bled in this tick, read from what it holds now, or held before (it may have been taken in it, or come down to its cap)
       const w = was.sites[s.id];
-      const over = Math.max((s.troops - s.cap) / (1 - BATTLE.overCapBleed * dt), w.owner === s.owner ? w.troops - w.cap : 0);
+      // ... or a squad came home in it and filled it beyond its cap by less than one tick's bleeding (battle 1718)
+      const home = w.owner === s.owner && s.troops === s.cap ? was.squads.reduce((n, q) => n + (q.owner === s.owner && q.to === s.id && !squads.some((o) => o.id === q.id) ? q.count : 0), w.troops - w.cap) : 0;
+      const over = Math.max((s.troops - s.cap) / (1 - BATTLE.overCapBleed * dt), w.owner === s.owner ? w.troops - w.cap : 0, home);
       if (over > 0) bled += Math.max(BATTLE.minBleed, BATTLE.overCapBleed * over) * dt;
     } else growFoe += s.growth * dt;
   }

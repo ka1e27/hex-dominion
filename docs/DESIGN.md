@@ -413,8 +413,8 @@ One that was yours and was taken from you does surrender.
 - **The bar shows your chance of winning**, not a raw power ratio. It's derived from the same
   calibration as the labels (e.g. "about 1 in 5"), so a Deadly region never looks like a close
   fight. Your Army Power and their Strength stay as small numbers beside it.
-- **The chance is measured, not guessed.** It's fitted to about 369,000 fights from simulated campaigns on
-  118 worlds, by a hasty and by a patient player, and checked on worlds the fit had never seen
+- **The chance is measured, not guessed.** It's fitted to about 184,000 fights from simulated campaigns on
+  60 worlds and 200 Dailies, by a hasty and by a patient player, and checked on worlds the fit had never seen
   (`tools/labelAudit.mjs`, `tools/labelFit.mjs`). A third of them were fought again with the army's upgrades moved at random, because in a campaign everything
   grows together and only such fights tell what each upgrade is worth by itself.
 - **Army Power counts what an army makes, not only what it starts with** (PLAN-PHASE24 24B). A fight lasts a minute or two; the troops made in that time,
@@ -1069,8 +1069,8 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
 | **Admiral** (e.g. "Dagny of the Reef") | when you topple the Sea Kings' Tide Fortress (PLAN-PHASE12) | Swift | by the sea: +25% troop growth, and your squads on sea lanes take no tower fire | **Broadside:** every enemy settlement on the coast loses 2% of its troops a second for 8 s |
 | **Mercenary** (up to 2, hired with Renown) | on hire | a seeded style | one smaller passive (+10% camp troops, +10% speed, or +10% defence) | **Pay the Bonus:** +20% troops at the camp |
 
-**Every one of them is worth taking along** (PLAN-PHASE24 24E). In fights the Militia Captain wins half the time, a General of level 1 wins 13 to 22 more in a hundred, one of level 10
-22 to 36 more; before, the Champion, the Outrider and the Admiral won 1 to 4 more. What decides a fight is how many troops there are and how strong, all through it: a passive of that kind counts,
+**Every one of them is worth taking along** (PLAN-PHASE24 24E). In fights the Militia Captain wins six times in ten, a General of level 1 wins 14 to 23 more in a hundred, one of level 10
+22 to 34 more (`tools/generalsWorth.mjs`). What decides a fight is how many troops there are and how strong, all through it: a passive of that kind counts,
 and an ability that helps once hardly does. They are good at different things: the Champion is the one to take against the Free Folk (the Marshal, the Gravewarden and the Oracle win no more
 there than the Captain), and the Gravewarden and the Marshal hold a region best. The cards' chances say so.
 

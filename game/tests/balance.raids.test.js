@@ -18,7 +18,7 @@ function raidsOf(seeds) {
 }
 
 test('what is said of a raid is how often such raids are held: by the Militia Captain, by a General and in person', () => {
-  const rows = raidsOf([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const rows = raidsOf(Array.from({ length: 16 }, (_, i) => i + 1));
   const line = [];
   for (const who of ['captain', 'general', 'inPerson']) {
     const mine = rows.filter((r) => r.who === who);

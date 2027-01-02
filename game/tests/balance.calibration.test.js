@@ -89,6 +89,10 @@ test('a General is credited for its kind and level; the Militia Captain and a ki
     assert.equal(generalCredit(null, card), 1);
     assert.equal(generalCredit({ kind: 'nobody', level: 3 }, card), 1);
   }
+  // 25F: who knows the rival is worth more there, each by as much as was measured; against the Fallen nobody is worth what the Gravewarden is
+  const own = (kind) => generalCredit({ kind, level: 5, knows: true }, DIFFICULTY.rivals) / generalCredit({ kind, level: 5 }, DIFFICULTY.rivals);
+  for (const kind of ['crimson', 'violet', 'amber', 'admiral']) assert.ok(own(kind) > 1.2 && own(kind) < 1.6 && own('gravewarden') > 1.3 * own(kind), kind);
+  assert.equal(own('marshal'), 1);
   const world = generateWorld(3);
   const state = createGame(3, world, 0);
   const free = world.regions.find((r) => r.faction === 1 && r.tier > 0).id;
@@ -112,16 +116,18 @@ test('a General is credited for its kind and level; the Militia Captain and a ki
   assert.ok(generalCredit({ kind: 'marshal', level: 1 }, DIFFICULTY.rivals) > 1.1);
 });
 
-for (const [whose, card] of CARDS) test(`Region Strength: how good its troops are counts for more than how many they are, so Sabotage is no promise of an easy win (24B; ${whose})`, () => {
+for (const [whose, card] of CARDS) test(`Region Strength: how good its troops are counts for more than how many they are, and Sabotage counts for what it wins (24B, 25F; ${whose})`, () => {
   const { region: REGION } = card;
   const at = (more) => regionStrength({ start: 300, makes: 2, unit: 2, ...more }, card);
-  assert.ok(REGION.unit > 1.5 * REGION.troops);
+  assert.ok(REGION.unit > 1.4 * REGION.troops);
   assert.ok(Math.abs(at({ unit: 4 }) / at({}) - 2 ** REGION.unit) < 1e-9);
   assert.ok(Math.abs(at({ start: 210, makes: 1.4 }) / at({}) - 0.7 ** REGION.troops) < 1e-9, 'three tenths fewer');
-  // measured (PLAN-PHASE24): the same 3,385 fights were won 52 % as they were, 55 % and 59 % sabotaged once and twice
+  // measured (PLAN-PHASE25 25F), fights the untouched region's card calls even, left alone / sabotaged twice: a rival's won 59 / 71 %, the Free Folk's 52 / 87 %
+  const spoilt = at({ start: 210, whole: 300 }) / at({ whole: 300 });
   const fair = ECONOMY.difficultyLabels[1].min;
-  const gain = winChance(fair / 0.7 ** REGION.troops) - winChance(fair);
-  assert.ok(gain > 0.04 && gain < 0.19, `${gain}`);
+  const gain = winChance(fair / spoilt) - winChance(fair);
+  assert.ok(card === DIFFICULTY.freeFolk ? gain > 0.2 && gain < 0.35 : gain > 0.06 && gain < 0.18, `${gain}`);
+  assert.equal(regionStrength({ start: 300, makes: 2, unit: 2 }, card), at({ whole: 300 }), 'whole: nothing was thinned');
 });
 
 for (const [whose, card] of CARDS) test(`placeFactor: every number moves the card of some region, a region beyond the last ring measured reads as that one, and with all of them at 1 it is 1 (${whose})`, () => {
@@ -222,8 +228,8 @@ test('tools/labelFit.mjs finds the numbers that made the fights', () => {
   const truth = structuredClone(CARD);
   const [rival, folk] = [truth.rivals, truth.freeFolk];
   rival.army.levy = 0.9; rival.army.firestorm = 1.2; rival.army.fireCap = 0.05; rival.region.troops = 0.6; rival.region.unit = 1.3; rival.place.dynasty[2] = 0.7; rival.place.personality.swarm = 0.6; rival.place.type.bandit = 0.7;
-  rival.place.tier[4] = 1.5; rival.place.twist.holy = 0.6; rival.generals.crimson = [1.3, 1.9];
-  folk.region.unit = 1.5; folk.place.type.ruins = 0.9; folk.place.twist.holy = 0.9; folk.generals.crimson = [1.2, 1.3];
+  rival.place.tier[4] = 1.5; rival.place.twist.holy = 0.6;
+  folk.region.unit = 1.5; folk.place.type.ruins = 0.9; folk.place.twist.holy = 0.9;
   const rng = createRng(17);
   const unit = (d) => 1 + 0.8 * d * rng.next();
   const rows = Array.from({ length: 9000 }, () => {
@@ -243,8 +249,7 @@ test('tools/labelFit.mjs finds the numbers that made the fights', () => {
   const [a, b] = [card.rivals, card.freeFolk];
   near(a.region.troops, 0.6, 'troops'); near(a.region.unit, 1.3, 'unit'); near(a.army.levy, 0.9, 'levy', 0.35); near(a.army.firestorm, 1.2, 'firestorm', 0.35); near(a.army.fireCap, 0.05, 'what it can burn', 0.6);
   near(a.place.personality.swarm, 0.6, 'swarm'); near(a.place.type.bandit, 0.7, 'bandit'); near(a.place.tier[4], 1.5, 'tier 4'); near(a.place.twist.holy, 0.6, 'holy');
-  near(a.generals.crimson[0], 1.3, 'the Champion at level 1'); near(a.generals.crimson[1], 1.9, 'and at level 10');
-  near(b.region.unit, 1.5, "the Free Folk's unit"); near(b.place.type.ruins, 0.9, "the Free Folk's ruins"); near(b.place.twist.holy, 0.9, "the Free Folk's Shrine"); near(b.generals.crimson[0], 1.2, 'the Champion there');
+  near(b.region.unit, 1.5, "the Free Folk's unit"); near(b.place.type.ruins, 0.9, "the Free Folk's ruins"); near(b.place.twist.holy, 0.9, "the Free Folk's Shrine");
   near(a.place.throne, CARD.rivals.place.throne, 'a number none of the fights has keeps its value', 1e-9);
-  near(a.generals.marshal[1], CARD.rivals.generals.marshal[1], 'so does a General who led none', 1e-9);
+  assert.deepEqual([a.generals, b.generals], [CARD.rivals.generals, CARD.freeFolk.generals], 'what a General is worth is measured apart (tools/generalsWorth.mjs)');
 });
