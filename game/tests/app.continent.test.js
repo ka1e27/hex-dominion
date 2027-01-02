@@ -1,7 +1,13 @@
 // The last region of a continent falls (PLAN-PHASE24 24G): when it is told, and what is said. Played in a browser by tools/wholeChecks.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWholeWatch, endedByBattle, wholeLines } from '../app/continent.js';
+import { rivalsFor } from '../meta/rivals.js';
+import { archipelagoNext } from '../meta/progression.js';
+import { crownOfAgesAvailable } from '../meta/crown.js';
+import { recordDeed } from '../meta/deeds.js';
+import { RIVALS } from '../config/ashen.js';
+import { SEA_FACTION } from '../config/sea.js';
+import { createWholeWatch, endedByBattle, wholeLines, comingLine } from '../app/continent.js';
 import { createDynasty } from '../app/dynasty.js';
 import { createGame, PLAYER_FACTION } from '../meta/state.js';
 import { generateWorld } from '../world/generate.js';
@@ -80,4 +86,36 @@ test('the battle that made the continent whole is news, one for the Dragon after
 
 test('the hint that speaks of Found a Dynasty waits for an event of its own', () => {
   assert.deepEqual(TUTORIAL_STEPS.find((s) => s.id === 'M4').seenOn, ['dynastyShown']);
+});
+
+test('what is new about the next continent is said before the founding, and it is what the founding brings (PLAN-PHASE25 25D)', () => {
+  const world = generateWorld(1);
+  const state = createGame(1, world, 0);
+  const { coming, wholeFacts } = createDynasty({ getState: () => state, getWorld: () => world, ui: {}, services: {} });
+  const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
+  const at = (level) => { state.dynasty.level = level; return coming(); };
+  const next = (seed) => rivalsFor(seed, state.dynasty.level + 1, { archipelago: archipelagoNext(state, seed) });
+
+  assert.match(at(1), /a new rival holds part of it: the Ashen Host/i);
+  assert.ok(seeds.every((s) => next(s).includes(RIVALS.newcomer)), 'the Ashen Host is there on every continent of dynasty 2');
+  assert.ok(!rivalsFor(1, 1).includes(RIVALS.newcomer), 'and new');
+  assert.equal(wholeLines(wholeFacts()).at(-1), coming(), 'the card says it last');
+
+  assert.match(at(2), /^It is a land of islands, .* the Sea Kings\.$/);
+  assert.ok(seeds.every((s) => archipelagoNext(state, s) && next(s).includes(SEA_FACTION)), 'the sea comes for certain');
+  state.archipelago = true; // (the player is on it now)
+  assert.match(at(3), /^From the one after it on you can seek the Crown of Ages/);
+  assert.equal(crownOfAgesAvailable(state), false);
+  for (const level of [4, 5, 9]) { assert.match(at(level), /^This founding can seek the Crown of Ages/); assert.equal(crownOfAgesAvailable(state), true); }
+
+  // who never met the sea (a save from before the first one was certain) hears of it first; who has won the Crown hears nothing that is not certain
+  state.archipelago = null;
+  assert.match(at(5), /the Sea Kings/);
+  assert.ok(seeds.every((s) => archipelagoNext(state, s)));
+  recordDeed(state, `capital:${SEA_FACTION}`);
+  assert.match(at(5), /Crown of Ages/);
+  state.generals.crowned = { dynasty: 5 };
+  assert.equal(at(5), '');
+  assert.equal(wholeLines(wholeFacts()).length, 2);
+  assert.equal(comingLine({ next: 3, newcomer: 2, voyage: false, crownFrom: 5, crowned: false }), '', 'nor is a promise made two foundings ahead');
 });

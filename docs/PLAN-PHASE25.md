@@ -95,3 +95,13 @@ Play without a break is as before, within a few minutes a dynasty: 0.73 to 0.84 
 **The odds hold.** With Plunder a campaign meets half as many fights in doubt; over 40 worlds 70 in 100 were won where the card says 67, 81 where it says 80, 94 where it says 92. The two tests that judge the card on twelve worlds play without Plunder for that reason.
 
 Checked by `meta.yield.test.js` and `meta.gather.test.js` (33 rules undone one by one, all noticed) and the browser section `marks`, step 11 (phone and desktop: two surrenders by real presses, the notice, the card, the battle, the offers that come back, a capital's card).
+
+**The critic's other findings.**
+- **Contracts paid next to nothing.** They went by the income alone, and a conquest's bounty also by Plunder, perks, stars and Deeds: with Plunder a visit had 1 to 2 % of its gold from them. They are priced like a conquest now, 0.7 to 2.4 bounties each: 13 %. The pace is the same.
+- **Half of every dynasty was without raids and events.** They began after 20 and 25 minutes of play, in a dynasty of 50. From the second dynasty on it is 10 and 12: the first raid comes in about the 13th minute (23rd before), events are three instead of two, and nothing takes longer.
+  A first realm keeps its long calm. Under Restless Borders (Ascension 2) the calm is half of that, and the plan the first hints are timed by knows it (it did not).
+- **"Buy all" was missing where it is wanted.** 4 of 10 returns bring gold for 10 to 49 upgrades; the button came from 50. While the gold of an absence is unspent it comes from 10: 8 presses a visit instead of 21, and the same pace. At an ordinary visit it is 50 as before.
+- **Nobody said what founding brings.** The card of a won continent and the Realm panel end with it: the Ashen Host (dynasty 2), the islands and the Sea Kings (3), the Crown of Ages (from 5, and one dynasty before). Only what is certain; the test asks the founding itself.
+- Left as they are: the council opens on Army though the Best value is among the Powers (its pointer says so), and Plunder itself. It makes a dynasty a third shorter for who buys it, and is meant to; the design text had the hours of a player who never does.
+
+Checked by `meta.phase4.test.js`, `meta.laterCalm.test.js`, `meta.phase11.test.js`, `app.continent.test.js` (28 rules undone one by one, all noticed) and the browser sections `playtest` (Buy all by both ways into the council) and `whole` (four screens).

@@ -5,7 +5,8 @@
 export const EVENTS = Object.freeze({
   meanSec: 15 * 60,            // about one event every 15 active minutes ...
   jitter: 0.3,                 // ... each gap x (1 +/- this), seeded
-  graceSec: 25 * 60,           // none in the first 25 active minutes of a realm or dynasty (the tutorial stays calm)
+  graceSec: 25 * 60,           // none in the first 25 active minutes of a realm (the tutorial stays calm) ...
+  graceSecLater: 12 * 60,      // ... and in the first 12 of a later dynasty (PLAN-PHASE25 25D)
   minRegions: 4,               // nor before the player holds this many regions
   // Phase 8 adds deserters and harvest at 0.6 each: the mean gap is unchanged, so the older three come a little less often
   // (merchant 1 in 3.8 events instead of 1 in 2.6) and the new ones read as rarer news

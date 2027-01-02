@@ -9,8 +9,12 @@ import { EVENTS } from '../config/events.js';
 
 export const EVENT_KINDS = Object.freeze(['merchant', 'plague', 'duel', 'deserters', 'harvest', 'shipwreck']); // shipwreck: PLAN-PHASE12, archipelagos only
 
-export function defaultWorldEvents() {
-  return { seq: 1, rng: 0, activeSec: 0, nextAt: EVENTS.graceSec, pending: null, plague: null,
+/** How long a continent has no events (active seconds): a realm's first one longer than the later dynasties' (PLAN-PHASE25 25D). */
+export const eventGraceSec = (level) => (level > 1 ? EVENTS.graceSecLater : EVENTS.graceSec);
+
+/** @param {number} [level] the dynasty it is for */
+export function defaultWorldEvents(level = 1) {
+  return { seq: 1, rng: 0, activeSec: 0, nextAt: eventGraceSec(level), pending: null, plague: null,
     log: Object.fromEntries(EVENT_KINDS.map((k) => [k, 0])), deserters: null, harvests: [] };
 }
 

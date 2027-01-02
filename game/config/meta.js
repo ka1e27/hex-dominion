@@ -62,7 +62,8 @@ export const BEST_VALUE = Object.freeze({ horizonSec: 60 });
 
 // PLAN-PHASE21 21E: the War Council offers "Buy all" when it is opened with this many levels in reach. Three of four visits of a player who shops as they go
 // have 45 or fewer (a purchase stays a choice); one who was away for a quarter of an hour comes back to 118 and more.
-export const BUY_ALL = Object.freeze({ from: 50 });
+// Opened with the gold of an absence still unspent, from fewer: 4 of 10 returns bring 10 to 49 (tools/campaign.mjs --visits), as many presses before the first battle (PLAN-PHASE25 25D).
+export const BUY_ALL = Object.freeze({ from: 50, fromAway: 10 });
 // The Welcome-back card leads straight to the War Council from this many levels in reach (PLAN-PHASE24 24H).
 export const WELCOME_COUNCIL = Object.freeze({ from: 5 });
 

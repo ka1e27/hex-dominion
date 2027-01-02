@@ -1,5 +1,5 @@
 // World events (DESIGN §10.13): the Merchant, the Plague and the Duel. A seeded scheduler on ACTIVE time offers one event about
-// every EVENTS.meanSec, at most one pending at a time, never during the opening (EVENTS.graceSec, minRegions). Each waits
+// every EVENTS.meanSec, at most one pending at a time, never during the opening (eventGraceSec, minRegions). Each waits
 // EVENTS.offerSec for Accept or Decline. Pure: no DOM, no Date.now, no Math.random, no storage.
 //
 //   tickEvents(state, world, nowMs, activeDt) -> { offered, expired }   every frame of active play (like tickFrontier)
@@ -12,7 +12,7 @@ import { EVENTS } from '../config/events.js';
 import { hash32 } from '../core/rng.js';
 import { theFaction, leaderOf } from '../core/format.js';
 import { PLAYER_FACTION } from './state.js';
-import { ensureWorldEvents } from './eventsState.js';
+import { ensureWorldEvents, eventGraceSec } from './eventsState.js';
 import { incomePerSec } from './economy.js';
 import { earnRenown, renownPreview } from './renownState.js';
 import { leaderFor } from './leaders.js';
@@ -130,7 +130,7 @@ export function tickEvents(state, world, nowMs, activeDt, { hold = false } = {})
   if (e.pending && t >= e.pending.expiresAt) { expired = e.pending; e.pending = null; }
   if (!e.pending && t >= e.nextAt) {
     e.nextAt = t + EVENTS.meanSec * (1 + EVENTS.jitter * (2 * rand(state) - 1));
-    if (t >= EVENTS.graceSec && ownedCount(state) >= EVENTS.minRegions) {
+    if (t >= eventGraceSec(state.dynasty?.level) && ownedCount(state) >= EVENTS.minRegions) {
       const kind = pickKind(state, world);
       const ev = makeEvent(state, world, kind, t, nowMs) || (kind !== 'merchant' ? makeEvent(state, world, 'merchant', t, nowMs) : null);
       if (ev) {

@@ -1,10 +1,10 @@
 // The Bounty Board (PLAN-PHASE4 §4A): three optional contracts at a time. Every number and every line of copy lives here; read
 // by game/meta/bounties.js. Times are ACTIVE seconds (state.frontier.activeSec).
 //
-// Rewards scale with the realm: gold = the realm's income per second x `minutes` x 60 when the contract is shown or paid
-// (re-priced by ensureBounties), plus a little Renown on the harder kinds, and on some a General XP bundle (`xp`) for the
-// commander of the win. A conquest bounty is 51 s of income (config/meta.js ECONOMY.bountySeconds), so 1 minute of income is
-// about 1.2 conquest bounties: contracts are worth taking, and the campaign measures what they do to pacing.
+// Rewards scale with the realm: gold = the realm's income per second x `minutes` x 60, times what a conquest's bounty is multiplied with (Plunder, perks, stars,
+// Deeds; PLAN-PHASE25 25D), when the contract is shown or paid (re-priced by ensureBounties), plus a little Renown on the harder kinds, and on some a General XP bundle (`xp`) for the
+// commander of the win. A conquest bounty is 51 s of income (config/meta.js ECONOMY.bountySeconds), so 1 minute is
+// about 1.2 conquest bounties at any time of the game: contracts are worth taking, and the campaign measures what they do to pacing.
 
 export const BOUNTIES = Object.freeze({
   slots: 3,
@@ -15,7 +15,7 @@ export const BOUNTIES = Object.freeze({
   xpBundle: 150,               // the General XP bundle (to the commander of the win that completed it)
   chainWindowSec: 10 * 60,     // `chain`: two conquests within this many active seconds
 
-  // Per kind: draw weight, gold in minutes of income, Renown, whether it carries the XP bundle. `n` ranges are inclusive.
+  // Per kind: draw weight, gold in minutes of income (as a conquest counts them), Renown, whether it carries the XP bundle. `n` ranges are inclusive.
   kinds: Object.freeze({
     noPowers: Object.freeze({ weight: 1, minutes: 0.8, renown: 0, xp: false }),
     forts: Object.freeze({ weight: 1, minutes: 0.5, perN: true, renown: 1, xp: false, n: Object.freeze([2, 3]) }), // minutes x N

@@ -6,6 +6,7 @@ import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { attackableFrontier, attackBlocker, conquer, conquestBounty, difficulty, foundDynasty, frontier, playerBattleStats } from '../meta/progression.js';
 import { bounty, incomePerSec } from '../meta/economy.js';
+import { ECONOMY } from '../config/meta.js';
 import {
   tickFrontier, defenseRunFor, defenseReward, ensureFrontier, resolveAway, raidEnemyStats, estimateDefense, vendettaTarget,
   sanitizeFrontier, borderingRivals,
@@ -472,18 +473,36 @@ test('board: locked until a conquest, then three possible contracts of distinct 
   assert.notDeepEqual(c.bounties.slots.map((x) => [x.kind, x.params]), a.bounties.slots.map((x) => [x.kind, x.params]));
 });
 
-test('board: typed completes on conquest, pays income x minutes x 60 and redraws; chain needs two within 10 minutes', () => {
+test('a contract is worth its minutes against a conquest, whatever makes conquests pay more: Plunder, perks, stars, Deeds (PLAN-PHASE25 25D)', () => {
+  const { world, state } = realm(5, 1);
+  state.bounties.slots = [contract(900, 'typed', { type: 'goldmine' }), contract(901, 'forts', {}, 3), contract(902, 'prosper', { level: 3 })];
+  const against = () => { ensureBounties(state, world); return state.bounties.slots.map((c) => c.reward.gold / bounty(state, world)); };
+  const k = BOUNTIES.kinds;
+  const worth = [k.typed.minutes, k.forts.minutes * 3, k.prosper.levelMinutes[3]].map((m) => (m * 60) / ECONOMY.bountySeconds);
+  const same = (got, what) => got.forEach((g, i) => assert.ok(Math.abs(g / worth[i] - 1) < 0.02, `${what}, contract ${i}: ${g} of a bounty, ${worth[i]} wanted`));
+  state.gold = 0;
+  same(against(), 'plain');
+  const before = state.bounties.slots[0].reward.gold, inc = incomePerSec(state, world);
+  state.upgrades.plunder = 20;
+  same(against(), 'with Plunder');
+  assert.equal(incomePerSec(state, world), inc);
+  assert.ok(state.bounties.slots[0].reward.gold > before * 2, `${before} to ${state.bounties.slots[0].reward.gold}`);
+  state.dynasty.stars = 12;
+  same(against(), 'with stars');
+});
+
+test('board: typed completes on conquest, pays its minutes of income as a conquest would and redraws; chain needs two within 10 minutes', () => {
   const { world, state } = realm(5, 1);
   ensureBounties(state, world);
   const mine = world.regions.find((r) => r.type === 'goldmine' && state.owner[r.id] !== 0);
   state.bounties.slots = [contract(900, 'typed', { type: 'goldmine' }), contract(901, 'chain', { lastAt: null }, 2), null];
-  const inc = incomePerSec(state, world);
+  const conquest = bounty(state, world);
   const done = onConquest(state, world, mine.id, { retaken: false });
   assert.deepEqual(done.map((d) => d.contract.id), [900]);
   assert.equal(state.bounties.slots[1].progress, 1, 'chain: one of two');
   const g0 = state.gold;
   const paid = claimCompleted(state, world, done, 0);
-  assert.equal(paid.gold, Math.round(inc * BOUNTIES.kinds.typed.minutes * 60));
+  assert.equal(paid.gold, Math.round(conquest * (BOUNTIES.kinds.typed.minutes * 60) / ECONOMY.bountySeconds));
   assert.ok(Math.abs(state.gold - g0 - paid.gold) < 1e-6);
   assert.equal(paid.renown, BOUNTIES.kinds.typed.renown);
   assert.deepEqual(paid.replaced, [0]);

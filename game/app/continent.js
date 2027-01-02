@@ -34,15 +34,30 @@ export const endedByBattle = (world, conquered) => !!conquered && world.regions[
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /**
+ * What is new about the continent after this one (DESIGN 5.4 "What each dynasty brings"), in one sentence, beside "a new, tougher continent": who founds without knowing it
+ * takes the next one for the same again (PLAN-PHASE25 25D). '' when nothing is for certain.
+ * @param {{ next: number, newcomer: number, voyage: boolean, crownFrom: number, crowned: boolean }} at `next`: the dynasty to come; `newcomer`: the one the Ashen Host joins in;
+ *   `voyage`: the first archipelago comes for certain; `crownFrom`: the first founding that offers the Crown of Ages; `crowned`: it has been won
+ */
+export function comingLine({ next, newcomer, voyage, crownFrom, crowned }) {
+  if (next === newcomer) return 'A new rival holds part of it: the Ashen Host, whose fallen rise again.';
+  if (voyage) return 'It is a land of islands, and a new rival comes over the sea: the Sea Kings.';
+  if (crowned) return '';
+  if (next >= crownFrom) return 'This founding can seek the Crown of Ages, the last continent of all.';
+  return next === crownFrom - 1 ? 'From the one after it on you can seek the Crown of Ages, the last continent of all.' : '';
+}
+
+/**
  * What the card says under "The continent is yours".
- * @param {{ house: string, lairs: string[], stars: number, legacy: number }} facts `lairs`: the names of the Dragon's Lairs that still stand (the Age of Dragons has two); `stars`, `legacy`: what founding now gives
+ * @param {{ house: string, lairs: string[], stars: number, legacy: number, coming?: string }} facts `coming`: what is new about the next continent (comingLine); `lairs`: the names of the Dragon's Lairs that still stand (the Age of Dragons has two); `stars`, `legacy`: what founding now gives
  * @returns {string[]} its lines
  */
-export function wholeLines({ house, lairs, stars, legacy }) {
+export function wholeLines({ house, lairs, stars, legacy, coming = '' }) {
   const dragons = lairs.length > 1 ? ` Only the Dragons of ${lairs.join(' and ')} are left, and you may leave them their peaks.`
     : lairs.length ? ` Only the Dragon of ${lairs[0]} is left, and you may leave it its peak.` : '';
   return [
     `Every banner from sea to sea is the House of ${house}’s.${dragons}`,
     `Found a dynasty and begin again on a new, tougher continent, with your Generals, ${count(stars, 'more star', 'more stars')} and ${count(legacy, 'Legacy point', 'Legacy points')} to spend.`,
+    ...(coming ? [coming] : []),
   ];
 }

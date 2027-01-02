@@ -769,7 +769,7 @@ export function createWorldScene(services) {
     const { state, world } = container.get();
     const inChallenge = !!services.inChallenge?.();
     ui.realm.update({
-      stats: state.stats, dynasty: { ...state.dynasty, starText: dynastyStarText() }, canFoundDynasty: canFoundDynasty(state, world) && !inChallenge, // the Dragon's Lair is optional (DESIGN 10.13); never inside a challenge (Phase 9)
+      stats: state.stats, dynasty: { ...state.dynasty, starText: dynastyStarText(), coming: services.dynasty.coming() }, canFoundDynasty: canFoundDynasty(state, world) && !inChallenge, // the Dragon's Lair is optional (DESIGN 10.13); never inside a challenge (Phase 9)
       crowns: crownTotals(state, world),
       held: { owned: state.owner.filter((o) => o === PLAYER_FACTION).length, total: world.regions.length }, // this dynasty, beside the lifetime records
       boons: state.boons && state.boons.dragonscale ? [MAP_FEATURES.copy.dragonscale] : [], // Dragonscale (DESIGN 10.13)
@@ -1286,9 +1286,9 @@ export function createWorldScene(services) {
   }
 
   /** The War Council comes before the player: the gold is no news any more, and whether all of it can be spent with one press is decided now. */
-  function councilSeen() {
+  function councilSeen({ away = goldNews() } = {}) {
     goldNewsEpoch = null;
-    offersAll = offersBuyAll(container.get().state, container.get().world, councilPlace());
+    offersAll = offersBuyAll(container.get().state, container.get().world, { ...councilPlace(), away });
     updateCouncil(true);
   }
 
@@ -1361,7 +1361,7 @@ export function createWorldScene(services) {
     if (waiting) services.pendingWelcome = null;
     shownWelcome = mergeWelcome(mergeWelcome(open, waiting), w);
     const buys = levelsInReach(state, container.get().world);
-    if (!ui.council.el.hidden) councilSeen(); // (the phone was put away with the council open: Collect leads back into it)
+    if (!ui.council.el.hidden) councilSeen({ away: true }); // (the phone was put away with the council open: Collect leads back into it)
     else if (buys) goldNewsEpoch = container.epoch;
     ui.welcome.update({ ...shownWelcome, buys, council: ui.council.el.hidden && leadsToCouncil(state, buys) });
     ui.welcome.el.hidden = false;

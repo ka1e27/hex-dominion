@@ -1907,7 +1907,7 @@ function runVisits(seed, flags, carry, clock) {
     let presses = 0, builds = 0;
     const cap = () => upgradeCost('treasury', levelOf(state, 'treasury'));
     while (levelOf(state, 'treasury') < VISIT.treasury.most && canBuy(state, 'treasury') && cap() < state.gold * VISIT.treasury.share) { buy(state, 'treasury'); presses += 1; }
-    if (offersBuyAll(state, world)) { buyAll(state, forSale(state).filter((id) => flags.plunder !== 'off' || id !== 'plunder')); presses += 1; }
+    if (offersBuyAll(state, world, { away: row.presses === 0 })) { buyAll(state, forSale(state).filter((id) => flags.plunder !== 'off' || id !== 'plunder')); presses += 1; }
     else presses += humanShop(state, world, goldSpent, flags);
     for (;;) {
       const t = [nextWork(state, world, flags), nextFort(state, world, flags)].filter(Boolean).sort((a, b) => a.cost - b.cost)[0];

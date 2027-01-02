@@ -763,6 +763,9 @@ export function canFoundDynasty(state, world) {
   return state.owner.every((f, id) => f === PLAYER_FACTION || (world && world.regions[id] && world.regions[id].type === 'dragon'));
 }
 
+/** Whether the next founding brings the player's first archipelago for certain: from Dynasty 3 on, for who has met none (PLAN-PHASE23 23H). */
+export const firstVoyageNext = (state) => state.dynasty.level + 1 >= ARCHIPELAGO.fromDynasty && !state.archipelago && !everToppled(state, SEA_FACTION);
+
 /**
  * Whether the continent of the next founding is an archipelago (PLAN-PHASE12 §12A). The first one comes for certain, at the first founding that can have one
  * (Dynasty 3): by the roll alone three players in ten had never seen the sea by the end of their fifth dynasty (PLAN-PHASE23 23H). After that the roll decides.
@@ -770,9 +773,7 @@ export function canFoundDynasty(state, world) {
  * @param {number} newSeed
  */
 export function archipelagoNext(state, newSeed) {
-  const level = state.dynasty.level + 1;
-  if (level >= ARCHIPELAGO.fromDynasty && !state.archipelago && !everToppled(state, SEA_FACTION)) return true;
-  return archipelagoFor(newSeed, level);
+  return firstVoyageNext(state) || archipelagoFor(newSeed, state.dynasty.level + 1);
 }
 
 /**
@@ -826,7 +827,7 @@ export function foundDynasty(state, newSeed, world, currentWorld, choice = {}) {
     // Renown belongs to the dynasty (DESIGN §10.12); the Generals' roster carries over (spread above), freed from the old map
     renown: defaultRenown(),
     boons: defaultBoons(),          // Dragonscale is this dynasty's (DESIGN §10.13)
-    worldEvents: defaultWorldEvents(),
+    worldEvents: defaultWorldEvents(state.dynasty.level + 1),
     generals: carryGenerals(state), // the lifetime Deeds ride inside it (meta/deeds.js)
     // Phase 4 (PLAN-PHASE4): the Bounty Board, the Conquest Streak, the Grudges and the Trophies start over; the Deeds are kept
     bounties: defaultBounties(),

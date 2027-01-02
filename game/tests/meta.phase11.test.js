@@ -237,6 +237,13 @@ test('"Buy all" is offered from BUY_ALL.from levels in reach on, of what is sold
   state.gold = 1e6;
   assert.equal(offersBuyAll(state, world, { challenge: true }), true);
   assert.equal(offersBuyAll({ ...state, challenge: { mods: { incomeMult: 0 } } }, world), false, 'a pure battle sells nothing');
+  // opened with the gold of an absence still unspent, from fewer (PLAN-PHASE25 25D)
+  const gold = (n) => { let g = 0; do { g += 1; state.gold = g; } while (levelsInReach(state, world) < n); return g; };
+  state.gold = gold(BUY_ALL.fromAway) - 1;
+  assert.deepEqual([offersBuyAll(state, world, { away: true }), offersBuyAll(state, world)], [false, false]);
+  state.gold += 1;
+  assert.deepEqual([offersBuyAll(state, world, { away: true }), offersBuyAll(state, world), offersBuyAll(state, world, { challenge: true })], [true, false, false]);
+  assert.equal(offersBuyAll({ ...state, challenge: { mods: { incomeMult: 0 } } }, world, { away: true }), false);
 });
 
 test('the Welcome card leads to the War Council when the gold buys several upgrades, not one or two, and not where nothing is for sale (PLAN-PHASE24 24H)', () => {

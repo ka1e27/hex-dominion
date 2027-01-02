@@ -68,10 +68,13 @@ function ownedCount(state) {
   return n;
 }
 
-/** True while raids are held off (DESIGN §10.1): the first FRONTIER.graceSec active seconds, or fewer than minRegions held. */
+/** How long a continent has no raids (active seconds): a realm's first one longer than the later dynasties' (PLAN-PHASE25 25D), and half of it under Restless Borders (Ascension 2). */
+export const raidGraceSec = (state) => (state.dynasty && state.dynasty.level > 1 ? FRONTIER.graceSecLater : FRONTIER.graceSec) * edictMods(state).raidGraceMult;
+
+/** True while raids are held off (DESIGN §10.1): the first raidGraceSec active seconds, or fewer than minRegions held. */
 export function inGrace(state) {
   const f = ensureFrontier(state);
-  return f.activeSec < FRONTIER.graceSec * edictMods(state).raidGraceMult || ownedCount(state) < FRONTIER.minRegions; // Restless Borders (Ascension 2)
+  return f.activeSec < raidGraceSec(state) || ownedCount(state) < FRONTIER.minRegions;
 }
 
 /**
@@ -331,7 +334,7 @@ export function firstRaidPlannedAt(state) {
   if (ownedCount(state) < FRONTIER.minRegions) return null;
   const [lo, hi] = FRONTIER.firstRaidAfterGraceSec;
   const u = hash32(state.seed ?? 0, 'firstRaid', state.dynasty && state.dynasty.level ? state.dynasty.level : 1) / 4294967296;
-  return Math.max(FRONTIER.graceSec, f.activeSec) + lo + (hi - lo) * u;
+  return Math.max(raidGraceSec(state), f.activeSec) + lo + (hi - lo) * u;
 }
 
 /** The scheduled first raid (PLAN-PHASE11): once it is due, a bordering rival that raids at all (picked by its rate) sets out. */

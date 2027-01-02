@@ -14,10 +14,11 @@
 //   rerollBounty(state, world, slotIndex)                 the Reroll button
 //   bountyText(contract, world, state), bountyProgress(state, world, contract), rerollInfo(state)   for the board
 import { BOUNTIES } from '../config/bounties.js';
+import { ECONOMY } from '../config/meta.js';
 import { hash32 } from '../core/rng.js';
 import { PLAYER_FACTION } from './state.js';
 import { defaultBounties } from './bountiesState.js';
-import { incomePerSec } from './economy.js';
+import { bounty } from './economy.js';
 import { attackableFrontier, attackBlocker, difficulty } from './progression.js';
 import { borderingRivals } from './frontier.js';
 import { isScoutedOrFree } from './intel.js';
@@ -204,13 +205,16 @@ export function contractsAt(state, world, regionId, label) {
   });
 }
 
-/** The gold a contract pays now: the realm's income x its minutes x 60 (rounded). */
+/**
+ * The gold a contract pays now (rounded): its minutes of income, and everything that makes a conquest pay more makes it pay more (Plunder, perks, stars, Deeds;
+ * PLAN-PHASE25 25D). Until then it went by the income alone, and beside a late realm's bounties a contract was a twentieth of one: nobody had a reason to look at the board.
+ */
 function goldFor(state, world, contract) {
   const k = BOUNTIES.kinds[contract.kind];
   let minutes = k.minutes;
   if (k.perN) minutes *= contract.goal;
   if (contract.kind === 'prosper' && k.levelMinutes) minutes = k.levelMinutes[contract.params.level] ?? minutes;
-  return Math.round(incomePerSec(state, world) * minutes * 60);
+  return Math.round(bounty(state, world) * (minutes * 60) / ECONOMY.bountySeconds);
 }
 
 function price(state, world, contract) {

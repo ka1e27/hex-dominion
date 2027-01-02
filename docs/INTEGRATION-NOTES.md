@@ -1402,7 +1402,7 @@ tutorial steps already seen; from the second dynasty on everything every contine
   (`dealWaiting`, "Another Boon awaits") once nothing is pending. `offerSeen` (the draft opens, the toast is posted, a reload) ends the mark;
 - `app/eventsLoop.js`: the first world event's clock holds once its grace is over; `app/frontierLoop.js`: `tickFrontier(..., { holdVendettas })` (new pure
   option; `holdRaids` exists too but is not used) keeps the first Vendetta from setting out. The FIRST RAID is exempt (lead decision: core gameplay): it comes
-  on its own grace (FRONTIER.graceSec 20 active min, minRegions 4) and only restarts the clock;
+  on its own grace (`raidGraceSec`: 20 active min, 10 from the second dynasty on; minRegions 4) and only restarts the clock;
 - the first Boon's "A Boon awaits" toast is never shown over a battle: released there, it waits for the map;
 - never waiting, but introducing: the Renown laurel (`scenes/world.js` HUD), a Relic claim, a raid's or Vendetta's announcement, an event offer.
 Under `?dev=1` with `window.__HD_TEST_NO_PACING` (set by `tools/check.mjs`, `tools/hints.mjs` and the gallery tools, whose flows stage systems in seconds) the gap is 0,

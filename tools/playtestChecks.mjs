@@ -356,6 +356,23 @@ export async function playtestChecks({ launch, BASE, ok, sleep, allErrors, shots
       await w.page.eval(() => window.__hd.grantGold(5000));
       await sleep(1200);
       ok(!(await w.page.eval(council)).dot, '21B: and it does not light up again for the next income');
+      // PLAN-PHASE25 25D: after an absence "Buy all" is there from 10 upgrades on, by either way into the council; for the gold of an ordinary visit it is not
+      const goldFor = (n) => w.page.eval(async (want) => {
+        const { levelsWithin, UPGRADES } = await import(new URL('game/meta/upgrades.js', document.baseURI).href);
+        const s = window.__hd.state; let g = 10; do { g *= 1.02; } while (levelsWithin({ ...s, gold: g }, Object.keys(UPGRADES)) < want); s.gold = g; return want;
+      }, n);
+      const seenAll = async () => (await w.page.eval(all)).row;
+      for (const way of ['.welcome-council', '.welcome-collect']) {
+        await w.page.eval(() => window.__hd.away(1));
+        await w.waitFor(() => !window.__hd.services.ui.welcome.el.hidden, 3000);
+        await goldFor(20);
+        await w.clickSel(way);
+        if (way === '.welcome-collect') { await sleep(1500); await goldFor(20); await w.clickSel('.hud-council'); }
+        ok(await w.waitFor(() => !document.querySelector('.council').hidden, 4000) && /^Your gold buys up to (19|2\d) upgrades, the cheapest first\.$/.test(await seenAll()), `25D: after an hour away, by ${way}: "${await seenAll()}"`);
+        await w.clickSel('.council-close'); await w.waitFor(() => document.querySelector('.council').hidden, 3000); await sleep(500);
+      }
+      await goldFor(20);
+      ok(await w.clickSel('.hud-council') && await w.waitFor(() => !document.querySelector('.council').hidden, 3000) && (await seenAll()) === '', '25D: with as much gold at the next visit each purchase is a choice');
     } catch (err) {
       ok(false, `welcome: unexpected error: ${err && err.message}`);
     } finally {

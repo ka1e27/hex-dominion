@@ -24,6 +24,7 @@ export const FRONTIER = Object.freeze({
   regionCooldownSec: 15 * MIN, // a region is left alone this long after a raid on it (counted from its arrival)
   // Grace: no raids in the first `graceSec` active seconds of a realm or dynasty, nor before the player holds `minRegions`.
   graceSec: 20 * MIN,
+  graceSecLater: 10 * MIN,     // from the second dynasty on: who has held a border before needs no lesson, and 20 of a dynasty's 45 to 50 minutes were without one (PLAN-PHASE25 25D)
   minRegions: 4,
   // PLAN-PHASE11: the first raid of a realm (and of each dynasty) is SCHEDULED, not rolled: it sets out at a seeded point this many active
   // seconds after the grace ends (the first check out of grace), so with its telegraph it arrives 2-5 minutes after the grace. The random

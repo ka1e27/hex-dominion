@@ -152,7 +152,7 @@ export const CODEX_TOPICS = [
       ['Against worse odds', Object.entries(ECONOMY.oddsBounty).map(([label, x]) => `${label} ×${x}`).join(' · ')]] },
   { id: 'council', group: 'realm', title: 'The War Council', icon: 'castle', seen: (s) => later(s) || seenHint(s, 'M1') || Object.keys(o(s.upgrades)).length > 1,
     lines: ['The War Council sells upgrades for gold: stronger armies, a bigger War Camp, powers and a deeper treasury.', 'The card marked Best value, in the Army or Powers tab, raises your army power the most for its price.',
-      `Buy Max puts all your gold into one card. Opened with gold for ${BUY_ALL.from} upgrades or more, the War Council also offers Buy all: the cheapest upgrades first, from every tab.`,
+      `Buy Max puts all your gold into one card. Opened with gold for ${BUY_ALL.from} upgrades or more, or for ${BUY_ALL.fromAway} after an absence, the War Council also offers Buy all: the cheapest upgrades first, from every tab.`,
       'When something you buy or choose makes a frontier region easier, its label shows a green ▲ for a while: a War Council level, a Work, a General trained or healed, a mercenary hired, a Legacy or a Boon.'],
     numbers: [] },
   { id: 'prosperity', group: 'realm', title: 'Prosperity and Festivals', icon: 'wheat', seen: (s) => later(s) || anyLevel(s.prosperity) || owned(s) > 2,

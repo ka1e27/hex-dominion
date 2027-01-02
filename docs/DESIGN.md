@@ -385,7 +385,7 @@ Three tabs, each item shows level, current → next effect, and cost (exponentia
 - **Powers:** unlock Firestorm / Bulwark / Forced March / Levy, then level each (bigger
   effect, shorter cooldown). Rally levels here too.
 - **Best value** marks the card that raises the army's power the most for its price, and the power is what real fights say each thing is worth (§5.3). **Buy Max** puts all the gold into one card. **Buy all** spends it on the cheapest
-  upgrades of all three tabs; it is offered only when the council is opened with 50 or more of them in reach, as after an absence (PLAN-PHASE21 21E): at an ordinary visit each purchase is a choice.
+  upgrades of all three tabs; it is offered only when the council is opened with 50 or more of them in reach (PLAN-PHASE21 21E), or with 10 or more while the gold of an absence is unspent (PLAN-PHASE25 25D): at an ordinary visit each purchase is a choice.
 
 **What a purchase made easier is marked.** When something the player buys or chooses lowers a frontier region's label (Hard to Fair), a green ▲ stands beside it: a level here, a Work, a General
 trained or healed, a mercenary hired, a Legacy, a Boon. A notice names it once the panel closes (all of the visit's purchases in one; a region that has come to offer its surrender first), and the marks stay for 20 s from then. A General's skill moves no label: the card credits its commander by level.
@@ -445,14 +445,15 @@ A challenge's little continent says nothing. Before, the end of an hour's conque
 
 **Pacing philosophy:** waits stay short (no wait over about 40 min between conquests), and
 length comes from the dynasty loop, not from walls. The first continent is a fast hook of
-about 1 h of play. The next dynasties run somewhat longer (1.2 h each: tougher enemies, garrisons ×2.1 in the second and ×1.25 more in each after it), with
-stars and open surrenders making their early regions fast. (Medians of 8 worlds at a person's pace, December 2026:
-`node tools/campaign.mjs --policy=human --seeds=1,2,3,4,5,6,7,8 --dynasties=3`; the longest wait was 23 minutes.)
+about 45 minutes of play without a break, the next dynasties take about 50 each (tougher enemies, garrisons ×2.1 in the second and ×1.25 more in each after it), with
+stars and open surrenders making their early regions fast. Who never buys Plunder needs 1 h and 1.1 to 1.3 h. (Medians of 8 worlds and five dynasties at a person's pace, January 2027:
+`node tools/campaign.mjs --policy=human --seeds=1,2,3,4,5,6,7,8 --dynasties=5`, `--plunder=off`; the longest wait with Plunder was 17 minutes.)
+Played as most people play it, a few minutes now and then, a dynasty is 7 or 8 visits and about 44 minutes (`--visits`, PLAN-PHASE25 25D).
 
 Each star: about +3% income and +3% bounty (one clear effect; the numbers are in config).
 Stars earned = 3 + the dynasty level just completed.
 
-**What each dynasty brings** (PLAN-PHASE23 23H; no continent before the end should be "the same again, bigger"):
+**What each dynasty brings** (PLAN-PHASE23 23H; no continent before the end should be "the same again, bigger"). The card of a won continent and the Realm panel name it before the founding, where it is certain (PLAN-PHASE25 25D):
 - Dynasty 2: a new rival, the Ashen Host.
 - Dynasty 3: the first archipelago, with the Sea Kings. It comes for certain; after it one founding in three is one.
 - From Dynasty 5: the founding offers the **Crown of Ages**, the last continent and the end of the tale (docs/PLAN-PHASE13.md). It is a choice, and it stays open.
@@ -903,7 +904,7 @@ supersedes the earlier "conquered regions are permanent" and "one currency" rule
 - **A band that cannot come** (PLAN-PHASE22 22F): while a battle holds the region, or the only land the band could come from, it waits at the border and says so. If you take
   that land, it turns back, the notice says why, and nothing it stood for is used up. (Taking the way in is an answer to a raid, and to a Vendetta.)
 - **Grace:**
-  - none during the tutorial or the first 20 min of a realm or dynasty
+  - none during the tutorial or the first 20 min of a realm; 10 min in every later dynasty (PLAN-PHASE25 25D: who has held a border before needs no lesson, and the calm was nearly half of a dynasty)
   - none before you hold 4 regions
 - **The defense battle** is fought in YOUR region:
   - **Defending:** your settlements with their militia garrisons (§10.4) and your
@@ -1166,7 +1167,7 @@ commit, and revealed in full by Scouting.
 | **Siege** | a **Gate** site stands before the keep; the keep can't be assaulted until the Gate falls. The Gate is a wall: it holds with its own garrison and is never reinforced from the keep. **All rival capitals have Siege** (this also gives capital fights a second phase, from the backlog) |
 | **Raid** | 3 Shrine sites appear, always three (PLAN-PHASE20 20B); take and hold all 3 at once for 10 s to win, or take the keep as usual |
 
-**World events** (opt-in; about every 15 min of active play; at most one pending; never in the tutorial, and never during a battle: an open offer waits there with its time standing still, one that falls due comes once the map is back, PLAN-PHASE23 23E):
+**World events** (opt-in; about every 15 min of active play, the first after 25 min in a realm's first continent and after 12 in a later dynasty; at most one pending; never in the tutorial, and never during a battle: an open offer waits there with its time standing still, one that falls due comes once the map is back, PLAN-PHASE23 23E):
 - **Merchant:** a caravan offers one deal for 90 s, e.g. a free fortification level in a region of your choice for gold, or gold for Renown.
 - **Plague:** a rival faction's regions are −20% strength for 10 min. A window to strike, shown on their regions with a sickly tint.
 - **Duel:** a rival leader challenges you: a short no-powers battle against their champion's war band in a contested region, for +3 Renown (more with the Duellist deed; the offer and the card show what a win pays), or no shame in declining.
@@ -1189,7 +1190,7 @@ Full spec and contract: `docs/PLAN-PHASE4.md`. Tuned values below supersede the 
 
 The Phase 4 problem: there was no goal between "this battle" and "this continent". It adds:
 - **Bounty Board:** 3 seeded contracts (13 kinds; only ones you can currently complete are drawn, under the dynasty's Edict and Challenges too, and never two of the same kind). It lives in the Regions panel, because the phone HUD is full; "Regions" shows a dot when it opens and when a new contract comes, until somebody has looked. A challenge has no board.
-  - Rewards: gold scaled to income, plus Renown or General XP on harder contracts.
+  - Rewards: gold, 0.7 to 2.4 conquest bounties (Plunder, perks, stars and Deeds count for it as they do for a conquest; PLAN-PHASE25 25D), plus Renown or General XP on harder contracts.
   - Reroll: free every 20 active minutes, otherwise 1 Renown.
   - A contract that can no longer be done in this dynasty makes room for another by itself, never while a battle is fought (PLAN-PHASE24 24J).
   - A region whose conquest would fulfil a contract that names a kind of region wears a gold dot on its map label, a line on its card with the pay, and a sign in the Regions list (24J); none where only mountains lead there.

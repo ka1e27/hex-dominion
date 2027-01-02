@@ -154,11 +154,11 @@ test('Ascension consumers: the raid grace, Lean Fortunes, Long Memories, enemy s
   assert.equal(winDrafts(region, 'Fair', true), false);
   assert.equal(winDrafts(region, 'Hard', true), true);
   const { s } = d6State();
-  s.frontier.activeSec = 11 * 60;
+  s.frontier.activeSec = 6 * 60;
   assert.equal(inGrace(s), true);
   s.ascension = 2;
   s.generals.crowned = { v: 1, year: 1, dynasty: 7, t: 0, times: 1 };
-  assert.equal(inGrace(s), false, 'half the 20-minute grace');
+  assert.equal(inGrace(s), false, 'half the 10-minute grace of a later dynasty');
   s.ascension = 6;
   s.grudges = undefined;
   const g = addGrudge(s, 2, 76, 0);

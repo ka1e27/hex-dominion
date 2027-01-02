@@ -7,7 +7,7 @@
 //   events.devOffer(kind)         // dev / checks: offer an event now
 import { FEATURES as FLAGS } from './features.js';
 import { EVENTS } from '../config/events.js';
-import { tickEvents, pendingEvent, acceptEvent, declineEvent, merchantFortPrice, duelRunFor, ensureWorldEvents } from '../meta/events.js';
+import { tickEvents, pendingEvent, acceptEvent, declineEvent, merchantFortPrice, duelRunFor, ensureWorldEvents, eventGraceSec } from '../meta/events.js';
 import { MAX_BATTLES } from './battles.js';
 import { playerBattleStats } from '../meta/progression.js';
 import { nearestFreeGeneral } from '../meta/generals.js';
@@ -333,7 +333,7 @@ export function createEventsLoop({ getState, getWorld, manager, ui, services, is
     const world = getWorld();
     // Phase 10A: the FIRST world event is a new system: once its grace has run, its clock holds until the pacer gives it its turn (app/pacer.js)
     const pacer = services.pacer;
-    if (pacer && !pacer.known('events') && !pacer.ready('events') && !pendingEvent(state) && ensureWorldEvents(state).activeSec + Math.max(0, dtSec || 0) >= EVENTS.graceSec) return; // (this tick may cross the grace)
+    if (pacer && !pacer.known('events') && !pacer.ready('events') && !pendingEvent(state) && ensureWorldEvents(state).activeSec + Math.max(0, dtSec || 0) >= eventGraceSec(state.dynasty?.level)) return; // (this tick may cross the grace)
     const hold = inBattle();
     const { offered, expired } = tickEvents(state, world, Date.now(), dtSec, { hold });
     if (expired) {

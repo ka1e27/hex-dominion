@@ -70,5 +70,8 @@ export const levelsInReach = (state, world, where) => (frontier(state, world).le
 /** Whether the Welcome-back card leads on to the War Council, `buys` levels being in reach (PLAN-PHASE24 24H). */
 export const leadsToCouncil = (state, buys) => paysGold(state) && buys >= WELCOME_COUNCIL.from;
 
-/** Whether the War Council, opened now, offers to buy all of it with one press (21E). Not where no gold is paid: there nothing is for sale. */
-export const offersBuyAll = (state, world, where) => paysGold(state) && levelsInReach(state, world, where) >= BUY_ALL.from;
+/**
+ * Whether the War Council, opened now, offers to buy all of it with one press (21E). Not where no gold is paid: there nothing is for sale.
+ * `away`: the gold of an absence is still unspent (PLAN-PHASE25 25D): then from fewer levels.
+ */
+export const offersBuyAll = (state, world, { away = false, ...where } = {}) => paysGold(state) && levelsInReach(state, world, where) >= (away ? BUY_ALL.fromAway : BUY_ALL.from);

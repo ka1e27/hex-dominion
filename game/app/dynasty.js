@@ -14,10 +14,13 @@ import { CHALLENGES } from '../config/edicts.js';
 import { DYNASTY } from '../config/meta.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { crownTotals } from '../meta/crowns.js';
-import { archipelagoNext } from '../meta/progression.js';
+import { archipelagoNext, firstVoyageNext } from '../meta/progression.js';
 import { shortNumber, formatDurationWords } from '../ui/format.js';
-import { ascensionLevel, ascensionLegacyMult } from '../meta/ascension.js';
+import { ascensionLevel, ascensionLegacyMult, isCrowned } from '../meta/ascension.js';
 import { SEA } from '../config/sea.js';
+import { RIVALS } from '../config/ashen.js';
+import { CROWN } from '../config/crown.js';
+import { comingLine } from './continent.js';
 
 /**
  * PLAN-PHASE12 §12A: the ceremony's line for a founding onto an archipelago ("The House of X sets sail…"). The island count is only known once the
@@ -99,11 +102,17 @@ export function createDynasty({ getState, getWorld, ui, services }) {
     return r ? r.name : 'the Realm';
   }
 
+  /** What is new about the next continent, in one sentence (app/continent.js comingLine): on that card and in the Realm panel. */
+  function coming() {
+    const state = getState();
+    return comingLine({ next: state.dynasty.level + 1, newcomer: RIVALS.newcomerDynasty, voyage: firstVoyageNext(state), crownFrom: CROWN.fromDynasty, crowned: isCrowned(state) });
+  }
+
   /** What the card after the last conquest says (app/continent.js): whose continent it is, what is left of it, and what a founding now brings. */
   function wholeFacts() {
     const state = getState();
     const lairs = getWorld().regions.filter((r) => r.type === 'dragon' && state.owner[r.id] !== PLAYER_FACTION).map((r) => r.name);
-    return { house: houseName(), lairs, stars: DYNASTY.starBase + state.dynasty.level, legacy: legacyPointsForFounding(state) };
+    return { house: houseName(), lairs, stars: DYNASTY.starBase + state.dynasty.level, legacy: legacyPointsForFounding(state), coming: coming() };
   }
 
   /** The founding ceremony's pages for a founding onto `nextSeed`. */
@@ -190,5 +199,5 @@ export function createDynasty({ getState, getWorld, ui, services }) {
   /** Dev: add Legacy points. */
   function devGrant(n = 10) { const l = ensureLegacy(getState()); l.points += Math.max(0, n | 0); return legacyInfo(getState()); }
 
-  return { devGrant, legacyView, realmData, ceremonyData, wholeFacts, houseName, buy, ui: uiMods, beginSession, endSession, get session() { return session; } };
+  return { devGrant, legacyView, realmData, ceremonyData, wholeFacts, coming, houseName, buy, ui: uiMods, beginSession, endSession, get session() { return session; } };
 }

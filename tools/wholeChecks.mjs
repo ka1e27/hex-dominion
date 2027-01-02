@@ -13,6 +13,8 @@ const PAGES = [
   { name: 'challenge', width: 390, height: 844, mobile: true },
 ];
 
+const NEXT = 'A new rival holds part of it: the Ashen Host, whose fallen rise again.'; // (the second dynasty)
+
 /** In the page: everything but one region is the player's, and an army that region yields to. */
 const STAGE = async () => {
   const hd = window.__hd;
@@ -116,6 +118,8 @@ export async function wholeChecks({ launch, BASE, ok, sleep, allErrors }) {
       ok(view1.w <= view1.W + 2 && view1.h <= view1.H + 2, tag(`the whole continent is in view (${Math.round(view1.w)} x ${Math.round(view1.h)} of ${view1.W} x ${view1.H})`));
       const facts = await q(async () => { const { legacyPointsForFounding } = await import(new URL('game/meta/legacy.js', document.baseURI).href); const { DYNASTY } = await import(new URL('game/config/meta.js', document.baseURI).href); const s = window.__hd.state; const lair = window.__hd.world.regions.find((r) => r.type === 'dragon' && s.owner[r.id] !== 0); return { stars: DYNASTY.starBase + s.dynasty.level, legacy: legacyPointsForFounding(s), lair: lair ? lair.name : null }; });
       ok(card.words.includes(`${facts.stars} more stars`) && card.words.includes(`${facts.legacy} Legacy point`) && (!facts.lair || card.words.includes(`the Dragon of ${facts.lair}`)), tag(`what it promises is what founding gives ("${card.words}")`));
+      ok(card.words.includes(`to spend. ${NEXT}`), tag(`and it says what is new on the next continent ("${NEXT}")`)); // (PLAN-PHASE25 25D)
+      if (process.env.WHOLE_SHOTS) await t.page.screenshot(`${process.env.WHOLE_SHOTS}/whole-${name}.png`);
       ok(card.buttons.join() === 'Stay a while,Watch your conquest,Found a Dynasty', tag(`its buttons: ${card.buttons.join(', ')}`));
       const box = await q(() => { const p = document.querySelector('.is-continent .modal-panel'); const r = p.getBoundingClientRect(); const cut = [...p.querySelectorAll('button, p, h2')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.left < -0.5 || b.right > innerWidth + 0.5 || e.scrollWidth > e.clientWidth + 1); }).map((e) => e.textContent); return { top: r.top, bottom: innerHeight - r.bottom, cut }; });
       ok(box.top >= 0 && box.bottom >= 0 && !box.cut.length, tag(`it is whole on the screen (${Math.round(box.top)} px above, ${Math.round(box.bottom)} px below${box.cut.length ? `, cut: ${box.cut.join(' | ')}` : ''})`));
@@ -166,6 +170,9 @@ export async function wholeChecks({ launch, BASE, ok, sleep, allErrors }) {
       // found
       await t.clickSel('.hud-realm');
       await sleep(900);
+      const told = await q(() => document.querySelector('.dynasty-desc').textContent);
+      ok(told.includes(`with tougher enemies. ${NEXT} Each star: `), tag(`the Realm panel says it beside the button too ("${told}")`));
+      if (process.env.WHOLE_SHOTS) await t.page.screenshot(`${process.env.WHOLE_SHOTS}/realm-${name}.png`);
       ok(await t.clickText('button', 'Found a Dynasty') && await t.waitFor(() => !document.querySelector('.ceremony').hidden, 4000), tag('Realm > Found a Dynasty opens the ceremony'));
     } catch (e) {
       ok(false, tag(`unexpected error: ${e && e.stack}`));

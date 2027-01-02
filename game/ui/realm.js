@@ -25,7 +25,7 @@ const STAT_ROWS = [
 /**
  * @typedef {Object} RealmData
  * @property {import('../meta/state.js').GameStats} stats
- * @property {{ level: number, stars: number, starText?: string }} dynasty  `starText`: what one star adds, e.g. "+20% income, ..."
+ * @property {{ level: number, stars: number, starText?: string, coming?: string }} dynasty  `coming`: what is new about the next continent (app/continent.js comingLine); `starText`: what one star adds, e.g. "+20% income, ..."
  * @property {boolean} canFoundDynasty
  * @property {{ earned: number, possible: number }} [crowns]  this dynasty's crowns, e.g. 38 / 78
  * @property {import('./deedsPanel.js').DeedCell[]} [deeds]  Phase 4: the Deeds grid
@@ -153,7 +153,7 @@ export function createRealm({ onFoundDynasty, onSaveMap, onWatch, onClose, onBuy
     if (data.dynasty) {
       dynastyLevelEl.textContent = `Dynasty ${toRoman(data.dynasty.level)}`;
       dynastyStarsEl.lastChild.textContent = shortNumber(data.dynasty.stars);
-      dynastyDescEl.textContent = data.dynasty.starText ? `${DYNASTY_INTRO} Each star: ${data.dynasty.starText}.` : DYNASTY_INTRO;
+      dynastyDescEl.textContent = [DYNASTY_INTRO, data.dynasty.coming, data.dynasty.starText && `Each star: ${data.dynasty.starText}.`].filter(Boolean).join(' ');
     }
     if (data.boons !== undefined) {
       const list = Array.isArray(data.boons) ? data.boons : [];

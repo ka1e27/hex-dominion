@@ -162,7 +162,7 @@ export function resetRegions(state, world, now) {
     state.conqueredAt[world.startRegion] = now - PROSPERITY.thresholdsMs[startLevel - 1] / em.prosperityRateMult;
   }
   state.boons = defaultBoons();
-  state.worldEvents = defaultWorldEvents();
+  state.worldEvents = defaultWorldEvents(state.dynasty?.level);
   // Phase 4 (PLAN-PHASE4): the Bounty Board, the Conquest Streak, the rivals' Grudges and the Trophies belong to this continent
   state.bounties = defaultBounties();
   state.streak = defaultStreak();

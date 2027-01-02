@@ -13,7 +13,7 @@ export const ASCENSION = Object.freeze({
   ladder: Object.freeze([
     // 1. PLAN 13C: every enemy garrison +10% (the card shows it: it rides on the troop multiplier)
     Object.freeze({ level: 1, name: 'Hardened Garrisons', icon: 'shield', mods: Object.freeze({ enemyGarrisonMult: 1.1 }), text: 'Enemy garrisons +{pct:enemyGarrisonMult}' }),
-    // 2. the raid grace (FRONTIER.graceSec, 20 active minutes) halved: the frontier wakes at 10 minutes
+    // 2. the raid grace (meta/frontier.js raidGraceSec: 10 active minutes from the second dynasty on, PLAN-PHASE25 25D) halved: the frontier wakes at 5
     Object.freeze({ level: 2, name: 'Restless Borders', icon: 'warband', mods: Object.freeze({ raidGraceMult: 0.5 }), text: 'Raids begin after half the grace' }),
     // 3. every Gate's garrison +25% (Siege regions and every capital; on the card)
     Object.freeze({ level: 3, name: 'Iron Gates', icon: 'gate', mods: Object.freeze({ gateTroopMult: 1.25 }), text: 'Gates +{pct:gateTroopMult} garrison' }),
