@@ -137,3 +137,6 @@ Checked by `balance.calibration`, `balance.labels` and `balance.raids` (the last
 beyond the cap by less than one tick's bleeding, and the checker did not see that; it does now.
 
 Two checks of the gate were wrong, not the game: `rivals` measured the coach's full-screen layer instead of its bubble, and `phase13` went to the title in the middle of a realm, which no player can.
+
+**A colour.** "Deadly" in the Regions list had 4.1 : 1 contrast over snow (WCAG AA wants 4.5). `.diff-deadly` mixes 62 % instead of 72 % of the red
+(`regioncard.css`, and the plain colour in `nomix.css` for browsers without `color-mix`).
