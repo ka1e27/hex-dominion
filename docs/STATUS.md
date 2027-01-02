@@ -1218,3 +1218,8 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     haystacks, hedges and orchards belong to them (26F), and trees look like trees (26G).
   - **What the new maps' gate found** (26I): in a Vendetta the rival leader now really marches (he stood in his camp in more than half of them, also in the live game); a hint names a region that can be seen; a phone's region card fits without scrolling in 33 cases of 52, not 12.
   - **Complete 2027-01-02, 3509f3a (code), not deployed** (`main` is Phase 23, dc262d5). Checks in docs/PLAN-PHASE26.md, "Checked at the end". Phases 24 and 25 are in it.
+
+## Round nineteen (Phase 27), begun 2027-01-02: what two critics found (docs/PLAN-PHASE27.md), branch claude/phase27
+- The user: "Keep working until I tell you to stop". On top of Phase 26; the live game is not touched.
+  - Where the whole continent is on the screen the map shows only what can be attacked, with its odds (27A). Contracts change their kind (27B), "Stuck?" comes again (27C), the crowns line names what to do next (27D).
+  - **Lead a smaller army** (27E): who comes back after hours and outmatches every region may make a Fair fight of one, paid as one. The card's odds hold for it (80 % won, 81 % said).

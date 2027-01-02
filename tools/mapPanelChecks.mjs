@@ -28,6 +28,7 @@
 //               explained again on the map (18M)
 //   calloff 18. an attack left before anybody marched, on a phone: it is asked about in those words and costs nothing, a region in Unrest goes on as it was; once a squad has
 //               marched the same button is a retreat, and a defeat. A region lost says why, and advises a General only where none led (PLAN-PHASE23 23E)
+//   smaller 19. "Lead a smaller army" on a phone: the switch, the card that follows it, the battle it begins, and the whole army after a defeat (PLAN-PHASE27 27E)
 import { makeOpen } from './robustChecks.mjs';
 import { INTEL } from '../game/config/intel.js';
 
@@ -763,6 +764,68 @@ async function defeat(open, BASE, ok, sleep, allErrors) {
   }
 }
 
+/** "Lead a smaller army" (PLAN-PHASE27 27E), played on a phone: the switch, the card that follows it, the battle it begins, the defeat card, and the whole army then. */
+async function smaller(open, BASE, ok, sleep, allErrors) {
+  const t = await begin(open, `${BASE}/index.html?dev=1&seed=31`, { width: 390, height: 844, mobile: true }, sleep);
+  const p = t.page;
+  const say = (s) => `panels smaller: ${s}`;
+  const card = () => p.eval(() => {
+    const el = document.querySelector('.region-card'), b = el.querySelector('.matchup-smaller');
+    return { on: b.getClientRects().length ? b.getAttribute('aria-pressed') : null, high: Math.round(b.getBoundingClientRect().height), chip: el.querySelector('.matchup-chip').textContent, sub: b.querySelector('.matchup-smaller-sub').textContent,
+      win: el.querySelector('.matchup-win').textContent, bounty: (el.innerText.match(/Bounty ([\d.]+[KMB]?) gold/) || [])[1], quick: !!el.querySelector('.region-card-quick')?.getClientRects().length };
+  });
+  try {
+    ok(await t.enter(), say('the game starts'));
+    const ids = await p.eval(async (base) => {
+      const hd = window.__hd, s = hd.state;
+      Object.assign(s.settings, { hints: false, leaderVoices: false });
+      hd.conquerRegions(6);
+      Object.assign(s.stats, { battlesWon: 5, yielded: 2, yieldedAtWin: 5 });
+      Object.assign(s.upgrades, { recruitment: 22, steel: 22, armour: 20, muster: 16, logistics: 8, rally: 8, firestorm: 8 });
+      const { frontier, smallerArmy, attackable } = await import(`${base}/game/meta/progression.js`);
+      const can = frontier(s, hd.world).filter((i) => attackable(s, hd.world, i));
+      return { yes: can.find((i) => smallerArmy(s, hd.world, i)), no: can.find((i) => !smallerArmy(s, hd.world, i)) };
+    }, BASE);
+    await sleep(1500);
+    await p.eval((i) => window.__hd.selectRegion(i), ids.no);
+    await sleep(500);
+    ok((await card()).on === null, say('a region that is no such easy prey has no switch'));
+    await p.eval((i) => window.__hd.selectRegion(i), ids.yes);
+    await sleep(500);
+    const off = await card();
+    ok(off.on === 'false' && off.chip === 'Easy' && /bounty doubled/.test(off.sub) && off.high >= 44, say(`the switch says what it brings: ${JSON.stringify(off)}`));
+    await t.clickSel('.matchup-smaller');
+    await sleep(400);
+    const on = await card();
+    ok(on.on === 'true' && on.chip === 'Fair' && /Fair odds: bounty doubled/.test(on.win) && on.bounty !== off.bounty && !on.quick, say(`switched on the card tells that fight: ${JSON.stringify(on)}`));
+    await p.eval((i) => window.__hd.selectRegion(i), ids.no);
+    await sleep(300);
+    await p.eval((i) => window.__hd.selectRegion(i), ids.yes);
+    await sleep(500);
+    ok((await card()).on === 'false', say('another card looked at: it is off again'));
+    await t.clickSel('.matchup-smaller');
+    await sleep(400);
+    await t.clickSel('.region-card-action');
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 20000), say('Attack begins it'));
+    const run = () => p.eval(() => { const r = window.__hd.state.battles[0]; return { share: r.share ?? null, label: r.labelAtAttack, camp: Math.round(r.battle.player.campTroops) }; });
+    const small = await run();
+    ok(small.share > 0 && small.share < 1 && small.label === 'Fair', say(`with a part of the army: ${JSON.stringify(small)}`));
+    await p.eval(() => window.__hd.loseBattle());
+    await t.waitFor(() => !!document.querySelector('.results-card')?.getClientRects().length, 8000);
+    await sleep(900);
+    const lost = await p.eval(() => document.querySelector('.results-card').innerText.replace(/\s+/g, ' '));
+    ok(/With your whole army: almost certain/.test(lost), say(`lost, the card says what all of them could do: "${lost}"`));
+    await t.clickSel('.results-action', 'Whole army');
+    await t.waitFor(() => window.__hd.battlePhase === 'live' && window.__hd.state.battles.length === 1, 10000);
+    await sleep(500);
+    const all = await run();
+    ok(all.share === null && all.label === 'Easy' && all.camp > small.camp, say(`and brings them: ${JSON.stringify(all)}`));
+  } finally {
+    allErrors.push(...t.unexpected());
+    await p.close();
+  }
+}
+
 async function calloff(open, BASE, ok, sleep, allErrors) {
   const t = await begin(open, `${BASE}/index.html?dev=1&seed=7`, { width: 390, height: 844, mobile: true }, sleep);
   const p = t.page;
@@ -1077,6 +1140,6 @@ export async function mapPanelChecks({ launch, BASE, ok, sleep, allErrors }) {
   const only = process.env.PANELS_ONLY ? process.env.PANELS_ONLY.split(',') : null;
   const wanted = (parts) => parts.filter((part) => !only || only.includes(part.name)).map((part) => part(open, BASE, ok, sleep, allErrors));
   await Promise.all(wanted([desktop, realm, phone]));
-  await Promise.all(wanted([defeat, hints, calloff]));
+  await Promise.all(wanted([defeat, hints, calloff, smaller]));
   await Promise.all(wanted([lessons]));
 }

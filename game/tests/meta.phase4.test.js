@@ -791,6 +791,8 @@ test('save: a Vendetta run and a marching Vendetta keep their flag; an attack ke
   assert.equal(attackRun().labelAtAttack, 'Hard');
   assert.equal(attackRun({ armyAtAttack: 87.5 }).armyAtAttack, 87.5, 'and its Army Power (PLAN-PHASE18 18D)');
   assert.deepEqual(Object.keys(attackRun({ powerAtAttack: 2417 })).filter((k) => /AtAttack/.test(k)), ['labelAtAttack'], 'not the one of the version before, which stood on another scale: a defeat would be remembered by it');
+  assert.equal(attackRun({ share: 0.3 }).share, 0.3, 'and how much of the army it was led with (PLAN-PHASE27 27E)');
+  for (const junk of [undefined, null, 0, 1, -0.3, 2, '0.3', NaN]) assert.equal('share' in attackRun({ share: junk }), false, String(junk));
   for (const junk of [undefined, null, 0, -4, '87', NaN]) assert.equal('armyAtAttack' in attackRun({ armyAtAttack: junk }), false, String(junk));
 });
 

@@ -2,7 +2,7 @@
 // prestige (DESIGN §3.3, §4.6, §5.3, §5.4; ARCHITECTURE §5, §6). Pure: no
 // DOM, no Date.now, no Math.random, no storage globals.
 
-import { PLAYER_BASE, DYNASTY, ECONOMY, DIFFICULTY, PEAKS } from '../config/meta.js';
+import { PLAYER_BASE, DYNASTY, ECONOMY, DIFFICULTY, PEAKS, SMALLER_ARMY } from '../config/meta.js';
 import { ENEMY_SCALING, BATTLE, SITE_TYPES, STRIKE_BACK } from '../config/battle.js';
 import { RIVAL_MOVES } from '../config/rivalMoves.js';
 import { PLAYER_FACTION, resetRegions } from './state.js';
@@ -135,15 +135,41 @@ function targetFaction(state, world, regionId) {
   return owner;
 }
 
+/** The realm with `share` of its army's levels (PLAN-PHASE27 27E), for playerBattleStats, enemyBattleStats and difficulty: a power that is known stays known. The realm itself is not touched. */
+export function withShare(state, share) {
+  if (!(share > 0 && share < 1)) return state;
+  const upgrades = { ...state.upgrades };
+  for (const id of SMALLER_ARMY.levels) if (upgrades[id] > 0) upgrades[id] = Math.max(1, Math.round(upgrades[id] * share));
+  return { ...state, upgrades };
+}
+
+/**
+ * "Lead a smaller army" (PLAN-PHASE27 27E): what an attack on a region far outmatched would be with as much of the army as makes a Fair fight of it, or null where
+ * that is not to be had: the region is no Easy one or yields, a win would pay no more (one of the player's own, a challenge), the Fallen hold it, or even a handful would win easily.
+ * @returns {{ share: number, difficulty: object }|null}
+ */
+export function smallerArmy(state, world, regionId, opts = {}, full = difficulty(state, world, regionId, opts)) {
+  if (state.challenge || full.surrender || full.label !== 'Easy' || full.ratio < SMALLER_ARMY.from || SMALLER_ARMY.never.includes(world.factions[state.owner[regionId]]?.personality) || oddsBounty(state, regionId, 'Fair') <= 1) return null;
+  const at = (n) => { const share = SMALLER_ARMY.step ** n; return { share, difficulty: difficulty(withShare(state, share), world, regionId, opts) }; };
+  let lo = 0, hi = SMALLER_ARMY.steps, best = at(hi);
+  if (best.difficulty.label !== 'Fair' && best.difficulty.ratio > SMALLER_ARMY.ratio) return null;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1, x = at(mid);
+    if (x.difficulty.ratio <= SMALLER_ARMY.ratio) { hi = mid; best = x; } else lo = mid;
+  }
+  return best.difficulty.label === 'Fair' ? best : null;
+}
+
 const LABELS = ['Easy', 'Fair', 'Hard', 'Deadly'];
 /**
  * Another commander for a running battle (generals.js assign). An attack that is easier with them pays as such: the bounty and the Boon go by the odds it was begun at, and one
  * begun under the Captain and handed to the General it was easy for paid double. Nothing that was bought meanwhile counts, only the change of hands. MUTATES the run.
  */
 export function sendCommander(run, generalId, state, world) {
-  const rank = () => LABELS.indexOf(difficulty(state, world, run.regionId, { commander: run.commander }).label);
+  const army = withShare(state, run.share); // the part of it that is here
+  const rank = () => LABELS.indexOf(difficulty(army, world, run.regionId, { commander: run.commander }).label);
   const before = run.kind === 'attack' && run.labelAtAttack ? rank() : null;
-  assign(run, generalId, state, world, playerBattleStats);
+  assign(run, generalId, army, world, playerBattleStats);
   if (before == null) return;
   const now = rank();
   if (now < before && now < LABELS.indexOf(run.labelAtAttack)) run.labelAtAttack = LABELS[now];

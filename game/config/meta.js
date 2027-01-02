@@ -108,6 +108,16 @@ export const PEAKS = Object.freeze({
   gather: Object.freeze({ above: 3, aboveFreeFolk: 9, most: 4 }),
 });
 
+// "Lead a smaller army" (PLAN-PHASE27 27E): where the army is at least `from` times as strong as an Easy region, the player may leave most of it at home. Its levels then
+// count for the largest share (of `steps` shares, each `step` times the one before) that brings the region down to `ratio` to 1: a Fair fight, won 80 times in 100 and
+// said to be 81 (327 fights in 16 worlds and four dynasties), three to five minutes long instead of one, paid as every Fair win is. After hours away no other fight is in doubt.
+// All levels alike: with the marching, the powers or the growth left whole the odds were false (55 won of 83 said), or no region could be brought down at all.
+// Not against `never`: the dead of a long fight rise against a small army (60 won of 77 said).
+export const SMALLER_ARMY = Object.freeze({
+  from: 4, ratio: 1.5, step: 0.96, steps: 96, never: Object.freeze(['undying']),
+  levels: Object.freeze(['recruitment', 'steel', 'armour', 'muster', 'logistics', 'rally', 'firestorm', 'bulwark', 'march', 'levy']),
+});
+
 export const PLAYER_BASE = Object.freeze({
   atk: 1, def: 1, growth: 1, speed: 1,
   campTroops: 30, garrisonShare: 0.0185, capBonus: 0, cooldownMult: 1, // DESIGN 0.35: a thin share keeps border garrisons from out-weighing the camp (BATTLE.playerGarrisonFloor gives each at least 4)

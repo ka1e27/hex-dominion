@@ -488,6 +488,7 @@ function boot() {
       onFestival: (id) => worldScene.onFestival(id),
       onMuster: (id) => worldScene.onMuster(id),
       onQuick: (id) => worldScene.onQuickConquest(id),
+      onSmaller: (id) => worldScene.onSmaller(id),
       onThreat: (id) => {
         const run = services.battles.list().find((r) => r.regionId === id);
         if (run) { switchToBattle(run.id); return; }

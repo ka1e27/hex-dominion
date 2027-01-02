@@ -122,6 +122,7 @@ export function createBattleManager({ getState, getWorld, services = {} }) {
     };
     if (spec.labelAtAttack) run.labelAtAttack = spec.labelAtAttack;
     if (spec.armyAtAttack > 0) run.armyAtAttack = spec.armyAtAttack; // the card's Army Power: what a defeat is remembered by (meta/intel.js rememberDefeat)
+    if (spec.share > 0 && spec.share < 1) run.share = spec.share; // led with a part of the army (PLAN-PHASE27 27E): who is sent in to command it finds no more of it
     if (run.kind === 'defense') {
       run.fromRegionId = spec.fromRegionId ?? null;
       run.attackerFaction = spec.attackerFaction ?? null;

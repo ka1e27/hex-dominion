@@ -13,3 +13,6 @@ export function winLine({ label, mult, boon = false, rare = false }) {
   if (!odds) return boon ? `A win brings ${rare ? gift : 'a Boon'}` : '';
   return boon ? `${odds}, ${gift}` : odds;
 }
+
+/** The card's switch "Lead a smaller army" (PLAN-PHASE27 27E): what it would bring, or what it does now. `win`: winLine at the smaller army's odds. */
+export const smallerLine = (on, win) => (on ? 'Most of your army stays at home' : win);

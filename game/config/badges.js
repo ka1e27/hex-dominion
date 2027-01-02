@@ -9,6 +9,7 @@ export const BADGES = Object.freeze({
   padShare: 0.85,     // round the number, of the height
   gapPx: 1,           // between two badges that had to be parted
   shiftPerHex: 0.5,   // how far one may leave its place for that, in hexes: it still stands at its settlement
+  shiftShared: 1,     // ... and where two stand on one tile (a War Camp on a village of yours: one battle in 40; PLAN-PHASE27 27F)
   edgePx: 3,          // from the screen's edge: the outermost settlements stand a few pixels from it on a phone held upright
   wordGapPx: 3,       // between a badge and what is said beside it ("holds", "Gate")
 });

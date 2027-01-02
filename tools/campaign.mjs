@@ -122,7 +122,7 @@ import { hash32 } from '../game/core/rng.js';
 import { createGame } from '../game/meta/state.js';
 import { tickIncome, incomePerSec, regionIncome, offlineEarnings } from '../game/meta/economy.js';
 import {
-  playerBattleStats, enemyBattleStats, frontier, attackableFrontier, enemyDepth, difficulty, conquer, perkTotals, foundDynasty, isPeak, countSurrender,
+  playerBattleStats, enemyBattleStats, frontier, attackableFrontier, enemyDepth, difficulty, conquer, perkTotals, foundDynasty, isPeak, countSurrender, smallerArmy, withShare,
 } from '../game/meta/progression.js';
 import { updateProsperity, nextProsperityChangeAt } from '../game/meta/prosperity.js';
 import {
@@ -378,6 +378,7 @@ function buyingPass(state, world, conquestCount, flags, goldSpent) {
 // --- The Living Frontier in the campaign (see the header) ---------------------------------------------------------------
 let raidCtx = null; // { state, mode: 'idle'|'playing', log } while a campaign with raids runs
 let genCtx = null;  // { busy: generalId|null, noSpend, log } while a campaign with Generals runs
+let smallerCtx = null; // { left, n } while a campaign leads smaller armies (--smaller)
 let quickCtx = null; // { n, won } while a campaign that may Quick-Conquer runs
 let unrestCtx = null; // the state whose Unrest ticks along the clock (PLAN-PHASE11b), unless --unrest=off
 const unrestLog = { started: 0 };
@@ -738,7 +739,11 @@ function rankTargets(candidates, state, world) {
 function attemptConquest(state, world, regionId, wallSecRef, battleDurations, forceBattle = false) {
   if (unrestCtx === state) calmUnrest(state, regionId); // attacking ends the wait (PLAN-PHASE11b)
   const general = pickCommander(state, world, regionId, 'attack', wallSecRef.sec * 1000);
-  const diffAtAttack = difficulty(state, world, regionId, general ? { commander: general } : {}); // the card credits its commander
+  let diffAtAttack = difficulty(state, world, regionId, general ? { commander: general } : {}); // the card credits its commander
+  // --smaller=visit|always (PLAN-PHASE27 27E): leads a smaller army where the card offers it (the first such fight of a visit, or every one)
+  const less = smallerCtx && smallerCtx.left > 0 && !forceBattle && !smallerCtx.lost.has(`${state.dynasty.level}:${regionId}`) ? smallerArmy(state, world, regionId, general ? { commander: general } : {}, diffAtAttack) : null;
+  if (less) { smallerCtx.left -= 1; smallerCtx.n += 1; diffAtAttack = less.difficulty; }
+  const army = less ? withShare(state, less.share) : state;
   const region = world.regions[regionId];
 
   if (diffAtAttack.surrender && !forceBattle) {
@@ -757,7 +762,7 @@ function attemptConquest(state, world, regionId, wallSecRef, battleDurations, fo
 
   // Quick Conquest (PLAN-PHASE5 §5D; --quick=off to fight every Easy region by hand): an Easy region is auto-resolved once the node is
   // owned. It takes QUICK_SEC of the player's time (the overlay); a loss counts like any lost attack.
-  if (!forceBattle && quickCtx && Quick.canQuickConquer(state, world, regionId, { commander: general ? general.id : null }).ok) {
+  if (!forceBattle && !less && quickCtx && Quick.canQuickConquer(state, world, regionId, { commander: general ? general.id : null }).ok) {
     const job = Quick.createQuickConquest(state, world, regionId, { commander: general ? general.id : null, nowMs: wallSecRef.sec * 1000 });
     while (!Quick.stepQuickConquest(job, 4000).done);
     advanceClock(state, world, wallSecRef, QUICK_SEC);
@@ -771,8 +776,8 @@ function attemptConquest(state, world, regionId, wallSecRef, battleDurations, fo
     return { won: false, surrendered: false, quick: true, battleSec: QUICK_SEC, diffAtAttack, region, timedOut: job.battle.result === 'retreat' };
   }
 
-  const player = playerBattleStats(state, world, regionId, general ? { commander: general } : {});
-  const enemy = enemyBattleStats(world, state, regionId);
+  const player = playerBattleStats(army, world, regionId, general ? { commander: general } : {});
+  const enemy = enemyBattleStats(world, army, regionId);
   let arena;
   try {
     arena = buildArena(world, state.owner, regionId, player, enemy, Frontier.attackArenaOpts(state, world, regionId));
@@ -842,6 +847,7 @@ function attemptConquest(state, world, regionId, wallSecRef, battleDurations, fo
       personality: enemy.personality,
     };
   }
+  if (less) smallerCtx.lost.add(`${state.dynasty.level}:${regionId}`); // the next time with the whole army
   onStreakBroken(state, timedOut ? 'retreat' : 'lost'); // a lost attack (or a retreat) ends the Conquest Streak (PLAN-PHASE4 §4B)
   boonsAfterBattle(state, world, battle, timedOut ? 'retreat' : 'lose');
   bountyBattle(state, world, attackRun, battle, tracker, wallSecRef.sec * 1000);
@@ -1206,6 +1212,7 @@ export function runHumanHour(seed, flags = {}, carry = null) {
   quickCtx = flags.quick === 'off' ? null : { n: 0, won: 0 };
   boonCtx = flags.boons === 'off' ? null : { recent: [], picks: [], plunder: 0, goldLost: 0, champEye: 0 };
   humanCtx = flags.patience !== 'strict';
+  smallerCtx = flags.smaller ? { left: Infinity, n: 0, lost: new Set() } : null;
   const segs = []; // { a, b, ok }: ok = an Easy or Fair fight was there to take (or being fought)
   const attacks = [];
   const blocked = new Map(); // region id -> when its arena could not be built (a busy border; whole continents look again HUMAN.retrySec later)
@@ -1935,7 +1942,8 @@ function runVisits(seed, flags, carry, clock) {
     wall.sec += hours * 3600;
     prosper(state, world, now());
     const from = { raids: raidLog.defenses.length, events: eventCount(raidLog), contracts: bountyCtx.log.completed, contractGold: bountyCtx.log.gold, earned: state.stats.goldEarned, sec: wall.sec };
-    const row = { dynasty: state.dynasty.level, hours, regions: world.regions.length, owned: state.owner.filter((o) => o === PLAYER_FACTION).length, lostAway: absence.lost.length, presses: 0, reach: levelsInReach(state, world), fights: [], map: null };
+    smallerCtx = !flags.smaller ? null : { left: flags.smaller === 'always' ? Infinity : 1, n: 0, lost: smallerCtx ? smallerCtx.lost : new Set() };
+    const row = { boons: 0, dynasty: state.dynasty.level, hours, regions: world.regions.length, owned: state.owner.filter((o) => o === PLAYER_FACTION).length, lostAway: absence.lost.length, presses: 0, reach: levelsInReach(state, world), fights: [], map: null };
     bountyEnsure(state, world);
     spend(VISIT.readSec);
     let shopAt = shop(row), idle = 0;
@@ -1948,14 +1956,16 @@ function runVisits(seed, flags, carry, clock) {
       const at = wall.sec, word = wordOf(pick), region = world.regions[pick.regionId], income = incomePerSec(state, world);
       const res = attemptConquest(state, world, pick.regionId, wall, durations, state.stats.battlesWon === 0);
       if (res.unattackable) { blocked.add(pick.regionId); continue; }
-      row.fights.push({ kind: res.surrendered ? 'S' : res.quick ? 'Q' : 'B', word, ratio: pick.diff.ratio, won: res.won, sec: wall.sec - at, peak: isPeak(region), paidSec: res.won ? res.bounty / income : 0 });
+      row.fights.push({ kind: res.surrendered ? 'S' : res.quick ? 'Q' : 'B', word: res.surrendered ? word : res.diffAtAttack.label[0], ratio: res.diffAtAttack.ratio, won: res.won, sec: wall.sec - at, peak: isPeak(region), paidSec: res.won ? res.bounty / income : 0 });
       if (!res.won) lost.set(pick.regionId, { ratio: pick.diff.ratio, at: wall.sec });
       spend(res.surrendered || res.quick ? VISIT.yieldSec : VISIT.afterSec);
       if (wall.sec - shopAt > VISIT.againSec && wall.sec < from.sec + VISIT.sec) shopAt = shop(row);
     }
     Object.assign(row, { sec: wall.sec - from.sec, raids: raidLog.defenses.length - from.raids, events: eventCount(raidLog) - from.events, contracts: bountyCtx.log.completed - from.contracts, contractGold: bountyCtx.log.gold - from.contractGold, earned: state.stats.goldEarned - from.earned });
+    row.boons = state.boons2 ? state.boons2.owned.length : 0;
     rows.push(row);
   }
+  smallerCtx = null;
   const stallReason = wholeNow() ? null : `not whole after ${rows.length} visits`;
   raidCtx = null; genCtx = null; bountyCtx = null; quickCtx = null; boonCtx = null; humanCtx = false; unrestCtx = null;
   const out = { seed, rows, stallReason };

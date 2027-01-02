@@ -49,6 +49,7 @@ const fortIcon = (type, size = 20) => uiIcon(FORT_ICONS[type] || 'shield', size)
  * @property {{ surrender: number, battle: number, boon?: boolean } | null} [fightFor]  a region that yields but may be fought for more: the crowns either way pays, and whether a battle brings a Boon
  * @property {string} [chanceText]  frontier: the chance of winning in words ("about 3 in 4"), said under the bar
  * @property {string} [gathered]    frontier: a peak that has gathered against a great army: the line that says how many times its troops (app/chanceWords.js gatheredLine); '' for none
+ * @property {{ on: boolean, text: string } | null} [smaller]  frontier: the attack may be led with a part of the army (app/winCopy.js smallerLine)
  * @property {string} [waits]       frontier: it would surrender, but waits to see a battle won: the line that says so (app/chanceWords.js waitsLine); '' for none
  * @property {string} [beatYou]     frontier: a region that beat you: the line with the odds of the same attack again (app/chanceWords.js beatYouLine); '' for none
  * @property {number} [parSec]        par time behind the Swift crown (frontier and owned regions)
@@ -77,7 +78,7 @@ function setIcon(holder, name, size) {
  *   onDemolishWork?: (id: number, slot: number) => void }} [callbacks]
  */
 export function createRegionCard({
-  onAttack, onSurrender, onScout, onSabotage, onBuildWork, onUpgradeWork, onDemolishWork, onBuildFort, onUpgradeFort, onDemolishFort, onThreat, onCommander, onFestival, onMuster, onQuick, crownTexts,
+  onAttack, onSurrender, onScout, onSabotage, onBuildWork, onUpgradeWork, onDemolishWork, onBuildFort, onUpgradeFort, onDemolishFort, onThreat, onCommander, onFestival, onMuster, onQuick, onSmaller, crownTexts,
 } = {}) {
   let currentId = null;
   let lastSig = '';
@@ -267,6 +268,11 @@ export function createRegionCard({
   const winText = h('span', {}, '');
   const [winBoonIcon, winOddsIcon] = ['boonCard', 'sword'].map((name) => h('span.matchup-win-icon', {}, icon(name, 16)));
   const winEl = h('p.matchup-win', {}, winBoonIcon, winOddsIcon, winText);
+  // ... and a region far outmatched may be fought with a part of the army, for what a Fair win brings (PLAN-PHASE27 27E)
+  const smallerText = h('span.matchup-smaller-sub', {}, '');
+  const smallerBtn = h('button.matchup-smaller', { type: 'button', 'aria-pressed': 'false', onClick: () => onSmaller?.(currentId) },
+    h('span.matchup-smaller-box', { 'aria-hidden': 'true' }), h('span.matchup-smaller-words', {}, h('strong', {}, 'Lead a smaller army'), smallerText));
+  smallerBtn.hidden = true;
   const enemyLabel = h('span.matchup-enemy-label', {}, 'Strength ', enemyNum);
   const matchupEl = h('div.region-card-matchup', {},
     h('div.matchup-chip-row', {}, diffChip),
@@ -276,6 +282,7 @@ export function createRegionCard({
     waitsEl,
     winEl,
     beatYouEl,
+    smallerBtn,
     h('div.matchup-labels', {}, h('span.matchup-you-label', {}, 'Power ', youNum), enemyLabel),
   );
 
@@ -469,6 +476,12 @@ export function createRegionCard({
     waitsEl.hidden = !data.waits;
     setText(beatYouEl, data.beatYou || '');
     beatYouEl.hidden = !data.beatYou;
+    smallerBtn.hidden = !data.smaller;
+    if (data.smaller) {
+      const pressed = String(!!data.smaller.on);
+      if (smallerBtn.getAttribute('aria-pressed') !== pressed) smallerBtn.setAttribute('aria-pressed', pressed);
+      setText(smallerText, data.smaller.text);
+    }
     setText(youNum, shortNumber(d.power));
     setText(enemyNum, shortNumber(d.strength));
 
@@ -553,6 +566,8 @@ export function createRegionCard({
     festivalButton: () => (festivalBtn.hidden ? null : festivalBtn),
     /** The Quick Conquest button (tutorial and checks), or null while hidden. */
     quickButton: () => (quickBtn.hidden ? null : quickBtn),
+    /** The switch "Lead a smaller army" (checks), or null while hidden. */
+    smallerButton: () => (smallerBtn.hidden ? null : smallerBtn),
     /** The commander picker of the frontier card. */
     commanderSelect: () => (commanderEl.hidden ? null : commanderSelect),
     /** The Fortifications panel of the owned card (same API as `works`). */

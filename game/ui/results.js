@@ -32,6 +32,7 @@ const DEFAULT_TIPS = [
  * @property {string} [tip]     shown on defeat/retreat; a default is used if omitted
  * @property {string} [idle]    occupied: why it was lost; defeat/retreat: the powers that were ready and never used, in a line of its own; '' or omitted: not said
  * @property {string} [again]   defeat/retreat: the odds of the same attack again, in words ("about 1 in 4"); '' or omitted: not said
+ * @property {string} [whole]   defeat/retreat of a smaller army: the odds with all of it, which Retry then brings (PLAN-PHASE27 27E)
  * @property {boolean} [final]  defeat/retreat: that loss ended the challenge: no Retry
  * @property {{ victory: boolean, swift: boolean, unbroken: boolean }} [crowns]  victory only: the crowns just earned
  * @property {number} [parSec]         par time behind the Swift crown
@@ -113,9 +114,10 @@ export function createResults({ onContinue, onRetry, onBackToMap, onCrown, crown
     if (tip) bodyEl.appendChild(h('p.results-tip', {}, icon('scroll', 16), h('span', {}, tip)));
     if (data.idle) bodyEl.appendChild(h('p.results-tip.results-idle', {}, icon('flame', 16), h('span', {}, data.idle)));
     if (data.again) bodyEl.appendChild(h('p.results-again', {}, `Chance to win the same way again: ${data.again}`)); // PLAN-PHASE18 18D
+    if (data.whole) bodyEl.appendChild(h('p.results-again', {}, `With your whole army: ${data.whole}`)); // PLAN-PHASE27 27E
     footEl.appendChild(h('div.results-actions', {},
       h(`button.btn.${data.final ? 'btn-primary' : 'btn-secondary'}.results-action`, { onClick: () => onBackToMap?.() }, icon('map', 16), 'Back to Map'),
-      data.final ? null : h('button.btn.btn-primary.results-action', { onClick: () => onRetry?.() }, icon('sword', 16), 'Retry'),
+      data.final ? null : h('button.btn.btn-primary.results-action', { onClick: () => onRetry?.() }, icon('sword', 16), data.whole ? 'Whole army' : 'Retry'),
     ));
   }
 

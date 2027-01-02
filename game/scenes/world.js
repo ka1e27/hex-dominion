@@ -5,7 +5,7 @@
 import { elevOffset } from '../render/tiles.js';
 import { ACCENTS, factionColor, factionColorLight } from '../render/palette.js';
 import {
-  frontier, revealed, difficulty, labelWord, conquer, countSurrender, canFoundDynasty, attackable, attackBlocker, conquestBounty, oddsBounty, crownsPayable
+  frontier, revealed, difficulty, labelWord, conquer, countSurrender, canFoundDynasty, attackable, attackBlocker, conquestBounty, oddsBounty, crownsPayable, smallerArmy
 } from '../meta/progression.js';
 import { incomePerSec, bounty, paysGold } from '../meta/economy.js';
 import {
@@ -43,7 +43,7 @@ import { pressing, isDoublePress } from '../ui/press.js';
 import { textScale, uiEdges } from '../ui/screen.js';
 import { saveTapestry } from './worldImage.js';
 import { CROWN_BONUS_PCT, crownChoice } from '../app/crownCopy.js';
-import { winLine } from '../app/winCopy.js';
+import { winLine, smallerLine } from '../app/winCopy.js';
 import { winBringsBoon, winBringsRare } from '../meta/boons.js';
 import { createWholeWatch, endedByBattle, wholeLines } from '../app/continent.js';
 import { showContinentCard } from '../ui/continentCard.js';
@@ -333,7 +333,10 @@ export function createWorldScene(services) {
     }
     const battleRunning = underAttack(regionId);
     const commander = commanderFor(regionId);
-    const d = readDifficulty(regionId);
+    const whole = readDifficulty(regionId);
+    const less = pays && !battleRunning ? smallerArmy(state, world, regionId, { commander }, whole) : null; // "Lead a smaller army" (PLAN-PHASE27 27E)
+    const isLess = !!less && smallerAt === regionId;
+    const d = isLess ? less.difficulty : whole; // the card tells the fight that Attack would begin
     const blocker = attackBlocker(state, world, regionId);
     const attackBlock = blocker === 'no-passable-border' || blocker === 'unbuildable' ? blocker : null;
     const payable = crownsPayable(state, regionId);
@@ -356,11 +359,12 @@ export function createWorldScene(services) {
       difficulty: d,
       chanceText: chanceWords(d.winChance), // "about 1 in 5" (DESIGN 5.3)
       gathered: gatheredLine(d.gathered), // a peak against a great army (PLAN-PHASE25 25D)
-      waits: waitsLine(d.waits),
+      waits: waitsLine(whole.waits),
+      smaller: less && !attackBlock ? { on: isLess, text: smallerLine(isLess, winBrings(regionId, less.difficulty.label)?.text || '') } : null,
       beatYou: beatYouLine(d.winChance, chanceAgain(state, regionId, d)), // "It beat you. The same way again: about 1 in 6" (PLAN-PHASE18 18D)
       attackBlock, // no arena can be built: the card says why
       fightFor: crownChoice(d.surrender, attackBlock, payable, winBringsBoon(state, world, regionId, d.label)), // it yields, but a battle would earn more crowns, and a Boon where its win brings one (DESIGN 4.8, PLAN-PHASE19 19F, 24F)
-      intel: pays || isScoutedOrFree(state, world, regionId) ? { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(d, sabotaged), offers: pays && !battleRunning && (intelOf(state, regionId).sabotage > 0 || sabotageHelps(d, sabotaged)) } : null,
+      intel: pays || isScoutedOrFree(state, world, regionId) ? { ...intelPanelData(state, world, regionId), chanceThen: chanceThen(whole, sabotaged), offers: pays && !battleRunning && !isLess && (intelOf(state, regionId).sabotage > 0 || sabotageHelps(whole, sabotaged)) } : null,
       parSec: parFor(world, regionId, state),
       crownBonusPct: CROWN_BONUS_PCT,
       battleRunning,
@@ -368,7 +372,7 @@ export function createWorldScene(services) {
       unrest: unrestInfo(state, regionId), // PLAN-PHASE11b: the Unrest line (its text from config/unrest.js)
       commander: commanderData(regionId), // "Commander: [name]" (DESIGN 10.11)
       grudge: services.goals && edictMods(state).raids !== false ? services.goals.grudgeFor(regionId) : null, // the owner's Grudge (PLAN-PHASE4 §4D); none in a Peace of the Crowns
-      quick: services.quick ? services.quick.cardData(regionId, commander) : null, // Quick Conquest (PLAN-PHASE5 §5D)
+      quick: services.quick && !isLess ? services.quick.cardData(regionId, commander) : null, // Quick Conquest (PLAN-PHASE5 §5D)
     };
   }
 
@@ -472,6 +476,12 @@ export function createWorldScene(services) {
     }
     const best = bestFreeGeneral(state, world, regionId, now);
     return best ? best.id : null;
+  }
+  let smallerAt = null; // the region whose card has "Lead a smaller army" switched on: for the card that is open, never longer
+  function onSmaller(regionId) {
+    smallerAt = smallerAt === regionId ? null : regionId;
+    sfx.play('click');
+    refreshRegionCard();
   }
   function onCommander(regionId, id) {
     picks().set(regionId, id || '');
@@ -837,6 +847,7 @@ export function createWorldScene(services) {
   // --- selection ----------------------------------------------------------------
   function setSelected(id) {
     const opens = id !== selectedRegionId || ui.regionCard.dock.hidden;
+    if (opens) smallerAt = null;
     selectedRegionId = id;
     const focusWasInCard = id == null && ui.regionCard.dock.contains(document.activeElement);
     ui.regionCard.dock.hidden = id == null;
@@ -936,7 +947,7 @@ export function createWorldScene(services) {
       ui.toasts.update({ id: 'battles-full', type: 'warning', icon: 'sword', message: `${MAX_BATTLES} battles are already running: finish one first.`, now: true });
       return;
     }
-    goto.battle({ regionId, commander: commanderFor(regionId) }); // the card's commander (DESIGN 10.11)
+    goto.battle({ regionId, commander: commanderFor(regionId), smaller: smallerAt === regionId }); // the card's commander (DESIGN 10.11)
   }
 
   function onSurrender(regionId) {
@@ -2382,6 +2393,7 @@ export function createWorldScene(services) {
     onAttack,
     onSurrender,
     onQuickConquest,
+    onSmaller,
     onScout,
     onSabotage,
     onBuildWork,

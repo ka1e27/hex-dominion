@@ -266,3 +266,28 @@ test('"Buy all" stands on every tab, says how much the gold buys, and is refused
   council.update({ buyAll: null });
   assert.equal(row(), null);
 });
+
+test('"Lead a smaller army": a switch on the card that says what it brings and whether it is on, and the defeat card that then offers the whole army (PLAN-PHASE27 27E)', () => {
+  const pressed = [];
+  const card = ui.createRegionCard({ onSmaller: (id) => pressed.push(id) });
+  card.update(frontier);
+  assert.equal(card.smallerButton(), null, 'no such offer');
+  card.update({ ...frontier, smaller: { on: false, text: 'Fair odds: bounty doubled' } });
+  const button = card.smallerButton();
+  assert.match(words(button), /Lead a smaller army Fair odds: bounty doubled/);
+  assert.equal(button.getAttribute('aria-pressed'), 'false');
+  button.click();
+  assert.deepEqual(pressed, [frontier.id]);
+  card.update({ ...frontier, smaller: { on: true, text: 'Most of your army stays at home' } });
+  assert.equal(card.smallerButton().getAttribute('aria-pressed'), 'true');
+  assert.match(words(card.smallerButton()), /stays at home/);
+  card.update(frontier);
+  assert.equal(card.smallerButton(), null);
+
+  const results = ui.createResults();
+  results.update({ regionName: 'Westburg', durationSec: 80, result: 'defeat', tip: 'Take the fort first.', whole: 'almost certain' });
+  assert.match(words(results.el), /With your whole army: almost certain .*Whole army/);
+  results.update({ regionName: 'Westburg', durationSec: 80, result: 'defeat', tip: 'Take the fort first.', whole: '' });
+  assert.match(words(results.el), /Retry/);
+  assert.doesNotMatch(words(results.el), /hole army/);
+});

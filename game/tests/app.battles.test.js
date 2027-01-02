@@ -340,9 +340,11 @@ test('an attack that is lost is remembered at its region by the Army Power it be
   const [a, b] = attackableFrontier(state, world);
   state.stats.battlesWon = 1;
   const watched = manager.start({ kind: 'attack', regionId: a, battle: fight(a), armyAtAttack: 87.5 });
-  const alone = manager.start({ kind: 'attack', regionId: b, battle: fight(b), armyAtAttack: 90 });
+  const alone = manager.start({ kind: 'attack', regionId: b, battle: fight(b), armyAtAttack: 90, share: 0.4 });
+  assert.deepEqual([watched.share, alone.share], [undefined, 0.4], 'led with a part of the army (PLAN-PHASE27 27E)');
   const saved = deserialize(serialize(state)).battles;
   assert.deepEqual(saved.map((r) => r.armyAtAttack), [87.5, 90], 'a save keeps it');
+  assert.deepEqual(saved.map((r) => r.share), [undefined, 0.4]);
   manager.focus(watched.id);
   alone.battle.result = 'lose';
   manager.tick(TICK_SEC);

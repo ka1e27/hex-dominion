@@ -147,7 +147,8 @@ export const CODEX_TOPICS = [
   // --- Your realm ---
   { id: 'income', group: 'realm', title: 'Gold and income', icon: 'coin', seen: () => true,
     lines: ['Every region you hold pays gold every second, deeper regions more. Your treasury keeps earning while you are away, up to a cap.',
-      'Conquering a region also pays a one-off bounty. A battle won against worse odds pays more: the odds the region’s card showed when you attacked.'],
+      'Conquering a region also pays a one-off bounty. A battle won against worse odds pays more: the odds the region’s card showed when you attacked.',
+      'Where a region is no match for you any more, its card lets you lead a smaller army: a fair fight, a longer one, and paid as one.'],
     numbers: [['Away cap', `${ECONOMY.offlineCapHours} h, more with Treasury upgrades`], ['Capitals pay', `×${ECONOMY.capitalIncomeMult}`], ['Bounty', `${ECONOMY.bountySeconds} s of your whole realm’s income`],
       ['Against worse odds', Object.entries(ECONOMY.oddsBounty).map(([label, x]) => `${label} ×${x}`).join(' · ')]] },
   { id: 'council', group: 'realm', title: 'The War Council', icon: 'castle', seen: (s) => later(s) || seenHint(s, 'M1') || Object.keys(o(s.upgrades)).length > 1,

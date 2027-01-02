@@ -280,3 +280,13 @@ test('a scouted region that is looked at: its numbers can be read, the ring goes
   const far = { ...label, x: 3, y: 3 };
   assert.deepEqual(drawRegionLabels(recorder(), camera, [far], { garrisons: large }), drawRegionLabels(recorder(), camera, [far]), 'a name with no number near it stays where it is');
 });
+
+test('two numbers on one tile (the War Camp on a village of yours) part further rather than shrink (PLAN-PHASE27 27F)', () => {
+  // world 3, its first battle, on a screen 310 px high: the camp and a village at one place, a hamlet beside them
+  const s = 12.3, sites = [{ x: 348, y: 215, ems: 1.2 }, { x: 348, y: 215, ems: 0.6 }, { x: 337, y: 196, ems: 1.2 }, { x: 326, y: 141, ems: 1.2 }];
+  const { h, at } = layoutBadges(sites, s, 11);
+  assert.ok(h * 0.6 >= 8, `${(h * 0.6).toFixed(1)} px high`);
+  const box = at.map((p, i) => ({ x: sites[i].x + p.dx, y: sites[i].y + p.dy, w: p.w }));
+  for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) assert.ok(Math.abs(box[i].x - box[j].x) >= (box[i].w + box[j].w) / 2 - 0.1 || Math.abs(box[i].y - box[j].y) >= h - 0.1, `${i} over ${j}`);
+  assert.ok(Math.abs(at[3].dx) <= s / 2 && Math.abs(at[2].dx) <= s / 2 + 0.01, 'the others stay as near as ever');
+});

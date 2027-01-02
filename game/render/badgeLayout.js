@@ -15,8 +15,8 @@ export const labelEms = (label) => [...String(label)].reduce((n, c) => n + (c ==
 /** The width of a badge of height `h` round a number of `ems`. */
 export const badgeWidth = (h, ems) => Math.max(h * 1.2, (ems * B.fontShare + B.padShare) * h);
 
-/** Moves the badges that touch apart, each at most `max` px from its place. True when none touches another any more. */
-function part(at, widths, h, max) {
+/** Moves the badges that touch apart, each at most its `p.max` px from its place. True when none touches another any more. */
+function part(at, widths, h) {
   for (let round = 0; round < 24; round++) {
     let touching = false;
     for (let i = 0; i < at.length; i++) {
@@ -34,7 +34,7 @@ function part(at, widths, h, max) {
       }
     }
     if (!touching) return true;
-    for (const p of at) { p.dx = Math.max(-max, Math.min(max, p.dx)); p.dy = Math.max(-max, Math.min(max, p.dy)); }
+    for (const p of at) { p.dx = Math.max(-p.max, Math.min(p.max, p.dx)); p.dy = Math.max(-p.max, Math.min(p.max, p.dy)); }
   }
   return false;
 }
@@ -47,12 +47,13 @@ function part(at, widths, h, max) {
  */
 export function layoutBadges(sites, s, minFont) {
   const natural = badgeHeight(s);
+  const max = sites.map((p) => s * (sites.some((q) => q !== p && Math.abs(q.x - p.x) < 1 && Math.abs(q.y - p.y) < 1) ? B.shiftShared : B.shiftPerHex));
   for (let font = minFont; ; font -= 1) {
     const h = Math.max(natural, font / B.fontShare);
     const down = (h - natural) / 2;
     const widths = sites.map((p) => badgeWidth(h, p.ems));
-    const at = sites.map((p) => ({ x: p.x, y: p.y, dx: 0, dy: 0 }));
-    if (part(at, widths, h, s * B.shiftPerHex) || h <= natural) return { h, at: at.map((p, i) => ({ dx: p.dx, dy: p.dy + down, w: widths[i] })) };
+    const at = sites.map((p, i) => ({ x: p.x, y: p.y, dx: 0, dy: 0, max: max[i] }));
+    if (part(at, widths, h) || h <= natural) return { h, at: at.map((p, i) => ({ dx: p.dx, dy: p.dy + down, w: widths[i] })) };
   }
 }
 

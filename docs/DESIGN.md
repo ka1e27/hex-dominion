@@ -404,6 +404,9 @@ conquer it instantly without a battle. (Makes second dynasties fast in the early
 takes in what the two numbers don't show (the kind of region, its twist, whose it is), so they can stand a little apart from 5 to 1. (The Free Folk's first regions are up to 11 times outmatched before anything is bought, hence their 15.)
 The map, the card and the Regions list then say "Surrenders" instead of the label.
 Where the whole continent is on the screen, the map shows these words alone, without names, and only on regions you can attack (PLAN-PHASE27 27A).
+**Lead a smaller army** (PLAN-PHASE27 27E): where you are at least 4 times as strong as an Easy region that does not surrender, its card has a switch for it. The levels of your army and your powers then count
+for as much as brings the region to 1.5 to 1: a Fair fight, won 4 times in 5 as the card says, three to five minutes long, and paid as every Fair win is (bounty doubled, a Boon). After a defeat the same button brings
+the whole army. Not against the Fallen, in a challenge or on a region of yours that was taken. It is there for who comes back after hours and finds no fight in doubt; who uses it at every chance needs longer for a continent, not less.
 Surrender is never offered before you have won your first battle, so the tutorial battle
 always happens. Nor by a rival's capital, a Bandit Hold or the Dragon's Lair (PLAN-PHASE24 24J): they are the peaks of a continent and have to be beaten.
 One that was yours and was taken from you does surrender.
