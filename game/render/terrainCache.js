@@ -31,6 +31,7 @@ import { lookVersion } from './accessibility.js'; // a colour-vision preset or t
 import { createProsperityPlan, drawProsperityGround, drawProsperityStructures } from './prosperityDecor.js';
 import { createSeaField, seaBackgroundStops } from './seaField.js';
 import { drawSandbar } from './seaMarks.js';
+import { rangePlan } from './mountains.js';
 import { makeCanvas, contextOf, freeCanvas, freeAll, onHandheld, roomLeft, giveWay } from './canvas.js';
 
 const SQ3 = Math.sqrt(3);
@@ -43,7 +44,7 @@ export const BUCKETS = Object.freeze([8, 11, 16, 22, 32, 45, 64, 90]);
 
 // World-unit reach of one tile's drawing beyond its centre (peaks/trees above,
 // skirts below, decor sideways), and of a water splat (radius <= 2.2).
-const LAND_REACH = { left: 1.3, right: 1.3, up: 2.7, down: 1.3 };
+export const LAND_REACH = Object.freeze({ left: 1.5, right: 1.5, up: 2.9, down: 1.3 });
 const WATER_REACH = 2.4;
 
 const SEA_PAD = 8; // world units of sea baked beyond the tile grid (must be >= seaField's lattice pad)
@@ -110,6 +111,8 @@ export function createTerrainCache(world) {
     }
     return out;
   }
+
+  const peaks = rangePlan(world);
 
   function hasFarmSeedNeighbor(tile) {
     for (const [dq, dr] of AX_DIRS) {
@@ -205,7 +208,7 @@ export function createTerrainCache(world) {
         // The tile is the 6th argument: the plots repaint its river and road ribbons on top.
         drawFarmFields(ctx, x, y - elevOffset(t, s), s, t.i + 1, t);
       }
-      drawTileDecor(ctx, t, x, y, s);
+      drawTileDecor(ctx, t, x, y, s, undefined, peaks.get(t.i));
       // Prosperity level I (haystacks, orchards, hedgerows) is ground: it takes the territory tint like terrain.
       const info = plan.info(t.i);
       if (info) drawProsperityGround(ctx, t, x, y, s, levels[t.region] | 0, info);

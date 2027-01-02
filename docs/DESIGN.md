@@ -638,9 +638,11 @@ Everything is drawn procedurally on canvas: no image assets.
   - savanna `#cdb96c`, desert `#e0c07e`, marsh `#6f9a7d`
   - river `#4fa6cc`, road `#c9a66b` (edge `#9c7c4a`)
 - Decorations: forests get 3–5 stylised trees (round deciduous, triangular pines in the
-  cold, palms/cacti in the arid south) with soft contact shadows; hills get two shaded
-  mounds; mountains get 1–2 faceted peaks (lit face / shaded face / snowcap); grassland gets
+  cold, palms/cacti in the arid south) with soft contact shadows; hills get one to three
+  rounded backs that grow out of the ground, lit from the upper left; mountains make **ranges**: here and there a summit (about 2 hex sizes high, one tile in ten, never two side by side, always with mountains behind it, so that it
+  hides no road and no settlement), ridges half as high beside it, and broad foothills without snow, every peak with its own uneven outline; grassland gets
   sparse tufts; tiles next to villages get patchwork farm fields (not in the snow).
+- What stands on a tile (trees, hills, pools, tufts) stands **beside** the road and the river that run through it, never on them: a road through a forest is seen from end to end.
 - Water: depth-shaded, gentle animated wave glints, white foam along coastlines.
 - **Rivers and roads** are one line from end to end: no mark where one tile's piece meets the next. They are seen to go down the small step from a hill to the lowland. A river begins thin and opens out where it reaches
   the water; its water lies over the realm's outline there, and on a southern shore it falls into the sea with a line of foam.

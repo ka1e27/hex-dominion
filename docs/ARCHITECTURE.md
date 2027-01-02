@@ -76,6 +76,7 @@ game/
             canvas.js                   every off-screen canvas: counted, given back at once, one allowance on phones and tablets; notices when the browser lost what was painted
             terrainCache.js             bakes terrain chunks into offscreen canvases, blitted per frame
             tiles.js tiles-decor.js tiles-water.js seaField.js    tile tops/skirts, trees/peaks/tufts, the sea colour field
+            mountains.js clearings.js             which mountain is a summit; where a thing stands beside a tile's road and river
             sprites.js sprites-buildings.js sites.js     settlements and banners, sprite cache + hit testing
             palette.js          every colour and faction tint
             territory.js overlays.js    region tint/borders (baked) and hover/selected/frontier/arena outlines (per frame)

@@ -7,6 +7,9 @@ import {
   TERRAIN_COLORS, SNOWCAP_COLOR, ROCK_GREY, shade, mix, rgba,
 } from './palette.js';
 
+import { drawMountain } from './mountains.js';
+import { clearing } from './clearings.js';
+
 /** @typedef {import('./tiles.js').Tile} Tile */
 
 // elevOffset is duplicated here (tiny, 5 lines) rather than imported from
@@ -179,129 +182,58 @@ function cactus(ctx, x, y, r, rng) {
   }
 }
 
-// One to three shaded mounds, clearly raised: lit upper-left, shaded
-// lower-right, tone pushed darker/rockier than flat hills-green so they
-// read as raised ground rather than a pale puddle. Count, size, offset and
-// a left/right mirror all come from per-tile `rng()` draws (not a fixed
-// lookup table) so a hillside doesn't read as the same wallpaper tile
-// repeated — DESIGN feedback. `opts.maxMounds`/`opts.scale` let the low-zoom
-// LOD case (drawTileDecor) ask for at most one small mound.
+// One to three low hills: each a rounded back that grows out of the ground, lit from the upper left, its right flank in shade. (They were a light half-disc over a dark one, and hung in the air like
+// flying saucers: PLAN-PHASE26 26E.) Count, size, place and lean come from the tile's own dice, so that a hillside is no wallpaper. `opts.maxMounds`/`opts.scale` let the low-zoom LOD case
+// (drawTileDecor) ask for at most one small one; `opts.clear` (clearings.js) keeps them off the road.
 function hillMounds(ctx, cx, cy, s, rng, opts = {}) {
-  const tone = mix(TERRAIN_COLORS.hills, ROCK_GREY, 0.14);
+  const tone = mix(TERRAIN_COLORS.hills, ROCK_GREY, 0.1);
   const scale = opts.scale ?? 1;
   const n = Math.min(opts.maxMounds ?? 3, 1 + Math.floor(rng() * 3));
   const mirror = rng() < 0.5 ? -1 : 1;
+  const mounds = [];
   for (let k = 0; k < n; k++) {
-    const dx = mirror * (rng() - 0.32) * s * 0.72;
-    const dy = (rng() - 0.35) * s * 0.34;
-    const r = s * scale * (0.24 + rng() * 0.26);
-    const x = cx + dx;
-    const y = cy + dy;
-    contactShadow(ctx, x, y + r * 0.58, r * 1.18, r * 0.34, 0.24);
-    ctx.fillStyle = shade(tone, 0.15);
-    ctx.beginPath();
-    ctx.ellipse(x, y, r, r * 0.64, 0, Math.PI, 0, false);
+    const dx = mirror * (rng() - 0.32) * 0.76, dy = (rng() - 0.35) * 0.5;
+    const r = scale * (0.3 + rng() * 0.26);
+    const lean = (rng() - 0.5) * 0.4;
+    const at = opts.clear ? opts.clear(dx, dy, r * 0.62) : [dx, dy];
+    if (at) mounds.push({ x: cx + at[0] * s, y: cy + (at[1] + r * 0.24) * s, r: r * s, lean });
+  }
+  for (const { x, y, r, lean } of mounds.sort((a, b) => a.y - b.y)) {
+    const h = r * 0.72, tx = x + lean * r;
+    contactShadow(ctx, x + r * 0.16, y + r * 0.04, r * 1.2, r * 0.34, 0.2);
+    const back = () => { // from the left foot over the top to the right foot, and along the ground back
+      ctx.beginPath();
+      ctx.moveTo(x - r, y);
+      ctx.bezierCurveTo(x - r * 0.62, y - h * 0.16, tx - r * 0.5, y - h, tx, y - h);
+      ctx.bezierCurveTo(tx + r * 0.5, y - h, x + r * 0.62, y - h * 0.16, x + r, y);
+      ctx.quadraticCurveTo(x, y + r * 0.3, x - r, y);
+    };
+    const g = ctx.createLinearGradient(x - r * 0.5, y - h, x + r * 0.35, y + r * 0.2);
+    g.addColorStop(0, shade(tone, 0.2));
+    g.addColorStop(0.55, shade(tone, 0.02));
+    g.addColorStop(1, shade(tone, -0.16));
+    ctx.fillStyle = g;
+    back();
     ctx.fill();
-    ctx.fillStyle = shade(tone, -0.24);
+    // the flank away from the light, from the top down to the right foot
+    ctx.fillStyle = rgba(shade(tone, -0.3), 0.5);
     ctx.beginPath();
-    ctx.ellipse(x + r * 0.26 * mirror, y, r * 0.74, r * 0.52, 0, 0, Math.PI, false);
+    ctx.moveTo(tx, y - h);
+    ctx.bezierCurveTo(tx + r * 0.5, y - h, x + r * 0.62, y - h * 0.16, x + r, y);
+    ctx.quadraticCurveTo(x + r * 0.6, y + r * 0.12, x + r * 0.34, y + r * 0.13);
+    ctx.quadraticCurveTo(tx + r * 0.34, y - h * 0.45, tx, y - h);
     ctx.fill();
   }
 }
 
-// 1–3 big faceted peaks that overflow the hex upward (up to ~1.4s above the
-// top face) — a mountain RANGE should read at a glance even at s≈13. The
-// tallest peak (or any close to it) gets a snowcap; all peaks sit on a soft
-// radial "talus" glow that feathers into the ground rather than a hard edge,
-// so the range blends into neighbouring tiles instead of reading as a disc.
-const PEAK_LAYOUTS = {
-  1: [[0, 0.05, 1]],
-  2: [[-0.16, -0.04, 1], [0.22, 0.14, 0.68]],
-  3: [[-0.22, -0.02, 0.92], [0.06, -0.14, 1], [0.27, 0.16, 0.6]],
-};
-
-function mountainPeaks(ctx, cx, cy, s, rng) {
-  const rock = mix(TERRAIN_COLORS.mountain, '#8a7458', 0.22);
-  const roll = rng();
-  const n = roll < 0.2 ? 1 : roll < 0.75 ? 2 : 3;
-  const layout = PEAK_LAYOUTS[n];
-  const tallestH = Math.max(...layout.map((p) => p[2]));
-
-  for (const [dxF, dyF, hF] of layout) {
-    const jx = (rng() - 0.5) * 0.07;
-    const jy = (rng() - 0.5) * 0.05;
-    const jh = 0.92 + rng() * 0.16;
-    const h = s * 1.4 * hF * jh;
-    const x = cx + (dxF + jx) * s;
-    const baseY = cy + dyF * s + h * 0.16;
-    const topY = baseY - h;
-    const w = h * 0.56;
-
-    // Soft talus glow: feathers outward so the peak blends into the ground
-    // around it instead of sitting as a hard-edged disc.
-    const talusR = w * 1.7;
-    const talus = ctx.createRadialGradient(x, baseY - h * 0.04, 0, x, baseY - h * 0.04, talusR);
-    talus.addColorStop(0, rgba(shade(rock, -0.08), 0.5));
-    talus.addColorStop(1, rgba(shade(rock, -0.08), 0));
-    ctx.fillStyle = talus;
-    ctx.beginPath();
-    ctx.arc(x, baseY - h * 0.04, talusR, 0, Math.PI * 2);
-    ctx.fill();
-
-    contactShadow(ctx, x, baseY + h * 0.05, w * 1.15, w * 0.4, 0.22);
-
-    // Lit face (upper-left light) then shaded face (right).
-    ctx.fillStyle = shade(rock, 0.15);
-    ctx.beginPath();
-    ctx.moveTo(x, topY);
-    ctx.lineTo(x - w, baseY);
-    ctx.lineTo(x, baseY);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = shade(rock, -0.28);
-    ctx.beginPath();
-    ctx.moveTo(x, topY);
-    ctx.lineTo(x + w, baseY);
-    ctx.lineTo(x, baseY);
-    ctx.closePath();
-    ctx.fill();
-    // Facet seam down the ridge line.
-    ctx.strokeStyle = rgba('#000000', 0.2);
-    ctx.lineWidth = Math.max(1, w * 0.05);
-    ctx.beginPath();
-    ctx.moveTo(x, topY);
-    ctx.lineTo(x, baseY);
-    ctx.stroke();
-
-    // Snowcap on the tallest peak(s) only.
-    if (hF >= tallestH - 0.001 || hF >= 0.85) {
-      const capH = h * 0.3;
-      const capW = w * 0.46;
-      ctx.fillStyle = SNOWCAP_COLOR;
-      ctx.beginPath();
-      ctx.moveTo(x, topY);
-      ctx.lineTo(x - capW, topY + capH);
-      ctx.lineTo(x + capW * 0.7, topY + capH * 0.82);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = rgba('#c9d3da', 0.7);
-      ctx.beginPath();
-      ctx.moveTo(x, topY);
-      ctx.lineTo(x + capW, topY + capH);
-      ctx.lineTo(x + capW * 0.32, topY + capH * 0.52);
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
-}
-
-function grassTufts(ctx, cx, cy, s, rng, tone, count) {
+function grassTufts(ctx, cx, cy, s, rng, tone, count, put) {
   for (let k = 0; k < count; k++) {
     const ang = rng() * Math.PI * 2;
     const dist = rng() * s * 0.55;
-    const x = cx + Math.cos(ang) * dist;
-    const y = cy + Math.sin(ang) * dist * 0.7;
     const h = s * (0.14 + rng() * 0.08);
+    const at = put(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist * 0.7, 0.14);
+    if (!at) continue;
+    const [x, y] = at;
     ctx.strokeStyle = shade(tone, -0.2 - rng() * 0.15);
     ctx.lineWidth = Math.max(1, s * 0.045);
     ctx.lineCap = 'round';
@@ -314,13 +246,14 @@ function grassTufts(ctx, cx, cy, s, rng, tone, count) {
   }
 }
 
-function meadowFlowers(ctx, cx, cy, s, rng, count) {
+function meadowFlowers(ctx, cx, cy, s, rng, count, put) {
   const tones = ['#fff3c4', '#ffe0ee', '#ffffff'];
   for (let k = 0; k < count; k++) {
     const ang = rng() * Math.PI * 2;
     const dist = rng() * s * 0.5;
-    const x = cx + Math.cos(ang) * dist;
-    const y = cy + Math.sin(ang) * dist * 0.7;
+    const at = put(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist * 0.7, 0.05);
+    if (!at) continue;
+    const [x, y] = at;
     ctx.fillStyle = tones[k % tones.length];
     ctx.beginPath();
     ctx.arc(x, y, Math.max(0.8, s * 0.045), 0, Math.PI * 2);
@@ -328,11 +261,7 @@ function meadowFlowers(ctx, cx, cy, s, rng, count) {
   }
 }
 
-function marshDecor(ctx, cx, cy, s, rng) {
-  // Puddle.
-  const px = cx + (rng() - 0.5) * s * 0.5;
-  const py = cy + (rng() - 0.5) * s * 0.4;
-  const pr = s * 0.3;
+function puddle(ctx, px, py, pr, s) {
   ctx.fillStyle = shade(TERRAIN_COLORS.marsh, -0.42);
   ctx.beginPath();
   ctx.ellipse(px, py, pr, pr * 0.55, 0, 0, Math.PI * 2);
@@ -342,13 +271,21 @@ function marshDecor(ctx, cx, cy, s, rng) {
   ctx.beginPath();
   ctx.ellipse(px - pr * 0.15, py - pr * 0.1, pr * 0.5, pr * 0.22, 0.3, 0, Math.PI);
   ctx.stroke();
+}
+
+function marshDecor(ctx, cx, cy, s, rng, put) {
+  // Puddle.
+  const pr = s * 0.3;
+  const pool = put(cx + (rng() - 0.5) * s * 0.5, cy + (rng() - 0.5) * s * 0.4, 0.26);
+  if (pool) puddle(ctx, pool[0], pool[1], pr, s);
   // Reeds.
   const clumps = 3;
   for (let c = 0; c < clumps; c++) {
     const ang = rng() * Math.PI * 2;
     const dist = s * (0.3 + rng() * 0.3);
-    const x = cx + Math.cos(ang) * dist;
-    const y = cy + Math.sin(ang) * dist * 0.7;
+    const at = put(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist * 0.7 - s * 0.12, 0.24); // (their middle: they stand on the ground below it)
+    if (!at) continue;
+    const x = at[0], y = at[1] + s * 0.12;
     for (let b = 0; b < 3; b++) {
       const lean = (rng() - 0.5) * s * 0.22;
       const h = s * (0.32 + rng() * 0.16);
@@ -416,8 +353,9 @@ function beachSpecks(ctx, cx, cy, s, rng, count) {
  * @param {number} cy
  * @param {number} s
  * @param {() => number} [rng]
+ * @param {number} [peaks] what stands on a mountain tile (mountains.js rangePlan)
  */
-export function drawTileDecor(ctx, tile, cx, cy, s, rng) {
+export function drawTileDecor(ctx, tile, cx, cy, s, rng, peaks) {
   const topCy = cy - elevOffset(tile, s);
   const r = rngForTile(tile, 1);
   const roll = rng || r;
@@ -425,6 +363,8 @@ export function drawTileDecor(ctx, tile, cx, cy, s, rng) {
   // only bloom into full detail once tiles are big enough to show it off.
   // Mountains are exempt — a range must read at a glance even at s≈13.
   const lod = s >= 26 ? 2 : s >= 17 ? 1 : 0;
+  const clear = clearing(tile);
+  const put = (x, y, r) => { const at = clear((x - cx) / s, (y - topCy) / s, r); return at && [cx + at[0] * s, topCy + at[1] * s]; }; // the same in pixels; `r` in hex sizes
 
   switch (tile.terrain) {
     case 'forest': {
@@ -432,9 +372,9 @@ export function drawTileDecor(ctx, tile, cx, cy, s, rng) {
       for (let k = 0; k < n; k++) {
         const ang = (k / n) * Math.PI * 2 + roll() * 0.8;
         const dist = roll() * s * 0.52;
-        const x = cx + Math.cos(ang) * dist;
-        const y = topCy + Math.sin(ang) * dist * 0.7 - s * 0.1;
-        treeRound(ctx, x, y, s * (0.36 + roll() * 0.13), roll, TERRAIN_COLORS.forest);
+        const r = 0.36 + roll() * 0.13;
+        const at = put(cx + Math.cos(ang) * dist, topCy + Math.sin(ang) * dist * 0.7 - s * 0.1, r * 0.5);
+        if (at) treeRound(ctx, at[0], at[1], s * r, roll, TERRAIN_COLORS.forest);
       }
       break;
     }
@@ -443,9 +383,9 @@ export function drawTileDecor(ctx, tile, cx, cy, s, rng) {
       for (let k = 0; k < n; k++) {
         const ang = (k / n) * Math.PI * 2 + roll() * 0.8;
         const dist = roll() * s * 0.52;
-        const x = cx + Math.cos(ang) * dist;
-        const y = topCy + Math.sin(ang) * dist * 0.7 - s * 0.05;
-        treePine(ctx, x, y, s * (0.37 + roll() * 0.12), roll, TERRAIN_COLORS.pine);
+        const r = 0.37 + roll() * 0.12;
+        const at = put(cx + Math.cos(ang) * dist, topCy + Math.sin(ang) * dist * 0.7 - s * 0.05, r * 0.5);
+        if (at) treePine(ctx, at[0], at[1], s * r, roll, TERRAIN_COLORS.pine);
       }
       break;
     }
@@ -455,33 +395,33 @@ export function drawTileDecor(ctx, tile, cx, cy, s, rng) {
       // same full mound cluster — a hilly stretch of country should read
       // as gentle high ground, not a repeating pattern.
       if (lod === 0) {
-        if (roll() < 0.5) hillMounds(ctx, cx, topCy, s, roll, { maxMounds: 1, scale: 0.62 });
+        if (roll() < 0.5) hillMounds(ctx, cx, topCy, s, roll, { maxMounds: 1, scale: 0.7, clear });
       } else {
-        hillMounds(ctx, cx, topCy, s, roll);
+        hillMounds(ctx, cx, topCy, s, roll, { clear });
       }
       break;
     case 'mountain':
-      mountainPeaks(ctx, cx, topCy, s, roll);
+      drawMountain(ctx, cx, topCy, s, roll, peaks);
       break;
     case 'grass':
-      if (lod >= 1) grassTufts(ctx, cx, topCy, s, roll, TERRAIN_COLORS.grass, lod === 2 ? 3 : 2);
+      if (lod >= 1) grassTufts(ctx, cx, topCy, s, roll, TERRAIN_COLORS.grass, lod === 2 ? 3 : 2, put);
       break;
     case 'meadow':
       if (lod >= 1) {
-        grassTufts(ctx, cx, topCy, s, roll, TERRAIN_COLORS.meadow, lod === 2 ? 2 : 1);
-        meadowFlowers(ctx, cx, topCy, s, roll, lod === 2 ? 4 : 2);
+        grassTufts(ctx, cx, topCy, s, roll, TERRAIN_COLORS.meadow, lod === 2 ? 2 : 1, put);
+        meadowFlowers(ctx, cx, topCy, s, roll, lod === 2 ? 4 : 2, put);
       }
       break;
     case 'savanna':
-      if (lod >= 1) grassTufts(ctx, cx, topCy, s, roll, '#a89354', 2);
-      if (lod === 2 && roll() > 0.55) treePalm(ctx, cx + (roll() - 0.5) * s * 0.3, topCy + s * 0.15, s * 0.5, roll);
+      if (lod >= 1) grassTufts(ctx, cx, topCy, s, roll, '#a89354', 2, put);
+      if (lod === 2 && roll() > 0.55) { const at = put(cx + (roll() - 0.5) * s * 0.3, topCy - s * 0.1, 0.33); if (at) treePalm(ctx, at[0], at[1] + s * 0.25, s * 0.5, roll); }
       break;
     case 'desert':
       if (lod === 2) duneLines(ctx, cx, topCy, s, roll, TERRAIN_COLORS.desert);
-      if (lod >= 1 && roll() > 0.45) cactus(ctx, cx + (roll() - 0.5) * s * 0.3, topCy + s * 0.2, s * 0.55, roll);
+      if (lod >= 1 && roll() > 0.45) { const at = put(cx + (roll() - 0.5) * s * 0.3, topCy + s * 0.2, 0.3); if (at) cactus(ctx, at[0], at[1], s * 0.55, roll); }
       break;
     case 'marsh':
-      if (lod >= 1) marshDecor(ctx, cx, topCy, s, roll);
+      if (lod >= 1) marshDecor(ctx, cx, topCy, s, roll, put);
       break;
     case 'snow':
       if (lod >= 1) snowDrifts(ctx, cx, topCy, s, roll);

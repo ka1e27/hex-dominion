@@ -35,6 +35,22 @@ Beside it: a village in the snow no longer has wheat fields on the snow round it
 
 Checked by `render.ribbons.test.js` (what is drawn is read back from a recording canvas; 14 rules undone one by one, all noticed) and by pictures of every kind of tile, at five times their size.
 
+## 26D. Mountains that are a range
+In the same pictures: every mountain tile carried the same one to three tents of nearly the same height, and a long range looked like a camp in rows.
+
+**Now** a range has summits, ridges and foothills (`render/mountains.js`). A summit is the tile whose number is the highest among its mountain neighbours, so that none stand side by side and no rows form; it also needs mountains behind it, or it would hide a road or a settlement.
+Every peak has uneven flanks, a broken ridge and a ragged edge of snow. Drawing only, for every realm. Each part of the map is now painted with the land 1.5 tiles beside it (1.3 before), for the broader feet of the summits.
+
+Checked by `render.mountains.test.js` (11 rules undone one by one, all noticed) and by pictures near and far.
+
+## 26E. What stands on a tile stands beside its road
+Trees, hills, pools, reeds, palms and cacti were drawn over the road and the river of their tile: a road through a forest was a row of dashes, and a river vanished under the trees. And a hill was a light half-disc over a dark one, which hung in the air.
+
+**Now** everything that stands on a tile keeps clear of what runs through it (`render/clearings.js`): it moves straight across the lane to the side it is on, by as much as it needs, and is left out where there is no room. A hill is one rounded back from foot to foot, lit from the
+upper left, and grows out of the ground. Drawing only, for every realm. Nothing about the cost of a march changed.
+
+Checked by `render.clearings.test.js` (17 rules undone one by one, all noticed; the first version of this check let pools and palms through) and by pictures of forests, marshes and hills with roads.
+
 ## Who gets it
 Every realm and every dynasty begun from now on. **A realm in play keeps its map**: its save does not hold the map, only the number it grows from, so the older way of making it has to stay (`state.shore`, INTEGRATION-NOTES). Challenges and the Daily keep theirs: their Medals
 were measured on them.

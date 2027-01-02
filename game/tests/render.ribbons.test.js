@@ -3,29 +3,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { drawRiver, drawRiverMouth, drawRoad, elevOffset } from '../render/tiles.js';
-import { createCamera } from '../render/camera.js';
 import { generateWorld } from '../world/generate.js';
-import { createGame } from '../meta/state.js';
+import { recorder, bakedAround } from './baked.helpers.js';
 
 const S = 40;
 const HALF = (Math.sqrt(3) / 2) * S;
 const OUT = [0, -60, -120, 180, 120, 60].map((d) => [Math.cos((d * Math.PI) / 180), Math.sin((d * Math.PI) / 180)]); // as DIRS: E NE NW W SW SE
 
-/** A context that keeps every path: [{ kind: 'stroke'|'fill', color, width, cap, pts: [[op, ...numbers]] }]. */
-function recorder() {
-  const drawn = [];
-  let pts = [];
-  const op = (name) => (...a) => { pts.push([name, ...a]); };
-  const ctx = {
-    drawn, beginPath() { pts = []; },
-    moveTo: op('move'), lineTo: op('line'), bezierCurveTo: op('curve'), quadraticCurveTo: op('quad'), arc: op('arc'), closePath() {},
-    stroke() { drawn.push({ kind: 'stroke', color: ctx.strokeStyle, width: ctx.lineWidth, cap: ctx.lineCap, pts }); },
-    fill() { drawn.push({ kind: 'fill', color: ctx.fillStyle, pts }); },
-    createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }),
-    save() {}, restore() {}, setLineDash() {},
-  };
-  return ctx;
-}
 const draw = (fn, tile, s = S) => { const ctx = recorder(); fn(ctx, tile, 0, 0, s); return ctx.drawn; };
 const numbers = (d) => d.pts.flatMap((p) => { const xy = p.slice(1); const out = []; for (let i = 0; i + 1 < xy.length; i += 2) out.push([xy[i], xy[i + 1]]); return out; });
 const bitsOf = (...ds) => ds.reduce((m, d) => m | (1 << d), 0);
@@ -85,30 +69,6 @@ test('at a step down toward the viewer the ribbon goes on down the side, as far 
     assert.equal(low(2, 5, 10), -Infinity, `${key}: from far away no side is drawn, and no fall`);
   }
 });
-
-/** The parts of the map round (x, y) as the cache bakes them: what each was painted with, in order. */
-async function bakedAround(t, world, x, y) {
-  const baked = [];
-  class Canvas {
-    constructor(w, h) { this.width = w; this.height = h; }
-    getContext() {
-      const ctx = recorder();
-      ctx.createRadialGradient = (x0, y0, r0, x1, y1, r) => ({ addColorStop() {}, at: [x1, y1], r });
-      baked.push(ctx.drawn);
-      const rest = { canvas: this, getImageData: (x0, y0, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), getTransform: () => ({ a: 1 }) };
-      return new Proxy(ctx, { get: (o, k) => (k in o ? o[k] : k in rest ? rest[k] : () => {}) });
-    }
-  }
-  const was = globalThis.OffscreenCanvas;
-  globalThis.OffscreenCanvas = Canvas;
-  t.after(() => { globalThis.OffscreenCanvas = was; });
-  const { createTerrainCache } = await import('../render/terrainCache.js');
-  const camera = createCamera({ minZoom: 1, maxZoom: 100 });
-  camera.resize(600, 600);
-  Object.assign(camera, { zoom: 40, x, y });
-  createTerrainCache(world).draw(new Canvas(600, 600).getContext(), camera, createGame(world.seed, world, 0).owner);
-  return baked;
-}
 
 test("on the map the outline of a realm does not close a river's mouth like a dam: the water is painted over it", async (t) => {
   const world = generateWorld(4, { shore: true });
