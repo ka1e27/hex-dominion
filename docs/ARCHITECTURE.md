@@ -285,7 +285,7 @@ Pure API (all take `now` explicitly where time matters):
 - `frontier(state, world) → regionId[]` (not owned, adjacent to owned);
 - `revealed(state, world) → boolean[]` per region (owned or adjacent to owned);
 - `conquer(state, world, regionId, now) → { bounty, perk }` (applies decapitation);
-- `difficulty(state, world, regionId) → { power, strength, ratio, label, surrender, winChance, mechanic? }`: the card (`cardOdds.js`);
+- `difficulty(state, world, regionId) → { power, strength, ratio, label, surrender, waits?, gathered?, winChance, mechanic? }`: the card (`cardOdds.js`);
   `ratio` is power / strength x what the place is worth, and label, chance and surrender all go by it;
 - `canFoundDynasty(state)`, `foundDynasty(state, newSeed)`;
 - `save.js`: `serialize(state) → string`, `deserialize(string) → GameState` (validates,

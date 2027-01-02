@@ -226,6 +226,30 @@ function isDecapitated(state, world, factionId) {
  * @returns {import('../battle/sim.js').EnemyStats}
  */
 export function enemyBattleStats(world, state, regionId) {
+  const enemy = ownBattleStats(world, state, regionId);
+  const gathered = gatheredMult(world, state, regionId);
+  return gathered > 1 ? { ...enemy, troopMult: enemy.troopMult * gathered, capMult: enemy.capMult * gathered, gathered } : enemy;
+}
+
+/**
+ * A peak of the continent gathers against a great army (PEAKS.gather, PLAN-PHASE25 25D): how many times its troops, garrisons and caps alike, it holds; 1 for every
+ * other region. By the army as the Militia Captain would lead it, so that the numbers on the map stand still while a General is chosen, and by the region as it is
+ * untouched, so that what thins it (Sabotage, Unrest, a Plague, a fallen capital) is not made up for. Not for what was yours, nor on a challenge's continent, whose times are compared.
+ */
+function gatheredMult(world, state, regionId) {
+  const region = world.regions[regionId];
+  if (!isPeak(region) || occupationOf(state, regionId) || Number.isFinite(world.ladderSpan)) return 1;
+  const cfg = PEAKS.gather;
+  const enemy = ownBattleStats(world, state, regionId, { untouched: true });
+  const card = cardOf(enemy.personality);
+  const foe = regionParts(world, region, enemy);
+  const power = armyPower(armyParts(state, world, region, playerBattleStats(state, world, regionId)), foe, card);
+  const ratio = power / (regionStrength(foe, card) / placeOf(state, world, region, enemy, card));
+  return Math.max(1, Math.min(cfg.most, ratio / (enemy.personality === 'passive' ? cfg.aboveFreeFolk : cfg.above)));
+}
+
+/** The region's own numbers, before a peak gathers; `untouched`: as if nothing had thinned or swollen its garrisons. */
+function ownBattleStats(world, state, regionId, { untouched = false } = {}) {
   const region = world.regions[regionId];
   // An occupied region (DESIGN §10.2) is held by its occupier: that faction's personality fights for it, on the region's own rung.
   const occ = occupationOf(state, regionId);
@@ -247,16 +271,18 @@ export function enemyBattleStats(world, state, regionId) {
   let troopMult = ENEMY_SCALING.troopAtDepth1 * Math.pow(ENEMY_SCALING.troopPerTier, depth - 1) * dynastyMult;
   if (faction.personality === 'passive') troopMult *= ENEMY_SCALING.freeFolkTroopMult;
   if (region.isCapital) troopMult *= ENEMY_SCALING.capitalMult;
-  const cutMult = (decapitated ? ENEMY_SCALING.decapitationMult : 1)
+  const cutMult = untouched ? 1 : (decapitated ? ENEMY_SCALING.decapitationMult : 1)
     * plagueMult(state, factionId); // a Plague on the faction (DESIGN §10.13): -20% for a while
   troopMult *= cutMult;
-  const sabotaged = sabotageTroopMult(state, regionId); // DESIGN §5.7: 1, 0.85, 0.70, garrisons and caps alike (PLAN-PHASE22 22B); growth, atk and def stay
+  const sabotaged = untouched ? 1 : sabotageTroopMult(state, regionId); // DESIGN §5.7: 1, 0.85, 0.70, garrisons and caps alike (PLAN-PHASE22 22B); growth, atk and def stay
   troopMult *= sabotaged;
-  troopMult *= unrestTroopMult(state, regionId); // Unrest (PLAN-PHASE11b): a walled frontier region thins, down to -30%
+  const unrest = untouched ? 1 : unrestTroopMult(state, regionId); // Unrest (PLAN-PHASE11b): a walled frontier region thins, down to -30%
+  troopMult *= unrest;
   const holy = region.twist === 'holy' ? holyGarrisonMult(state) : 1; // Holy Ground: no powers, garrisons smaller in proportion
   troopMult *= holy;
   const em = edictMods(state);
-  troopMult *= em.enemyGarrisonMult; // Open Roads +10%, the Overrun Challenge x1.4 (PLAN-PHASE5)
+  const swollen = untouched ? 1 : em.enemyGarrisonMult;
+  troopMult *= swollen; // Open Roads +10%, the Overrun Challenge x1.4 (PLAN-PHASE5)
 
   const growth = Math.pow(ENEMY_SCALING.growthPerTier, depth)
     * (faction.personality === 'passive' ? BATTLE.freeFolkGrowthMult : 1);
@@ -268,7 +294,7 @@ export function enemyBattleStats(world, state, regionId) {
     * (faction.personality === 'passive' ? ENEMY_SCALING.freeFolkCapMult : 1)
     * holy // Holy Ground: smaller garrisons and caps
     * sabotaged // a deep garrison starts full (battle/garrison.js): what cuts it has to cut what its settlement holds
-    * unrestTroopMult(state, regionId); // Unrest thins the caps too
+    * unrest; // Unrest thins the caps too
 
   const graceTable = ENEMY_SCALING.graceSecByTier;
   const graceSec = Math.max(ENEMY_SCALING.graceFloorSec, graceTable[Math.min(tier, graceTable.length - 1)]
@@ -295,7 +321,7 @@ export function enemyBattleStats(world, state, regionId) {
     growth,
     speed: em.enemySpeedMult, // The Last Age (Ascension 10): +10%
     troopMult,
-    startMult: cutMult * em.enemyGarrisonMult, // the part of troopMult that changes its garrisons and not their caps (battle/garrison.js)
+    startMult: cutMult * swollen, // the part of troopMult that changes its garrisons and not their caps (battle/garrison.js)
     capMult,
     thinkSec,
     graceSec,
@@ -652,6 +678,24 @@ export function isScoutedOrFree(state, world, regionId) {
 /** The peaks of a continent, a battle of their own in any case: never surrendered (PLAN-PHASE24 24J; taken back, they are a region like any other), never a Quick Conquest. */
 export const isPeak = (region) => !!region && (region.isCapital || PEAKS.types.includes(region.type));
 
+/** How many regions have surrendered since the player last won a battle (PLAN-PHASE25 25D): after ECONOMY.surrendersPerWin the others wait to see one. */
+const yieldedSinceWin = ({ stats }) => (stats.yieldedAtWin === stats.battlesWon ? stats.yielded || 0 : 0);
+
+/** A surrender was accepted: counted for life, and towards the next battle unless the region was the player's own (`retaken`). */
+export function countSurrender(state, { retaken = false } = {}) {
+  const { stats } = state;
+  stats.surrenders += 1;
+  if (retaken) return;
+  stats.yielded = yieldedSinceWin(state) + 1;
+  stats.yieldedAtWin = stats.battlesWon;
+}
+
+/** What the place is worth on the card (cardOdds.js placeFactor). */
+const placeOf = (state, world, region, enemy, card) => placeFactor({
+  dynasty: state.dynasty.level, personality: enemy.personality, twist: region.twist, type: region.type, capital: region.isCapital, throne: region.throne, tier: region.tier,
+  challenge: Number.isFinite(world.ladderSpan), // a small continent of its own (PLAN-PHASE9)
+}, card);
+
 /**
  * @param {import('./state.js').GameState} state
  * @param {import('../world/generate.js').World} world
@@ -670,11 +714,7 @@ export function difficulty(state, world, regionId, opts = {}) {
   const foe = regionParts(world, region, enemy, occ && occ.forts && occ.forts.length ? fortEffects(occ.forts) : null, thinnedTo(state, regionId));
   const power = armyPower(armyParts(state, world, region, player, general), foe, card);
   const garrisons = regionStrength(foe, card);
-  const place = placeFactor({
-    dynasty: state.dynasty.level, personality: enemy.personality, twist: region.twist, type: region.type, capital: region.isCapital, throne: region.throne, tier: region.tier,
-    challenge: Number.isFinite(world.ladderSpan), // a small continent of its own (PLAN-PHASE9)
-  }, card);
-  const strength = garrisons / place;
+  const strength = garrisons / placeOf(state, world, region, enemy, card);
   const ratio = strength > 0 ? power / strength : Infinity;
 
   // Surrender is a reward for a proven army: never offered before the first battle is won, so the tutorial fight always happens (DESIGN §5.3).
@@ -682,9 +722,12 @@ export function difficulty(state, world, regionId, opts = {}) {
   // ... and the Crown of the Reeve Relic (PLAN-PHASE7): the lowest ratio that is set wins
   const ffs = [edictMods(state).freeFolkSurrender, boonMods(state).freeFolkSurrender].filter((x) => x > 0);
   const surrenderAt = enemy.personality === 'passive' ? Math.min(ECONOMY.surrenderRatioFreeFolk, ...ffs) : ECONOMY.surrenderRatio;
-  const surrender = ratio >= surrenderAt && state.stats.battlesWon > 0 && (!isPeak(region) || !!occ);
+  const yields = ratio >= surrenderAt && state.stats.battlesWon > 0 && (!isPeak(region) || !!occ);
+  const surrender = yields && (!!occ || yieldedSinceWin(state) < ECONOMY.surrendersPerWin);
 
   const out = { power, strength, ratio, label: labelFor(ratio), surrender, winChance: winChance(ratio) };
+  if (yields && !surrender) out.waits = true; // it would yield, once another battle is won (the card says so)
+  if (enemy.gathered > 1) out.gathered = enemy.gathered; // a peak against a great army: how many times its troops (the card says so)
   if (enemy.personality === 'undying') out.mechanic = 'fallen'; // PLAN-PHASE6: the card shows The Fallen Rise (meta/rivals.js fallenLine)
   if (enemy.personality === 'raider') out.mechanic = 'sea'; // PLAN-PHASE12: the card shows the sea lines (meta/rivals.js seaLines)
   if (enemy.personality === 'usurper') out.mechanic = 'throne'; // PLAN-PHASE13: the card shows the Usurper's lines (meta/crown.js throneLines)

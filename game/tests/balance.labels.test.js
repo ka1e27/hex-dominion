@@ -95,9 +95,12 @@ test('labels stay honest across faction personalities (synthetic ladder: defensi
   }
 });
 
+// Campaigns without Plunder, here and for winChance below: twice as many fights in doubt to judge (a richer army meets fewer). With it 40 worlds say the same
+// (PLAN-PHASE25 25D: 70 % won where the card says 67, 81 where it says 80).
+const POOR = Object.freeze({ plunder: 'off' });
 test('labels tell the truth in campaign states, per rival personality (campaign bot, seeds 1-12)', () => {
   const rows = [];
-  for (let seed = 1; seed <= 12; seed++) rows.push(...runCampaign(seed, {}).battleDurations);
+  for (let seed = 1; seed <= 12; seed++) rows.push(...runCampaign(seed, POOR).battleDurations);
   const wonShare = (xs) => xs.filter((r) => r.won).length / Math.max(1, xs.length);
   let judged = 0;
   for (const personality of ['passive', 'defensive', 'aggressive', 'swarm']) {
@@ -202,7 +205,7 @@ test('difficulty() returns winChance, consistent with its own label, in real sta
 // Fair, so it wins its picks about 10 points under the card) and the human policy (it fights on while ahead: about 10 points over)
 test('winChance in the fights a campaign picks (bot + human, D1, seeds 1-12): within 12 points of what is achieved, per ratio bin', () => {
   const rows = [];
-  for (let seed = 1; seed <= 12; seed++) rows.push(...runCampaign(seed, {}).battleDurations, ...runHumanHour(seed, { whole: true }).battleDurations);
+  for (let seed = 1; seed <= 12; seed++) rows.push(...runCampaign(seed, POOR).battleDurations, ...runHumanHour(seed, { ...POOR, whole: true }).battleDurations);
   // the bot only picks fights the card reads Fair or better, so the bins start at the Fair edge
   const bins = [[1.1, 1.3], [1.3, 1.55], [1.55, 2.2], [2.2, Infinity]];
   let judged = 0;

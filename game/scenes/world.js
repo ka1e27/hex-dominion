@@ -5,7 +5,7 @@
 import { elevOffset } from '../render/tiles.js';
 import { ACCENTS, factionColor, factionColorLight } from '../render/palette.js';
 import {
-  frontier, revealed, difficulty, labelWord, conquer, canFoundDynasty, attackable, attackBlocker, conquestBounty, oddsBounty, crownsPayable
+  frontier, revealed, difficulty, labelWord, conquer, countSurrender, canFoundDynasty, attackable, attackBlocker, conquestBounty, oddsBounty, crownsPayable
 } from '../meta/progression.js';
 import { incomePerSec, bounty, paysGold } from '../meta/economy.js';
 import {
@@ -35,7 +35,7 @@ import { GENERALS } from '../config/generals.js';
 import { chronicleOnConquest, chroniclePanelData } from '../meta/chronicle.js';
 import { saveText } from '../meta/keepsake.js';
 import { canReplay, replayScript, replayText } from '../meta/timeline.js';
-import { chanceWords, chanceThen, sabotageHelps, beatYouLine } from '../app/chanceWords.js';
+import { chanceWords, chanceThen, sabotageHelps, beatYouLine, gatheredLine, waitsLine } from '../app/chanceWords.js';
 import { regionsListData } from '../app/regionsList.js';
 import { announce } from '../ui/live.js';
 import { createModal } from '../ui/modal.js';
@@ -355,6 +355,8 @@ export function createWorldScene(services) {
       crownsPayable: payable,
       difficulty: d,
       chanceText: chanceWords(d.winChance), // "about 1 in 5" (DESIGN 5.3)
+      gathered: gatheredLine(d.gathered), // a peak against a great army (PLAN-PHASE25 25D)
+      waits: waitsLine(d.waits),
       beatYou: beatYouLine(d.winChance, chanceAgain(state, regionId, d)), // "It beat you. The same way again: about 1 in 6" (PLAN-PHASE18 18D)
       attackBlock, // no arena can be built: the card says why
       fightFor: crownChoice(d.surrender, attackBlock, payable, winBringsBoon(state, world, regionId, d.label)), // it yields, but a battle would earn more crowns, and a Boon where its win brings one (DESIGN 4.8, PLAN-PHASE19 19F, 24F)
@@ -948,13 +950,14 @@ export function createWorldScene(services) {
     clearRegionIntel(state, regionId); // a conquered region forgets what was scouted and sabotaged
     // Accepting a surrender earns Victory only (DESIGN 4.8), one crown of bonus bounty.
     const crownAward = awardCrowns(state, world, regionId, crownsForSurrender(), result.bounty);
-    state.stats.surrenders += 1;
+    countSurrender(state, { retaken: !!result.retaken });
     try { chronicleOnConquest(state, world, regionId, { surrender: true, decapitated: !!result.decapitated, retaken: !!result.retaken, t: nowMs }); } catch (err) { console.warn('[chronicle] surrender line skipped:', err); } // the story never blocks a conquest
     const gained = result.bounty + crownAward.bonusGold;
     services.onDeeds?.({ kind: 'attack', regionId, result, crownAward }); // Renown and a recruited champion (DESIGN 10.11, 10.12)
     applyConquestVisuals(regionId, beforeRevealed, gained, { oldOwner });
     if (result.decapitated) services.speak('decapitation', oldOwner, regionId); // before the toast: the leader shows first on a phone
-    ui.toasts.update({ type: 'success', icon: 'flag', message: `${world.regions[regionId].name} surrendered!${gained > 0 ? ` +${shortNumber(gained)} gold` : ''}` });
+    const others = frontier(state, world).some((id) => readDifficulty(id).waits); // the map says "Easy" of them now: why, is said here and on their cards
+    ui.toasts.update({ type: 'success', icon: 'flag', message: `${world.regions[regionId].name} surrendered!${gained > 0 ? ` +${shortNumber(gained)} gold` : ''}${others ? `${gained > 0 ? '.' : ''} Win a battle, and more will.` : ''}` });
     setSelected(null);
     services.autosave.save();
   }

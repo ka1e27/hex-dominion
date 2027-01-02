@@ -102,6 +102,9 @@
 //                           [--policy=human --dynasties=N [--crown=7] [--legacy=greedy] [--edict=first]]
 //                                              (PLAN-PHASE14: whole dynasties at a person's pace with a person's Legacy and Edict; default seeds 1-12;
 //                                               tools/_p14pace.mjs forks D7 and the Crown from one D6 realm and tabulates)
+//                           [--visits[=5,2,5,12] --dynasties=5] (PLAN-PHASE25 25D: a player who looks in for five minutes after so many hours away each time, in turn: what a
+//                                               visit holds: surrenders, battles, visits without one, how long the peaks stand, raids, events, contracts; see VISIT, runVisits)
+//                           [--plunder=off] (neither player buys Plunder: every pace before PLAN-PHASE25 25D was measured so)
 //                           [--checkinHours=H] (a player who, whenever nothing is readable, leaves for H hours: the game's offline cap
 //                                               pays them and they buy Treasury too; the report says how many check-ins a dynasty took)
 // --offlineAt/--offlineHours is the welcome-back experiment: the player closes the game after conquest N and
@@ -119,7 +122,7 @@ import { hash32 } from '../game/core/rng.js';
 import { createGame } from '../game/meta/state.js';
 import { tickIncome, incomePerSec, regionIncome, offlineEarnings } from '../game/meta/economy.js';
 import {
-  playerBattleStats, enemyBattleStats, frontier, attackableFrontier, enemyDepth, difficulty, conquer, perkTotals, foundDynasty,
+  playerBattleStats, enemyBattleStats, frontier, attackableFrontier, enemyDepth, difficulty, conquer, perkTotals, foundDynasty, isPeak, countSurrender,
 } from '../game/meta/progression.js';
 import { updateProsperity, nextProsperityChangeAt } from '../game/meta/prosperity.js';
 import {
@@ -128,7 +131,7 @@ import {
 import * as Intel from '../game/meta/intel.js';
 import { INTEL } from '../game/config/intel.js';
 import {
-  UPGRADES, levelOf, upgradeCost, canBuy, buy,
+  UPGRADES, levelOf, upgradeCost, canBuy, buy, buyAll,
 } from '../game/meta/upgrades.js';
 import * as Works from '../game/meta/works.js';
 import { buildArena } from '../game/battle/arena.js';
@@ -162,7 +165,7 @@ import { resetRegions } from '../game/meta/state.js';
 import * as Boons from '../game/meta/boons.js';
 import { relicAt } from '../game/meta/relics.js';
 import { BOON_LIST } from '../game/config/boons.js';
-import { bestValueUpgrade } from '../game/app/bestValue.js';
+import { bestValueUpgrade, forSale, levelsInReach, offersBuyAll } from '../game/app/bestValue.js';
 import { tickUnrest, calmUnrest } from '../game/meta/unrest.js';
 
 // --- Tuning knobs for the VIRTUAL PLAYER (not game balance — see file header) -------------
@@ -224,6 +227,7 @@ function activePool(conquestCount, flags) {
   const ids = [];
   if (!flags.noArmy) ids.push(...CORE_ARMY);
   ids.push('taxes', 'rally');
+  if (flags.plunder !== 'off') ids.push('plunder'); // as dear as an Army upgrade; left out until PLAN-PHASE25 25D, and every pace was measured without it
   if (conquestCount >= FIRESTORM_GATE_CONQUESTS) ids.push('firestorm');
   ids.push(...LATE_POWERS); // no conquest gate: they simply are not the cheapest thing until they are affordable
   if (flags.checkinHours) ids.push('treasury'); // a player who leaves for hours buys the offline cap too
@@ -743,7 +747,7 @@ function attemptConquest(state, world, regionId, wallSecRef, battleDurations, fo
     const { bounty } = conq;
     const crowns = crownsForSurrender(); // a surrender earns Victory only (DESIGN §4.8)
     const award = awardCrowns(state, world, regionId, crowns, bounty);
-    state.stats.surrenders += 1;
+    countSurrender(state, { retaken: !!conq.retaken });
     if (bountyCtx) bountyClaim(state, world, Bounties.onConquest(state, world, regionId, conq), wallSecRef.sec * 1000);
     return {
       won: true, surrendered: true, battleSec: 0, bounty, crowns, crownBonus: award.bonusGold, diffAtAttack, region,
@@ -1147,18 +1151,18 @@ function humanBuy(state, id, goldSpent) {
 const costNow = (state, id) => upgradeCost(id, levelOf(state, id));
 
 /**
- * One visit to the War Council. The default (a sensible person): it watches three cards, the Best value Army card, the cheapest power
- * (the next unlock or a level) and Taxes, and presses the cheapest of them until the gold runs out (at most HUMAN.maxPresses).
+ * One visit to the War Council. The default (a sensible person): it watches four cards, the Best value Army card, the cheapest power
+ * (the next unlock or a level), Taxes and Plunder (--plunder=off: not that one), and presses the cheapest of them until the gold runs out (at most HUMAN.maxPresses).
  * --shop=bot3 shops exactly as tools/firstHourBot.mjs does (the Best value card, else the first affordable Army card, up to
  * HUMAN.armyBuys times, a power it can unlock, a level of Taxes and of Plunder). --shop=cheapest / optimal: see runHumanHour.
  */
-function humanShop(state, world, goldSpent, variant) {
+function humanShop(state, world, goldSpent, { shop: variant, plunder } = {}) {
   let n = 0;
   if (variant !== 'bot3') {
     for (let i = 0; i < HUMAN.maxPresses; i++) {
       const best = bestValueUpgrade(state, world);
       const power = [...POWER_ID_SET].sort((a, b) => costNow(state, a) - costNow(state, b))[0];
-      const ids = [best && best.id, power, 'taxes'].filter(Boolean).sort((a, b) => costNow(state, a) - costNow(state, b));
+      const ids = [best && best.id, power, 'taxes', plunder === 'off' ? null : 'plunder'].filter(Boolean).sort((a, b) => costNow(state, a) - costNow(state, b));
       if (!humanBuy(state, ids[0], goldSpent)) break;
       n += 1;
     }
@@ -1215,7 +1219,7 @@ export function runHumanHour(seed, flags = {}, carry = null) {
   const net = () => state.owner.filter((o) => o === PLAYER_FACTION).length - 1;
   const shop = () => (flags.shop === 'optimal' ? buyingPass(state, world, net(), flags, goldSpent)
     : flags.shop === 'cheapest' ? buyingPass(state, world, net(), { ...flags, works: 'none', forts: 'none' }, goldSpent)
-    : humanShop(state, world, goldSpent, flags.shop));
+    : humanShop(state, world, goldSpent, flags));
   spend(HUMAN.startSec, true);
   let lastShop = -Infinity;
   let noTargetSince = null;
@@ -1860,11 +1864,138 @@ function printHumanDynasties(seeds, flags) {
   return all;
 }
 
+// PLAN-PHASE25 25D: --visits=5,2,5,12 --dynasties=5: a player who looks in now and then, for five minutes, after so many hours away each time (in turn). Everything above
+// plays on without a break; a game like this is mostly played so. What one meets on coming back is another game: the army has grown for hours and the map has not.
+const VISIT = Object.freeze({
+  sec: 300,          // how long they stay (a battle that is running is fought to its end)
+  readSec: 8,        // the Welcome card and a look at the map
+  councilSec: 6, pressSec: 0.7, mostPresses: 40, buildSec: 5, // the War Council: open and close, one press, one Work or fort
+  againSec: 90,      // the next look into it while fighting
+  pickSec: 6, yieldSec: 5, afterSec: 12, // choosing a region; the moment after a surrender, after a battle
+  idleSec: 15, hardAfterSec: 60, // nothing to fight: waiting, and after this long a Hard region will do
+  treasury: Object.freeze({ most: 6, share: 0.34 }), // one who leaves for hours buys the offline cap first, while it costs at most this share of the gold
+  buildShare: 0.5,
+});
+
+/** One continent in visits. `clock` ({ sec, n }) goes on from dynasty to dynasty. Returns { rows, stallReason, endState }, a row per visit. */
+function runVisits(seed, flags, carry, clock) {
+  const world = carry ? carry.world : generateWorld(seed);
+  const wall = clock;
+  const away = String(flags.visits === true ? '5,2,5,12' : flags.visits).split(',').map(Number);
+  const now = () => wall.sec * 1000;
+  const state = carry ? carry.state : createGame(seed, world, now());
+  const raidLog = newRaidLog(), durations = [], goldSpent = {};
+  raidCtx = { state, mode: 'idle', log: raidLog, watchingUntil: 0, noEvents: false };
+  unrestCtx = state; humanCtx = true;
+  if (!Array.isArray(state.battles)) state.battles = [];
+  genCtx = { busy: null, noSpend: false, log: { xp: 0, festivals: 0, trains: 0, heals: 0, generalDefenses: 0, captainDefenses: 0 } };
+  Generals.ensureGenerals(state);
+  bountyCtx = { log: { completed: 0, gold: 0, renown: 0, xp: 0, byKind: {} } };
+  quickCtx = flags.quick === 'off' ? null : { n: 0, won: 0 };
+  boonCtx = { recent: [], picks: [], plunder: 0, goldLost: 0, champEye: 0 };
+  const lost = new Map(), blocked = new Set();
+  const cards = () => attackableFrontier(state, world).filter((id) => !blocked.has(id)).map((regionId) => {
+    const commander = pickCommander(state, world, regionId, 'attack', now());
+    return { regionId, diff: difficulty(state, world, regionId, commander ? { commander } : {}) };
+  }).sort((a, b) => b.diff.ratio - a.diff.ratio);
+  const fresh = (c) => { const l = lost.get(c.regionId); return !l || c.diff.ratio >= l.ratio * RETRY_MARGIN || wall.sec - l.at >= HUMAN.retrySec; };
+  const wordOf = (c) => (c.diff.surrender ? 'S' : c.diff.label[0]);
+  const spend = (sec) => advanceClock(state, world, wall, sec);
+  const wholeNow = () => !frontier(state, world).some((id) => world.regions[id].type !== 'dragon');
+  /** The War Council: the offline cap, then Buy all where the game offers it, else card by card; then Works and forts. */
+  const shop = (row) => {
+    let presses = 0, builds = 0;
+    const cap = () => upgradeCost('treasury', levelOf(state, 'treasury'));
+    while (levelOf(state, 'treasury') < VISIT.treasury.most && canBuy(state, 'treasury') && cap() < state.gold * VISIT.treasury.share) { buy(state, 'treasury'); presses += 1; }
+    if (offersBuyAll(state, world)) { buyAll(state, forSale(state).filter((id) => flags.plunder !== 'off' || id !== 'plunder')); presses += 1; }
+    else presses += humanShop(state, world, goldSpent, flags);
+    for (;;) {
+      const t = [nextWork(state, world, flags), nextFort(state, world, flags)].filter(Boolean).sort((a, b) => a.cost - b.cost)[0];
+      if (!t || t.cost > state.gold * VISIT.buildShare) break;
+      const made = t.kind === 'work' ? (t.action === 'build' ? Works.buildWork(state, world, t.regionId, t.type) : Works.upgradeWork(state, world, t.regionId, t.slot))
+        : (t.action === 'build' ? Forts.buildFort(state, world, t.regionId, t.type) : Forts.upgradeFort(state, world, t.regionId, t.slot));
+      if (!made) break;
+      builds += 1;
+    }
+    spendRenown(state, world, now());
+    row.presses += presses;
+    spend(VISIT.councilSec + Math.min(VISIT.mostPresses, presses) * VISIT.pressSec + builds * VISIT.buildSec);
+    return wall.sec;
+  };
+  const rows = [];
+  while (rows.length < 100 && !wholeNow()) {
+    const hours = away[clock.n++ % away.length];
+    state.lastSeen = now();
+    offlineEarnings(state, world, state.lastSeen + hours * 3600e3);
+    const absence = Frontier.resolveAway(state, world, hours * 3600e3, state.lastSeen);
+    wall.sec += hours * 3600;
+    prosper(state, world, now());
+    const from = { raids: raidLog.defenses.length, events: eventCount(raidLog), contracts: bountyCtx.log.completed, contractGold: bountyCtx.log.gold, earned: state.stats.goldEarned, sec: wall.sec };
+    const row = { dynasty: state.dynasty.level, hours, regions: world.regions.length, owned: state.owner.filter((o) => o === PLAYER_FACTION).length, lostAway: absence.lost.length, presses: 0, reach: levelsInReach(state, world), fights: [], map: null };
+    bountyEnsure(state, world);
+    spend(VISIT.readSec);
+    let shopAt = shop(row), idle = 0;
+    row.map = cards().map(wordOf).join('');
+    while (wall.sec < from.sec + VISIT.sec && !wholeNow()) {
+      const list = cards().filter(fresh);
+      const pick = list.find((c) => 'SEF'.includes(wordOf(c))) || (idle >= VISIT.hardAfterSec && list.find((c) => wordOf(c) === 'H'));
+      if (!pick) { spend(VISIT.idleSec); idle += VISIT.idleSec; if (wall.sec - shopAt > VISIT.againSec / 2) shopAt = shop(row); continue; }
+      spend(VISIT.pickSec);
+      const at = wall.sec, word = wordOf(pick), region = world.regions[pick.regionId], income = incomePerSec(state, world);
+      const res = attemptConquest(state, world, pick.regionId, wall, durations, state.stats.battlesWon === 0);
+      if (res.unattackable) { blocked.add(pick.regionId); continue; }
+      row.fights.push({ kind: res.surrendered ? 'S' : res.quick ? 'Q' : 'B', word, ratio: pick.diff.ratio, won: res.won, sec: wall.sec - at, peak: isPeak(region), paidSec: res.won ? res.bounty / income : 0 });
+      if (!res.won) lost.set(pick.regionId, { ratio: pick.diff.ratio, at: wall.sec });
+      spend(res.surrendered || res.quick ? VISIT.yieldSec : VISIT.afterSec);
+      if (wall.sec - shopAt > VISIT.againSec && wall.sec < from.sec + VISIT.sec) shopAt = shop(row);
+    }
+    Object.assign(row, { sec: wall.sec - from.sec, raids: raidLog.defenses.length - from.raids, events: eventCount(raidLog) - from.events, contracts: bountyCtx.log.completed - from.contracts, contractGold: bountyCtx.log.gold - from.contractGold, earned: state.stats.goldEarned - from.earned });
+    rows.push(row);
+  }
+  const stallReason = wholeNow() ? null : `not whole after ${rows.length} visits`;
+  raidCtx = null; genCtx = null; bountyCtx = null; quickCtx = null; boonCtx = null; humanCtx = false; unrestCtx = null;
+  const out = { seed, rows, stallReason };
+  Object.defineProperty(out, 'endState', { value: { state, world }, enumerable: false });
+  return out;
+}
+
+const eventCount = (log) => Object.entries(log.events || {}).reduce((n, [k, v]) => n + (k === 'accepted' ? 0 : v), 0);
+
+/** --visits: what a player meets who looks in now and then, per dynasty. */
+function printVisits(seeds, flags) {
+  const n = Number(flags.dynasties) || 5, rows = [];
+  for (const seed of seeds) {
+    const clock = { sec: 0, n: 0 };
+    let carry = null;
+    for (let level = 1; level <= n; level++) {
+      const r = runVisits(seed, { ...flags, policy: 'human' }, carry, clock);
+      rows.push(...r.rows.map((x) => ({ ...x, seed })));
+      if (r.stallReason) { console.log(`  seed ${seed}, dynasty ${level}: ${r.stallReason}`); break; }
+      if (level < n) carry = foundNext(r, seed, level, { ...flags, policy: 'human' });
+    }
+  }
+  if (flags.json) { console.log(JSON.stringify(rows)); return; }
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length), pct = (a, b) => `${Math.round((100 * a) / Math.max(1, b))}%`, med = (a) => (a.length ? median(a) : 0);
+  console.log(`\n=== visits of ${VISIT.sec / 60} minutes after ${flags.visits === true ? '5,2,5,12' : flags.visits} hours away, ${seeds.length} seeds (the first visit of a realm left out) ===`);
+  for (const d of [...Array(n).keys()].map((k) => k + 1).concat(n > 1 ? ['2+'] : [])) {
+    const mine = rows.filter((r) => (d === '2+' ? r.dynasty >= 2 : r.dynasty === d)), runs = new Map();
+    for (const r of mine) { const k = `${r.seed}:${r.dynasty}`, o = runs.get(k) || { visits: 0, sec: 0, raids: 0, events: 0 }; o.visits += 1; o.sec += r.sec; o.raids += r.raids; o.events += r.events; runs.set(k, o); }
+    const v = mine.filter((r) => r.owned > 1), per = [...runs.values()], fights = v.flatMap((r) => r.fights), won = fights.filter((f) => f.won), battles = fights.filter((f) => f.kind === 'B'), peaks = battles.filter((f) => f.peak);
+    const of = (f, kind) => f.filter((x) => x.kind === kind).length;
+    console.log(`  D${d}: ${med(per.map((o) => o.visits))} visits, ${Math.round(med(per.map((o) => o.sec)) / 60)} min; taken by surrender ${pct(of(won, 'S'), won.length)}, battle ${pct(of(won, 'B'), won.length)}, Quick ${pct(of(won, 'Q'), won.length)}; `
+      + `a visit: ${mean(v.map((r) => of(r.fights, 'B'))).toFixed(1)} battles, none in ${pct(v.filter((r) => !of(r.fights, 'B')).length, v.length)}, 3+ surrenders in ${pct(v.filter((r) => of(r.fights, 'S') >= 3).length, v.length)}; `
+      + `battles won ${pct(battles.filter((f) => f.won).length, battles.length)}, not Easy ${pct(battles.filter((f) => f.word !== 'E').length, battles.length)}, median ${Math.round(med(battles.map((f) => f.sec)))} s; `
+      + `peaks ${Math.round(med(peaks.map((f) => f.sec)))} s at ${med(peaks.map((f) => f.ratio)).toFixed(1)} to 1, won ${pct(peaks.filter((f) => f.won).length, peaks.length)}; a continent: ${mean(per.map((o) => o.raids)).toFixed(1)} raids, ${mean(per.map((o) => o.events)).toFixed(1)} events; `
+      + `${mean(v.map((r) => r.contracts)).toFixed(1)} contracts a visit, ${pct(v.reduce((a, r) => a + r.contractGold, 0), v.reduce((a, r) => a + r.earned, 0))} of its gold; ${med(v.map((r) => r.presses))} presses in the War Council`);
+  }
+}
+
 async function main() {
   const t0 = Date.now();
   const flags = parseArgs(process.argv.slice(2));
   const seeds = (flags.seeds ? String(flags.seeds).split(',') : ['1', '2', '3', '4', '5']).map(Number);
 
+  if (flags.visits) { printVisits(flags.seeds ? seeds : [1, 2, 3, 4, 5, 6, 7, 8], flags); return; }
   if (flags.policy === 'human' && Number(flags.dynasties) > 1) { printHumanDynasties(flags.seeds ? seeds : Array.from({ length: 12 }, (_, i) => i + 1), flags); return; }
   if (flags.policy === 'human') { printHuman(flags.seeds ? seeds : [1, 2, 3, 4, 5, 6, 7, 8], flags); return; }
   if (Number(flags.dynasties) > 1) { const all = printDynasties(seeds, flags); if (flags.boonReport) printBoonTable(all); return; }

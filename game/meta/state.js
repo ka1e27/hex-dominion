@@ -98,6 +98,8 @@ export function defaultStats() {
     bestBattleSec: null,
     playSec: 0,
     surrenders: 0,
+    yielded: 0,
+    yieldedAtWin: 0,
     crownsEarned: 0,
     copiedSec: 0,
   };

@@ -136,6 +136,9 @@
 .matchup-win { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; text-align: center; font-size: var(--fs-sm); font-weight: 700; color: var(--gold); }
 .matchup-win[hidden], .matchup-win [hidden] { display: none; }
 .matchup-win-icon { flex: none; display: inline-flex; }
+/* A capital, a Bandit Hold or the Dragon that has gathered against a great army: why its strength is so large; a region that waits to see a battle won before it yields (PLAN-PHASE25 25D). */
+.matchup-gathered, .matchup-waits { margin: 0; text-align: center; font-size: var(--fs-sm); font-weight: 600; color: var(--text); text-wrap: balance; }
+.matchup-gathered[hidden], .matchup-waits[hidden] { display: none; }
 /* A region that beat you (PLAN-PHASE18 18D): the odds of the same attack again, under the card's own. */
 .matchup-beat-you { margin: 0; text-align: center; font-size: var(--fs-sm); font-weight: 700; color: var(--diff-hard); }
 .matchup-beat-you[hidden] { display: none; }

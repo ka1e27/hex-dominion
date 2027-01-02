@@ -63,7 +63,7 @@ test('Codex Boons: the battles the page names are the ones that bring a Boon', (
 
 test('Codex: who never yields, whose Boon is Rare, and what the gold dot and the board do (PLAN-PHASE24 24J)', () => {
   const world = generateWorld(1);
-  assert.match(topic('odds').lines[0], /Capitals, Bandit Holds and the Dragon must be beaten first\.$/);
+  assert.match(topic('odds').lines[0], /Capitals, Bandit Holds and the Dragon must be beaten first, and against a great army they gather more troops\.$/);
   assert.deepEqual(PEAKS.types, ['bandit', 'dragon']);
   const state = createGame(1, world, 0);
   for (const r of world.regions) if (r.tier <= 1) { state.owner[r.id] = 0; state.conqueredAt[r.id] = 0; }
@@ -72,7 +72,7 @@ test('Codex: who never yields, whose Boon is Rare, and what the gold dot and the
   const theirs = world.regions.filter((r) => state.owner[r.id] !== 0);
   const great = theirs.filter((r) => r.isCapital || r.type === 'bandit' || r.type === 'dragon');
   assert.ok(great.some((r) => r.isCapital) && great.some((r) => r.type === 'bandit') && great.some((r) => r.type === 'dragon'));
-  assert.ok(great.every((r) => !difficulty(state, world, r.id).surrender));
+  assert.ok(great.every((r) => !difficulty(state, world, r.id).surrender && difficulty(state, world, r.id).gathered > 1)); // (24J; 25D)
   assert.ok(theirs.some((r) => !great.includes(r) && r.tier >= 4 && difficulty(state, world, r.id).surrender), 'others as deep yield to such an army');
   const plain = theirs.find((r) => !r.type && !r.isCapital);
 

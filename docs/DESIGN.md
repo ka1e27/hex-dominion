@@ -402,6 +402,12 @@ The map, the card and the Regions list then say "Surrenders" instead of the labe
 Surrender is never offered before you have won your first battle, so the tutorial battle
 always happens. Nor by a rival's capital, a Bandit Hold or the Dragon's Lair (PLAN-PHASE24 24J): they are the peaks of a continent and have to be beaten.
 One that was yours and was taken from you does surrender.
+- **Two yield for each battle won** (PLAN-PHASE25 25D). After two surrenders the others wait to see you fight: the map writes their odds again, the notice of the second says "Win a battle, and more will." and their cards
+  "It will surrender once you win another battle". Any battle won counts, a Quick Conquest and a defense too; taking back what was yours neither counts nor waits. Who plays on without a break hardly meets this. Who comes back after hours
+  found a whole map that yielded: a tap each, and no battle at all in one visit of four.
+- **The peaks gather against a great army** (25D). Against an army more than 3 times as strong (a Free Folk Hold: 9 times) a capital, a Bandit Hold or the Dragon's Lair holds as many times more troops as the army is beyond that, four
+  times at the most; its card says "It has gathered against your great army: 2.2× its usual troops". It is measured by the army as the Militia Captain would lead it and by the region as it is untouched: what you thin
+  (Sabotage, a Plague, a fallen capital) stays thinned, and a stronger army always stands better than a weaker one. Not on a challenge's continent, whose times are compared.
 - **A wall opens by itself (Unrest).** When no frontier region reads Easy or Fair for 90 s of play, the weakest of them falls into Unrest: its garrisons thin (20 % a minute, 40 % at most) until it reads
   Easy or Fair. So it stays until it is attacked or another region can be fought; then it slowly recovers. A notice and the ▲ on the map say when it can be fought. Not in a challenge.
 - **The bar shows your chance of winning**, not a raw power ratio. It's derived from the same

@@ -169,8 +169,8 @@ test('difficulty: a distant faction capital reads much harder at game start', ()
 });
 
 test('difficulty: surrender flips on once power outmatches strength by the surrender ratio: 5 for a rival, 15 for the Free Folk', () => {
+  assert.deepEqual([ECONOMY.surrenderRatio, ECONOMY.surrenderRatioFreeFolk], [5, 15]); // as DESIGN 5.3 says
   const world = makeWorld();
-  assert.ok(ECONOMY.surrenderRatioFreeFolk > ECONOMY.surrenderRatio);
   // a battle already won (surrender is never offered before the first win)
   const seen = new Set();
   for (const region of world.regions.filter((r) => r.faction > 0 && !isPeak(r))) {

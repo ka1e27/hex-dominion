@@ -84,6 +84,9 @@ export const ECONOMY = Object.freeze({
   // first dynasty and 5 to 9 in the later ones (8 worlds, tools/campaign.mjs); at 10 or 24 instead of 15 it is one or two more or fewer, and the pace is the same
   surrenderRatio: 5,
   surrenderRatioFreeFolk: 15,
+  // ... and then the rest wait to see you fight (PLAN-PHASE25 25D): so many yield between one battle won and the next. After hours away the whole map did, and a tap each took
+  // three of four regions of a later dynasty; one visit in four had no battle at all (now one in sixteen: tools/campaign.mjs --visits). In play without a break it is hardly met.
+  surrendersPerWin: 2,
   // a win against worse odds pays more (PLAN-PHASE24 24F): x the bounty, by what the card said when the attack began
   oddsBounty: Object.freeze({ Fair: 2, Hard: 3, Deadly: 4 }),
   surrenderWord: 'Surrenders', // what the map, the card and the list say of such a region instead of its label
@@ -96,7 +99,13 @@ export const ECONOMY = Object.freeze({
 });
 
 // What is fought for in any case (PLAN-PHASE24 24J): beside every capital, these region types. Before, a Dragon left until the end surrendered in 9 of 12 realms.
-export const PEAKS = Object.freeze({ types: Object.freeze(['bandit', 'dragon']) });
+// And they gather (PLAN-PHASE25 25D): against an army more than `above` times as strong (`aboveFreeFolk` for a Hold of the Free Folk, whose card rises faster) each holds
+// as many times more troops as the army is beyond that, `most` times at the most, so that an army that goes on growing always wins in the end. After hours away
+// capitals stood against 19 to 31 times their strength and fell in 35 to 45 s; now they take 65 to 95, and are won as often. In play without a break next to nothing changes.
+export const PEAKS = Object.freeze({
+  types: Object.freeze(['bandit', 'dragon']),
+  gather: Object.freeze({ above: 3, aboveFreeFolk: 9, most: 4 }),
+});
 
 export const PLAYER_BASE = Object.freeze({
   atk: 1, def: 1, growth: 1, speed: 1,

@@ -122,7 +122,7 @@ export const CODEX_TOPICS = [
       'Ctrl-drag (a long press on touch) sets up a supply line that keeps sending on its own.'],
     numbers: [['Send sizes', BATTLE.sendFractions.map(pct).join(' · ')], ['Supply line', `${pct(SUPPLY.fraction)} every ${secs(SUPPLY.intervalSec)}`]] },
   { id: 'odds', group: 'battles', title: 'Choosing a fight', icon: 'eye', seen: () => true, // PLAN-PHASE18 18F
-    lines: ['A region’s card weighs your Power against its Strength: Easy, Fair, Hard or Deadly, and your chance to win in words. A region far weaker than your army surrenders: accept, and it is yours without a battle, or fight for more crowns. Capitals, Bandit Holds and the Dragon must be beaten first.',
+    lines: ['A region’s card weighs your Power against its Strength: Easy, Fair, Hard or Deadly, and your chance to win in words. A region far weaker than your army surrenders: accept, and it is yours without a battle, or fight for more crowns. After two the others wait until you win a battle. Capitals, Bandit Holds and the Dragon must be beaten first, and against a great army they gather more troops.',
       'Scout a region to see its settlements, how its defenders fight and what to strike first. Sabotage then thins its garrisons, and what its settlements can hold.',
       'The Free Folk never open an attack. Past the first villages around your home their keep answers once: take a settlement, and half its men march out to win it back. Hold it, or storm the keep while they are away.',
       'A region that beat you also says how often the same attack would win. That is far less than its chance, until your army is clearly stronger.'],

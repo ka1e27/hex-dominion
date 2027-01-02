@@ -31,6 +31,19 @@ export function beatYouLine(now, again) {
   return `It beat you. The same way again: ${chanceWords(again)}`;
 }
 
+/** What the card says of a region that would surrender, had not enough others done so since the last battle won (PLAN-PHASE25 25D; progression.js difficulty().waits). */
+export const waitsLine = (waits) => (waits ? 'It will surrender once you win another battle' : '');
+
+/**
+ * What the card says of a peak that has gathered against a great army (PLAN-PHASE25 25D).
+ * @param {number} [times] how many times its troops it holds (progression.js difficulty().gathered)
+ * @returns {string} e.g. "It has gathered against your great army: 3.4× its usual troops"; '' for none, or too few more to speak of
+ */
+export function gatheredLine(times) {
+  const t = Math.round((times || 1) * 10) / 10;
+  return t > 1 ? `It has gathered against your great army: ${t}× its usual troops` : '';
+}
+
 /**
  * Whether a Sabotage is worth offering (PLAN-PHASE24 24J): not at a region that is Easy, or yields, where it would change no word of the card. It was sold there for up to
  * 50K gold, and did nothing in 19 of 20. Where a fight is open the offer stands, and its button says what it would do.

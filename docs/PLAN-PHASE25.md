@@ -69,3 +69,29 @@ a seventh of their men; the Violet Covenant sent 20 and was otherwise nothing bu
   a weaker army now just made it.
 
 Checked by `battle.rivalMoves.test.js` (13 tests; 33 rules undone one by one, all noticed) and `meta.intel.test.js`; the hints by `tools/hints.mjs`.
+
+## 25D. A short visit is worth it
+A critic played the late game as most people play an idle game: a few minutes, hours apart. The measuring tools had only ever played on without a break, and never bought Plunder. `tools/campaign.mjs --visits` now plays such a game
+(five minutes after 5, 2, 5 and 12 hours away, in turn; 8 worlds, five dynasties), and both of its players buy Plunder (`--plunder=off`: as before).
+
+**What was there.** After hours away the army is 10 to 30 times what stands against it. From the second dynasty on 76 of 100 regions were taken by a tap on Accept Surrender; a visit had 1.1 battles, and 23 visits in 100 none at all. A capital stood 25 to 1 and fell in 39 s.
+
+**Two rules** (DESIGN 5.3):
+- **Two regions yield for each battle won**, then the others wait to see the next one. Measured against it: thresholds twice as high (10 and 30 to 1 instead of 5 and 15) changed less (65 of 100 by a tap) and slowed the play without a break; one for each battle won made a visit
+  twice as long as it was; three were hardly felt.
+- **Capitals, Bandit Holds and the Dragon gather** in proportion to an army beyond 3 to 1, four times at the most. Troops only: attack and defence in proportion tipped from a walkover straight into a fight nobody wins.
+
+| From the second dynasty on | before | now |
+|---|---|---|
+| regions taken by a surrender | 76 % | 59 % |
+| battles in a visit | 1.1 | 1.5 |
+| visits without a battle | 23 % | 6 % |
+| a capital, a Hold, the Dragon falls in | 39 s | 72 s |
+| and is won | 98 % | 99 % |
+| a dynasty takes | 6 visits, 34 min | 7.5 visits, 44 min |
+
+Play without a break is as before, within a few minutes a dynasty: 0.73 to 0.84 hours each.
+
+**The odds hold.** With Plunder a campaign meets half as many fights in doubt; over 40 worlds 70 in 100 were won where the card says 67, 81 where it says 80, 94 where it says 92. The two tests that judge the card on twelve worlds play without Plunder for that reason.
+
+Checked by `meta.yield.test.js` and `meta.gather.test.js` (33 rules undone one by one, all noticed) and the browser section `marks`, step 11 (phone and desktop: two surrenders by real presses, the notice, the card, the battle, the offers that come back, a capital's card).
