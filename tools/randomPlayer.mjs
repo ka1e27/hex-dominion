@@ -41,6 +41,7 @@ const STARTS = {
   fresh: async () => {},
   early: (js) => js(() => { const hd = window.__hd; hd.conquerRegions(3); hd.grantGold(400); }),
   mid: (js) => js(() => { const hd = window.__hd; hd.conquerRegions(9); hd.grantGold(60000); }),
+  strong: (js) => js(() => { const hd = window.__hd, s = hd.state; hd.conquerRegions(11); hd.grantGold(5e5); s.stats.battlesWon = 9; s.stats.yielded = 2; s.stats.yieldedAtWin = 9; for (const k of ['recruitment', 'steel', 'armour', 'muster', 'logistics', 'rally', 'firestorm', 'bulwark', 'march', 'levy']) s.upgrades[k] = 45; }), // after hours away: no region is a match (PLAN-PHASE27 27E)
   rich: (js) => js(() => { const hd = window.__hd; hd.conquerRegions(14); hd.grantGold(3e6); hd.advanceTenure(20); }),
   late: (js) => js(() => { const hd = window.__hd; hd.conquerRegions(26); hd.grantGold(4e7); hd.advanceTenure(40); hd.grantLegacy(4); }),
   whole: (js) => js(() => { const hd = window.__hd; hd.conquerRegions(20); hd.grantGold(2e7); hd.completeRealm(); }),

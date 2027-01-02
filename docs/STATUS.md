@@ -1223,3 +1223,4 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
 - The user: "Keep working until I tell you to stop". On top of Phase 26; the live game is not touched.
   - Where the whole continent is on the screen the map shows only what can be attacked, with its odds (27A). Contracts change their kind (27B), "Stuck?" comes again (27C), the crowns line names what to do next (27D).
   - **Lead a smaller army** (27E): who comes back after hours and outmatches every region may make a Fair fight of one, paid as one. The card's odds hold for it (80 % won, 81 % said).
+  - **Complete 2027-01-02, 7101bb6 (code), not deployed** (`main` is Phase 23, dc262d5). Checks in docs/PLAN-PHASE27.md. Phases 24, 25 and 26 are in it.

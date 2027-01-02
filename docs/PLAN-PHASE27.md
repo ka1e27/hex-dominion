@@ -1,6 +1,6 @@
 # Phase 27: What two critics found
 
-Status: **in progress** (branch `claude/phase27`, on top of Phase 26). Lead: the Claude session.
+Status: **complete 2027-01-02, not deployed** (branch `claude/phase27`, on top of Phase 26). Lead: the Claude session.
 
 Two fresh critics played the finished Phase 26: one as a new player on a phone, one as somebody who looks in twice a day for a month. Each finding was checked before anything was built.
 
@@ -38,3 +38,10 @@ It had been so since the new coasts of Phase 26 in the world the check looks at;
 ## Looked at and left
 - **"A Quick Conquest should not count as the battle that lets more regions surrender"** (the critic's third point). Nothing would be fought for it: who owns Quick Conquest can take every Easy region with it anyway. The numbers come from a test player that always uses it.
 - **Works, Edicts and purchases hardly change a dynasty's length.** True in the numbers, but each remedy is a new system. For the user to decide.
+
+## Checked at the end (code of 7101bb6; after it only a sharper test and a new start for the random player)
+- 1881 tests. Those of 27A to 27D and 27F fail on the code before. 20 rules, most of them of 27E, undone one by one: 19 noticed; the last is a safety net (the smaller fight must read Fair) that 24 worlds never needed.
+- `winChance in the fights a campaign picks` is judged on 24 worlds instead of 12: the new contracts shifted which fights are picked, and 67 fights were too few. On 48 other worlds the odds stand as before (lowest bin 60 % won, 66 % said; 12 points are allowed).
+- The whole gate in Chrome. At 740 x 310 two hints of world 7 are reported as in Phase 26; with world 27 all hints are placed, at both text sizes. `toplane` failed once at three sections at a time and passed alone.
+- Safari's engine: goals, panels, numbers, playtest, phone; marks failed with two at once and passed alone.
+- 1,000 random battles: every rule held. The random player: 21 games, 8,056 actions, no error of the game; what it reports are notices that lie over a card for their few seconds on the smallest phones.
