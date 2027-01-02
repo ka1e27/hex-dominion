@@ -16,8 +16,9 @@ export const WORLD = Object.freeze({
 
 // PLAN-PHASE26 26A: the coast of every realm made since (world/terrain.js shorePull; a save from before keeps its map, `state.shore`).
 // The land sinks before the edge of the grid can cut it off: `band` tiles wide, `strength` at the edge, `wobble` tiles sooner or later
-// in waves of `freq` (per world unit; a tile is 1.7 wide).
-export const SHORE = Object.freeze({ band: 8, strength: 1.6, wobble: 9, freq: 0.1 });
+// in waves of `freq` (per world unit; a tile is 1.7 wide). Where a coast still runs straight for more than `straight` tiles the sea takes a bay out of it (bendLongCoasts), in at most
+// `rounds` goes over the map.
+export const SHORE = Object.freeze({ band: 8, strength: 1.6, wobble: 9, freq: 0.1, straight: 7, rounds: 4 });
 /** PLAN-PHASE26 26H: the snow country of a realm made since then: the lowland colder than `below` (latitude, noise and height; the cold band with its pines begins at 0.04), in fields of at least `field` tiles. */
 export const SNOW = Object.freeze({ below: -0.06, field: 4 });
 

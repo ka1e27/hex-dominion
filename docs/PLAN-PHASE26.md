@@ -13,9 +13,12 @@ there was a dead straight coast, 21 to 23 tiles long in the middle case: half th
 | | before | now |
 |---|---|---|
 | longest straight coast, middle case | 21 to 23 tiles | 6 |
-| longest of all | | 9 to 10 |
+| longest of all, 200 worlds | 29 | 7 |
 | land | 49 % | 49 % |
 | regions | 25 to 31 | 25 to 31 |
+
+At first the longest was 14: one world in seven still had a straight coast of nine tiles and more (seen in a picture of world 31). Where a coast runs straight for more than seven tiles the sea now takes a bay out of it,
+where the land lies lowest (`bendLongCoasts` in `world/terrain.js`); never a tile that holds two pieces of land together.
 
 Looked at and left the same: how green the first region is, how fair the three rivals' shares are, islands, harbours and sea lanes, how often something Hard stands beside the start (12 worlds in 60, 14 before).
 

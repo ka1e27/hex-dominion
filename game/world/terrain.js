@@ -125,6 +125,37 @@ function shorePull(noise, x, y, row, col, cols, rows) {
 }
 
 /**
+ * PLAN-PHASE26 26A, only with `opts.shore`: no coast runs straight for more than `SHORE.straight` tiles. Out of a longer one the sea takes a bay, where the land lies lowest: two tiles of
+ * the shore and the one behind them. A tile whose land neighbours hang together by it alone stays, so no land is ever cut off.
+ */
+function bendLongCoasts(land, shaped, cols, rows) {
+  const at = (i, d) => neighborIndices(i, cols, rows).find((n) => n.dir === d)?.index ?? -1;
+  const dry = (i) => i >= 0 && land[i] === 1;
+  const sink = (i) => {
+    const ring = [0, 1, 2, 3, 4, 5].map((d) => dry(at(i, d)));
+    if (ring.filter((here, d) => here !== ring[(d + 1) % 6]).length === 2) land[i] = 0;
+  };
+  for (let round = 0; round < SHORE.rounds; round++) {
+    let bent = false;
+    for (let along = 0; along < 6; along++) {
+      const [sea, sea2] = [(along + 1) % 6, (along + 2) % 6]; // the two neighbours on one side of the row
+      const open = (i) => dry(i) && !dry(at(i, sea)) && !dry(at(i, sea2));
+      for (let i = 0; i < land.length; i++) {
+        if (!open(i) || open(at(i, (along + 3) % 6))) continue; // (a row is taken from its first tile)
+        const row = [];
+        for (let k = i; open(k); k = at(k, along)) row.push(k);
+        if (row.length <= SHORE.straight) continue;
+        let low = 2; // not at its ends: there it would only become shorter
+        for (let k = 2; k + 3 < row.length; k++) if (shaped[row[k]] + shaped[row[k + 1]] < shaped[row[low]] + shaped[row[low + 1]]) low = k;
+        for (const k of [row[low], row[low + 1], at(row[low], (along + 5) % 6)]) if (dry(k)) sink(k);
+        bent = true;
+      }
+    }
+    if (!bent) return;
+  }
+}
+
+/**
  * Elevation (domain-warped fbm + a per-seed rotated/offset elliptical falloff,
  * plus a coastal-only detail layer for real peninsulas/bays), ridged-noise
  * mountain ranges, and an organic (temperature, moisture, relative elevation)
@@ -227,6 +258,7 @@ function classify(seed, rng, cols, rows, geometry) {
 
   const land = new Uint8Array(n);
   for (const i of marginOk) land[i] = shaped[i] >= seaLevel ? 1 : 0;
+  if (geometry.shore) bendLongCoasts(land, shaped, cols, rows);
 
   // Mountain/hill placement: a blend of ridged-noise (long curving ranges)
   // and plain height rank (so ranges still sit on genuinely higher ground),

@@ -205,9 +205,10 @@ async function play(seed, device, start) {
     console.log(`${name}, ${at()} s, ${where}: ${kind} ${String(what).split('\n')[0].slice(0, 300)}`);
   };
   const fingers = (type, points) => page.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id: id + 1 })) });
-  const tap = async ([x, y]) => {
-    if (touch) { await fingers('touchStart', [[x, y]]); await sleep(between(40, 100)); await fingers('touchEnd', []); return; }
-    await page.mouse('mouseMoved', x, y, 'none', 0); await page.mouse('mousePressed', x, y, 'left', 1); await sleep(between(40, 100)); await page.mouse('mouseReleased', x, y, 'left', 0);
+  const tap = async ([x, y], name = '') => {
+    const ms = /\(press and hold\)/.test(name) && rnd() < 0.7 ? 1400 : between(40, 100); // (Settings' "hold to confirm": now and then it lets go too early)
+    if (touch) { await fingers('touchStart', [[x, y]]); await sleep(ms); await fingers('touchEnd', []); return; }
+    await page.mouse('mouseMoved', x, y, 'none', 0); await page.mouse('mousePressed', x, y, 'left', 1); await sleep(ms); await page.mouse('mouseReleased', x, y, 'left', 0);
   };
   const drag = async (a, b) => {
     if (!touch) { await page.drag({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, 8); return; }
@@ -259,7 +260,7 @@ async function play(seed, device, start) {
     for (const t = Date.now(); Date.now() - t < 60000; await sleep(700)) {
       if (await js(() => window.__hd.scene === 'world' && !window.__player.dialog())) return;
       const ways = await js(() => window.__player.waysOut()); const way = ways[Math.floor(rnd() * Math.min(3, ways.length))];
-      if (way) { say(`(back) "${way.name}"`); await tap(way.at[0]); presses += 1; }
+      if (way) { say(`(back) "${way.name}"`); await tap(way.at[0], way.name); presses += 1; }
     }
     await report('STUCK', `no way back to the map in 60 s and ${presses} presses, of ${(await js(() => window.__player.controls())).map((c) => `"${c.name}"`).join(' ')}`);
   };

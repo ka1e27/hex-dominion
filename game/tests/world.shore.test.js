@@ -10,23 +10,23 @@ import { worldOptsFor } from '../meta/edicts.js';
 import { serialize, migrate } from '../meta/save.js';
 import { createStateContainer } from '../app/stateContainer.js';
 import { SEA_FACTION } from '../config/sea.js';
+import { SHORE } from '../config/world.js';
 
-const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
+const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
 const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 const same = (a, b) => assert.ok(JSON.stringify(a) === JSON.stringify(b), 'the same world, byte for byte');
 
-/** The longest row of land tiles side by side with open water all along its north or its south. */
+/** The longest row of land tiles side by side, along any of the grid's three lines, with open water all along one side of it. */
 function longestStraight(w) {
+  const at = (i, d) => (i < 0 ? -1 : neighborIndices(i, w.cols, w.rows).find((n) => n.dir === d)?.index ?? -1);
+  const dry = (i) => i >= 0 && w.tiles[i].land;
   let best = 0;
-  for (const side of [-1, 1]) {
-    for (let row = 0; row < w.rows; row++) {
+  for (let along = 0; along < 6; along++) {
+    const open = (i) => dry(i) && !dry(at(i, (along + 1) % 6)) && !dry(at(i, (along + 2) % 6));
+    for (const t of w.tiles) {
       let run = 0;
-      for (let col = 0; col < w.cols; col++) {
-        const t = w.tiles[row * w.cols + col];
-        const beyond = t.land ? neighborIndices(t.i, w.cols, w.rows).filter((n) => w.tiles[n.index].row === row + side) : [];
-        run = beyond.length && beyond.every((n) => !w.tiles[n.index].land) ? run + 1 : 0;
-        best = Math.max(best, run);
-      }
+      if (!open(at(t.i, (along + 3) % 6))) for (let i = t.i; open(i); i = at(i, along)) run += 1;
+      best = Math.max(best, run);
     }
   }
   return best;
@@ -44,7 +44,7 @@ test('no coast is drawn with a ruler, the land is as large as it was, and none o
     assert.ok(w.tiles.every((t) => !t.land || (t.row >= 2 && t.row < w.rows - 2 && t.col >= 2 && t.col < w.cols - 2)), `seed ${seed}: water all round`);
   }
   assert.ok(median(before) >= 18, `it was ${median(before)}`);
-  assert.ok(median(now) <= 7 && Math.max(...now) <= 12, `now ${median(now)}, ${Math.max(...now)} at the most`);
+  assert.ok(median(now) <= 6 && Math.max(...now) <= SHORE.straight, `now ${median(now)}, ${Math.max(...now)} at the most`);
 });
 
 test('the islands and the Crown of Ages on the new coast: islands apart, harbours, the Throne; everything within reach', () => {
