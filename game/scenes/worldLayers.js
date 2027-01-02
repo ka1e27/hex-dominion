@@ -39,7 +39,7 @@ export function createSiteDrawer(world) {
       renderer.sites.drawSite(ctx, p.x, topY, zoom, s.type, owners[tile.region] ?? 1, 0, t, { hideBadge: true, phase: tile.i * 0.83 });
     }
   }
-  return { draw };
+  return { draw, order };
 }
 
 /**

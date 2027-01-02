@@ -95,6 +95,7 @@ import { setPalette, paintWorld, setPatterns, setEffects } from './render/access
 import { setHoldToConfirm } from './ui/holdConfirm.js';
 import { clickDue } from './ui/press.js';
 import { TEXT_SIZES } from './config/options.js';
+import { DAYLIGHT } from './config/daylight.js';
 import { createVoiceSfx } from './app/voiceSfx.js';
 import { importLater } from './app/later.js';
 import { showKeybindings } from './ui/keybindings.js';
@@ -293,6 +294,14 @@ function boot() {
     applyMusicSettings(s);
   }
 
+  // the light of the day over the map (config/daylight.js). In dev it is noon whatever the clock says, or `?hour=`: what a check sees must not depend on when it runs
+  const devHour = isDev ? Number(params.get('hour') ?? 12) || 0 : null;
+  let clockReadMs = 0;
+  function readClock() {
+    const now = new Date();
+    renderer.daylight.setHour(!options.daylight || options.highContrast || options.palette !== 'default' ? 12 : devHour ?? now.getHours() + now.getMinutes() / 60);
+  }
+
   /** Phase 14: every device option, live. Cheap and idempotent: called on boot and after every change. */
   function applyOptions() {
     const root = document.documentElement;
@@ -306,6 +315,7 @@ function boot() {
     // layouts that measure themselves (the battle HUD's power names, the card dock) refit on resize: a new text size is one
     if (sizeChanged) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
     root.classList.toggle('high-contrast', !!options.highContrast);
+    readClock();
     setHoldToConfirm(options.holdToConfirm);
     setBindings(options.keys);
     voiceSfx.setVolume(options.voicesVolume);
@@ -1439,6 +1449,7 @@ function boot() {
     autosave.saveSettings();
   });
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) readClock(); // the map wakes in the light of now, not of when the phone was put away
     music.setPaused(document.hidden);
     applyHiddenMute();
     if (!document.hidden && sfx.getContext()) sfx.unlock(); // back from a locked screen or another app: a phone may have kept the sound
@@ -1667,6 +1678,7 @@ function boot() {
     tAccum += dt;
     services.time.t = tAccum;
     services.time.nowMs = nowMs;
+    if (nowMs - clockReadMs > DAYLIGHT.lookEveryMs) { clockReadMs = nowMs; readClock(); }
 
     try {
       const m0 = performance.now();

@@ -107,12 +107,14 @@ test('options are whitelisted and clamped, live under their own key and survive 
   assert.deepEqual(sanitizeOptions(undefined), d);
   assert.deepEqual(sanitizeOptions('junk'), d);
   assert.deepEqual(sanitizeOptions([1, 2]), d);
-  const s = sanitizeOptions({ palette: 'tritan', patterns: 'yes', textSize: 'huge', highContrast: true, effects: 'minimal', voicesVolume: 4, muteHidden: false, evil: 1, keys: { power1: 'KeyZ', pause: 'Escape' } });
+  const s = sanitizeOptions({ palette: 'tritan', patterns: 'yes', textSize: 'huge', highContrast: true, effects: 'minimal', daylight: false, voicesVolume: 4, muteHidden: false, evil: 1, keys: { power1: 'KeyZ', pause: 'Escape' } });
   assert.equal(s.palette, 'tritan');
   assert.equal(s.patterns, false, 'a non-boolean falls back');
   assert.equal(s.textSize, 'normal', 'an unknown size falls back');
   assert.equal(s.highContrast, true);
   assert.equal(s.effects, 'minimal');
+  assert.equal(s.daylight, false);
+  assert.equal(d.daylight, true, 'the light of the day is on by default');
   assert.equal(s.voicesVolume, 1, 'clamped');
   assert.equal(s.muteHidden, false);
   assert.ok(!('evil' in s));

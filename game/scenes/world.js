@@ -2174,8 +2174,11 @@ export function createWorldScene(services) {
       });
     }
     drawRelicMarks(ctx, camera, world, derived.relicMarks || [], { t: state.settings.reduceMotion ? undefined : t, alpha: fogAlpha, skip: (id) => !isVisibleRegion(id) && !services.devRevealAll });
-    const garrisons = drawIntelMarks(ctx, state, t);
     ambient.drawAir(ctx, camera, vb);
+    renderer.clouds.draw(ctx, camera, services.devRevealAll ? [] : derived.hidden, tm, nowMs, fogAlpha);
+    renderer.daylight.draw(ctx, camera, { sites: siteDrawer.order, visible: isVisibleRegion, t: rm ? undefined : t });
+    // what is written and what sparkles comes after the light of the day: it is as bright at night
+    const garrisons = drawIntelMarks(ctx, state, t);
     celebrateProspering(nowMs);
     showHeldWelcome(nowMs);
     tellToKeepCopy(nowMs);
@@ -2193,7 +2196,6 @@ export function createWorldScene(services) {
     fx.update(dt);
     fx.draw(ctx, camera);
 
-    renderer.clouds.draw(ctx, camera, services.devRevealAll ? [] : derived.hidden, tm, nowMs, fogAlpha);
     for (const d of derived.labels) d.priority = d.regionId === selectedRegionId ? 0 : d.kind;
     const labelBoxes = drawRegionLabels(ctx, camera, derived.labels, {
       fade: Math.min(1, fogAlpha * 1.5), time: state.settings.reduceMotion ? undefined : t, garrisons,

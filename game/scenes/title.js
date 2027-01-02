@@ -143,6 +143,7 @@ export function createTitleScene(services) {
     renderer.clouds.drawShadows(ctx, camera, tm);
     siteDrawer.draw(ctx, renderer, camera, state.owner, tm);
     renderer.clouds.drawAmbient(ctx, camera, tm);
+    renderer.daylight.draw(ctx, camera, { sites: siteDrawer.order, t: still ? undefined : t });
     void world; void nowMs;
   }
 

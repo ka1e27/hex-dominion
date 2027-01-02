@@ -316,7 +316,7 @@ export const CODEX_TOPICS = [
       ...bannerOf('stars').map((b) => [`${b.name} banner`, `all ${b.unlock.n} stars`])] },
   // --- Options (PLAN-PHASE14 §14B) ---
   { id: 'options', group: 'options', title: 'Options', icon: 'scroll', seen: () => true,
-    lines: ['Settings has a Display section: colour-vision presets that repaint every faction for red-green or blue-yellow colour blindness, territory patterns so colour is never the only cue, three text sizes, a high-contrast mode and an Effects slider.',
+    lines: ['Settings has a Display section: colour-vision presets that repaint every faction for red-green or blue-yellow colour blindness, territory patterns so colour is never the only cue, three text sizes, a high-contrast mode, an Effects slider, and Light of the day: the map is golden in the evening and moonlit at night, by your own clock.',
       'Under Controls you can rebind every battle key (a key already in use swaps with the old one) and turn on Hold to confirm, so Retreat, Reset, a New Realm over your save and Demolish need a held press.',
       'Audio has separate Music, Effects and Voices levels, and the game falls silent while its tab is hidden. Options are kept on this device and apply at once.'],
     numbers: [['Colour presets', PALETTE_IDS.map((id) => PALETTES[id].short).join(' · ')], ['Faction colours apart', `CIEDE2000 ${PALETTE_BAR}+ for the chosen vision`],

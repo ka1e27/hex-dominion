@@ -82,14 +82,15 @@ export async function presetChecks({ t, ok, sleep, tag, q, shot, openSettings, c
   await shot('04-settings-high-contrast');
   ok(await t.clickSel('.settings-toggle[data-option="highContrast"]') && await q(() => !document.documentElement.classList.contains('high-contrast')), tag('a second press turns high contrast off'));
 
-  // Effects: the slider by keyboard (Full -> Minimal), and Minimal spawns fewer particles and no shake
+  // Effects: the slider by keyboard (Full at the right end, as on every slider -> Minimal), and Minimal spawns fewer particles and no shake
   const slider = '.opt-effects-row input[type=range]';
   await q((s) => { const e = document.querySelector(s); e.scrollIntoView({ block: 'center' }); e.focus(); }, slider);
-  await t.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
-  await t.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+  ok(await q((s) => { const e = document.querySelector(s); return e.value === e.max && e.getAttribute('aria-valuetext') === 'Full'; }, slider), tag('the Effects slider stands at its right end for Full'));
+  await t.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 });
+  await t.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 });
   await sleep(150);
-  await t.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
-  await t.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+  await t.page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 });
+  await t.page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 });
   await sleep(250);
   const eff = await q((s) => ({ o: window.__hd.options().effects, vt: document.querySelector(s).getAttribute('aria-valuetext') }), slider);
   ok(eff.o === 'minimal' && eff.vt === 'Minimal', tag(`the Effects slider reaches Minimal by keyboard (${eff.o}, "${eff.vt}")`));

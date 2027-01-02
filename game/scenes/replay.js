@@ -198,6 +198,7 @@ export function createReplay({ renderer, camera, sfx, reduceMotion }) {
     renderer.fx.update(dt);
     renderer.fx.draw(ctx, camera);
     renderer.clouds.draw(ctx, camera, hidden, tm, nowMs, 1);
+    renderer.daylight.draw(ctx, camera, { sites: siteDrawer.order, visible, t: still() ? undefined : t });
     const r = world.regions[script.steps[index].region];
     const zoom = Math.max(REPLAY.nameZoom, Math.min(camera.zoom, WORLD_SCENE.labelFadeStartZoom)); // the name of the region it is about: written as if the map were this near, to be read
     drawRegionLabels(ctx, { worldToScreen: (x, y) => camera.worldToScreen(x, y), zoom, viewW: camera.viewW, viewH: camera.viewH },

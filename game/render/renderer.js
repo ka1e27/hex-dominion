@@ -16,6 +16,7 @@ import { createFx } from './fx.js';
 import { contextOf, refusals, losses, lookForLosses } from './canvas.js';
 import { clearSpriteCaches } from './spriteCache.js';
 import { clearPuffSprites } from './clouds.js';
+import { createDaylight } from './daylight.js';
 
 export const MAX_DPR = 2;
 const LOOK_MS = 5000; // how often a browser that does not say when it lost the pictures (Safari) is looked after, and any browser after as long without a frame
@@ -64,6 +65,7 @@ export function createRenderer(canvas) {
   const sites = createSiteSpriteCache();
   const units = createUnitLayer();
   const fx = createFx({ reduceMotion: false });
+  const daylight = createDaylight();
 
   // Vertical extent of the sea gradient in world units (see terrainCache.js).
   let oceanMinY = -2;
@@ -88,6 +90,7 @@ export function createRenderer(canvas) {
     overlays.dispose();
     ambient.dispose();
     sites.dispose();
+    daylight.dispose();
     clearSpriteCaches();
     clearPuffSprites();
   }
@@ -184,7 +187,7 @@ export function createRenderer(canvas) {
     get dpr() { return dpr; },
     setWorld,
     /** Everything baked for this renderer goes; its own canvas stays (a picture drawn once, scenes/worldImage.js). */
-    dispose() { disposeWorld(); sites.dispose(); },
+    dispose() { disposeWorld(); sites.dispose(); daylight.dispose(); },
     resize,
     beginFrame,
     get terrain() { return terrain; },
@@ -198,5 +201,7 @@ export function createRenderer(canvas) {
     sites,
     units,
     fx,
+    /** The light of the hour over the map (render/daylight.js): plain day until somebody says otherwise. */
+    daylight,
   };
 }

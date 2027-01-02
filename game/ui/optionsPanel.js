@@ -84,7 +84,9 @@ export function createOptionsSection({ onChange, onKeyboard }) {
   const patterns = switchRow('Territory patterns', (v) => onChange('patterns', v, true), { key: 'patterns', note: 'Stripes, dots or cross-hatch over each faction’s land, so colour is never the only cue' });
   const textSize = radioGroup('Text size', TEXT_SIZE_IDS.map((id) => ({ id, label: SIZE_NAMES[id] })), (v) => onChange('textSize', v, true), '.opt-sizes');
   const contrast = switchRow('High contrast', (v) => onChange('highContrast', v, true), { key: 'highContrast', note: 'Opaque panels, stronger borders, brighter text' });
-  const effects = slider('Effects', { min: 0, max: 2, step: 1, valueText: (v) => EFFECT_NAMES[EFFECTS_IDS[v]] }, (v, final) => onChange('effects', EFFECTS_IDS[v] || 'full', final));
+  const daylight = switchRow('Light of the day', (v) => onChange('daylight', v, true), { key: 'daylight', note: 'The map follows your clock: golden in the evening, moonlit at night, with lights in the towns. A colour preset or High contrast keeps it bright' });
+  const levels = [...EFFECTS_IDS].reverse(); // the most stands at the right end, as on every other slider
+  const effects = slider('Effects', { min: 0, max: 2, step: 1, valueText: (v) => EFFECT_NAMES[levels[v]] }, (v, final) => onChange('effects', levels[v] || 'full', final));
   effects.classList.add('opt-effects-row');
   effects.title = 'Particles, wisps, screen shake and pops. Reduce motion still applies on top.';
 
@@ -96,7 +98,7 @@ export function createOptionsSection({ onChange, onKeyboard }) {
   const keysBtn = h('button.btn.btn-secondary.opt-keyboard', { type: 'button', onClick: () => onKeyboard() }, 'Keyboard controls');
 
   const display = h('section.settings-section.opt-display', { 'aria-labelledby': 'opt-display-title' },
-    h('h3.settings-subtitle', { id: 'opt-display-title' }, 'Display'), palette, patterns, textSize, contrast, effects);
+    h('h3.settings-subtitle', { id: 'opt-display-title' }, 'Display'), palette, patterns, textSize, contrast, daylight, effects);
   const controls = h('section.settings-section.opt-controls', { 'aria-labelledby': 'opt-controls-title' },
     h('h3.settings-subtitle', { id: 'opt-controls-title' }, 'Controls'), hold, h('div.settings-row.settings-help-row', {}, keysBtn));
 
@@ -106,7 +108,8 @@ export function createOptionsSection({ onChange, onKeyboard }) {
     patterns.set(o.patterns);
     textSize.set(o.textSize);
     contrast.set(o.highContrast);
-    effects.set(Math.max(0, EFFECTS_IDS.indexOf(o.effects)));
+    daylight.set(o.daylight);
+    effects.set(levels.indexOf(levels.includes(o.effects) ? o.effects : 'full'));
     voices.set(Math.round((o.voicesVolume ?? 0.7) * 100));
     muteHidden.set(o.muteHidden);
     hold.set(o.holdToConfirm);

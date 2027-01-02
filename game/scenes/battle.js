@@ -2130,6 +2130,7 @@ export function createBattleScene(services) {
     renderer.units.drawStorms(ctx, camera, battle, squadFont, numbers.spotFor);
     renderer.sites.drawThreatChips(ctx, chips, tm, numbers.minFont(), (chip, w, h) => numbers.spotFor(chip.site, w, h)); // last, so nothing covers the readout
     feat.drawWeather(t); // Night's shade, the Blizzard's snow: over the field, under the arrows and the HUD
+    if (dimAlpha < MAX_DIM) renderer.daylight.draw(ctx, camera, { strength: 1 - dimAlpha / MAX_DIM }); // battles are fought by day: the hour's light goes as the field lights up, and comes back
     drawOverlays(tm, nowMs);
     void world0;
 

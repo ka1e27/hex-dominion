@@ -1194,3 +1194,9 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - **The second reading** (24K): fifteen points, among them a fight paid at the Captain's odds though the best General fought it, a General's bonus that stayed behind in the battle, a story that could play over a battle, Sabotage sold while the battle ran.
   - **"It beat you. The same way again"** is measured again on the new Army Power (24L): 43 % of the card's chance after one defeat, not a third, and the line goes as soon as the army is clearly stronger.
   - **What failed to load once can be had later on an iPhone too** (24M): in Safari's engine it was gone until the next reload.
+
+## Round seventeen (Phase 25), begun 2027-01-02: what a short visit looks and feels like (docs/PLAN-PHASE25.md), branch claude/phase24-next
+- The user: "Keep working". On top of Phase 24 (its last commit alone: 11e4487); the live game is not touched.
+  - **The light of the day** (25A): the map is golden in the evening and moonlit at night, with every settlement lit, by the player's own clock. Battles are fought by day; a colour preset, High contrast or the switch in Settings keep it bright. How dark a night
+    may be is set by how well the factions' colours are told apart.
+  - The Effects slider in Settings has "Full" at its right end.

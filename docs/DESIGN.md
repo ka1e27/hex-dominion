@@ -648,6 +648,13 @@ Everything is drawn procedurally on canvas: no image assets.
 - In battle, each tile of the target region belongs to its nearest settlement, so the land
   itself recolours as settlements flip.
 
+### 7.3a The light of the day (PLAN-PHASE25 25A)
+- The map, the title and "Watch your conquest" take the light of the player's own clock: as painted by day, golden towards 18:30, rose at dusk, a moonlit blue from 22 h to 5 h. From dusk on every settlement is lit.
+- One wash over the finished picture, then a warm light at each settlement (`render/daylight.js`, hours and colours in `config/daylight.js`). Names, chips, numbers, coins and the interface come after it: they are as bright at night.
+- Colour says whose land it is, so no hour may be darker than that bears: the factions' colours stay at least 15 apart (CIEDE2000), the player's own at least 18 from all others.
+- Battles are fought by day: the hour's light goes while the field lights up, and comes back afterwards. A battle under Night (§10.13) is a thing of its own. The saved picture of the map is by day too.
+- Settings > Display > "Light of the day" turns it off. High contrast and the colour-vision presets do so by themselves.
+
 ### 7.4 Juice (non-negotiable)
 - Send: whoosh + dust puff at the gate. Field clash: sparks and a thud. Capture: shockwave
   ring, owner-colour burst, banner raise, the surrounding tiles recolour in a ripple, and a

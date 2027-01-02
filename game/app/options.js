@@ -14,6 +14,7 @@ export function defaultOptions() {
     patterns: false, // the territory pattern overlay
     textSize: 'normal', // config/options.js TEXT_SIZES
     highContrast: false,
+    daylight: true, // the map takes the light of the player's own clock (config/daylight.js)
     effects: 'full', // config/options.js EFFECTS
     holdToConfirm: false, // Retreat, Reset Save, a New Realm over a save, Demolish: press and hold instead of a tap
     voicesVolume: 0.7, // the leader voices' murmur
@@ -35,6 +36,7 @@ export function sanitizeOptions(raw) {
     patterns: bool('patterns'),
     textSize: oneOf(src.textSize, TEXT_SIZE_IDS, d.textSize),
     highContrast: bool('highContrast'),
+    daylight: bool('daylight'),
     effects: oneOf(src.effects, EFFECTS_IDS, d.effects),
     holdToConfirm: bool('holdToConfirm'),
     voicesVolume: unit('voicesVolume'),
