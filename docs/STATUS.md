@@ -1194,9 +1194,14 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - **The second reading** (24K): fifteen points, among them a fight paid at the Captain's odds though the best General fought it, a General's bonus that stayed behind in the battle, a story that could play over a battle, Sabotage sold while the battle ran.
   - **"It beat you. The same way again"** is measured again on the new Army Power (24L): 43 % of the card's chance after one defeat, not a third, and the line goes as soon as the army is clearly stronger.
   - **What failed to load once can be had later on an iPhone too** (24M): in Safari's engine it was gone until the next reload.
+  - **Complete 2027-01-02, 11e4487, not deployed** (`main` is Phase 23, dc262d5). 1796 tests, the whole gate in Chrome, 13 sections in Safari's engine, 3000 random battles and 9 games of the random player: nothing fails (docs/PLAN-PHASE24.md,
+    "Checked at the end").
 
 ## Round seventeen (Phase 25), begun 2027-01-02: what a short visit looks and feels like (docs/PLAN-PHASE25.md), branch claude/phase24-next
 - The user: "Keep working". On top of Phase 24 (its last commit alone: 11e4487); the live game is not touched.
   - **The light of the day** (25A): the map is golden in the evening and moonlit at night, with every settlement lit, by the player's own clock. Battles are fought by day; a colour preset, High contrast or the switch in Settings keep it bright. How dark a night
     may be is set by how well the factions' colours are told apart.
   - The Effects slider in Settings has "Full" at its right end.
+  - **Each first rival has a move of its own** (25C): the Legion's Charge, the Covenant's Eye, the Horde's Riders, each told before it comes and with an answer.
+  - **The win, the edge, the news** (25B, from a critic who played on a phone): a won region is blue all over and is seen before the card covers it, settlements stand inside the screen when a battle opens, rewards have a line each, a region being
+    fought for is left out of the map's news, a first Boon draft offers nothing about things not met, a purchase answers.

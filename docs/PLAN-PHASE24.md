@@ -1,6 +1,6 @@
 # Phase 24: The numbers the game gives you are true
 
-Status: **in work, started 2026-12-31** (branch `claude/phase24-next`, on top of Phase 23, which is live as `main` dc262d5). Lead: the Claude session.
+Status: **complete, 2026-12-31 to 2027-01-02** (branch `claude/phase24-next`, on top of Phase 23, which is live as `main` dc262d5). Lead: the Claude session.
 
 **Why this phase.** Phase 23 measured what each upgrade is worth in real fights and found that the region card's Army Power said something else: Muster, the card's favourite, won next to nothing. "Best value" named it most often. So the
 numbers a player goes by were put to the test one after the other: what an upgrade is worth, what a General is worth, what an attack's chance is, what a raid's is. Each was measured in real fights first, then the formula (or the thing itself)
@@ -238,3 +238,14 @@ before the service worker has stored everything, on a first visit, or in a brows
 of the five missing in turn; five rules undone one by one, all noticed) and by the section `whole`, in Chrome and in Safari's engine: offline the card says so, and the next press plays the story. Before, in Safari's engine, it did not.
 
 The gate could not see this: the driver of Safari's engine (`tools/webkit.js`) could neither refuse a request nor hold one back. It can now.
+
+## Checked at the end
+On frozen copies of 24L (913debd) and 24M (11e4487, the phase's last commit); nothing was changed on them while they were tested.
+
+- **Unit tests** on 24M: 1796 pass. `checkpure`, `modulepreload` and `iconcheck` hold.
+- **The whole gate in Chrome** on 24L: all 57 parts pass. On 24M again what it touched: `whole` (phone, Dragon), `replay`, `update`, `challenges` (phone).
+- **Safari's engine:** on 24L `panels`, `dialogs`, `phone`, `frontier`, `battleline`, `sideways`, `variety` (phone), two low screens of `toplane`, `textaudit` (cards), `powers`, `playtest`, `generals`; on 24M `whole` (phone, Dragon), `goals`, `marks`. Nothing fails.
+- **3000 random battles** to the end, a third of them saved and loaded in the middle: every rule held.
+- **The random player** on 24M: 9 games, 3429 actions on 299 controls in 47 places, 732 panels read. One finding, and it was the tool's own (a battle called off before anybody marched is no lost battle).
+- **Speed** (24L, a mobile connection and a processor slowed to a quarter): title after 3.2 s, map after 5.2 s; no difference to the live version.
+- Not tried on a real iPhone or Mac.
