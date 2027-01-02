@@ -61,7 +61,7 @@ export function squadPerTroopStrength(owner, player, enemyFaction, enemy, field 
 
 /** A site's own defence multiplier: type defence x its Walls (a fortification, DESIGN §10.3: `site.defMult`, default 1). */
 export function siteDefence(site) {
-  return SITE_TYPES[site.type].def * (site.defMult ?? 1) * (site.dragonDef ?? 1); // a Dragon perched on it guards it (DESIGN §10.13)
+  return SITE_TYPES[site.type].def * (site.defMult ?? 1) * (site.dragonDef ?? 1) * (site.eyeDef ?? 1); // a Dragon perched on it guards it (DESIGN §10.13), so does the Covenant's Eye (rivalMoves.js)
 }
 
 /** Per-troop strength for a garrison sitting in a site (site defence × Walls × Bulwark included). */

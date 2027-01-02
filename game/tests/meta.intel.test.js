@@ -318,7 +318,9 @@ test('scoutReport: rival regions keep neutral Free Folk hamlets at base strength
   for (const s of report.sites.filter((x) => !x.neutral)) assert.equal(s.owner, world.regions[rival].faction);
   assert.equal(report.faction.id, world.regions[rival].faction);
   assert.equal(report.personality, world.factions[world.regions[rival].faction].personality);
-  assert.equal(report.personalityLine, INTEL.personalityLines[report.personality]);
+  assert.ok(enemy.move, 'a rival past the first ring has a move of its own (PLAN-PHASE25 25C)');
+  assert.equal(report.personalityLine, INTEL.personalityLines[enemy.move], 'and the report names it');
+  assert.equal(I.scoutReport(state, world, rival, player, { ...enemy, move: undefined }).personalityLine, INTEL.personalityLines[report.personality], 'one without a move is read as before');
   // the Free Folk past the first ring say that their keep answers a capture (PLAN-PHASE23 23F); the first ring's do not
   for (const r of world.regions.filter((x) => x.faction === 1 && state.owner[x.id] !== 0)) {
     const line = I.scoutReport(state, world, r.id, playerBattleStats(state, world), enemyBattleStats(world, state, r.id)).personalityLine;

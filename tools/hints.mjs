@@ -322,6 +322,15 @@ async function runViewport(vp) {
       if (s.results) { await click('.results-action'); battleStartWall = 0; await sleep(1500); continue; }
       if (s.phase !== 'live') { if (s.phase === 'victory' || s.phase === 'defeat') battleStartWall = battleStartWall || Date.now(); continue; }
       if (battleNo === 3 && !acted.has('strike')) { acted.add('strike'); await ev(() => { window.__hd.battle.enemy.strikesBack = true; }); } // whoever holds it: the Free Folk's answer (V6, PLAN-PHASE23 23F)
+      // whoever holds it: a rival's own move (X1 to X3, PLAN-PHASE25 25C), the Charge and then the Riders in battle 2, the Eye in battle 3 once the Free Folk's answer was told
+      if (battleNo >= 2) await ev((n) => {
+        const { battle: b, state } = window.__hd;
+        const seen = state.tutorial.seen;
+        const want = n === 2 ? (seen.X1 ? 'riders' : 'charge') : seen.V6 ? 'eye' : null;
+        if (!want || b.enemy.move === want) return;
+        b.enemy.move = want;
+        b.move = want === 'eye' ? undefined : { stage: 'wait', at: b.t + 3 };
+      }, battleNo);
       if (battleNo === 2 && s.t > 12 && !acted.has('sel2') && !t) {
         acted.add('sel2');
         const two = await ev(() => window.__hd.siteInfo().filter((x) => x.owner === 0).slice(0, 2));

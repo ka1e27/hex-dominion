@@ -4,6 +4,7 @@
 
 import { PLAYER_BASE, DYNASTY, ECONOMY, DIFFICULTY, PEAKS } from '../config/meta.js';
 import { ENEMY_SCALING, BATTLE, SITE_TYPES, STRIKE_BACK } from '../config/battle.js';
+import { RIVAL_MOVES } from '../config/rivalMoves.js';
 import { PLAYER_FACTION, resetRegions } from './state.js';
 import { UPGRADES, POWER_IDS, levelOf, upgradeCost } from './upgrades.js';
 import { perkMultipliers, perkAccumulate } from './perks.js';
@@ -299,6 +300,7 @@ export function enemyBattleStats(world, state, regionId) {
     thinkSec,
     graceSec,
     personality: faction.personality,
+    ...(RIVAL_MOVES.byPersonality[faction.personality] && tier >= RIVAL_MOVES.fromTier && region.type !== 'dragon' ? { move: RIVAL_MOVES.byPersonality[faction.personality], ...(region.isCapital ? { moveEvery: RIVAL_MOVES.capitalEvery } : {}) } : {}), // PLAN-PHASE25: battle/rivalMoves.js
     ...(faction.personality === 'passive' && tier >= STRIKE_BACK.fromTier ? { strikesBack: true } : {}), // PLAN-PHASE23: battle/strikeBack.js
     factionId,
     // PLAN-PHASE5, read by battle/arena.js: Merchant Princes' towers and forts, Kingmaker's capital Gates, Age of Dragons' Dragon

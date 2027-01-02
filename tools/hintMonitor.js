@@ -88,6 +88,8 @@ export function installHintMonitor() {
     for (const [says, n] of [[/^levy:/i, 4], [/^forced march:/i, 3], [/bulwark makes/i, 2]]) if (says.test(text)) return list(uiTarget([...document.querySelectorAll('.power-btn')].filter(isVisible)[n]));
     // V6 (PLAN-PHASE23 23F): the settlement the Free Folk's men march on
     if (/they strike back/i.test(text)) return list(siteT(sites.find((x) => hd.battle.strikeBack && x.id === hd.battle.strikeBack.to)));
+    // X1 to X3 (PLAN-PHASE25 25C): the settlement a rival's own move is meant for, the one the Eye rests over
+    if (/^(the charge|riders|the eye):/i.test(text)) { const m = hd.battle.move || {}; return list(...sites.filter((x) => (m.to && [].concat(m.to).includes(x.id)) || m.site === x.id).map(siteT)); }
     if (/firestorm:/i.test(text) || /stuck\?/i.test(text)) return list(...[...document.querySelectorAll('.power-btn')].filter(isVisible).slice(0, 2).map(uiTarget));
     if (/clears your selection|clear your selection|empty (ground|spot)/i.test(text)) {
       const sel = (hd.selection ? hd.selection() : []).map((id) => sites.find((s) => s.id === id)).filter(Boolean);

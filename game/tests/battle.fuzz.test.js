@@ -6,11 +6,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fuzzBattle, describe } from '../../tools/battleFuzz.mjs';
 
-const BATTLES = [3, 13, 24, 28, 48, 49, 58, 64, 69, 72, 95, 109, 199, 591, 691, 706, 720, 887, 953, 977, 1054, 1089, 1103, 1155, 1213, 1349, 1488, 1503, 1567, 1715, 2011, 2303, 2367,
-  2424, 2581, 2657, 2784, 2870,
+const BATTLES = [3, 13, 24, 28, 42, 48, 49, 58, 64, 69, 72, 95, 199, 243, 496, 551, 591, 720, 887, 939, 977, 1089, 1103, 1155, 1213, 1349, 1380, 1488, 1503, 1567, 1656, 1943, 2011, 2048, 2172, 2424, 2513, 2657, 2784,
   969, 2204]; // the Dragon falls, with Turncoats (that it falls to an assault then is in battle.dragon.test.js)
 const MUST_COME_UP = ['kind:attack', 'kind:defense', 'kind:vendetta', 'kind:duel', 'ended:win', 'ended:lose', 'ended:retreat', 'ended:undecided',
   'region:capital', 'region:throne ended:win', 'region:dragon ended:win', 'region:siege', 'region:blizzard', 'region:night', 'region:flooded', 'region:raid', 'region:bandit',
+  'move:charge call', 'move:riders call', 'move:eye glide', 'move:eye rest', 'move:eye blind', 'move:eye shut',
   'dragonFall', 'dragonBreath', 'usurperFell', 'tideFlood', 'seaReinforce', 'fallenRose', 'strikeBack', 'surrender', 'ability', 'firestorm', 'supply', 'arrow', 'clash',
   'boon:turncoats', 'boon:hitAndRun', 'boon:secondWind', 'boon:martyrsCrown', 'boon:scorchedEarth'];
 

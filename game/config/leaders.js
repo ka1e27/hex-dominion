@@ -123,6 +123,28 @@ export const LEADERS = Object.freeze({
   7: USURPER_LEADER,
 });
 
+/** A rival's own move (PLAN-PHASE25 25C; battle/rivalMoves.js, scenes/battleRivals.js), said once a battle, when it first comes: the Warlord, the High Seer, the Khan. */
+export const MOVE_LINES = Object.freeze({
+  charge: Object.freeze([
+    'Sound the horn! One wall. All of us. NOW!',
+    'No more skirmishes. Legion, on my mark: through them!',
+    'Hear that horn? Count your walls. You will have one fewer.',
+    'Every blade to one gate. That is the whole plan. It works.',
+  ]),
+  eye: Object.freeze([
+    'The Eye has found you. Walls do not fall while it watches.',
+    'I see where your banners lean. So do my stones.',
+    'March where you like. The Eye arrives before you do.',
+    'You cannot surprise what never blinks. You may try elsewhere.',
+  ]),
+  riders: Object.freeze([
+    'Ride, my wolves! Whoever is home alone, say hello!',
+    'Fast ones first! Bring me back a chicken. Or a town!',
+    'They left the doors open! Saddle up, saddle up!',
+    'Three roads, one joke: you cannot stand on all of them.',
+  ]),
+});
+
 /** The Reeve when the Free Folk strike back (PLAN-PHASE23 23F; scenes/battleStrike.js): a moment of theirs alone, like the Usurper's THRONE_LINES. */
 export const STRIKE_BACK_LINES = Object.freeze([
   "That's our barn you're standing in. Lads? Fetch the big forks.",

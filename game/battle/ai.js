@@ -27,8 +27,10 @@ import { marchMultOf } from './powerLevels.js';
 import { ownerStats, siteDefence, PLAYER_OWNER } from './combat.js';
 import { getRuntime } from './runtime.js';
 import { routeCost, canRoute, routeFor } from './routing.js';
+import { gathering } from './rivalMoves.js';
 import { UNDYING_AI } from '../config/ashen.js';
 import { RAIDER_AI } from '../config/sea.js';
+import { RIVAL_MOVES } from '../config/rivalMoves.js';
 import { USURPER_AI } from '../config/crown.js';
 
 const SITE_VALUE = { hamlet: 15, village: 35, town: 55, fort: 60, tower: 25, keep: 100, camp: 90, bandit: 40, gate: 60, shrine: 70, harbour: 30 };
@@ -73,6 +75,7 @@ const PEAK_DECAY = 0.97;  // per think: a site's remembered peak fades so a perm
 const KEEP_TOPUP = 0.9;
 
 const raidCache = new Map();
+const BETWEEN = Object.freeze({ charge: { ...PERSONALITY.aggressive, ...RIVAL_MOVES.charge.between }, riders: { ...PERSONALITY.swarm, ...RIVAL_MOVES.riders.between } });
 
 /**
  * The faction's tuning. In a defense battle (DESIGN §10.1: a war band raiding the player) every personality plays as a raider
@@ -80,6 +83,8 @@ const raidCache = new Map();
  */
 function tuning(personality, battle) {
   const base = PERSONALITY[personality] || PERSONALITY.aggressive;
+  const own = battle && BETWEEN[battle.enemy.move]; // it saves its men for its own move (battle/rivalMoves.js)
+  if (own) return own;
   if (!battle || battle.mode !== 'defense') return base;
   let p = raidCache.get(base);
   if (!p) raidCache.set(base, (p = { ...base, ...FRONTIER.raidAI.tuning }));
@@ -548,7 +553,7 @@ export function think(battle, t) {
   }
   defend(ctx, commands, spent, evacuate(ctx, commands, spent));
   topUpKeep(ctx, commands, spent);
-  if (t >= grace) attack(ctx, commands, spent);
+  if (t >= grace && !gathering(battle)) attack(ctx, commands, spent);
   finishThink(battle);
   return commands;
 }

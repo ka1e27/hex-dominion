@@ -55,6 +55,7 @@ export function sendFromSite(battle, fromSiteId, toSiteId, fraction, opts = null
   };
   if (opts && opts.auto) event.auto = true;
   if (opts && opts.strikeBack) event.strikeBack = true; // PLAN-PHASE23: the Free Folk keep's answer (battle/strikeBack.js)
+  if (opts && opts.move) event.move = opts.move; // PLAN-PHASE25: a rival's own move (battle/rivalMoves.js)
   if (squad.lane) event.lane = true;
   battle.events.push(event);
   return squad;

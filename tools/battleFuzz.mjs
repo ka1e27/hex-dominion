@@ -437,7 +437,7 @@ export function fuzzBattle(n, { sec = 240, onTick = null } = {}) {
       trackBattle(trackerOf(battle), battle);
       look(battle, was, !orders.length, bad);
       if (onTick) onTick(battle, was, orders);
-      for (const e of battle.events) { const k = e.type === 'boonTriggered' ? `boon:${e.boon}` : e.type; seen[k] = (seen[k] || 0) + 1; }
+      for (const e of battle.events) { const k = e.type === 'boonTriggered' ? `boon:${e.boon}` : e.type === 'rivalMove' ? `move:${e.move} ${e.stage}` : e.type; seen[k] = (seen[k] || 0) + 1; }
       if (twin) {
         step(twin, TICK_SEC);
         trackBattle(trackerOf(twin), twin);

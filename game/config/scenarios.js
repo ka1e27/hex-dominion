@@ -20,7 +20,7 @@ export const SCENARIO_LIST = Object.freeze([
     setup: Object.freeze({ own: 'allBut' }), mods: NO_ECONOMY,
     goal: Object.freeze({ kind: 'capital', target: 'nearestCapital' }),
     raids: Object.freeze([]),
-    stars: Object.freeze([{ kind: 'met' }, { kind: 'time', sec: 180 }, { kind: 'time', sec: 150 }]),
+    stars: Object.freeze([{ kind: 'met' }, { kind: 'time', sec: 180 }, { kind: 'time', sec: 145 }]),
   }),
   Object.freeze({
     id: 'holdTheLine', name: 'Hold the Line', idea: 'Defense', icon: 'shield', unlock: null,
@@ -60,11 +60,13 @@ export const SCENARIO_LIST = Object.freeze([
     blurb: 'Three regions to take, and a Steward to hold the ones you are not watching.',
     seed: 200, world: Object.freeze({ ladderSpan: 2 }), edict: null, boons: Object.freeze([]), relic: null,
     general: Object.freeze({ kind: 'marshal', level: 3 }),
-    start: Object.freeze({ gold: 0, upgrades: ARMY(6) }),
+    // PLAN-PHASE25 25C: with the rivals' own moves the same player needs 71 s for three battles at once and 99-111 s for one after the other (ARMY(6) and 120 s before: 108 and
+    // 134-146; a Militia Captain then lost the third to the Riders)
+    start: Object.freeze({ gold: 0, upgrades: ARMY(7) }),
     setup: Object.freeze({ own: 'nonRival' }), mods: NO_ECONOMY,
     goal: Object.freeze({ kind: 'regions', count: 3 }),
     raids: Object.freeze([]), botConcurrent: 3,
-    stars: Object.freeze([{ kind: 'met' }, { kind: 'time', sec: 240 }, { kind: 'time', sec: 120 }]),
+    stars: Object.freeze([{ kind: 'met' }, { kind: 'time', sec: 240 }, { kind: 'time', sec: 90 }]),
   }),
   Object.freeze({
     id: 'kingmaker', name: 'Kingmaker', idea: 'Economy and route choice', icon: 'coin', unlock: 'relics',

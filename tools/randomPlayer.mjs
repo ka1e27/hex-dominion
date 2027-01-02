@@ -147,7 +147,7 @@ const KIT = () => {
   };
   /** What a player would press to get back to the map, the plainest word first. */
   w.waysOut = () => {
-    const plain = /^(✕|×|x|close|back|done|cancel|later|not now|decide later|continue|ok|got it|skip|keep playing|no|return|dismiss|leave it|stay|collect|retreat|yield|abandon it|give up)(\b|$)/; const other = /close|back|later|cancel|continue|skip|done|map|not now|next|enough/;
+    const plain = /^(✕|×|x|close|back|done|cancel|later|not now|decide later|continue|ok|got it|skip|keep playing|no|return|dismiss|leave it|stay|collect|retreat|yield|abandon it|give up|call it off)(\b|$)/; const other = /close|back|later|cancel|continue|skip|done|map|not now|next|enough/;
     const rank = (n) => (plain.test(n) ? 0 : n.length < 34 && !/buy|save the map/.test(n) && other.test(n) ? 1 : 9);
     const all = w.controls();
     if (!w.dialog() && hd.scene === 'title') return all.filter((c) => /continue|return|resume|new realm/i.test(c.name)).slice(0, 1);

@@ -300,7 +300,8 @@ PlayerStats = { atk, def, growth, speed, campTroops, garrisonShare, capBonus,
                 cooldownMult, powers: { rally: lvl, firestorm: lvl, bulwark: lvl,
                 march: lvl, levy: lvl } }      // lvl 0 = locked
 EnemyStats  = { atk, def, growth, speed, troopMult, thinkSec, personality, factionId }
-              // + strikesBack: true where the Free Folk strike back once (strikeBack.js), startMult: a cut or raise of the start only
+              // + strikesBack: true where the Free Folk strike back once (strikeBack.js), startMult: a cut or raise of the start only,
+              // move: 'charge' | 'eye' | 'riders' (a rival's own, rivalMoves.js), moveEvery: x its interval (capitals)
 
 Arena = {
   regionId, enemyFaction,

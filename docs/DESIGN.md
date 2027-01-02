@@ -84,9 +84,9 @@ capital.
 |---|---|---|---|---|
 | 0 | **You** (player realm) | Azure `#3d7ef0` | star | — |
 | 1 | **Free Folk** | Stone `#a19c92` | wheat | passive: never opens an attack, grows slowly, reinforces; from tier 2 on its keep strikes back once a battle (§4.6) |
-| 2 | **Crimson Legion** | Crimson `#c63932` | sword | aggressive: attacks early, commits everything it has |
-| 3 | **Violet Covenant** | Violet `#6d1b99` | eye | defensive: extra forts & towers, counterattacks when you overextend |
-| 4 | **Amber Horde** | Amber `#f29e38` | sun | swarm: decides fastest and strikes first, many small raids one after another (its troops grow and march like everyone's) |
+| 2 | **Crimson Legion** | Crimson `#c63932` | sword | aggressive: a few early raids on what stands weak, and **the Charge** (§4.6) |
+| 3 | **Violet Covenant** | Violet `#6d1b99` | eye | defensive: extra forts & towers, counterattacks when you overextend, and **the Eye** (§4.6) |
+| 4 | **Amber Horde** | Amber `#f29e38` | sun | swarm: decides fastest and strikes first, and **the Riders** (§4.6) (its troops grow and march like everyone's) |
 
 - Faction colours are chosen so that every pair is ≥ 15 CIEDE2000 apart under deuteranopia,
   protanopia and tritanopia (≥ 20 normally); a unit test enforces this. Emblems carry identity too,
@@ -294,6 +294,13 @@ refused with a word and costs nothing.
   capture, once a battle: 5 s after it a call to arms (words over the keep, a horn, the Reeve's line), 3 s later half the keep's
   garrison marches on the weakest settlement you took that it can reach. Hold it, or storm the keep while its men are out. A keep
   that is being stormed, or has too few men, keeps them. The first ring stays without it: it teaches the send, not the defence.
+- **Each rival has a move of its own** (PLAN-PHASE25 25C), from tier 2 on, told before it comes and with an answer. At their capitals it comes a quarter sooner; in the Dragon's Lair never, there the Dragon is what comes.
+  The numbers are in `config/rivalMoves.js`; the first time each is seen a hint says what it is, and the region's card names it once scouted.
+  - **The Crimson Legion charges.** A horn, a ring on the target and chevrons on the roads; 5 s later three quarters of every garrison (30 % of the keep's) march on one settlement of yours, every half a minute. Never on a War Camp, and
+    not in the first 20 s. Between two Charges the Legion raids one at a time. *Answer:* meet them there with your men, or strike the walls they leave empty.
+  - **The Violet Covenant's Eye** floats over one of its settlements: there walls hold ×1.75, at all the others ×0.8. Every 10 s it looks where most of your men are marching, and glides there in 2.5 s, guarding nothing on the way.
+    *Answer:* lead it away with your largest march and strike where it is not. When the settlement under it falls it is blind for 10 s; when one settlement is left it closes.
+  - **The Amber Horde rides.** 3 s after the call a third of every garrison gallops (×1.7) at your three weakest settlements, each to another, every half a minute; between that it raids one at a time. *Answer:* leave a few men at home.
 - **The finish** (PLAN-PHASE24 24G). Once you are down to a twentieth of their strength and a tenth of the most men you had in the battle, and have not rallied for 20 s, a rival that
   attacks at all sends at least twelve men, and twice what the settlement holds. Before, two or three men at a time walked into a last tower's arrows for ever. An army that rallies is fought as before; the Free Folk and a raid never do this.
 - Rival AIs hold off attacking your settlements for a short opening grace (longer at shallow

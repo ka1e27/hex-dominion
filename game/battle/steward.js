@@ -19,6 +19,7 @@ import { GENERALS } from '../config/generals.js';
 import { abilityAdvice } from './abilities.js';
 import { marchMultOf, firestormDamage } from './powerLevels.js';
 import { towerRangeMult, powersBlocked } from './features.js';
+import { calledSquads } from './rivalMoves.js';
 import { ownerStats, siteDefence, PLAYER_OWNER } from './combat.js';
 import { routeFor } from './routing.js';
 import { getRuntime } from './runtime.js';
@@ -158,6 +159,14 @@ function threats(battle, t) {
     cur.squads.push(sq);
     out.set(to.id, cur);
   }
+  for (const q of calledSquads(battle)) { // the horn has called them: they have not left yet, but they will (rivalMoves.js)
+    if (battle.sites[q.to].owner !== PLAYER_OWNER) continue;
+    const cur = out.get(q.to) || { strength: 0, eta: Infinity, assault: 0, soon: 0, squads: [] };
+    cur.strength += q.count * unitOf(battle, battle.arena.enemyFaction);
+    cur.eta = Math.min(cur.eta, q.inSec);
+    cur.told = true;
+    out.set(q.to, cur);
+  }
   for (const site of battle.sites) {
     if (site.owner !== PLAYER_OWNER || !site.assault || site.assault.owner === PLAYER_OWNER) continue;
     let s = 0;
@@ -220,7 +229,9 @@ function nearestArenaTileQR(battle, pos) {
  */
 export function stewardThink(battle, t, memo, p) {
   if (battle.result) return [];
-  if (t < (memo.nextThink || 0)) return [];
+  const horn = battle.move && battle.move.stage === 'called' && memo.heard !== battle.move.at; // a rival's own move is called for all to hear: it looks at once
+  if (t < (memo.nextThink || 0) && !horn) return [];
+  if (horn) memo.heard = battle.move.at;
   const away = memo.nextThink != null && t - memo.nextThink > p.thinkSec; // somebody else has led since its last look: the player
   memo.nextThink = t + p.thinkSec;
   const mine = battle.sites.filter((s) => s.owner === PLAYER_OWNER);
@@ -238,7 +249,7 @@ export function stewardThink(battle, t, memo, p) {
   const need = new Map();
   for (const site of mine) {
     const th = threat.get(site.id);
-    if (!th || th.eta > p.lookahead) continue;
+    if (!th || (th.eta > p.lookahead && !th.told)) continue;
     const unit = defUnit(battle, site, t + th.eta);
     const garrison = projectTroops(site, th.eta) + (enRoute.get(site.id) || 0);
     const margin = p.margin + (p.fortMargin && (site.type === 'keep' || site.type === 'fort') ? p.fortMargin : 0);
@@ -249,7 +260,9 @@ export function stewardThink(battle, t, memo, p) {
   // smaller odds (PLAN-PHASE22 22J). `still` 0..1 is how far that has gone.
   if (memo.lastAct == null || away || need.size > 0) memo.lastAct = t;
   const still = defense ? 0 : Math.max(0, Math.min(1, (t - memo.lastAct - STEWARD_PATIENCE.afterSec) / STEWARD_PATIENCE.rampSec));
+  const doomed = new Set(); // settlements of ours that nothing can save from a called move (rivalMoves.js): their men go and strike what it leaves empty
   const holdBack = (site) => {
+    if (doomed.has(site.id)) return 0;
     if (defense && keep && site.id === keep.id) return site.troops; // the keep never leaves its walls
     let hold = p.reserve * (1 - still) * site.troops;
     const th = threat.get(site.id);
@@ -333,6 +346,7 @@ export function stewardThink(battle, t, memo, p) {
     helpers.sort((a, b) => a.eta - b.eta || a.site.id - b.site.id);
     const pool = helpers.reduce((s, h) => s + h.avail, 0);
     if (!isKeep && pool < deficit * SAVE_POOL) {
+      if (!defense && th.told && !th.soon) { doomed.add(site.id); need.delete(site.id); continue; }
       // past saving: pull the garrison back into the keep (or a fort) instead of losing it for nothing
       if (p.evacuate && !DEFENSIBLE.has(site.type) && site.troops >= MIN_SQUAD && (!site.assault || site.assault.owner === PLAYER_OWNER)) {
         const refuge = mine.filter((r) => r.id !== site.id && DEFENSIBLE.has(r.type) && r.type !== 'tower' && !need.has(r.id))

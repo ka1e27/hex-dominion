@@ -69,6 +69,7 @@ import { createBattleFeatures, abilityStill } from './battleFeatures.js';
 import { createBattleAshen } from './battleAshen.js';
 import { createBattleSea } from './battleSea.js';
 import { createBattleStrike } from './battleStrike.js';
+import { createBattleRivals } from './battleRivals.js';
 import { createBattleThrone } from './battleThrone.js'; // PLAN-PHASE13: the Throne of Ages
 import { drawSeaLane } from '../render/seaMarks.js';
 import { createBattleBoons } from './battleBoons.js';
@@ -294,6 +295,12 @@ export function createBattleScene(services) {
     leaderLine: (d) => services.leaderLine?.({ ...d, faction: world.factions[d.faction] }),
   });
 
+  // PLAN-PHASE25 25C: the Legion's Charge, the Covenant's Eye, the Horde's Riders (scenes/battleRivals.js)
+  const rivals = createBattleRivals({
+    ctx, camera, renderer, sfx, reduceMotion, siteWorldPos, siteName: (site) => siteKindName(site), getState: () => container.get().state,
+    leaderLine: (d) => services.leaderLine?.({ ...d, faction: world.factions[d.faction] }),
+  });
+
   // --- fx / sfx event routing (INTEGRATION-NOTES event mapping) ---------------------
   function handleEvent(ev, nowMs) {
     const fx = renderer.fx;
@@ -302,6 +309,7 @@ export function createBattleScene(services) {
     if (seaFx.onEvent(ev, nowMs)) return;
     if (boonFx.onEvent(ev, nowMs)) return;
     if (strike.onEvent(ev)) return;
+    if (rivals.onEvent(ev)) return;
     if (feat.onEvent(ev, nowMs)) return;
     switch (ev.type) {
       case 'send': {
@@ -1551,6 +1559,7 @@ export function createBattleScene(services) {
       borrowTelegraph: !!throne.anchors().telegraph, // PLAN-PHASE13: U2, the Usurper's first borrowed weapon
       bulwarkUnlocked: usablePower('bulwark'),
       strikeBack: !!strike.target(), // PLAN-PHASE23: V6, the Free Folk keep's men are on their way
+      rivalMove: ['charge', 'eye', 'riders'].find((mv) => rivals.target(mv)) || null, // PLAN-PHASE25: X1-X3, a rival's own move
       holdout: !!holdout(battle), // PLAN-PHASE24: V7, the War Camp has fallen and the enemy has no road to what is left
       features: FEATURES,
     };
@@ -1581,6 +1590,7 @@ export function createBattleScene(services) {
       }
       case 'holdout': { const last = holdout(battle); return last ? { target: { get: () => { const at = holdout(battle); return at ? siteBoxOf(at) : null; } }, key: `holdout${last.id}` } : null; }
       case 'strike': return strike.target() ? { target: { get: () => siteBoxOf(strike.target()) }, key: 'strike' } : null;
+      case 'charge': case 'eye': case 'riders': return rivals.target(def.anchor) ? { target: { get: () => { const s = rivals.target(def.anchor); return s ? siteBoxOf(s) : null; } }, key: def.anchor } : null;
       case 'enemyKeep': return { target: { get: () => siteBoxOf(enemyKeepSite()) } };
       case 'borrow': { // PLAN-PHASE13 (U2): the borrowed weapon's warning ring
         if (!throne.anchors().telegraph) return null;
@@ -2113,6 +2123,7 @@ export function createBattleScene(services) {
     seaFx.drawGround(t, nowMs); // the lanes, the piers, the Tide's rising ring and flooded fords (PLAN-PHASE12)
     boonFx.drawGround(t); // Scorched Earth's burning ground (Phase 7)
     feat.drawGround(t, nowMs); // high water, Night's tower reach, the Shrine rings, the Dragon's warning
+    rivals.drawGround(t); // the ways of a called Charge or the Riders, the light under the Eye (PLAN-PHASE25)
     throne.drawGround(t, nowMs); // the borrowed Tide, the Plague's ring and aura, the Rising's ash ring (PLAN-PHASE13)
     const chips = drawSites(tm, nowMs);
     const squadFont = BADGES.squadMinFontPx * textScale();
@@ -2124,6 +2135,7 @@ export function createBattleScene(services) {
     ashen.drawAir(t, nowMs); // The Fallen Rise's wisps and "+N risen" pops
     seaFx.drawAir(t, nowMs); // Broadside's flashes, the Tide's and the boats' pops (PLAN-PHASE12)
     boonFx.drawAir(t, nowMs); // the Boons' small icon pops (Phase 7)
+    rivals.drawAir(t, nowMs); // the Covenant's Eye (PLAN-PHASE25)
     drawSiteBadges(tm); // over the squads AND the dust a busy camp kicks up: the number is always readable
     feat.drawTags(); // Siege: the Gate's tag, the padlock on the keep it shuts
     drawCampTag(); // (what stays where it is takes its place before what comes and goes)
@@ -2219,6 +2231,7 @@ export function createBattleScene(services) {
     numbers.reset();
     ashen.reset(battle);
     strike.reset(battle);
+    rivals.reset(battle);
     seaFx.reset(battle);
     throne.reset(battle);
     boonFx.reset(battle);
@@ -2463,6 +2476,7 @@ export function createBattleScene(services) {
     },
     /** Dev/automation: what the Ashen layer has shown this battle (PLAN-PHASE6): rises, burns, Risings, wisps in the air. */
     ashenInfo() { return battle ? ashen.info() : null; },
+    rivalsInfo() { return battle ? rivals.info() : null; },
     boonInfo() { return battle ? boonFx.info() : null; },
     /** Dev/automation: what the sea layer has shown this battle (PLAN-PHASE12): lanes, ports, Tide telegraphs and floods, Broadside. */
     seaInfo() { return battle ? seaFx.info() : null; },

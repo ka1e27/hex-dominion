@@ -17,6 +17,7 @@ import { processDragon, initialDragon } from './dragon.js';
 import { initialChampion, championSquadRef, processChampion } from './champion.js';
 import { processRising } from './fallen.js';
 import { processStrikeBack } from './strikeBack.js';
+import { processRivalMove } from './rivalMoves.js';
 import { processSea } from './sea.js';
 import { initialThrone, processThrone, afterThrone, usurperSquadRef } from './throne.js';
 import { processBoons } from './boons.js';
@@ -256,6 +257,7 @@ export function step(battle, dt) {
   processDragon(battle, t); // a Dragon's Lair (DESIGN §10.13): flights, telegraphed breath
   processRising(battle, t); // a Barrow Keep (PLAN-PHASE6): its dead rise every 20 s, telegraphed
   processStrikeBack(battle, t); // PLAN-PHASE23: a Free Folk keep's one answer to your first capture, told before it marches
+  processRivalMove(battle, t); // PLAN-PHASE25: the Legion's Charge, the Covenant's Eye, the Horde's Riders, each told before it comes
   processSea(battle, dt, t); // PLAN-PHASE12: the Tide Fortress's Tide and boats, Broadside (nothing on a land continent)
   processThrone(battle, dt, t); // PLAN-PHASE13: the Throne of Ages' Champions, phases and borrowing (nothing elsewhere)
   resolveCombat(battle, dt, t);

@@ -1241,6 +1241,7 @@ function boot() {
       siteInfo: () => battleScene.siteInfo(),
       featureInfo: () => battleScene.featureInfo(),
       ashenInfo: () => battleScene.ashenInfo(), // Phase 6: rises, burns, Risings, wisps
+      rivalsInfo: () => battleScene.rivalsInfo(), // PLAN-PHASE25: a rival's own move and where its Eye is
       boonFxInfo: () => battleScene.boonInfo(), // Phase 7: boonTriggered counts, pops, Scorched Earth ground
       seaInfo: () => battleScene.seaInfo(), // Phase 12: lanes, ports, the Tide, Broadside
       throneInfo: () => battleScene.throneInfo(), // Phase 13: the Throne of Ages

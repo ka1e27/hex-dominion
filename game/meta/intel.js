@@ -558,7 +558,7 @@ export function scoutReport(state, world, regionId, playerStats, enemyStats) {
     },
     personality,
     leader: leaderFor(state.seed ?? 0, state.dynasty ? state.dynasty.level : 1, faction.id)?.fullName ?? null,
-    personalityLine: INTEL.personalityLines[enemy.strikesBack ? 'strikesBack' : personality] || '',
+    personalityLine: INTEL.personalityLines[enemy.strikesBack ? 'strikesBack' : enemy.move || personality] || '',
     weakPoint: weak.site.id,
     weakPointType: weak.site.type,
     weakPointName: siteKindName(weak.site),

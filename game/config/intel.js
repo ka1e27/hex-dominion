@@ -95,6 +95,9 @@ export const INTEL = Object.freeze({
     swarm: 'Swarm: many small raids, one after another',
     passive: 'Passive: never attacks, only supports its own sites',
     strikesBack: 'Passive: its keep strikes back once, when you capture', // PLAN-PHASE23: the Free Folk from the second ring on (battle/strikeBack.js)
+    charge: 'Aggressive: a horn, then all march on one of yours', // PLAN-PHASE25: who has a move of their own (battle/rivalMoves.js)
+    eye: 'Defensive: walls hold more where its Eye rests',
+    riders: 'Swarm: fast Riders go for your weakest settlements',
     undying: 'Undying: holds thickly, strikes once you have spent troops',
     raider: 'Raider: holds lightly, slips away by sea, strikes any coast',
     usurper: 'Usurper: guards his keep and strikes in waves', // PLAN-PHASE13

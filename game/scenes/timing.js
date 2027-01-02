@@ -246,6 +246,10 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'V4', scene: 'battle', urgent: true, anchor: 'telegraph', seenOn: ['bulwark'], needs: 'frontier', timeoutSec: 6, text: 'Bulwark the target!' },
   // PLAN-PHASE23 23F: the first time the Free Folk's keep answers a capture (battle/strikeBack.js); it marches in a few seconds
   { id: 'V6', scene: 'battle', urgent: true, anchor: 'strike', seenOn: [], timeoutSec: 8, text: 'They strike back! Send troops here to hold it, or storm their keep while half its men are out.' },
+  // PLAN-PHASE25 25C: a rival's own move, the first time it shows (battle/rivalMoves.js): what it is, and its answer
+  { id: 'X1', scene: 'battle', urgent: true, anchor: 'charge', seenOn: [], timeoutSec: 8, text: 'The Charge: they all march on this settlement. Send men here, or strike what they leave empty.' },
+  { id: 'X2', scene: 'battle', anchor: 'eye', seenOn: [], timeoutSec: 10, text: 'The Eye: walls hold far more where it rests, and less elsewhere. It follows your largest march: lead it away.' },
+  { id: 'X3', scene: 'battle', urgent: true, anchor: 'riders', seenOn: [], timeoutSec: 8, text: 'Riders: fast but few, and they go for your weakest settlements. Keep a few men at home.' },
   // PLAN-PHASE24 24G: the War Camp has fallen and the enemy has no road to what is left (battle/routing.js holdout): nothing would ever happen by itself
   { id: 'V7', scene: 'battle', urgent: true, anchor: 'holdout', seenOn: [], timeoutSec: 12, text: 'Your War Camp has fallen, but they have no road to you here. Gather men and march out, or press Retreat.', textTouch: 'Your War Camp has fallen, but they have no road to you here. Gather men and march out, or press the red flag to retreat.' },
   { id: 'V5', scene: 'world', urgent: true, anchor: 'eventToast', seenOn: ['eventAnswered'], needs: 'frontier', timeoutSec: 12, text: 'A world event: answer it before its time runs out.' },

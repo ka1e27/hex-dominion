@@ -471,7 +471,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - **Steps** (`TUTORIAL_STEPS` in scenes/timing.js: id, scene, anchor, text/textTouch/textAim, `after`, `needs`, `seenOn`, `timeoutSec`, `activeOnly`; conditions in
   `game/app/tutorialRules.js` `RULES`, pure functions of the scene's facts): W0 realm/gold, W1 pan+zoom, W2 glowing region, W3 Attack, B1 War Camp drag, B2 send size,
   B3 multi-select / lasso (`activeOnly`: shown only while the player has two or more sites), B4 Rally (button, then aiming), B5 keep, C1 supply lines, C2 blocked (front line),
-  C3 pause/speed, P1 Firestorm, P2 clear selection, P3 Levy, P4 Forced March, P5 Bulwark (PLAN-PHASE23 23B), V6 the Free Folk's strike (23F), V7 the last settlement nobody can reach (24G), M1 council, M2 scout, M3 Region Works, M4 Found a Dynasty. `seenOn` lists the events that mark a step seen when the
+  C3 pause/speed, P1 Firestorm, P2 clear selection, P3 Levy, P4 Forced March, P5 Bulwark (PLAN-PHASE23 23B), V6 the Free Folk's strike (23F), X1 to X3 the rivals' own moves (PLAN-PHASE25 25C), V7 the last settlement nobody can reach (24G), M1 council, M2 scout, M3 Region Works, M4 Found a Dynasty. `seenOn` lists the events that mark a step seen when the
   player does the thing: tap, panAndZoom, regionSelected, battleStart, send, sizeChanged, capture, multiSend, rally, supplyCreated, noRouteSeen, pauseOrSpeed, firestorm, levy, march, bulwark,
   selectionCleared, councilOpened, scouted, workBuilt, dynastyShown (the Realm opened while a dynasty can be founded; any look at the Realm used to count, and then the hint never came) (`tutorial.notify(event)`). Steps whose feature is not built are gated by `needs` in
   `game/app/features.js` (`FEATURES.supply`, `FEATURES.works`).
@@ -1752,3 +1752,13 @@ The other way to a zoomed page is an iPhone's own: a touched field with letters 
 - **`tickEvents(…, { hold })`** (`meta/events.js`): while `hold` is true (a battle on the screen, and `EVENTS.afterBattleSec` after it) no offer comes up, and the time of one already there stands still.
 - **`battles.canCallOff(id)` / `callOff(id)`** (`app/battles.js`): an attack in which nobody was sent, nothing is ordered and no power was cast ends without a result: no loss, no streak lost, no wounded General, and the region's Unrest goes on (`run.stirred`, the idle clock `calmUnrest` returned, goes back through `stirAgain`). The scene asks it before every
   retreat; a check that wants a real retreat sends a squad first (or sets `battle.stats.sent`).
+
+## The rivals' own moves (PLAN-PHASE25 25C)
+- **The sim** is `battle/rivalMoves.js`, once a tick inside `step()` after the Free Folk's strike, only where `enemy.move` is set (`enemyBattleStats`: the three rivals from tier 2 on, not in a Lair; a battle saved by an older version has none and plays on as it
+  was). `battle.move` is plain JSON: `{ stage: 'wait' | 'called', at, to?, from?, for? }` for the Charge and the Riders (`for[i]` is where `from[i]` goes), `{ stage: 'rests' | 'glides' | 'blind' | 'shut', at, site, to? }` for the Eye, and every
+  settlement of theirs then holds `eyeDef`, which `siteDefence` counts: so the odds on the drag preview, the AI and the Steward all see the same walls.
+- **Events:** `rivalMove { move, stage: 'call', at, from, to }` and a `send` with `move` for every squad that leaves; `rivalMove { move: 'eye', stage: 'glide' | 'rest' | 'blind' | 'shut', site, to?, at? }`.
+- **The AI** (`ai.js`) plays with `RIVAL_MOVES[move].between` over its personality, and opens no attack of its own while `gathering(battle)`.
+- **The Steward** hears a call at once, whenever its next look would be (`memo.heard`), counts the called men as on their way (`calledSquads`), and sends the men of a settlement nothing can save out to strike.
+- **What the player sees** is `scenes/battleRivals.js` (words, rings, sounds, the leader's line, `target(move)` for the hints' anchors `charge`, `eye`, `riders`) over `render/rivalFx.js`; what stands on the field is read from `battle.move`, so a battle opened
+  again shows it again.
