@@ -23,7 +23,7 @@
 //    overlay blend works against real terrain; the chunk carries an owner
 //    signature and only chunks whose owners changed are re-baked.
 import {
-  drawTileBase, drawTileDecor, drawRiver, drawRoad, drawCoastFoam, drawFarmFields,
+  drawTileBase, drawTileDecor, drawRiver, drawRiverMouth, drawRoad, drawCoastFoam, drawFarmFields,
   drawWaterGlints, isWaterTile, elevOffset,
 } from './tiles.js';
 import { drawChunkTerritory } from './territory.js';
@@ -201,7 +201,7 @@ export function createTerrainCache(world) {
       drawCoastFoam(ctx, t, x, y, s);
       drawRiver(ctx, t, x, y, s);
       drawRoad(ctx, t, x, y, s);
-      if (t.elev === 1 && t.settlement === -1 && hasFarmSeedNeighbor(t)) {
+      if (t.elev === 1 && t.settlement === -1 && t.terrain !== 'snow' && hasFarmSeedNeighbor(t)) { // nothing ripens in the snow
         // The tile is the 6th argument: the plots repaint its river and road ribbons on top.
         drawFarmFields(ctx, x, y - elevOffset(t, s), s, t.i + 1, t);
       }
@@ -212,6 +212,7 @@ export function createTerrainCache(world) {
     }
 
     if (owners) drawChunkTerritory(ctx, world, desc.land, owners, s, ox, oy, dpr);
+    for (const t of desc.land) drawRiverMouth(ctx, t, ox + t.x * s, oy + t.y * s, s);
 
     // Levels II and III (cottages, windmills, paving, market) are drawn AFTER the tint and the borders, so they
     // keep their natural colours (the tint would grey cream walls toward blue).

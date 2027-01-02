@@ -23,7 +23,7 @@
 import { createProsperityPlan, FEATURE_LEVEL, DECOR_REACH } from '../world/prosperityPlan.js';
 import { AMBIENT } from '../config/ambient.js';
 import { TERRAIN_COLORS, factionColor, shade, mix, rgba } from './palette.js';
-import { elevOffset } from './tiles.js';
+import { elevOffset, ribbonLayer, sideOf } from './tiles.js';
 
 export { createProsperityPlan, FEATURE_LEVEL, DECOR_REACH };
 
@@ -398,16 +398,14 @@ function traceRibbon(ctx, cx, cy, s, bits) {
     ctx.moveTo(cx, cy);
     ctx.lineTo(mids[0][0], mids[0][1]);
   } else {
-    ctx.moveTo(mids[0][0], mids[0][1]);
-    for (let k = 1; k < mids.length; k++) ctx.quadraticCurveTo(cx, cy, mids[k][0], mids[k][1]);
+    for (let k = 1; k < mids.length; k++) { ctx.moveTo(mids[k - 1][0], mids[k - 1][1]); ctx.quadraticCurveTo(cx, cy, mids[k][0], mids[k][1]); }
   }
   return true;
 }
 
 // Paved road: the dirt ribbon's width (0.26 s), in pale warm stone with a faint darker edge and a few
-// sparse cobble dabs. Flat like the rest of the paint: no bevel, no shadow, no kerb, butt caps (the
-// curves meet the neighbouring tile's ribbon tangentially at the edge midpoints, so butt ends join
-// seamlessly).
+// sparse cobble dabs. Flat like the rest of the paint: no bevel, no shadow, no kerb; laid like the
+// dirt road under it (tiles.js ribbonLayer), so the pieces join without a mark.
 function drawPavedRoad(ctx, tile, cx, cy, s) {
   const topY = cy - elevOffset(tile, s);
   const stroke = (color, width) => {
@@ -419,8 +417,9 @@ function drawPavedRoad(ctx, tile, cx, cy, s) {
     ctx.stroke();
   };
   ctx.save();
-  stroke(PAVE_EDGE, s * 0.27);
-  stroke(PAVE_STONE, s * 0.2);
+  const side = { drop: sideOf(tile, s) };
+  ribbonLayer(ctx, cx, topY, s, tile.road, PAVE_EDGE, s * 0.27, side);
+  ribbonLayer(ctx, cx, topY, s, tile.road, PAVE_STONE, s * 0.2, side);
   if (s >= 15) {
     // Sparse, irregular joints and dabs, faint enough that they read as texture, not markings.
     ctx.setLineDash([s * 0.022, s * 0.16, s * 0.018, s * 0.21, s * 0.026, s * 0.13]);

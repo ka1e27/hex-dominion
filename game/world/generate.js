@@ -87,9 +87,10 @@ function computeBounds(tiles) {
 
 /**
  * @param {number} seed
- * @param {{ cols?: number, rows?: number, regionCount?: number, dynasty?: number, edict?: string|null, rivals?: number[], archipelago?: boolean }} [opts]
+ * @param {{ cols?: number, rows?: number, regionCount?: number, dynasty?: number, edict?: string|null, rivals?: number[], archipelago?: boolean, shore?: boolean }} [opts]
  *   edict: a Phase 5 Edict id; rivals: the faction holding rival sector 0, 1, 2 (PLAN-PHASE6, meta/rivals.js); archipelago: islands, fords,
- *   harbours and sea lanes (PLAN-PHASE12, world/archipelago.js); all from meta/edicts.js worldOptsFor
+ *   harbours and sea lanes (PLAN-PHASE12, world/archipelago.js); shore: the coast of realms made since Phase 26
+ *   (PLAN-PHASE26 26A; without it every world is as it always was); all from meta/edicts.js worldOptsFor
  * @returns {import('./generate.js').World}
  */
 export function generateWorld(seed, opts = {}) {
@@ -110,7 +111,7 @@ export function generateWorld(seed, opts = {}) {
   const classic = isClassicLineup(rivalsIn);
   const factionDefs = FACTIONS.filter((f) => f.id <= RIVALS.classic[RIVALS.classic.length - 1]); // the classic 5: generation is unchanged
 
-  const { tiles, mainLandmass, beachInfo } = generateTerrain(seed, rng.fork('terrain'), cols, rows, WORLD.landFraction);
+  const { tiles, mainLandmass, beachInfo } = generateTerrain(seed, rng.fork('terrain'), cols, rows, WORLD.landFraction, { shore: !!opts.shore });
 
   // The start region is the first screen a player sees: lush, and with three fair rival sectors around it (start.js).
   const { labels, startRegion } = chooseStart(rng, tiles, mainLandmass, cols, rows, worldCfg, factionDefs);
@@ -137,8 +138,8 @@ export function generateWorld(seed, opts = {}) {
   buildRoads(tiles, regions, settlements, mainLandmass, cols, rows);
   // PLAN-PHASE12 §12A: an archipelago cuts the continent into islands joined by fords, with harbours and sea lanes (hash-seeded: a land
   // continent never reaches this line, so every non-archipelago world stays byte-identical)
-  const arch = crown ? crownIslands(seed, tiles, regions, settlements, crown.crown, cols, rows) // PLAN-PHASE13: the Sea Kings' partial archipelago
-    : opts.archipelago ? applyArchipelago(seed, tiles, regions, settlements, startRegion, cols, rows) : null;
+  const arch = crown ? crownIslands(seed, tiles, regions, settlements, crown.crown, cols, rows, !!opts.shore) // PLAN-PHASE13: the Sea Kings' partial archipelago
+    : opts.archipelago ? applyArchipelago(seed, tiles, regions, settlements, startRegion, cols, rows, !!opts.shore) : null;
 
   assignNames(rng.fork('names'), regions, settlements);
   assignPerks(rng.fork('perks'), regions, tiles, startRegion);
@@ -147,6 +148,7 @@ export function generateWorld(seed, opts = {}) {
     seed, cols, rows, tiles, regions, settlements, factions, startRegion,
     bounds: computeBounds(tiles),
   };
+  if (opts.shore) world.shore = true; // PLAN-PHASE26 26A: createGame notes it in the state, so that the save makes the same coast again
   if (arch) world.archipelago = arch; // PLAN-PHASE12: { islands, harbours, seaLanes, fords }; absent on a land continent
   if (!classic) world.rivals = [...rivalsIn]; // PLAN-PHASE6: set only when the line-up is not the classic one (D1 stays byte-identical)
   if (crown && crown.crown) world.crown = { ...crown.crown }; // PLAN-PHASE13: { throne, usurper: regionIds, seaKings: regionIds }; absent on every other world

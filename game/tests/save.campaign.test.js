@@ -17,6 +17,7 @@ const nothing = (v) => v == null || v === 0; // (inside a field: an empty contra
 const MAY_DIFFER = [
   (path, saved) => path.startsWith('.conqueredAt') && saved < 0, // the bot's clock begins at 0, a player's in 1970
   (path, saved) => path === '.timeline' && saved === undefined, // (Phase 20) a save from before the record: null, and put together when it is wanted
+  (path, saved, loaded) => path === '.shore' && saved === undefined && loaded === false, // (Phase 26) a save from before: the coast it was made with
 ];
 
 /** Every difference between a save and what is loaded from it, as `path: saved -> loaded`. */
@@ -24,7 +25,7 @@ function lost(text) {
   const out = [];
   const compare = (saved, loaded, path) => {
     const inside = path.lastIndexOf('.') > 0; // (one of the state's own fields is there or it is lost, whatever it holds)
-    if (Object.is(saved, loaded) || (inside && nothing(saved) && nothing(loaded)) || MAY_DIFFER.some((may) => may(path, saved))) return;
+    if (Object.is(saved, loaded) || (inside && nothing(saved) && nothing(loaded)) || MAY_DIFFER.some((may) => may(path, saved, loaded))) return;
     if (saved && loaded && typeof saved === 'object' && typeof loaded === 'object' && Array.isArray(saved) === Array.isArray(loaded)) {
       for (const key of new Set([...Object.keys(saved), ...Object.keys(loaded)])) compare(saved[key], loaded[key], `${path}.${key}`);
     } else out.push(`${path}: ${JSON.stringify(saved)?.slice(0, 60)} -> ${JSON.stringify(loaded)?.slice(0, 60)}`);

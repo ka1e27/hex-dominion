@@ -168,7 +168,7 @@ export function applyCrownFactions(seed, tiles, regions, sectorFactions, rivals,
 }
 
 /** Cuts the Sea Kings' coast into 1-2 islands off the mainland (island 0). Runs after roads. null without a crown record. */
-export function crownIslands(seed, tiles, regions, settlements, crown, cols, rows) {
+export function crownIslands(seed, tiles, regions, settlements, crown, cols, rows, mouths = false) {
   if (!crown || !crown.seaKings.length) return null;
   const island = regions.map(() => 0);
   const sea = crown.seaKings;
@@ -178,5 +178,5 @@ export function crownIslands(seed, tiles, regions, settlements, crown, cols, row
   if (split < sea.length && (pieces(regions, own, 1).length !== 1 || pieces(regions, own, 2).length !== 1)) split = sea.length;
   sea.forEach((id, n) => { island[id] = n < split ? 1 : 2; });
   const k = sea.length > split ? 3 : 2;
-  return applyIslands(seed, tiles, regions, settlements, island, k, cols, rows);
+  return applyIslands(seed, tiles, regions, settlements, island, k, cols, rows, mouths);
 }

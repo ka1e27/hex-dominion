@@ -245,6 +245,7 @@ function withDefaults(raw) {
     rivals: sanitizeRivals(src.rivals), // PLAN-PHASE6: a save from before rotation keeps the classic three
     archipelago: src.archipelago === true, // PLAN-PHASE12: this dynasty's continent is an archipelago (the world is regenerated from it)
     crownOfAges: src.crownOfAges === true, // PLAN-PHASE13: this dynasty's continent is the Crown of Ages (the world is regenerated from it)
+    shore: src.shore === true, // PLAN-PHASE26 26A: a save from before keeps its straight coast: the world is regenerated from this
     ascension: sanitizeAscensionLevel(src.ascension), // PLAN-PHASE13: this dynasty's Ascension level (0..10)
     // Phase 7 (PLAN-PHASE7): this dynasty's Boons and Relics (an old save: none owned; relics.syncRelics places the Relics on load).
     // The lifetime Reliquary rides inside `generals` (sanitizeGenerals)

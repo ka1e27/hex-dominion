@@ -14,6 +14,7 @@ import { DYNASTY } from '../config/meta.js';
 
 const COLS = WORLD.cols;
 const ROWS = WORLD.rows;
+// The even seeds have the coast of realms begun since PLAN-PHASE26 (26A), the odd ones the older one, which pinned digests keep as it is (meta.phase5.test.js, phase12.sea.test.js).
 const SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
 const PERK_IDS = ['fertile', 'timber', 'iron', 'stone', 'horses', 'harbour', 'shrine', 'throne'];
 
@@ -27,15 +28,15 @@ function timeIt(fn) {
 // sibling process) is noise, not a regression. A real slowdown makes every run slow, so the minimum still catches it.
 test('generateWorld runs in well under 300ms at the default size (best of 3 runs)', () => {
   for (const seed of [1, 2, 3]) {
-    const ms = Math.min(...[0, 1, 2].map(() => timeIt(() => generateWorld(seed)).ms));
+    const ms = Math.min(...[0, 1, 2].map(() => timeIt(() => generateWorld(seed, { shore: seed % 2 === 0 })).ms));
     assert.ok(ms < 300, `seed ${seed} took ${ms}ms at best of 3`);
   }
 });
 
 test('same (seed, opts) produces byte-for-byte identical JSON', () => {
   for (const seed of [1, 7, 42]) {
-    const a = JSON.stringify(generateWorld(seed));
-    const b = JSON.stringify(generateWorld(seed));
+    const a = JSON.stringify(generateWorld(seed, { shore: seed % 2 === 0 }));
+    const b = JSON.stringify(generateWorld(seed, { shore: seed % 2 === 0 }));
     assert.equal(a, b, `seed ${seed} was not deterministic`);
   }
 });
@@ -61,7 +62,7 @@ test('World shape matches the contract: lengths, ids, indices', () => {
 
 test('tile.region agrees with region.tiles in both directions', () => {
   for (const seed of SEEDS.slice(0, 5)) {
-    const world = generateWorld(seed);
+    const world = generateWorld(seed, { shore: seed % 2 === 0 });
     for (const region of world.regions) {
       for (const i of region.tiles) assert.equal(world.tiles[i].region, region.id);
     }
@@ -74,7 +75,7 @@ test('tile.region agrees with region.tiles in both directions', () => {
 
 test('bounds is the exact bounding box of every LAND tile', () => {
   for (const seed of [1, 2, 3]) {
-    const world = generateWorld(seed);
+    const world = generateWorld(seed, { shore: seed % 2 === 0 });
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const t of world.tiles) {
       if (!t.land) continue;
@@ -89,7 +90,7 @@ test('bounds is the exact bounding box of every LAND tile', () => {
 
 test('region names are unique, settlement names are unique, and a keep shares its region\'s name', () => {
   for (const seed of SEEDS.slice(0, 10)) {
-    const world = generateWorld(seed);
+    const world = generateWorld(seed, { shore: seed % 2 === 0 });
     const regionNames = new Set();
     for (const r of world.regions) {
       assert.ok(!regionNames.has(r.name), `seed ${seed}: duplicate region name ${r.name}`);
@@ -109,7 +110,7 @@ test('region names are unique, settlement names are unique, and a keep shares it
 
 test('every region has a valid perk id; start region is fertile; every capital is throne', () => {
   for (const seed of SEEDS) {
-    const world = generateWorld(seed);
+    const world = generateWorld(seed, { shore: seed % 2 === 0 });
     for (const region of world.regions) assert.ok(PERK_IDS.includes(region.perk), `seed ${seed} region ${region.id}: ${region.perk}`);
     assert.equal(world.regions[world.startRegion].perk, 'fertile');
     for (const region of world.regions) if (region.isCapital) assert.equal(region.perk, 'throne');
@@ -122,7 +123,7 @@ test('every non-throne perk appears at least twice and at most ~5(+1) times, whe
   // legitimately reach 6.
   const NON_THRONE = PERK_IDS.filter((p) => p !== 'throne');
   for (const seed of SEEDS) {
-    const world = generateWorld(seed);
+    const world = generateWorld(seed, { shore: seed % 2 === 0 });
     if (world.regions.length < NON_THRONE.length * 2) continue; // not enough map to guarantee it
     const counts = {};
     for (const r of world.regions) if (r.perk !== 'throne') counts[r.perk] = (counts[r.perk] ?? 0) + 1;
@@ -141,7 +142,7 @@ test('perk scoring correlates with terrain in aggregate: iron regions lean hills
   let ironHillsShare = [];
   let timberForestShare = [];
   for (const seed of SEEDS) {
-    const world = generateWorld(seed);
+    const world = generateWorld(seed, { shore: seed % 2 === 0 });
     for (const region of world.regions) {
       const hills = region.tiles.filter((i) => world.tiles[i].terrain === 'hills').length / region.tiles.length;
       const forestPine = region.tiles.filter((i) => ['forest', 'pine'].includes(world.tiles[i].terrain)).length / region.tiles.length;
@@ -183,7 +184,7 @@ function roadReachable(tiles, cols, rows, startTile, withinSet) {
 
 test('roads connect every settlement within a region (MST over region.settlements)', () => {
   for (const seed of SEEDS.slice(0, 10)) {
-    const world = generateWorld(seed);
+    const world = generateWorld(seed, { shore: seed % 2 === 0 });
     for (const region of world.regions) {
       if (region.settlements.length <= 1) continue;
       const regionTileSet = new Set(region.tiles);
@@ -198,7 +199,7 @@ test('roads connect every settlement within a region (MST over region.settlement
 
 test('roads connect every pair of neighbouring regions\' keeps', () => {
   for (const seed of SEEDS.slice(0, 10)) {
-    const world = generateWorld(seed);
+    const world = generateWorld(seed, { shore: seed % 2 === 0 });
     for (const region of world.regions) {
       const keepTile = world.settlements[region.keep].tile;
       const reached = roadReachable(world.tiles, COLS, ROWS, keepTile, null);
@@ -270,7 +271,7 @@ test('generateWorld(seed) with no opts at all does not throw (the meta integrati
 
 test('no two settlements anywhere occupy the very same tile', () => {
   for (const seed of SEEDS) {
-    const world = generateWorld(seed);
+    const world = generateWorld(seed, { shore: seed % 2 === 0 });
     const seenTiles = new Set();
     for (const s of world.settlements) {
       assert.ok(!seenTiles.has(s.tile), `seed ${seed}: two settlements share tile ${s.tile}`);
@@ -281,7 +282,7 @@ test('no two settlements anywhere occupy the very same tile', () => {
 
 test('hexDistance sanity: every settlement pair reported at 0 hexes apart is the same settlement', () => {
   for (const seed of [1, 2]) {
-    const world = generateWorld(seed);
+    const world = generateWorld(seed, { shore: seed % 2 === 0 });
     for (let i = 0; i < world.settlements.length; i++) {
       for (let j = i + 1; j < world.settlements.length; j++) {
         const a = world.settlements[i], b = world.settlements[j];

@@ -95,6 +95,7 @@ export function worldOptsFor(state) {
   if (!classicRivals(rivals)) opts.rivals = rivals;
   if (state && state.crownOfAges === true) opts.crownOfAges = true; // PLAN-PHASE13: the Crown of Ages (its own coast: archipelago is not passed)
   else if (state && state.archipelago === true) opts.archipelago = true; // PLAN-PHASE12: islands, fords, harbours and sea lanes (omitted on land: byte-identical)
+  if (state && state.shore === true) opts.shore = true; // PLAN-PHASE26 26A: a realm made since then; an older save keeps the coast it has
   return opts;
 }
 

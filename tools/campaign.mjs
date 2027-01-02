@@ -879,12 +879,15 @@ function frontierReadout(state, world) {
 }
 
 // --- Per-seed campaign ------------------------------------------------------------------------
+/** The first continent as app/stateContainer.js makes it (PLAN-PHASE26 26A); --coast=old: as realms begun before then have it, in every dynasty. */
+const firstWorld = (seed, flags) => generateWorld(seed, { shore: flags.coast !== 'old' });
+
 /**
  * Plays one continent. `carry` = { state, world } continues a realm that already exists (a later dynasty, see
- * runDynasties); without it a fresh game starts on `generateWorld(seed)`. The simulated clock always starts at 0.
+ * runDynasties); without it a fresh game starts on `firstWorld(seed)`. The simulated clock always starts at 0.
  */
 export function runCampaign(seed, flags = {}, carry = null) {
-  const world = carry ? carry.world : generateWorld(seed);
+  const world = carry ? carry.world : firstWorld(seed, flags);
   const totalToConquer = Math.min(
     world.regions.length - 1 - (world.regions.some((x) => x.type === 'dragon') ? 1 : 0), // the optional Lair is not required
     flags.maxRegions ? Number(flags.maxRegions) : Infinity,
@@ -1188,7 +1191,7 @@ function humanShop(state, world, goldSpent, { shop: variant, plunder } = {}) {
 export function runHumanHour(seed, flags = {}, carry = null) {
   const whole = !!flags.whole;
   const endSec = whole ? MAX_WALL_SEC : Number(flags.minutes || 60) * 60;
-  const world = carry ? carry.world : generateWorld(seed);
+  const world = carry ? carry.world : firstWorld(seed, flags);
   const state = carry ? carry.state : createGame(seed, world, 0);
   const goldSpent = {};
   const battleDurations = [];
@@ -1397,6 +1400,7 @@ export function foundNext(r, seed, level, flags = {}, endState = r.endState) {
     next.archipelago = flags.archipelago === 'force';
     next.rivals = flags.rivals === 'classic' ? [2, 3, 4] : rivalsFor(newSeed, next.dynasty.level, { archipelago: next.archipelago });
   }
+  if (flags.coast === 'old') next.shore = false;
   const world = generateWorld(newSeed, worldOptsFor(next));
   resetRegions(next, world, state.lastSeen);
   r.founding = { edict, legacyBuys: next.founding ? next.founding.bought : [] };
@@ -1879,7 +1883,7 @@ const VISIT = Object.freeze({
 
 /** One continent in visits. `clock` ({ sec, n }) goes on from dynasty to dynasty. Returns { rows, stallReason, endState }, a row per visit. */
 function runVisits(seed, flags, carry, clock) {
-  const world = carry ? carry.world : generateWorld(seed);
+  const world = carry ? carry.world : firstWorld(seed, flags);
   const wall = clock;
   const away = String(flags.visits === true ? '5,2,5,12' : flags.visits).split(',').map(Number);
   const now = () => wall.sec * 1000;

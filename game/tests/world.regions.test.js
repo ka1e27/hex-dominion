@@ -14,7 +14,7 @@ const ROWS = WORLD.rows;
 /** Runs terrain + region + faction generation, short of settlements/roads/names. */
 function build(seed) {
   const rng = createRng(seed);
-  const { tiles, mainLandmass, beachInfo } = generateTerrain(seed, rng.fork('terrain'), COLS, ROWS, WORLD.landFraction);
+  const { tiles, mainLandmass, beachInfo } = generateTerrain(seed, rng.fork('terrain'), COLS, ROWS, WORLD.landFraction, { shore: seed % 2 === 0 }); // (the even seeds: the coast of realms begun since PLAN-PHASE26)
   // same start selection and beach cap as generateWorld (start.js: lush start region, fair rival sectors)
   const { startTile, labels, startRegion } = chooseStart(rng, tiles, mainLandmass, COLS, ROWS, WORLD, FACTIONS);
   const regionTotal = Math.max(...labels) + 1;

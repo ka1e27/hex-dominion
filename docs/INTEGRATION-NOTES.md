@@ -897,7 +897,9 @@ its reward, a defense lost -> occupied (forts, works, frozen prosperity moved), 
 
 ## Dynasties that change the rules, integration side (round 4, Phase 5; docs/PLAN-PHASE5.md; docs/briefs/phase5-hookup.md)
 - **Worlds:** every `generateWorld` for a state goes through `worldOptsFor(state)` (`stateContainer` boot, found, import): Long Winter, Age of Dragons and
-  Open Roads shape the continent, and a reload must regenerate the same one. `newRealm` keeps the plain call (a new realm has no Edict).
+  Open Roads shape the continent, and a reload must regenerate the same one. `newRealm` makes the first continent itself (`{ shore: true }`; a new realm has no Edict).
+- **Coast and rivers (PLAN-PHASE26):** `state.shore` says how this realm's continent was made. `createGame` takes it from `world.shore`, `foundDynasty` sets it for every next continent, `save.js` reads anything but `true` as
+  `false` (a save from before), `worldOptsFor` passes it on. Whoever changes how a world is made does it behind such a field: the map of a realm in play must not move. `tools/campaign.mjs --coast=old` plays the older coast in every dynasty.
 - **Glue:** `app/dynasty.js createDynasty(...)` (as `services.dynasty`) builds the ceremony's data, the Realm panel's `dynastyRules` (Edict, laurels) and
   `legacy` (the tree view: `legacyTreeText` + `legacyInfo`, states owned / affordable / short / locked with a reason), and `ui()` (the few UI facts:
   Iron Will, Lone Banner, ability uses, streak, raids, Bounty slots, Quick Conquest). It maps the config's icon names to the UI's own: an Edict crest per

@@ -68,7 +68,10 @@ capital.
   **48 × 36** offset hexes (pointy-top, "odd-r"), ~50% land, surrounded by ocean.
 - Biomes from elevation + moisture + latitude: ocean, shallows, beach, grassland, meadow,
   forest, pine forest (cold), hills, mountains (impassable), snow (far north), desert/savanna
-  (far south), marsh. Rivers run from high ground to the sea. Roads link settlements.
+  (far south), marsh. Roads link settlements.
+- **Coasts** are never straight for long: the land sinks before the edge of the grid can cut it off (at most some 10 tiles of a coast lie in one line, 6 in the middle case).
+- **Rivers** come from high ground and reach the sea, a lake or another river, and are seen to run out over the shore. None ends on dry land, crosses a mountain or meets itself.
+- Both hold for every realm and every dynasty begun since PLAN-PHASE26. A continent that is being played keeps the map it was begun on. Challenges and the Daily keep their old maps too: their Medals were measured on them.
 - Only the largest landmass is playable. Small islets are decorative.
 
 ### 3.2 Regions
@@ -637,8 +640,10 @@ Everything is drawn procedurally on canvas: no image assets.
 - Decorations: forests get 3–5 stylised trees (round deciduous, triangular pines in the
   cold, palms/cacti in the arid south) with soft contact shadows; hills get two shaded
   mounds; mountains get 1–2 faceted peaks (lit face / shaded face / snowcap); grassland gets
-  sparse tufts; tiles next to villages get patchwork farm fields.
+  sparse tufts; tiles next to villages get patchwork farm fields (not in the snow).
 - Water: depth-shaded, gentle animated wave glints, white foam along coastlines.
+- **Rivers and roads** are one line from end to end: no mark where one tile's piece meets the next. They are seen to go down the small step from a hill to the lowland. A river begins thin and opens out where it reaches
+  the water; its water lies over the realm's outline there, and on a southern shore it falls into the sea with a line of foam.
 - Clouds: large soft puffs (layered radial gradients) that drift slowly over hidden regions
   and part (expand + fade) when revealed. Faint cloud *shadows* drift over the visible land.
 

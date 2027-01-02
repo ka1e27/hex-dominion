@@ -137,7 +137,7 @@ function chooseSplit(seed, regions, startRegion, portable) {
 }
 
 /** Cuts the straits: every land tile touching a tile of another island becomes a ford (settlement tiles stay dry). MUTATES tiles. */
-function cutStraits(tiles, island, cols, rows) {
+function cutStraits(tiles, island, cols, rows, mouths) {
   const fords = [];
   for (const t of tiles) {
     if (t.region < 0 || !t.land || t.settlement >= 0) continue;
@@ -148,9 +148,9 @@ function cutStraits(tiles, island, cols, rows) {
   for (const i of fords) {
     const t = tiles[i];
     Object.assign(t, { terrain: 'ford', land: false, passable: true, cost, elev: 0, ford: true, coast: 0 });
-    // a river that reaches a strait ends there (on both banks of the edge), as it would at the sea
+    // a river that reaches a strait ends there (on both banks of the edge), as it would at the sea; with `mouths` (PLAN-PHASE26 26B) it is seen to run into it
     if (t.river) {
-      for (const { dir, index } of neighborIndices(i, cols, rows)) if ((t.river >> dir) & 1) tiles[index].river &= ~(1 << ((dir + 3) % 6));
+      if (!mouths) for (const { dir, index } of neighborIndices(i, cols, rows)) if ((t.river >> dir) & 1) tiles[index].river &= ~(1 << ((dir + 3) % 6));
       t.river = 0;
     }
   }
@@ -217,12 +217,12 @@ function buildLanes(tiles, regions, settlements, harbours, island, cols, rows) {
  * features. MUTATES tiles (fords, coast masks), regions (`island`, `coastal`) and settlements (`harbour`).
  * @returns {{ islands: number[][], harbours: number[], seaLanes: object[], fords: number }|null} null when the map cannot be split
  */
-export function applyArchipelago(seed, tiles, regions, settlements, startRegion, cols, rows) {
+export function applyArchipelago(seed, tiles, regions, settlements, startRegion, cols, rows, mouths = false) {
   // a region can host a harbour when one of its settlements touches open sea (straits only ever turn land into fords, so this holds after)
   const portable = (r) => r.settlements.some((id) => touchesOpenSea(tiles, settlements[id].tile, cols, rows));
   const split = chooseSplit(seed, regions, startRegion, portable);
   if (!split) return null;
-  return applyIslands(seed, tiles, regions, settlements, split.island, split.k, cols, rows);
+  return applyIslands(seed, tiles, regions, settlements, split.island, split.k, cols, rows, mouths);
 }
 
 /**
@@ -231,10 +231,10 @@ export function applyArchipelago(seed, tiles, regions, settlements, startRegion,
  * Ages' partial archipelago (PLAN-PHASE13: world/crown.js passes island 0 = the mainland, 1.. = the Sea Kings' islands). MUTATES.
  * @returns {{ islands: number[][], harbours: number[], seaLanes: object[], fords: number }}
  */
-export function applyIslands(seed, tiles, regions, settlements, island, k, cols, rows) {
+export function applyIslands(seed, tiles, regions, settlements, island, k, cols, rows, mouths = false) {
   const islands = Array.from({ length: k }, () => []);
   regions.forEach((r) => { r.island = island[r.id]; islands[r.island].push(r.id); });
-  const fords = cutStraits(tiles, island, cols, rows);
+  const fords = cutStraits(tiles, island, cols, rows, mouths);
   for (const r of regions) r.coastal = r.tiles.some((i) => tiles[i].land && tiles[i].coast !== 0);
   const harbours = placeHarbours(seed, tiles, regions, settlements, islands, cols, rows);
   const seaLanes = buildLanes(tiles, regions, settlements, harbours, island, cols, rows);

@@ -15,10 +15,10 @@
 import { DIRS, offsetToAxial, axialToOffset, axialToPixel, inBounds, tileIndex } from '../core/hex.js';
 import { createNoise2D, fbm } from '../core/noise.js';
 import { hash32 } from '../core/rng.js';
-import { TERRAIN_COST, RIVER_PENALTY, BEACH, ISLET } from '../config/world.js';
+import { TERRAIN_COST, RIVER_PENALTY, BEACH, ISLET, SHORE } from '../config/world.js';
 import { connectedComponents, fixPassableConnectivity } from './connectivity.js';
 import { coastSides, trimBeach } from './beaches.js';
-import { computeRivers } from './rivers.js';
+import { computeRivers, riversToTheWater } from './rivers.js';
 import { carveLakes } from './lakes.js';
 
 const MOUNTAIN_FRAC = 0.07;  // top 7% of combined ridge/height score
@@ -113,6 +113,18 @@ function labelWater(terrain, elev, land, cols, rows) {
 }
 
 /**
+ * PLAN-PHASE26 26A, only with `opts.shore`: what pulls the land under before it reaches the grid's hard edge. The falloff ellipse often
+ * runs past the top and the bottom of the grid, and the EDGE_MARGIN ring then cut the land off along one row: a coast as straight as a
+ * ruler, some 20 tiles long, in every world. The pull begins about `band` tiles before the ring, sooner and later by turns (`wobble`).
+ */
+function shorePull(noise, x, y, row, col, cols, rows) {
+  const toRing = Math.min(row, rows - 1 - row, col, cols - 1 - col) - EDGE_MARGIN;
+  const wave = fbm(noise, x * SHORE.freq + 37.3, y * SHORE.freq + 11.9, { octaves: 2 }) * SHORE.wobble;
+  const t = clamp01(1 - (toRing + wave) / SHORE.band);
+  return t * t * SHORE.strength;
+}
+
+/**
  * Elevation (domain-warped fbm + a per-seed rotated/offset elliptical falloff,
  * plus a coastal-only detail layer for real peninsulas/bays), ridged-noise
  * mountain ranges, and an organic (temperature, moisture, relative elevation)
@@ -188,6 +200,7 @@ function classify(seed, rng, cols, rows, geometry) {
     const coastWeight = clamp01((radial - 0.3) / 0.55);
     const coastDetail = fbm(coastNoise, wx * freq * 2.4, wy * freq * 2.4, { octaves: 3 });
     shaped[i] = height[i] - penalty + coastDetail * coastWeight * COAST_DETAIL_STRENGTH;
+    if (geometry.shore) shaped[i] -= shorePull(coastNoise, xs[i], ys[i], geometry.row(i), geometry.col(i), cols, rows);
 
     const rn = fbm(ridgeNoise, wx * freq * 0.5, wy * freq * 0.5, { octaves: 3, lacunarity: 2.1, gain: 0.5 });
     ridged[i] = 1 - Math.abs(rn); // peaks near rn's zero-crossings: long, curving ridge lines
@@ -371,7 +384,7 @@ function greenIslets(components, largest, terrain, cost, beachInfo, coast, moist
  * @param {import('../core/rng.js').Rng} rng forked for the 'terrain' phase
  * @param {number} cols @param {number} rows @param {number} landFraction
  */
-export function generateTerrain(seed, rng, cols, rows, landFraction) {
+export function generateTerrain(seed, rng, cols, rows, landFraction, { shore = false } = {}) {
   const n = cols * rows;
   const col = new Int32Array(n);
   const row = new Int32Array(n);
@@ -391,7 +404,7 @@ export function generateTerrain(seed, rng, cols, rows, landFraction) {
   }
 
   const { terrain, elev, height, moisture, land, shaped: shapedElev, relElev } = classify(seed, rng, cols, rows, {
-    x, y, landFraction, row: (i) => row[i], col: (i) => col[i],
+    x, y, landFraction, shore, row: (i) => row[i], col: (i) => col[i],
   });
 
   const { components } = connectedComponents(land, cols, rows);
@@ -416,7 +429,7 @@ export function generateTerrain(seed, rng, cols, rows, landFraction) {
 
   fixPassableConnectivity(terrain, elev, cost, mainLandmass, cols, rows);
 
-  const river = computeRivers(rng, terrain, elev, shapedElev, mainLandmass, cols, rows);
+  const river = shore ? riversToTheWater(rng, terrain, shapedElev, land, mainLandmass, cols, rows) : computeRivers(rng, terrain, elev, shapedElev, mainLandmass, cols, rows);
   // A river tile costs a bit more to enter unless it's bridged by a road;
   // roads.js overwrites `cost` to ROAD_COST for any tile it routes through,
   // which is what "unless the tile has a road = bridge" means in practice.

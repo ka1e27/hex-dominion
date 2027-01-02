@@ -9,10 +9,11 @@ import { DIRS } from '../core/hex.js';
 import { elevOffset } from '../render/tiles.js';
 
 const OPP = [3, 4, 5, 0, 1, 2];
+// The even seeds have the coast of realms begun since PLAN-PHASE26 (26A), the odd ones the older one, which pinned digests keep as it is (meta.phase5.test.js, phase12.sea.test.js).
 const SEEDS = [1, 7, 13, 42];
 const worlds = new Map();
 function world(seed) {
-  if (!worlds.has(seed)) worlds.set(seed, generateWorld(seed));
+  if (!worlds.has(seed)) worlds.set(seed, generateWorld(seed, { shore: seed % 2 === 0 }));
   return worlds.get(seed);
 }
 

@@ -6,10 +6,11 @@ import { createProsperityPlan, FEATURE_LEVEL, DECOR_REACH } from '../world/prosp
 import { collectChimneys, buildBoatLanes, forestSpots, seaTiles } from '../world/ambientPlaces.js';
 import { AMBIENT } from '../config/ambient.js';
 
+// The even seeds have the coast of realms begun since PLAN-PHASE26 (26A), the odd ones the older one, which pinned digests keep as it is (meta.phase5.test.js, phase12.sea.test.js).
 const SEEDS = [1, 7, 13, 42];
 const worlds = new Map();
 const world = (seed) => {
-  if (!worlds.has(seed)) worlds.set(seed, generateWorld(seed));
+  if (!worlds.has(seed)) worlds.set(seed, generateWorld(seed, { shore: seed % 2 === 0 }));
   return worlds.get(seed);
 };
 const each = (name, fn) => test(name, () => { for (const seed of SEEDS) fn(seed, world(seed)); });

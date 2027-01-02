@@ -271,55 +271,95 @@ function mulberry32(seed) {
   };
 }
 
-function strokePath(ctx, pts, color, width, cap) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.lineCap = cap || 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(pts[0][0], pts[0][1]);
-  for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
-  ctx.stroke();
+// A river or a road is laid tile by tile: a ribbon from edge to edge, square to every edge it crosses and cut off straight there, a hair beyond it (RIBBON.lap), so that one
+// tile's piece goes on in the next without a mark (PLAN-PHASE26 26C; with round ends every edge had a dark ring, and a river looked like a pipe). All in hex sizes.
+const RIBBON = Object.freeze({
+  lap: 0.02,
+  spring: 0.3,       // a river begins with this share of its width
+  mouthAt: 0.26,     // it opens out from here (from the edge inward) ...
+  mouthWide: 2.1,    // ... to this many times its width at the water
+  plume: 0.36,       // and its colour is lost in the sea this far out
+});
+const falls = (d) => d === 4 || d === 5; // the two lower edges: what crosses them is seen to go down the tile's side
+
+/** The unit vectors of edge `d`: out of the tile, and along the edge. */
+function edgeAxes(cx, cy, s, d) {
+  const [mx, my] = edgeMid(cx, cy, s, d);
+  const len = Math.hypot(mx - cx, my - cy) || 1;
+  const ox = (mx - cx) / len, oy = (my - cy) / len;
+  return { mx, my, ox, oy, ax: -oy, ay: ox };
 }
 
-function ribbonThroughTile(ctx, cx, cy, s, bits, colors, widths, wiggle) {
-  const dirs = [];
-  for (let d = 0; d < 6; d++) if (bits & (1 << d)) dirs.push(d);
-  if (dirs.length === 0) return;
+/** One layer of the ribbon: `width` at its plain course, `mouths` the edges (bits) where it opens out into water, `drop` how far down the tile's side it is seen to go. */
+export function ribbonLayer(ctx, cx, cy, s, bits, color, width, { wiggle = 0, spring = false, mouths = 0, drop = 0 } = {}) {
+  const edges = [];
+  for (let d = 0; d < 6; d++) if (bits & (1 << d)) edges.push({ d, ...edgeAxes(cx, cy, s, d) });
+  if (!edges.length) return;
+  const lap = s * RIBBON.lap;
+  const half = width / 2;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'round';
 
-  const passes = colors.length;
-  const mids = dirs.map((d) => edgeMid(cx, cy, s, d));
-
-  if (mids.length === 1) {
-    for (let p = 0; p < passes; p++) strokePath(ctx, [[cx, cy], mids[0]], colors[p], widths[p]);
-    return;
-  }
-
-  // One continuous path through every edge midpoint, via a control point
-  // near the centre (nudged by `wiggle` for a natural meander) — for the
-  // common 2-direction case this is a single smooth curve corner-to-corner.
-  const ctrlX = cx + wiggle;
-  const ctrlY = cy + wiggle * 0.6;
-  for (let p = 0; p < passes; p++) {
-    ctx.strokeStyle = colors[p];
-    ctx.lineWidth = widths[p];
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+  if (edges.length === 1) {
+    const e = edges[0];
+    const from = spring ? half * RIBBON.spring : half;
     ctx.beginPath();
-    ctx.moveTo(mids[0][0], mids[0][1]);
-    for (let k = 1; k < mids.length; k++) {
-      ctx.quadraticCurveTo(ctrlX, ctrlY, mids[k][0], mids[k][1]);
+    ctx.arc(cx, cy, from, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx + e.ax * from, cy + e.ay * from);
+    ctx.lineTo(e.mx + e.ax * half + e.ox * lap, e.my + e.ay * half + e.oy * lap);
+    ctx.lineTo(e.mx - e.ax * half + e.ox * lap, e.my - e.ay * half + e.oy * lap);
+    ctx.lineTo(cx - e.ax * from, cy - e.ay * from);
+    ctx.fill();
+  } else {
+    const bend = edges.length === 2 ? wiggle : 0; // where three meet they meet in the middle
+    ctx.beginPath();
+    for (let k = 1; k < edges.length; k++) {
+      const a = edges[k - 1], b = edges[k];
+      // the curve through the middle in two halves, so that the middle can be pushed aside and both ends stay square to their edges
+      const px = (a.mx + b.mx) / 4 + cx / 2 + bend, py = (a.my + b.my) / 4 + cy / 2 + bend * 0.6;
+      const tx = (b.mx - a.mx) / 6, ty = (b.my - a.my) / 6;
+      ctx.moveTo(a.mx + a.ox * lap, a.my + a.oy * lap);
+      ctx.lineTo(a.mx, a.my);
+      ctx.bezierCurveTo(a.mx + (cx - a.mx) / 3, a.my + (cy - a.my) / 3, px - tx, py - ty, px, py);
+      ctx.bezierCurveTo(px + tx, py + ty, b.mx + (cx - b.mx) / 3, b.my + (cy - b.my) / 3, b.mx, b.my);
+      ctx.lineTo(b.mx + b.ox * lap, b.my + b.oy * lap);
     }
     ctx.stroke();
   }
-  // Confluence dot so 3+ way joins don't show a gap at the centre.
-  if (mids.length > 2) {
-    ctx.fillStyle = colors[colors.length - 1];
-    ctx.beginPath();
-    ctx.arc(cx, cy, widths[widths.length - 1] * 0.5, 0, Math.PI * 2);
-    ctx.fill();
+
+  for (const e of edges) {
+    const wide = (mouths >> e.d) & 1 ? half * RIBBON.mouthWide : half;
+    if (wide > half) mouthShape(ctx, e, s, half, wide);
+    if (drop && falls(e.d)) { // down the side; where the neighbour is as high, its own top covers it
+      ctx.beginPath();
+      ctx.moveTo(e.mx + e.ax * wide, e.my + e.ay * wide);
+      ctx.lineTo(e.mx - e.ax * wide, e.my - e.ay * wide);
+      ctx.lineTo(e.mx - e.ax * wide, e.my - e.ay * wide + drop);
+      ctx.lineTo(e.mx + e.ax * wide, e.my + e.ay * wide + drop);
+      ctx.fill();
+    }
   }
 }
+
+function mouthShape(ctx, e, s, half, wide) {
+  const back = s * RIBBON.mouthAt;
+  const at = (side, w, inward) => [e.mx + e.ax * w * side - e.ox * inward, e.my + e.ay * w * side - e.oy * inward];
+  ctx.beginPath();
+  ctx.moveTo(...at(1, half, back));
+  ctx.quadraticCurveTo(...at(1, half, back * 0.4), ...at(1, wide, 0));
+  ctx.lineTo(...at(-1, wide, 0));
+  ctx.quadraticCurveTo(...at(-1, half, back * 0.4), ...at(-1, half, back));
+  ctx.fill();
+}
+
+/** How much of the tile's side is to be seen below its top. */
+export const sideOf = (tile, s) => (s >= SKIRT_MIN_S ? elevOffset(tile, s) : 0);
+const RIVER_WIDTH = Object.freeze({ bank: 0.32, water: 0.22, glint: 0.08 });
 
 /**
  * River ribbon across a tile, following `tile.river` bits, on the raised top face.
@@ -328,15 +368,53 @@ export function drawRiver(ctx, tile, cx, cy, s) {
   if (!tile.river) return;
   const topCy = cy - elevOffset(tile, s);
   const j = (typeof tile.jitter === 'number' ? tile.jitter : 0.5) - 0.5;
-  const wiggle = j * s * 0.3;
-  const bank = shade(RIVER_COLOR, -0.3);
-  const glint = shade(RIVER_COLOR, 0.28);
-  ribbonThroughTile(
-    ctx, cx, topCy, s, tile.river,
-    [bank, RIVER_COLOR, rgba(glint, 0.6)],
-    [s * 0.32, s * 0.22, s * 0.08],
-    wiggle,
-  );
+  const course = { wiggle: j * s * 0.3, spring: true };
+  const water = { ...course, mouths: tile.river & (tile.coast || 0), drop: sideOf(tile, s) };
+  ribbonLayer(ctx, cx, topCy, s, tile.river, shade(RIVER_COLOR, -0.3), s * RIVER_WIDTH.bank, water);
+  ribbonLayer(ctx, cx, topCy, s, tile.river, RIVER_COLOR, s * RIVER_WIDTH.water, water);
+  ribbonLayer(ctx, cx, topCy, s, tile.river, rgba(shade(RIVER_COLOR, 0.28), 0.6), s * RIVER_WIDTH.glint, course);
+}
+
+/** Where a river of this tile runs out into the sea or a lake, over the realm's outline: the colour of its water, lost in that of the sea. */
+export function drawRiverMouth(ctx, tile, cx, cy, s) {
+  const mouths = tile.river & (tile.coast || 0);
+  if (!mouths) return;
+  const topCy = cy - elevOffset(tile, s);
+  const drop = sideOf(tile, s);
+  const wide = (s * RIVER_WIDTH.water * RIBBON.mouthWide) / 2;
+  const inward = s * 0.12, out = s * RIBBON.plume;
+  for (let d = 0; d < 6; d++) {
+    if (!((mouths >> d) & 1)) continue;
+    const e = edgeAxes(cx, topCy, s, d);
+    const fall = falls(d) ? drop : 0;
+    const p = (side, w, o, y = 0) => [e.mx + e.ax * w * side + e.ox * o, e.my + e.ay * w * side + e.oy * o + y];
+    const clear = rgba(RIVER_COLOR, 0);
+    let g = ctx.createLinearGradient(...p(0, 0, -inward), ...p(0, 0, 0));
+    g.addColorStop(0, clear);
+    g.addColorStop(0.7, RIVER_COLOR);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(...p(1, wide * 0.8, -inward)); ctx.lineTo(...p(1, wide, 0)); ctx.lineTo(...p(1, wide, 0, fall)); ctx.lineTo(...p(-1, wide, 0, fall)); ctx.lineTo(...p(-1, wide, 0)); ctx.lineTo(...p(-1, wide * 0.8, -inward));
+    ctx.fill();
+    const [fx, fy] = p(0, 0, 0, fall); // the foot of it, at the water
+    g = ctx.createRadialGradient(fx, fy, 0, fx, fy, out);
+    g.addColorStop(0, RIVER_COLOR);
+    g.addColorStop(0.5, rgba(RIVER_COLOR, 0.75));
+    g.addColorStop(1, clear);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    const along = Math.atan2(e.ay, e.ax);
+    ctx.arc(fx, fy, out, along - Math.PI, along);
+    ctx.fill();
+    if (fall) { // it comes down the side: foam where it lands
+      ctx.strokeStyle = rgba(FOAM_COLOR, 0.55);
+      ctx.lineWidth = Math.max(1, s * 0.06);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(...p(0.85, wide, 0, fall)); ctx.lineTo(...p(-0.85, wide, 0, fall));
+      ctx.stroke();
+    }
+  }
 }
 
 /**
@@ -345,12 +423,9 @@ export function drawRiver(ctx, tile, cx, cy, s) {
 export function drawRoad(ctx, tile, cx, cy, s) {
   if (!tile.road) return;
   const topCy = cy - elevOffset(tile, s);
-  ribbonThroughTile(
-    ctx, cx, topCy, s, tile.road,
-    [ROAD_EDGE_COLOR, ROAD_COLOR],
-    [s * 0.26, s * 0.16],
-    0,
-  );
+  const course = { drop: sideOf(tile, s) };
+  ribbonLayer(ctx, cx, topCy, s, tile.road, ROAD_EDGE_COLOR, s * 0.26, course);
+  ribbonLayer(ctx, cx, topCy, s, tile.road, ROAD_COLOR, s * 0.16, course);
 }
 
 /**

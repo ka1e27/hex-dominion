@@ -9,7 +9,7 @@ const COLS = WORLD.cols;
 const ROWS = WORLD.rows;
 
 function terrainFor(seed) {
-  return generateTerrain(seed, createRng(seed).fork('terrain'), COLS, ROWS, WORLD.landFraction);
+  return generateTerrain(seed, createRng(seed).fork('terrain'), COLS, ROWS, WORLD.landFraction, { shore: seed % 2 === 0 }); // (the even seeds: the coast of realms begun since PLAN-PHASE26)
 }
 
 function passableComponents(tiles, mainLandmass) {
@@ -124,7 +124,7 @@ test('row 0 (north) never produces desert/savanna; the far south band never prod
   }
 });
 
-test('river bits are always mutual (if a points to b, b points back to a)', () => {
+test('river bits are always mutual (if a points to b, b points back to a), but at a mouth: the water has none', () => {
   for (const seed of [1, 2, 3, 4, 5]) {
     const { tiles } = terrainFor(seed);
     const OPPOSITE = [3, 4, 5, 0, 1, 2];
@@ -132,6 +132,7 @@ test('river bits are always mutual (if a points to b, b points back to a)', () =
       if (t.river === 0) continue;
       for (const { dir, index: nb } of neighborIndices(t.i, COLS, ROWS)) {
         if (t.river & (1 << dir)) {
+          if (seed % 2 === 0 && !tiles[nb].land) { assert.equal(tiles[nb].river, 0); continue; } // (world.rivers.test.js)
           assert.ok(tiles[nb].river & (1 << OPPOSITE[dir]), `river bit ${t.i}->${nb} has no return bit`);
         }
       }

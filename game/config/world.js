@@ -14,6 +14,11 @@ export const WORLD = Object.freeze({
   rivalFactions: 3,
 });
 
+// PLAN-PHASE26 26A: the coast of every realm made since (world/terrain.js shorePull; a save from before keeps its map, `state.shore`).
+// The land sinks before the edge of the grid can cut it off: `band` tiles wide, `strength` at the edge, `wobble` tiles sooner or later
+// in waves of `freq` (per world unit; a tile is 1.7 wide).
+export const SHORE = Object.freeze({ band: 8, strength: 1.6, wobble: 9, freq: 0.1 });
+
 export const FACTIONS = Object.freeze([
   { id: 0, name: 'Your Realm', color: '#3d7ef0', colorDark: '#1f4fb0', colorLight: '#9cc0ff', emblem: 'star', personality: 'player' },
   { id: 1, name: 'Free Folk', color: '#a19c92', colorDark: '#5f5847', colorLight: '#d8d0bb', emblem: 'wheat', personality: 'passive' },
@@ -43,6 +48,9 @@ export const TERRAIN_COST = Object.freeze({
 });
 export const ROAD_COST = 0.55;
 export const RIVER_PENALTY = 0.8;
+// PLAN-PHASE26 26B: the rivers of every realm begun since (world/rivers.js riversToTheWater): how many, how far apart their sources (share of the longer side), from which share of
+// the land (the highest), the shortest one (tiles); what a climb out of a dip weighs against a longer way round; how much they wander
+export const RIVERS = Object.freeze({ count: [4, 7], spacing: 0.12, highShare: 0.25, minTiles: 4, climb: 30, wander: 0.02 });
 
 // Beaches are a thin coastal fringe, not a biome (round 3): only LOW, EXPOSED coastal tiles of open
 // ground, and not every one of them. `regionCap` bounds the share of any region; `isletCap` the

@@ -222,6 +222,7 @@ export function createGame(seed, world, now) {
     rivals: [2, 3, 4], // PLAN-PHASE6 §6A: the rival line-up (the classic three in Dynasty 1; foundDynasty draws the next one)
     archipelago: false, // PLAN-PHASE12 §12A: never in Dynasty 1 (foundDynasty draws it from Dynasty 3)
     crownOfAges: false, // PLAN-PHASE13 §13A: the final continent (chosen at a founding, from CROWN.fromDynasty on)
+    shore: world.shore === true, // PLAN-PHASE26 26A: how this continent's coast was made (generateWorld's `shore`)
     ascension: 0, // PLAN-PHASE13 §13C: this dynasty's Ascension level (0 = none)
   };
   return resetRegions(state, world, now);

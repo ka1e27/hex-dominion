@@ -61,7 +61,7 @@ export function createStateContainer({ storage, now }) {
   /** @param {number} [seed] omit for a random one (Date.now()/crypto, DESIGN §8). */
   function newRealm(seed, { keepGenerals = true } = {}) {
     const s = (seed ?? randomSeed()) >>> 0;
-    world = generateWorld(s);
+    world = generateWorld(s, { shore: true });
     epoch += 1;
     const prev = state;
     state = createGame(s, world, now());

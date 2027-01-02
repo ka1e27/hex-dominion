@@ -10,10 +10,11 @@ import { rankStartTiles, pickStartTile, regionComposition, isGreen } from '../wo
 import { chooseStart, startQuality, rivalSectorSizes } from '../world/start.js';
 import { coastSides, beachScore, trimBeach, capRegionBeaches } from '../world/beaches.js';
 
+// The even seeds have the coast of realms begun since PLAN-PHASE26 (26A), the odd ones the older one, which pinned digests keep as it is (meta.phase5.test.js, phase12.sea.test.js).
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
 const worlds = new Map();
 function world(seed) {
-  if (!worlds.has(seed)) worlds.set(seed, generateWorld(seed));
+  if (!worlds.has(seed)) worlds.set(seed, generateWorld(seed, { shore: seed % 2 === 0 }));
   return worlds.get(seed);
 }
 

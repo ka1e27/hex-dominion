@@ -17,7 +17,7 @@ test('types and twists: none on the start region or the first ring; one Dragon\'
   let twisted = 0;
   let eligible = 0;
   for (const seed of SEEDS) {
-    const w = generateWorld(seed);
+    const w = generateWorld(seed, { shore: seed % 2 === 0 });
     const lairs = w.regions.filter((r) => r.type === 'dragon');
     assert.equal(lairs.length, 1, `seed ${seed}: one lair`);
     const maxTier = Math.max(...w.regions.map((r) => r.tier));
@@ -62,7 +62,7 @@ test('deterministic, and assigning features changes nothing else in the world', 
 
 test('feature tiles: in the region, passable, no settlement; the Gate next to the keep; three spread Shrines; Flooded is walkable', () => {
   for (const seed of SEEDS) {
-    const w = generateWorld(seed);
+    const w = generateWorld(seed, { shore: seed % 2 === 0 });
     for (const r of w.regions) {
       const keep = w.tiles[w.settlements[r.keep].tile];
       const check = (i, what) => {

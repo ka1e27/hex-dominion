@@ -845,6 +845,7 @@ export function foundDynasty(state, newSeed, world, currentWorld, choice = {}) {
   const crown = !!(choice && choice.crownOfAges) && crownOfAgesAvailable(state);
   next.crownOfAges = crown;
   next.ascension = cleanAscensionChoice(state, choice && choice.ascension);
+  next.shore = true; // PLAN-PHASE26 26A: every new continent has the coast that the grid's edge does not cut
   next.archipelago = crown ? false : archipelagoNext(state, newSeed); // (the Crown cuts its own coast)
   next.rivals = crown ? crownRivals(newSeed) : rivalsFor(newSeed, next.dynasty.level, { archipelago: next.archipelago }); // PLAN-PHASE6 §6A (+ the Sea Kings on an archipelago): worldOptsFor passes them on
   noteReign(next); // PLAN-PHASE13: the lasting record of every Edict chosen (the ending scroll)

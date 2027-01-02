@@ -173,7 +173,10 @@ src/ tests/                             the v1 game and its tests (tag v1-final)
 
 ## 4. World contract (`game/world/generate.js`)
 
-`generateWorld(seed: number, opts?: { cols?, rows?, regionCount?, dynasty? }) → World`
+`generateWorld(seed: number, opts?: { cols?, rows?, regionCount?, dynasty?, edict?, rivals?, archipelago?, shore? }) → World`
+
+For a realm the options always come from `meta/edicts.js worldOptsFor(state)`; `shore` (PLAN-PHASE26) gives the coasts and rivers of realms begun since then, and sets `world.shore`.
+Without it every world is byte for byte what it was before: realms in play depend on that (the digests in `meta.phase5`, `phase12.sea` and `phase13.crown` tests).
 
 Deterministic for a given `(seed, opts)`. Must run in < 300 ms in Node for the default size.
 The world is **never saved**; it is regenerated from the seed on load.

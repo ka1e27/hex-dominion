@@ -1,7 +1,7 @@
 // PLAN-PHASE15 follow-up: the Penhold wall. Seed 11's third continent has a tier-4 Gold Mine on Holy Ground whose village sat behind the
 // keep's land, out of reach of a War Camp no border garrison joined: the keep was fed from behind and the camp was taken, so the fight
 // was lost at any strength (0 of 21 probes, up to 2.7 times what the card of Phase 15 called even). arena.js now opens a longer last-resort strip to such a settlement
-// (BATTLE.corridorMaxTilesLastResort).
+// (BATTLE.corridorMaxTilesLastResort). (Played on the coast of before PLAN-PHASE26: there it was found.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runDynasties, hooks } from '../../tools/campaign.mjs';
@@ -26,7 +26,7 @@ test('Penhold (seed 11, D3): every settlement is reachable before the keep, and 
     while (difficulty(state, world, id).ratio < 1.2) for (const u of ['steel', 'armour', 'recruitment']) state.upgrades[u] = (state.upgrades[u] || 0) + 1;
     snaps.push({ state, world, id });
   };
-  try { runDynasties(11, 3, { policy: 'human' }); } finally { hooks.onConquest = null; }
+  try { runDynasties(11, 3, { policy: 'human', coast: 'old' }); } finally { hooks.onConquest = null; }
   assert.ok(snaps.length >= 6, `Penhold was offered only ${snaps.length} times`);
   let won = 0;
   for (const { state, world, id } of snaps.slice(-6)) {
