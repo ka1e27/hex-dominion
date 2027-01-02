@@ -10,7 +10,7 @@
 //   - It draws without a graphics card: 100 to 190 ms a frame where Chrome takes 17, more with two or three runs side by side. Every pause of a check is `SLOW` times as long for
 //     that. A press sent before the picture has changed is part of the press before it (game/ui/press.js), so one waits here until the last answer is drawn. The section `presses`,
 //     which is about just that, says nothing here.
-//   - There is no notch (the section `sideways` leaves its iPhone out), no throttling, no time zone and no offline network here; a second finger is made of events, not of a touch.
+//   - There is no notch (the section `sideways` leaves its iPhone out), no throttling and no time zone here; a second finger is made of events, not of a touch.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -21,6 +21,9 @@ export const SLOW = Number(process.env.WEBKIT_SLOW) || 1.7;
 // ------------------------------------------------------------------ the server before the game's
 let front = '';
 const inits = new Map(); // what a page runs first (Page.addScriptToEvaluateOnNewDocument), by the page's id
+const blocked = new Map(); // what it cannot load (Network.setBlockedURLs), by the same: it says who asks with a cookie
+const paused = new Map(); // what waits for a word (Fetch.enable): { urls, hold(go) }
+const pattern = (u) => new RegExp(`^${u.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
 const COARSE = /\((?:any-)?pointer:\s*coarse\)|\(hover:\s*none\)/g;
 const FINE = /\((?:any-)?pointer:\s*fine\)|\(hover:\s*hover\)/g;
 const asPhone = (css) => css.replace(COARSE, '(min-width: 0px)').replace(FINE, '(max-width: 0px)');
@@ -61,8 +64,13 @@ export async function through(base) {
       return;
     }
     const touch = url.searchParams.get('__touch') === '1';
-    const init = inits.get(url.searchParams.get('__page')) || '';
+    const page = url.searchParams.get('__page');
+    const init = inits.get(page) || '';
+    const asks = page || (/__page=([\w-]+)/.exec(req.headers.cookie || '') || [])[1];
+    if ((blocked.get(asks) || []).some((r) => r.test(url.pathname))) { req.socket.destroy(); return; } // (as without a network: no answer at all)
     for (const k of ['__touch', '__page']) url.searchParams.delete(k);
+    const wait = paused.get(asks);
+    if (wait && wait.urls.some((r) => r.test(url.pathname))) await new Promise((go) => { wait.hold(go); });
     try {
       const got = await fetch(url, { method: req.method });
       const type = got.headers.get('content-type') || 'application/octet-stream';
@@ -74,7 +82,7 @@ export async function through(base) {
       } else if (touch && type.startsWith('text/css')) {
         body = asPhone(body.toString()).replace(/(@import\s+(?:url\()?["'][^"']+\.css)(["'])/g, '$1?__touch=1$2');
       }
-      res.writeHead(got.status, { 'content-type': type, 'cache-control': 'no-store' });
+      res.writeHead(got.status, { 'content-type': type, 'cache-control': 'no-store', ...(page ? { 'set-cookie': `__page=${page}; Path=/` } : {}) });
       res.end(body);
     } catch { res.writeHead(502); res.end(); }
   });
@@ -141,6 +149,7 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
 
   const id = `p${process.pid}-${ids += 1}`;
   const listeners = [];
+  const held = new Map(); // requests that wait (Fetch.enable)
   let touch = false;
   let init = '';
   let frame = null;
@@ -215,6 +224,10 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
     'Page.addScriptToEvaluateOnNewDocument': (p) => { init += `;${p.source};`; inits.set(id, init); },
     'Runtime.addBinding': (p) => { init += `;window.__bind(${JSON.stringify(p.name)});`; inits.set(id, init); },
     'Page.navigate': (p) => go(p.url),
+    'Network.setBlockedURLs': (p) => { blocked.set(id, p.urls.map(pattern)); },
+    'Fetch.enable': (p) => { paused.set(id, { urls: p.patterns.map((x) => pattern(x.urlPattern)), hold: (go) => { const requestId = `h${held.size}`; held.set(requestId, go); for (const tell of listeners) tell('Fetch.requestPaused', { requestId }); } }); },
+    'Fetch.continueRequest': (p) => { held.get(p.requestId)?.(); },
+    'Fetch.disable': () => { paused.delete(id); for (const go of held.values()) go(); },
     'Page.captureScreenshot': async () => { await outside(); return { data: await call('GET', `${s}/element/${Object.values(await element())[0]}/screenshot`) }; },
     'Input.dispatchTouchEvent': async (p) => {
       await inner();
@@ -277,7 +290,7 @@ export async function launch({ url = 'about:blank', width = 1280, height = 800 }
     },
     goto: (where) => alone(() => go(where)),
     screenshot: async (path) => { const { writeFile } = await import('node:fs/promises'); await writeFile(path, Buffer.from((await page.send('Page.captureScreenshot')).data, 'base64')); return path; },
-    close: async () => { await alone(() => call('DELETE', s)).catch(() => {}); for (const c of [proc, xvfb]) { c.kill(); children.delete(c); } inits.delete(id); },
+    close: async () => { await alone(() => call('DELETE', s)).catch(() => {}); for (const c of [proc, xvfb]) { c.kill(); children.delete(c); } inits.delete(id); blocked.delete(id); paused.delete(id); },
     sleep,
   };
   await size(width, height);

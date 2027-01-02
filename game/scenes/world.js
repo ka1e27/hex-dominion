@@ -69,6 +69,7 @@ import { voyageLine } from '../app/dynasty.js';
 import { throneLines, usurperOnFrontier } from '../meta/crown.js'; // PLAN-PHASE13
 import { CROWN } from '../config/crown.js';
 import { MAX_BATTLES } from '../app/battles.js';
+import { importLater } from '../app/later.js';
 import { KEEP_COPY } from '../config/pacing.js';
 import { BADGES } from '../config/badges.js';
 import { fortsPanelData, buildFort, upgradeFort, demolishFort, fortName, fortsToast, fortsMarksData } from '../meta/forts.js';
@@ -81,7 +82,7 @@ import { createCardRoom } from './cardRoom.js';
 import { beginFlood, drawFlood } from './flood.js';
 
 const FOG_FADE_SEC = 1.6;
-const importReplay = () => import('./replay.js');
+const importReplay = () => importLater('./replay.js', import.meta.url);
 const DERIVED_REFRESH_MS = 300;
 const SURRENDER_HINT = 'Accept their surrender, or fight for more crowns!';
 // M3's later stages. On a phone the chooser fills the bottom of the screen and the bubble has to sit over the card, so it is ONE short line there (it must not cover the region name).

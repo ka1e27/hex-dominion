@@ -12,6 +12,7 @@ import { createModal } from '../ui/modal.js';
 import { serialize } from '../meta/save.js';
 import { challengesUnlocked } from '../meta/challengeUnlock.js';
 import { addHelpButton } from '../ui/codexHelp.js';
+import { importLater } from './later.js';
 
 /** The player's LOCAL date as yyyymmdd (the app layer's job: the pure code never reads a clock). */
 export function localToday(d = new Date()) {
@@ -44,7 +45,7 @@ export function bannerOfRaw(raw) {
 export function createChallengeMode(deps) {
   const { storage, container, services, ui, goto, applyWorld, autosave } = deps;
   const today = deps.today || (() => localToday());
-  const importKit = deps.importKit || (() => import('./challengeKit.js'));
+  const importKit = deps.importKit || (() => importLater('./challengeKit.js', import.meta.url));
   let kit = null;
   let kitLoading = null;
   let record = null;

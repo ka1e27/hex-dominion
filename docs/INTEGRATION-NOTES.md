@@ -1045,7 +1045,8 @@ goals + Boons apart from the battles and the scene; `__hd.perfSample()` also ret
 - **Boot:** `<link rel="modulepreload">` for the whole boot graph (246 modules) in index.html, written by `tools/modulepreload.mjs` between two markers
   (`--check` fails when stale; check.mjs runs it). The browser fetches everything at once instead of level by level. The same block holds
   `<meta name="hd-lazy">`: the import() targets (the Codex, Quick Conquest, the bot), which index.html adds to the service worker's precache list so a lazily
-  loaded module works offline after one visit. Dev `?seed=N` no longer generates two worlds (`container.boot(seed)`). The sea field
+  loaded module works offline after one visit. They are loaded with `importLater(path, import.meta.url)` (`game/app/later.js`, PLAN-PHASE24 24M), never with `import()` itself: in Safari's engine a module whose load once
+  failed is not fetched again until the page is opened anew, so the network is asked first. Dev `?seed=N` no longer generates two worlds (`container.boot(seed)`). The sea field
   (`render/seaField.js`) smooths each lattice row on first use with a table-driven Gaussian (was: the whole lattice, ~19 exp() per sample, at boot).
   The boot no longer bakes every chunk before the title (`terrain.schedulePrebake` + `prebakeStep(4 ms)` per frame after the first) nor prewarms the
   ambient sprites (they bake in the ambient layer's budget); the title draws with `terrain.draw(..., { newBakeMs: 30 })`, so its chunks fill in over a few

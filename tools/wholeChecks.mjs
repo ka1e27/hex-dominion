@@ -40,7 +40,8 @@ export async function wholeChecks({ launch, BASE, ok, sleep, allErrors }) {
     ok(await t.waitFor(() => !!document.querySelector('.is-continent'), 15000), tag('every region but the Lair is held, and the card comes'));
     await sleep(600);
     let held = null;
-    t.page.on((m, p) => { if (m === 'Fetch.requestPaused') held = p.requestId; });
+    let free = false; // (it is asked for twice, game/app/later.js: the second time nothing holds it)
+    t.page.on((m, p) => { if (m !== 'Fetch.requestPaused') return; if (free) t.page.send('Fetch.continueRequest', { requestId: p.requestId }); else held = p.requestId; });
     await t.page.send('Fetch.enable', { patterns: [{ urlPattern: '*scenes/replay.js*' }] });
     await t.clickText('.is-continent button', 'Watch your conquest');
     for (let i = 0; i < 60 && !held; i++) await sleep(100);
@@ -49,6 +50,7 @@ export async function wholeChecks({ launch, BASE, ok, sleep, allErrors }) {
     await t.clickText('.is-continent button', 'Stay a while');
     await q((id) => window.__hd.startBattle(id), lair);
     ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battle && window.__hd.battle.t > 1, 40000), tag('Stay a while, and the fight for the Lair begins'));
+    free = true;
     await t.page.send('Fetch.continueRequest', { requestId: held });
     await t.waitFor(() => !!window.__hd.replay, 8000);
     const at = await q(() => window.__hd.battle.t);
@@ -156,8 +158,7 @@ export async function wholeChecks({ launch, BASE, ok, sleep, allErrors }) {
       if (name === 'phone') {
         await q(() => window.__hd.save?.());
         await sleep(6000);
-        await t.page.send('Page.reload');
-        await sleep(1500);
+        await t.page.goto(`${BASE}/index.html?dev=1&seed=7`);
         ok(await t.atTitle() && await t.clickText('button', 'Continue') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('opened again'));
         await sleep(6500);
         ok((await q(REALM_BUTTON)).dot && !(await q(CARD)), tag('the dot is still there, and nothing is celebrated twice'));

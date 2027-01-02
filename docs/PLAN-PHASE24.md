@@ -228,3 +228,13 @@ Checked by `meta.generals.test.js`, `meta.phase4.test.js`, `meta.phase7.test.js`
 - The same army that has just lost wins **43 %** of what the card says, not a third (after two defeats 26 %, after three 19 %). The card's own chance is closer to the truth than it was, so a defeat tells less.
 - The rule is set to that: weight 1.3, fade 36 (`INTEL.defeat`). The line goes once the army is 8 % stronger, after two defeats 19 %. Before, it was said for longer than it was true.
 - `tools/defeatAudit.mjs` had read the defeats under a name they no longer have and so compared with a rule that always said "no change". It stops with an error now when the game does not see them.
+
+## 24M. "Try again when you are online" is true in Safari
+Five things are loaded on first use: the Codex, the Challenges, Quick Conquest's rules, "Watch your conquest", the ending of the Crown. Each has something to say, or asks again later, when that fails. Chrome does fetch a module again after that; Safari's engine
+does not: what once failed to load there stays failed until the page is opened anew (tried with a page of four lines in both). So on an iPhone one lost connection took the feature away until the next reload, whatever the game said. It can only happen
+before the service worker has stored everything, on a first visit, or in a browser that lets no site store anything.
+
+`game/app/later.js` (`importLater`) now asks the network with ordinary requests first, for the module and for what it needs that the page does not have yet, and imports only when all of it is there. Checked by `app.lazyModules.test.js` (every file of every one
+of the five missing in turn; five rules undone one by one, all noticed) and by the section `whole`, in Chrome and in Safari's engine: offline the card says so, and the next press plays the story. Before, in Safari's engine, it did not.
+
+The gate could not see this: the driver of Safari's engine (`tools/webkit.js`) could neither refuse a request nor hold one back. It can now.

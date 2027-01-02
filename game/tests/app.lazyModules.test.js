@@ -2,12 +2,16 @@
 // down as seen when its module did not arrive, so it never played; Quick Conquest had no button until the next reload. (The Codex: tools/updateChecks.mjs.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { ensureLegacy } from '../meta/legacy.js';
 import { createCrown } from '../app/crown.js';
 import { createQuickConquest } from '../app/quickConquest.js';
 import { ENDING } from '../config/crown.js';
+import { importLater } from '../app/later.js';
+import { lazyModules, staticGraph } from '../../tools/modulepreload.mjs';
 
 const SEEN = 'hexdominion.v2.endingSeen';
 const settle = () => new Promise((r) => { setImmediate(r); });
@@ -120,4 +124,52 @@ test('Quick Conquest asks again for its rules with a later card', async (t) => {
   assert.equal(ready, 1, 'the open card is told');
   const data = quick.cardData(3);
   assert.ok(data && data.can, 'the button is there');
+});
+
+// PLAN-PHASE24 24M: in Safari's engine a module whose load failed once stays failed until the page is opened anew (Chrome asks again). So nothing is imported before all of it can be had.
+const href = (f) => pathToFileURL(f).href;
+const main = new URL('../main.js', import.meta.url).href;
+const PLACES = [['./scenes/replay.js', main], ['./ui/ending.js', main], ['./app/challengeKit.js', main], ['./ui/codex.js', main], ['./app/codexTopics.js', main], ['./meta/quick.js', main]];
+/** A network that reads the files of the game; `down` says which of them it has not. */
+function network(down = () => false) {
+  const asked = [];
+  const loads = [];
+  return {
+    asked, loads, have: () => staticGraph().map(href), load: async (u) => { loads.push(u); return { url: u }; },
+    ask: async (u) => {
+      asked.push(u);
+      if (down(u)) throw new TypeError('Failed to fetch');
+      return { ok: true, text: () => readFile(fileURLToPath(u), 'utf8') };
+    },
+  };
+}
+
+test('a module that is loaded later is asked for with all it needs, and with nothing the page has', async () => {
+  const all = new Set();
+  for (const [path, from] of PLACES) {
+    const net = network();
+    const m = await importLater(path, from, net);
+    assert.equal(m.url, new URL(path, from).href);
+    assert.deepEqual(net.loads, [m.url]);
+    assert.equal(net.asked[0], m.url);
+    assert.equal(new Set(net.asked).size, net.asked.length, 'each file once');
+    const needs = staticGraph(fileURLToPath(m.url)).map(href).filter((u) => !net.have().includes(u));
+    assert.deepEqual([...net.asked].sort(), needs.sort(), path);
+    net.asked.forEach((u) => all.add(u));
+  }
+  assert.deepEqual([...all].sort(), lazyModules().map(href).sort(), 'and these are all the game loads later: the list its service worker keeps');
+});
+
+test('a module is never imported while one of its files cannot be had', async () => {
+  for (const [path, from] of PLACES) {
+    const files = (await (async () => { const n = network(); await importLater(path, from, n); return n; })()).asked;
+    for (const gone of files) {
+      const net = network((u) => u === gone);
+      await assert.rejects(importLater(path, from, net), TypeError);
+      assert.deepEqual(net.loads, [], `${path} without ${gone.split('/').pop()}`);
+    }
+  }
+  const net = network();
+  await assert.rejects(importLater('./ui/ending.js', main, { ...net, ask: async () => ({ ok: false, status: 503, text: async () => '' }) }), /503/);
+  assert.deepEqual(net.loads, [], 'an answer that is an error is no file either');
 });

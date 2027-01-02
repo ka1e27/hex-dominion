@@ -1193,3 +1193,4 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
     that fulfils one wears a gold dot, and Sabotage is not sold where it changes nothing.
   - **The second reading** (24K): fifteen points, among them a fight paid at the Captain's odds though the best General fought it, a General's bonus that stayed behind in the battle, a story that could play over a battle, Sabotage sold while the battle ran.
   - **"It beat you. The same way again"** is measured again on the new Army Power (24L): 43 % of the card's chance after one defeat, not a third, and the line goes as soon as the army is clearly stronger.
+  - **What failed to load once can be had later on an iPhone too** (24M): in Safari's engine it was gone until the next reload.

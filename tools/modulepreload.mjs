@@ -32,7 +32,7 @@ export function staticGraph(entry = ENTRY) {
   return order;
 }
 
-const DYNAMIC = /\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g;
+const DYNAMIC = /\bimport(?:\(|Later\()\s*['"](\.{1,2}\/[^'"]+)['"]/g; // (game/app/later.js)
 /** Modules loaded later by import() (and what they import that the boot does not): not preloaded, but listed for the service worker's precache. */
 export function lazyModules(boot = staticGraph()) {
   const have = new Set(boot);

@@ -96,6 +96,7 @@ import { setHoldToConfirm } from './ui/holdConfirm.js';
 import { clickDue } from './ui/press.js';
 import { TEXT_SIZES } from './config/options.js';
 import { createVoiceSfx } from './app/voiceSfx.js';
+import { importLater } from './app/later.js';
 import { showKeybindings } from './ui/keybindings.js';
 
 const VERSION = '2.0.0';
@@ -1163,7 +1164,7 @@ function boot() {
   async function loadCodex() {
     if (codex) return codex;
     if (!codexLoading) {
-      codexLoading = Promise.all([import('./ui/codex.js'), import('./app/codexTopics.js')]).then(([ui0, topics]) => {
+      codexLoading = Promise.all([importLater('./ui/codex.js', import.meta.url), importLater('./app/codexTopics.js', import.meta.url)]).then(([ui0, topics]) => {
         codex = { ui: ui0.createCodex({ onClose: () => {}, onRevisitHints: (on) => { tutorial.revisit(on); ui.settings.update({ hints: cur().state.settings.hints }); autosave.save(); } }), topics };
         document.body.appendChild(codex.ui.el);
         return codex;

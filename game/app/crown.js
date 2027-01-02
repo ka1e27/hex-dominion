@@ -17,6 +17,7 @@ import { ASCENSION } from '../config/ascension.js';
 import { PLAYER_FACTION } from '../meta/state.js';
 import { shortNumber } from '../ui/format.js';
 import { toRoman } from '../ui/ceremony.js';
+import { importLater } from './later.js';
 
 const SEEN_KEY = 'hexdominion.v2.endingSeen'; // how many toppled Thrones have had their ending played on this device (a reload never loses one)
 const pct = (x) => `${Math.round(x * 100)}%`;
@@ -32,7 +33,7 @@ export function ascensionLegacyText(level) {
  * @param {{ getState: () => object, getWorld: () => object, ui: object, services: object, camera: object, storage?: object,
  *   reduceMotion: () => boolean, sfx?: object }} deps
  */
-export function createCrown({ getState, getWorld, ui, services, camera, storage, reduceMotion, sfx, importEnding = () => import('../ui/ending.js') }) {
+export function createCrown({ getState, getWorld, ui, services, camera, storage, reduceMotion, sfx, importEnding = () => importLater('../ui/ending.js', import.meta.url) }) {
   let view = null; // the lazily loaded ending view
   let loading = null;
   let askAgainAt = 0; // its module did not arrive: not asked for again before this moment (the world scene's clock)

@@ -307,7 +307,7 @@ export async function replayChecks({ launch, BASE, ok, sleep, allErrors }) {
         await sleep(600);
         const beside = await spread(height - 90); // (the map is inert under a card: the fingers land on the page's body)
         ok(beside === 1, `${tag}: nor do two fingers beside that card (${beside.toFixed(2)})`);
-        await t.clickSel('.welcome-card .btn-primary');
+        await t.clickSel('.welcome-card .welcome-collect');
         ok(await t.waitFor(() => window.__hd.services.ui.welcome.el.hidden && !document.documentElement.hasAttribute('data-dialog'), 6000), `${tag}: which a press collects`);
       }
     } catch (err) {

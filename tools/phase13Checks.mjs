@@ -168,7 +168,7 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
     ok(await t.waitFor(() => !window.__hd.crown.playing && !window.__hd.crown.pending(), 4000), tag('the ending is over and recorded as seen'));
     ok(await t.waitFor(() => { const e = window.__hd.services.ui.welcome.el; return !e.hidden && getComputedStyle(e).visibility === 'visible'; }, 8000), tag('the map is back, and the Welcome-back card with it'));
     await sleep(600);
-    await t.clickSel('.welcome-card .btn-primary');
+    await t.clickSel('.welcome-card .welcome-collect');
     ok(await t.waitFor(() => window.__hd.services.ui.welcome.el.hidden && !document.documentElement.hasAttribute('data-dialog'), 6000), tag('a press collects it'));
     // a replay is skipped with Escape (Reduce Motion on: cuts, no drift)
     await q(() => { window.__hd.state.settings.reduceMotion = true; window.__hd.crown.devForget(); });

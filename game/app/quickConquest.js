@@ -9,6 +9,7 @@
 // meta/quick.js is loaded lazily: until it is there the button simply never shows (the rest of the game does not depend on it).
 import { QUICK } from '../config/legacy.js';
 import { edictMods } from '../meta/edicts.js';
+import { importLater } from './later.js';
 
 const STEP_BUDGET = 600; // sim steps per frame (600 x TICK_SEC = 30 simulated seconds, a few ms; docs/briefs/phase5-hookup.md §6)
 const MIN_SHOW_MS = 1100; // the overlay is read, not flashed: the bar fills over at least this long
@@ -17,7 +18,7 @@ const RETRY_MS = 15000; // its rules did not arrive (offline): asked for again, 
 // one slice per animation frame; a hidden tab gets no frames, so it falls back to a timer (the job still finishes behind another tab)
 const nextSlice = (fn) => (typeof document !== 'undefined' && document.hidden ? setTimeout(fn, 16) : requestAnimationFrame(fn));
 
-export function createQuickConquest({ getState, getWorld, ui, services, importRules = () => import('../meta/quick.js') }) {
+export function createQuickConquest({ getState, getWorld, ui, services, importRules = () => importLater('../meta/quick.js', import.meta.url) }) {
   let mod = null;
   let asked = false;
   function load() {

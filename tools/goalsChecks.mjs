@@ -165,8 +165,9 @@ async function scenario(open, BASE, ok, sleep, allErrors, { width, height, mobil
       ok(seal && seal.gap >= 0 && seal.emblem === seal.wax, tag(`the seal keeps its emblem's colour and clears the × (${seal ? `gap ${seal.gap} px, emblem ${seal.emblem}, wax ${seal.wax}` : 'no seal'})`));
       // stamped down from 2.6 times its size it lies over the × for a moment: a press there is the ×'s (PLAN-PHASE20 20D; the audit of a phone held sideways met that moment, once)
       const taken = await q(() => {
-        const n = [...document.querySelectorAll('.toast.is-sealed')].find((e) => /contract complete/i.test(e.textContent)); const w = n?.querySelector('.toast-seal');
-        const stamp = w?.getAnimations()[0]; if (!stamp) return null;
+        const n = [...document.querySelectorAll('.toast.is-sealed')].find((e) => /contract complete/i.test(e.textContent)); const w = n?.querySelector('.toast-seal'); if (!w) return null;
+        if (!w.getAnimations().length) { n.classList.remove('is-in'); void w.offsetWidth; n.classList.add('is-in'); } // (a slow engine has stamped it by now: once more)
+        const stamp = w.getAnimations()[0]; if (!stamp) return null;
         stamp.pause(); stamp.currentTime = 125;
         const b = w.getBoundingClientRect(); let hit = 0;
         for (let x = b.left + 1; x < b.right; x += 4) for (let y = b.top + 1; y < b.bottom; y += 4) if (document.elementFromPoint(x, y)?.closest('.toast-seal')) hit += 1;
