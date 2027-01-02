@@ -21,8 +21,8 @@ function realm(seed, n, level) {
 
 test('it is offered where the army is far too strong, and makes a Fair fight of it; the realm is not touched', () => {
   let offers = 0;
-  for (let seed = 1; seed <= 12; seed++) {
-    const { world, state } = realm(seed, 9, 30);
+  for (let seed = 1; seed <= 24; seed++) {
+    const { world, state } = realm(seed, 9, [30, 80, 12, 200][seed % 4]);
     for (const id of frontier(state, world)) {
       const before = JSON.stringify(state), full = difficulty(state, world, id), less = smallerArmy(state, world, id);
       assert.equal(JSON.stringify(state), before, 'nothing of the realm changes');
@@ -32,6 +32,10 @@ test('it is offered where the army is far too strong, and makes a Fair fight of 
       assert.equal(less.difficulty.label, 'Fair');
       assert.ok(less.difficulty.ratio < SMALLER_ARMY.ratio + 0.05 && less.difficulty.ratio > 1.1, `${less.difficulty.ratio} to 1`);
       assert.ok(less.share > 0 && less.share < 1);
+      if (less.share < SMALLER_ARMY.step) { // as much of the army as may come: a little more, and it is stronger than that
+        const more = difficulty(withShare(state, less.share / SMALLER_ARMY.step), world, id).ratio;
+        assert.ok(more > SMALLER_ARMY.ratio, `a little more: ${more} to 1`);
+      }
       // the card's odds are those of the army that goes
       const army = withShare(state, less.share);
       assert.equal(difficulty(army, world, id).ratio, less.difficulty.ratio);
