@@ -22,9 +22,9 @@ function chestWorld(world, regionId) {
   return { x: tile.x + 0.72, y: tile.y + 0.4, tile };
 }
 
-/** Pixel size of the chest at this zoom (camera.zoom = px per world unit), clamped so it reads when zoomed out and never dwarfs a keep. */
+/** Pixel size of the chest at this zoom (camera.zoom = px per world unit), clamped so it reads when zoomed out and never dwarfs a keep; where the whole continent is on the screen it is a sign, not as large as a region (PLAN-PHASE27 27A). */
 export function chestSizePx(zoom) {
-  return Math.max(24, Math.min(44, zoom * 0.75)); // ~1.5x the first cut: the promise is 'visible before you commit'
+  return Math.max(12, Math.min(24, zoom * 2.6), Math.min(44, zoom * 0.75)); // ~1.5x the first cut: the promise is 'visible before you commit'
 }
 
 export function relicMarkPos(camera, world, regionId) {

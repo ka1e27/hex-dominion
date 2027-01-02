@@ -79,11 +79,14 @@ test('stuck hint: 60 s with no capture and a ready power names exactly the unloc
   assert.deepEqual(stuckHintDue({ ...base, rallyReady: false, fireReady: true }), { key: 'firestorm', text: 'Stuck? Firestorm their strongest site.', power: 'firestorm' });
 });
 
-test('stuck hint: not before 60 s since the last capture, not twice, not with hints off, not with nothing to press', () => {
+test('stuck hint: not before 60 s since the last capture or its last time, not with hints off, not with nothing to press', () => {
   assert.equal(stuckHintDue({ ...base, battleT: 59.9 }), null);
   assert.equal(stuckHintDue({ ...base, battleT: 119, lastCaptureT: 60 }), null, 'a capture restarts the clock');
   assert.ok(stuckHintDue({ ...base, battleT: 120, lastCaptureT: 60 }));
   assert.equal(stuckHintDue({ ...base, done: true }), null);
+  // it comes again while nothing is taken (PLAN-PHASE27 27C)
+  assert.equal(stuckHintDue({ ...base, battleT: 129, lastShownT: 70 }), null);
+  assert.ok(stuckHintDue({ ...base, battleT: 130, lastShownT: 70 }));
   assert.equal(stuckHintDue({ ...base, hintsOn: false }), null);
   assert.equal(stuckHintDue({ ...base, rallyReady: false, fireReady: false }), null, 'a locked or cooling power is never named');
 });

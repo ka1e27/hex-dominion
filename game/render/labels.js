@@ -107,6 +107,14 @@ const FAR_NUDGES = [...NUDGES, 0.75, -0.75, 1, -1]; // off the garrisons scouts 
 const CHOSEN_NUDGES = [...FAR_NUDGES, 1.5, -1.5, 2, -2]; // the selected region's: far out its settlements stand close together
 const SIDESTEPS = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]; // fractions of half the label's width: where no height is free of numbers, a name steps aside
 const PAD = 2;
+const EASIEST = ['Easy', 'Fair', 'Hard', 'Deadly'];
+/** PLAN-PHASE27 27A: seen from far, the map answers "where next?": a region that can be attacked shows how hard it is and no name, the easiest first; regions of yours show nothing. The chosen one keeps its name. */
+function fromFar(labelData) {
+  const rank = (d) => (d.difficulty ? (d.difficulty.surrender ? 0 : 1 + EASIEST.indexOf(d.difficulty.label)) : 9);
+  return labelData.filter((d) => d.priority === 0 || d.kind !== 3)
+    .map((d) => (d.priority === 0 || !d.difficulty ? d : { x: d.x, y: d.y, name: '', difficulty: d.difficulty, contract: d.contract, improved: d.improved, kind: d.kind, priority: 1 }))
+    .sort((a, b) => rank(a) - rank(b));
+}
 
 function overlaps(a, b) {
   return a.x0 < b.x1 + PAD && a.x1 > b.x0 - PAD && a.y0 < b.y1 + PAD && a.y1 > b.y0 - PAD;
@@ -122,7 +130,7 @@ function overlaps(a, b) {
  * @param {RegionLabelDatum[]} labelData
  * @param {{fade?: number, time?: number, garrisons?: {x:number, y:number, w:number, h:number, chosen?:boolean}[]}} [opts] garrisons: the badges on scouted regions
  *   (render/intelMarks.js), a label hides as little of them as it can, and one that would lie on those of the selected region (`chosen`) is left out; fade: extra 0..1 opacity (labels ease in with the mists);
- *   time: seconds, flickers the sabotage torch (omit for Reduce Motion: a still torch)
+ *   targets: far out (under SIGN_ZOOM) only what can be attacked is marked (fromFar); time: seconds, flickers the sabotage torch (omit for Reduce Motion: a still torch)
  */
 export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
   if (!labelData || labelData.length === 0) return [];
@@ -130,7 +138,8 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
   if (alpha <= 0.01) return [];
 
   const fontPx = Math.max(11, Math.min(23, camera.zoom * 0.66));
-  const showChips = camera.zoom >= SIGN_ZOOM;
+  const far = !!opts.targets && camera.zoom < SIGN_ZOOM;
+  const showChips = far || camera.zoom >= SIGN_ZOOM;
   const nameFont = `700 ${fontPx}px Cinzel, Georgia, serif`;
   const chipFont = Math.max(11, fontPx * 0.56); // never under 11 px (DESIGN 7.5a)
   const chipFontStr = `800 ${chipFont}px Nunito, system-ui, sans-serif`;
@@ -142,10 +151,10 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
 
   // Visible candidates with their unplaced boxes.
   const cands = [];
-  for (const d of labelData) {
+  for (const d of far ? fromFar(labelData) : labelData) {
     const p = camera.worldToScreen(d.x, d.y);
     if (p.x < -120 || p.x > W + 120 || p.y < -60 || p.y > H + 60) continue;
-    const nameW = textWidth(ctx, nameFont, d.name);
+    const nameW = d.name ? textWidth(ctx, nameFont, d.name) : 0;
     const hasChip = !!(d.difficulty && showChips);
     const chipW = hasChip ? textWidth(ctx, chipFontStr, chipWord(d)) + chipFont * 1.1 + signW(d, chipFont) + (d.improved ? chipFont * 0.95 : 0) : 0;
     const hasPips = !!(d.crowns > 0 && showChips); // same zoom threshold as the difficulty chips
@@ -153,8 +162,8 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
     const torchW = (d.sabotage > 0 ? fontPx * 1.3 : 0) + (d.occupied ? fontPx * 1.3 : 0) + (d.plague ? fontPx * 1.3 : 0) + (d.unrest ? fontPx * 1.3 : 0); // right of the name / the occupied badge (the capital crown takes the left)
     const typeW = d.type ? fontPx * 1.35 : 0; // the type badge, left of the name (and of a capital's crown)
     const halfW = Math.max(nameW / 2 + (d.isCapital ? fontPx * 1.3 : 0) + typeW + torchW, chipW / 2, pipsW / 2);
-    const baseY = p.y - fontPx * 0.6; // text baseline
-    const top = baseY - fontPx * 0.95;
+    const baseY = d.name ? p.y - fontPx * 0.6 : p.y - fontPx * 0.5 - chipH / 2; // text baseline; a chip alone is centred on the place
+    const top = d.name ? baseY - fontPx * 0.95 : baseY + fontPx * 0.5;
     let bottom = hasChip ? baseY + fontPx * 0.5 + chipH : baseY + fontPx * 0.3;
     if (hasPips) bottom = baseY + fontPx * 0.35 + pipPx * 0.8;
     cands.push({
@@ -204,7 +213,7 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
   for (const { c, dy } of out) {
     const { d } = c;
     const y = c.baseY + dy;
-    const nameBake = useBakes ? bake(`label|${d.name}|${d.kind === 3 ? 1 : 0}|${d.priority === 0 ? 1 : 0}|${nameFont}`, dpr, () => {
+    const nameBake = useBakes && d.name ? bake(`label|${d.name}|${d.kind === 3 ? 1 : 0}|${d.priority === 0 ? 1 : 0}|${nameFont}`, dpr, () => {
       const pad = fontPx * 0.8 + 4;
       return { w: (c.nameW + pad * 2) * dpr, h: (fontPx * 1.5 + pad * 2) * dpr, ox: (c.nameW / 2 + pad) * dpr, oy: (fontPx * 1.05 + pad) * dpr };
     }, (bctx, ox, oy) => {
@@ -215,7 +224,7 @@ export function drawRegionLabels(ctx, camera, labelData, opts = {}) {
       drawName(bctx, d, ox / dpr, oy / dpr, fontPx, nameFont);
     }) : null;
     if (nameBake) blit(ctx, nameBake, c.x, y, dpr, dpr);
-    else drawName(ctx, d, c.x, y, fontPx, nameFont);
+    else if (d.name) drawName(ctx, d, c.x, y, fontPx, nameFont);
     if (c.hasPips) drawCrownPips(ctx, c.x, y + fontPx * 0.35 + pipPx * 0.4, d.crowns, pipPx);
     drawMarks(ctx, c, d, y, fontPx, opts);
     if (c.hasChip) {

@@ -203,9 +203,10 @@ test('difficulty() returns winChance, consistent with its own label, in real sta
 
 // PLAN-PHASE15: both players the card serves, pooled: the optimal bot (it retreats at its patience and attacks the moment a region reads
 // Fair, so it wins its picks about 10 points under the card) and the human policy (it fights on while ahead: about 10 points over)
-test('winChance in the fights a campaign picks (bot + human, D1, seeds 1-12): within 12 points of what is achieved, per ratio bin', () => {
+// (24 worlds since PLAN-PHASE27: in 12 the lowest bin has 67 fights, whose share alone wanders by 6 points)
+test('winChance in the fights a campaign picks (bot + human, D1, seeds 1-24): within 12 points of what is achieved, per ratio bin', () => {
   const rows = [];
-  for (let seed = 1; seed <= 12; seed++) rows.push(...runCampaign(seed, POOR).battleDurations, ...runHumanHour(seed, { ...POOR, whole: true }).battleDurations);
+  for (let seed = 1; seed <= 24; seed++) rows.push(...runCampaign(seed, POOR).battleDurations, ...runHumanHour(seed, { ...POOR, whole: true }).battleDurations);
   // the bot only picks fights the card reads Fair or better, so the bins start at the Fair edge
   const bins = [[1.1, 1.3], [1.3, 1.55], [1.55, 2.2], [2.2, Infinity]];
   let judged = 0;

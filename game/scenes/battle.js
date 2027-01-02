@@ -166,7 +166,8 @@ export function createBattleScene(services) {
   let runsSeen = 0; // how many battles ran when it was last looked at for their rows
   let coachAt = 0;
   // the "Stuck?" hint: once per battle, after STUCK_HINT.afterSec of battle time without one of our captures
-  let stuckDone = false;
+  let stuckShown = 0; // how often "Stuck?" was said in this battle; Infinity once it was closed
+  let stuckShownT = -Infinity; // battle time
   let noRouteSeen = false; // a send was refused for want of a route this battle (tutorial step C2)
   let stuckAtMs = 0;
   let stuckCaptured = 0;
@@ -1677,7 +1678,7 @@ export function createBattleScene(services) {
   }
 
   /**
-   * "Stuck? Firestorm their strongest site, or Rally everything at once." (hints on, once per battle, only when no tutorial step is being shown):
+   * "Stuck? Firestorm their strongest site, or Rally everything at once." (hints on, at most STUCK_HINT.times in a battle, only when no tutorial step is being shown):
    * after STUCK_HINT.afterSec of battle time with no capture of ours and a named power ready, anchored to that power's button.
    * Only unlocked, ready powers are named. Returns true while the hint is on screen.
    */
@@ -1694,16 +1695,17 @@ export function createBattleScene(services) {
     if (phase !== 'live' || paused || dialogOpen) return false;
     const due = stuckHintDue({
       hintsOn: container.get().state.settings.hints !== false, tutorialHintActive, battleT: battle.t,
-      lastCaptureT: stuckCaptureT, done: stuckDone, fireReady: powerReady('firestorm'), rallyReady: powerReady('rally'),
+      lastCaptureT: stuckCaptureT, done: stuckShown >= STUCK_HINT.times, lastShownT: stuckShownT, fireReady: powerReady('firestorm'), rallyReady: powerReady('rally'),
     });
     if (!due) return false;
     const idx = POWER_IDS.indexOf(due.power);
     if (!powerBtnEl(due.power)) return false;
-    stuckDone = true;
+    stuckShown += 1;
+    stuckShownT = battle.t;
     stuckAtMs = nowMs;
     coachSig = 'stuck';
     ui.coach.update({
-      visible: true, id: 'STUCK', text: due.text, target: { find: () => powerBtnEl(POWER_IDS[idx]) }, prefer: 'above', onDismiss: hideStuckHint,
+      visible: true, id: 'STUCK', text: due.text, target: { find: () => powerBtnEl(POWER_IDS[idx]) }, prefer: 'above', onDismiss: () => { stuckShown = Infinity; hideStuckHint(); },
     });
     return true;
   }
@@ -2290,7 +2292,8 @@ export function createBattleScene(services) {
     enterElapsedSec = 0;
     campDropStartMs = null;
     coachSig = '';
-    stuckDone = false;
+    stuckShown = 0;
+    stuckShownT = -Infinity;
     noRouteSeen = false;
     stuckCaptured = 0;
     stuckCaptureT = 0;
@@ -2514,7 +2517,7 @@ export function createBattleScene(services) {
     },
     /** Dev/automation: whether the "Stuck?" hint is on screen, and whether it has already been used this battle. */
     stuckHint() {
-      return { showing: coachSig === 'stuck', done: stuckDone, sinceCaptureSec: battle ? Math.round((battle.t - stuckCaptureT) * 10) / 10 : null };
+      return { showing: coachSig === 'stuck', done: stuckShown > 0, sinceCaptureSec: battle ? Math.round((battle.t - stuckCaptureT) * 10) / 10 : null };
     },
     /** Dev/automation: the Auto toggle and the player's standing supply lines. */
     supplyInfo() {

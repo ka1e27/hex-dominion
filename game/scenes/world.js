@@ -2189,7 +2189,7 @@ export function createWorldScene(services) {
 
     for (const d of derived.labels) d.priority = d.regionId === selectedRegionId ? 0 : d.kind;
     const labelBoxes = drawRegionLabels(ctx, camera, derived.labels, {
-      fade: Math.min(1, fogAlpha * 1.5), time: state.settings.reduceMotion ? undefined : t, garrisons,
+      fade: Math.min(1, fogAlpha * 1.5), time: state.settings.reduceMotion ? undefined : t, garrisons, targets: true,
     });
     // incoming war bands, marching keep to keep (DESIGN 10.1)
     if (state.frontier && state.frontier.incoming && state.frontier.incoming.length) {

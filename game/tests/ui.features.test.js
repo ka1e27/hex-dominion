@@ -95,6 +95,7 @@ test('the first victory\'s line about crowns names what is missing, and promises
   assert.deepEqual(asks(tip(true, false)), { faster: false, whole: true }, 'it was fast enough');
   assert.deepEqual(asks(tip(true, true)), { faster: false, whole: false });
   assert.match(tip(true, true), /all three crowns/i);
+  for (const t of [tip(false, false), tip(false, true), tip(true, false)]) assert.match(t, /next region/, 'this one is won: nobody fights for it a second time (PLAN-PHASE27 27B)');
   assert.equal(new Set([tip(false, false), tip(false, true), tip(true, false), tip(true, true)]).size, 4);
 });
 

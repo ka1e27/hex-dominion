@@ -491,6 +491,25 @@ test('a contract is worth its minutes against a conquest, whatever makes conques
   same(against(), 'with stars');
 });
 
+test('board: a contract that was paid makes room for another kind; with one General none asks for him (PLAN-PHASE27 27B)', () => {
+  let drawn = 0;
+  for (let seed = 1; seed <= 25; seed += 1) {
+    const { world, state } = realm(seed, 3);
+    state.generals.roster.length = 1;
+    ensureBounties(state, world);
+    for (let k = 0; k < 6; k += 1) {
+      const c = state.bounties.slots[k % 3];
+      assert.ok(state.bounties.slots.every((s) => !s || s.kind !== 'general'), 'any win would fulfil it');
+      if (!c) continue;
+      c.done = true;
+      claimCompleted(state, world, [{ slot: k % 3, contract: c, commander: null }], 0);
+      const next = state.bounties.slots[k % 3];
+      if (next) { drawn += 1; assert.notEqual(next.kind, c.kind); }
+    }
+  }
+  assert.ok(drawn > 100, `${drawn} drawn`);
+});
+
 test('board: typed completes on conquest, pays its minutes of income as a conquest would and redraws; chain needs two within 10 minutes', () => {
   const { world, state } = realm(5, 1);
   ensureBounties(state, world);

@@ -119,7 +119,9 @@ function options(state, world, kind, ctx) {
       // Lone Banner: the Militia Captain commands every battle and there are no abilities, so neither could complete (PLAN-PHASE17 17J)
       const m = edictMods(state);
       if (m.forceCaptain || (kind === 'ability' && m.noAbility)) return [];
-      return ensureGenerals(state).roster.map((g) => ({ params: { generalId: g.id }, goal: 1 }));
+      const { roster } = ensureGenerals(state);
+      if (kind === 'general' && roster.length < 2) return []; // with one General every win would fulfil it (PLAN-PHASE27 27B)
+      return roster.map((g) => ({ params: { generalId: g.id }, goal: 1 }));
     }
     case 'prosper': {
       const levels = [];
@@ -461,7 +463,8 @@ export function claimCompleted(state, world, completed, nowMs) {
     recordDeed(state, 'bounty', 1);
     out.claimed.push(c);
     b.slots[i] = null;
-    b.slots[i] = draw(state, world, kindsExcept(b, i));
+    const others = kindsExcept(b, i);
+    b.slots[i] = draw(state, world, new Set([...others, c.kind])) || draw(state, world, others); // another kind than the one just paid, if there is one (PLAN-PHASE27 27B)
     out.replaced.push(i);
   }
   return out;

@@ -1,5 +1,6 @@
 // The names on the map (render/labels.js). Their boxes, crowns and badges stand by the width of the name, which is measured once: with the letters the browser
 // had at that moment. The game's own may come later (PLAN-PHASE17 17AH).
+import { chestSizePx } from '../render/relicMarks.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -128,4 +129,33 @@ test('a name steps aside when no height is free of garrison numbers, and not fur
   const box = place(column);
   assert.ok(column.every((g) => clear(box, g)), `over no number: ${JSON.stringify(box)}`);
   assert.ok(middle(box) > 500 && middle(box) <= 500 + 0.9 * 36 + 1e-9, 'to the free side, still at its region');
+});
+
+test('far out the map says what can be attacked and how hard it is, the easiest first; regions of yours are silent (PLAN-PHASE27 27A)', () => {
+  const words = [];
+  const ctx = new Proxy({}, {
+    get: (own, key) => (key === 'measureText' ? (text) => ({ width: text.length * 6 }) : key === 'fillText' ? (text) => words.push(text) : key in own ? own[key] : () => {}),
+    set: (own, key, value) => { own[key] = value; return true; },
+  });
+  const far = (zoom, labels, opts = { targets: true }) => {
+    words.length = 0;
+    drawRegionLabels(ctx, { zoom, viewW: 1000, viewH: 600, worldToScreen: (x, y) => ({ x, y }) }, labels, opts);
+    return [...words];
+  };
+  const own = { x: 100, y: 100, name: 'Home', kind: 3, priority: 3 };
+  const hard = { x: 500, y: 300, name: 'Wynglen', kind: 1, priority: 1, difficulty: { label: 'Deadly', word: 'Deadly' } };
+  const easy = { x: 510, y: 304, name: 'Irongate', kind: 1, priority: 1, difficulty: { label: 'Easy', word: 'Easy' } };
+  assert.deepEqual(far(5, [own, { ...hard, x: 800 }, easy]), ['Easy', 'Deadly']);
+  assert.equal(far(5.1, [own, hard, { ...easy, y: 300 }, { ...hard, x: 504 }])[0], 'Easy', 'the easy one has its place before the others');
+  assert.deepEqual(far(5.2, [{ ...own, priority: 0 }, { ...easy, priority: 0, x: 700 }]).sort(), ['Easy', 'Home', 'Irongate'], 'the chosen one keeps its name');
+  assert.ok(far(12, [own, easy]).includes('Home'), 'closer, everything has its name');
+  assert.ok(far(5.3, [own, easy], {}).includes('Home'), 'so has the picture of the whole map');
+});
+
+test('a chest far out is smaller than the ground it stands on, and as large as ever closer in (PLAN-PHASE27 27A)', () => {
+  assert.equal(chestSizePx(4), 12);
+  assert.ok(chestSizePx(18) <= 18 * 0.75 + 1e-9 || chestSizePx(18) === 24);
+  let last = 0;
+  for (let zoom = 3; zoom <= 80; zoom += 1) { const px = chestSizePx(zoom); assert.ok(px >= last && px >= 12 && px <= 44, `${zoom}: ${px}`); last = px; }
+  assert.equal(last, 44);
 });

@@ -1,5 +1,6 @@
 // A dynasty's rules hold everywhere (PLAN-PHASE17 17J): the founding ceremony's Edict offer and next continent are drawn from the realm (each
 // opening drew anew: a free reroll), a Lone Banner Duel is the Militia Captain's, and the Bounty Board draws no contract the rules forbid.
+import { recruitChampion } from '../meta/generalsState.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld } from '../world/generate.js';
@@ -23,6 +24,14 @@ function realm() {
   for (const r of world.regions) if (r.tier <= 2) { s.owner[r.id] = 0; s.conqueredAt[r.id] = 0; }
   s.battles = [];
   s.gold = 1e6;
+  return s;
+}
+
+/** …with a second General: one alone is asked for by no contract (PLAN-PHASE27 27B). */
+function court() {
+  const s = realm();
+  recruitChampion(s, 2);
+  assert.equal(s.generals.roster.length, 2);
   return s;
 }
 
@@ -90,14 +99,14 @@ function kindsDrawn(state, boards = 150) {
 }
 
 test('the Bounty Board draws only contracts the dynasty’s rules let you complete', () => {
-  const plain = kindsDrawn(realm());
+  const plain = kindsDrawn(court());
   for (const k of ['general', 'ability', 'cleanDefense']) assert.ok(plain.has(k), `${k} is drawn in a plain dynasty`);
-  const lone = realm();
+  const lone = court();
   lone.edict = LONE_BANNER;
   const loneKinds = kindsDrawn(lone);
   assert.ok(!loneKinds.has('general') && !loneKinds.has('ability'), `Lone Banner: no General commands, no abilities (${[...loneKinds].join(', ')})`);
   assert.ok(loneKinds.has('cleanDefense'), 'raids still come under Lone Banner');
-  const peace = realm();
+  const peace = court();
   peace.edict = PEACE;
   const peaceKinds = kindsDrawn(peace);
   assert.ok(!peaceKinds.has('cleanDefense'), `Peace of the Crowns: no raids, so no defense to hold (${[...peaceKinds].join(', ')})`);

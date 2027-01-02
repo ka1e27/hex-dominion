@@ -294,6 +294,8 @@ export const NO_ROUTE_TEXT = 'No route: take a closer settlement first';
  */
 export const STUCK_HINT = Object.freeze({
   afterSec: 60,
+  againSec: 60,         // once more, as long as nothing is taken (PLAN-PHASE27 27C: the first battle's last keep stood for minutes before somebody who had missed it) ...
+  times: 3,             // ... this often in a battle, and never again once it was closed
   showMs: 9000,
   text: Object.freeze({
     both: 'Stuck? Firestorm their strongest site, or Rally everything at once.',
