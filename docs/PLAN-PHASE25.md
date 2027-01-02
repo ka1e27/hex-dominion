@@ -105,3 +105,17 @@ Checked by `meta.yield.test.js` and `meta.gather.test.js` (33 rules undone one b
 - Left as they are: the council opens on Army though the Best value is among the Powers (its pointer says so), and Plunder itself. It makes a dynasty a third shorter for who buys it, and is meant to; the design text had the hours of a player who never does.
 
 Checked by `meta.phase4.test.js`, `meta.laterCalm.test.js`, `meta.phase11.test.js`, `app.continent.test.js` (28 rules undone one by one, all noticed) and the browser sections `playtest` (Buy all by both ways into the council) and `whole` (four screens).
+
+## 25E. What a second reading found
+Someone who had not written it read the whole change. Five points, each shown to be real before it was touched, each with a check that fails without its fix:
+- **The last battle of the game had become a grind.** The Throne of Ages is a capital, so it gathered too, and its Usurper is sized by the keep's cap. Against a great army the same battle (world 8, dynasty 5) took 1,915 s instead of 520. The Throne does not
+  gather: its battle has the size it was made with. The other capitals of the Crown's continent do.
+- **On the Crown's own continent the Realm panel said "This founding can seek the Crown of Ages".** Nobody founds there before the Throne has fallen, and then the Crown is won: it says nothing. Where a founding brings the islands for certain and offers the
+  Crown as well (an older save), both are said.
+- **A Charge could strike a settlement it was not called for** (9 of 168): when the one that was told had fallen in those 5 s, the men went for another at once. Now nobody marches untold: 4 s later the horn sounds again. The same for the Riders.
+- **The guide said "most of its men"** and "each sends 75 %": the keep, the largest garrison, sends 30 %. Both are said now; the line read aloud no longer says "every settlement".
+- **A region being fought for said it waits for another battle.** It waits for none; its card says "Watch the battle" alone.
+
+And two that the checks found:
+- On a folded phone (280 px) at Larger text the "Best value" mark ran under a price in the trillions: it takes two lines there.
+- **The odds of a raid you meet yourself were too low**: on 54 worlds it said 76 of raids that were held 80 times in 100. In person the curve is now 82 of 81 on the worlds it was not fitted to, 86 of 87 in the third to fifth dynasty.

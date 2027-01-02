@@ -129,10 +129,10 @@ export const CODEX_TOPICS = [
     numbers: [['Easy', `${pct(edge.Easy)} or more to win`], ['Fair', `${pct(edge.Fair)} to ${pct(edge.Easy)}`], ['Hard', `${pct(edge.Hard)} to ${pct(edge.Fair)}`], ['Deadly', `under ${pct(edge.Hard)}`],
       ['Sabotage', `−${pct(INTEL.sabotage.step)} garrisons, ${INTEL.sabotage.maxLevel} times at most`]] },
   { id: 'moves', group: 'battles', title: 'The rivals’ own moves', icon: 'horn', seen: (s) => later(s) || seenHint(s, 'X1', 'X2', 'X3') || met(s).some((f) => f >= 2), // PLAN-PHASE25 25C
-    lines: ['The Crimson Legion charges. A horn sounds, and most of its men march at once on one settlement of yours, never your War Camp. Send men there, or strike the walls they leave empty.',
+    lines: ['The Crimson Legion charges. A horn sounds, and its men march at once from everywhere on one settlement of yours, never your War Camp. Send men there, or strike the walls they leave empty.',
       'The Violet Covenant has an Eye. Where it rests, walls hold far more, and everywhere else a little less. It turns to your largest march: lead it away, then strike where it is not. Take the settlement under it, and it is blind for a while.',
       'The Amber Horde rides. A few fast Riders from each of its settlements go for your weakest ones. Leave a few men at home.'],
-    numbers: [['The Charge: each sends', pct(charge.share)], ['From the horn to the march', secs(charge.warnSec)], ['Walls under the Eye', `×${eye.def}`], ['All their others', `×${eye.away}`], ['Riders: each sends', pct(riders.share)], ['Riders’ speed', `×${riders.speed}`]] },
+    numbers: [['The Charge: each sends', `${pct(charge.share)}, the keep ${pct(charge.keepShare)}`], ['From the horn to the march', secs(charge.warnSec)], ['Walls under the Eye', `×${eye.def}`], ['All their others', `×${eye.away}`], ['Riders: each sends', pct(riders.share)], ['Riders’ speed', `×${riders.speed}`]] },
   { id: 'rally', group: 'battles', title: 'Rally', icon: 'horn', seen: (s) => won(s) || seenHint(s, 'B4'),
     lines: ['Rally sends troops from every settlement you hold to one target at once.', 'Use it to land one big blow where a trickle would be beaten piecemeal.'],
     numbers: [['Each site sends', pct(rally.share)], ['More with every level, up to', pct(rally.shareMost)], ['Cooldown', secs(rally.cooldown)]] },

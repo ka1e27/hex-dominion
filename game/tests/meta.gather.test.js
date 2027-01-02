@@ -93,6 +93,17 @@ test('only the peaks gather, a Hold of the Free Folk later, and the Dragon with 
   assert.ok(Math.abs(hp(enemy) / hp({ ...enemy, troopMult: enemy.troopMult / enemy.gathered }) - enemy.gathered) < 1e-6);
 });
 
+test('the Throne of Ages does not gather: its battle has the size it was made with, whatever the army', () => {
+  const world = generateWorld(8, { dynasty: 5, crownOfAges: true }), { throne } = world.crown;
+  const state = withLevels(createGame(8, world, 0), 230);
+  state.dynasty.level = 5;
+  for (const r of world.regions) if (!isPeak(r)) { state.owner[r.id] = PLAYER_FACTION; state.conqueredAt[r.id] = 0; }
+  assert.ok(world.regions[throne].isCapital && plainRatio({ world, state, id: throne }) > above, 'test setup: another capital would gather against it');
+  assert.equal(enemyBattleStats(world, state, throne).gathered, undefined);
+  const other = world.regions.find((r) => r.isCapital && r.id !== throne && r.faction > 1);
+  assert.ok(enemyBattleStats(world, state, other.id).gathered > 1, 'the other capitals of the Crown continent do');
+});
+
 test('the numbers stand still while a General is chosen; what thins a region is not made up for', () => {
   const g = grownTo(firstWith(capital), above * 2);
   const d = difficulty(g.state, g.world, g.id);

@@ -18,7 +18,7 @@ import { announce } from '../ui/live.js';
 const EYE = { lift: 1.02, size: 0.3, minPx: 12, shutSec: 1.1, hintSec: 3 }; // world units, px, s: where the Eye floats over its settlement, how large, how long it takes to close, when a hint may point at it
 const RING = { r: 0.95, minPx: 25 }; // world units, px: round a settlement and its number, on a phone too
 const SAID = {
-  charge: (b, name) => `The horn: every settlement of theirs will charge your ${name(b.sites[b.move.to[0]])}.`,
+  charge: (b, name) => `The horn: they will charge your ${name(b.sites[b.move.to[0]])}.`,
   riders: (b, name) => `Riders are coming for your ${b.move.to.map((id) => name(b.sites[id])).join(', your ')}.`,
 };
 

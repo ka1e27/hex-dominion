@@ -37,13 +37,14 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  * What is new about the continent after this one (DESIGN 5.4 "What each dynasty brings"), in one sentence, beside "a new, tougher continent": who founds without knowing it
  * takes the next one for the same again (PLAN-PHASE25 25D). '' when nothing is for certain.
  * @param {{ next: number, newcomer: number, voyage: boolean, crownFrom: number, crowned: boolean }} at `next`: the dynasty to come; `newcomer`: the one the Ashen Host joins in;
- *   `voyage`: the first archipelago comes for certain; `crownFrom`: the first founding that offers the Crown of Ages; `crowned`: it has been won
+ *   `voyage`: the first archipelago comes for certain; `crownFrom`: the first founding that offers the Crown of Ages; `crowned`: it has been won, or will have been by then
  */
 export function comingLine({ next, newcomer, voyage, crownFrom, crowned }) {
   if (next === newcomer) return 'A new rival holds part of it: the Ashen Host, whose fallen rise again.';
-  if (voyage) return 'It is a land of islands, and a new rival comes over the sea: the Sea Kings.';
+  const offered = next >= crownFrom && !crowned;
+  if (voyage) return `It is a land of islands, and a new rival comes over the sea: the Sea Kings.${offered ? ' Or you seek the Crown of Ages, the last continent of all.' : ''}`;
   if (crowned) return '';
-  if (next >= crownFrom) return 'This founding can seek the Crown of Ages, the last continent of all.';
+  if (offered) return 'This founding can seek the Crown of Ages, the last continent of all.';
   return next === crownFrom - 1 ? 'From the one after it on you can seek the Crown of Ages, the last continent of all.' : '';
 }
 

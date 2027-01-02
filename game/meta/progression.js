@@ -234,11 +234,12 @@ export function enemyBattleStats(world, state, regionId) {
 /**
  * A peak of the continent gathers against a great army (PEAKS.gather, PLAN-PHASE25 25D): how many times its troops, garrisons and caps alike, it holds; 1 for every
  * other region. By the army as the Militia Captain would lead it, so that the numbers on the map stand still while a General is chosen, and by the region as it is
- * untouched, so that what thins it (Sabotage, Unrest, a Plague, a fallen capital) is not made up for. Not for what was yours, nor on a challenge's continent, whose times are compared.
+ * untouched, so that what thins it (Sabotage, Unrest, a Plague, a fallen capital) is not made up for. Not for what was yours, nor on a challenge's continent, whose times are compared; nor the
+ * Throne of Ages, whose battle has its own size (config/crown.js) and grew from some 8 minutes to 30.
  */
 function gatheredMult(world, state, regionId) {
   const region = world.regions[regionId];
-  if (!isPeak(region) || occupationOf(state, regionId) || Number.isFinite(world.ladderSpan)) return 1;
+  if (!isPeak(region) || region.throne || occupationOf(state, regionId) || Number.isFinite(world.ladderSpan)) return 1;
   const cfg = PEAKS.gather;
   const enemy = ownBattleStats(world, state, regionId, { untouched: true });
   const card = cardOf(enemy.personality);

@@ -89,7 +89,7 @@ export const FRONTIER = Object.freeze({
     siteExp: 0.58,             // (your settlements) ^ this: each has to be stormed or passed by
     rival: Object.freeze({ defensive: 1.14, undying: 1.19 }), // what a rival's band is worth beyond its troops; the Fallen rise from those they kill
     fit: Object.freeze({       // [a, b]
-      inPerson: Object.freeze([-2.22, 3.19]),
+      inPerson: Object.freeze([-1.8, 3.1]), // (was -2.22, 3.19: in PLAN-PHASE25's realms it said 75 of raids held 80 times; now 78 of 79, on other realms 82 of 81, in D3-D5 86 of 87)
       captain: Object.freeze([-3.7, 2.9]),
       general: Object.freeze([-2.4, 3.32, 1.19]), // the Marshal at level 1; the third number is what the highest level adds
     }),

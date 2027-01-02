@@ -36,6 +36,7 @@ import { EVENTS } from '../config/events.js';
 import { ASHEN } from '../config/ashen.js';
 import { TIDE, LANE, SEA_FACTION } from '../config/sea.js';
 import { THRONE, USURPER_FACTION } from '../config/crown.js';
+import { RIVAL_MOVES } from '../config/rivalMoves.js';
 import { CHRONICLE } from '../config/chronicle.js';
 import { canReplay } from '../meta/timeline.js';
 
@@ -47,6 +48,12 @@ const row = (id, label, state = {}) => {
   return r[1];
 };
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+
+test('Codex moves: the Charge takes the shares the battle sends', () => {
+  const { share, keepShare } = RIVAL_MOVES.charge;
+  assert.equal(row('moves', 'The Charge: each sends'), `${share * 100}%, the keep ${keepShare * 100}%`);
+  assert.doesNotMatch(topic('moves').lines[0], /most of/);
+});
 
 test('Codex Boons: the battles the page names are the ones that bring a Boon', () => {
   const world = generateWorld(5);

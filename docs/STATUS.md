@@ -1205,3 +1205,6 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - **Each first rival has a move of its own** (25C): the Legion's Charge, the Covenant's Eye, the Horde's Riders, each told before it comes and with an answer.
   - **The win, the edge, the news** (25B, from a critic who played on a phone): a won region is blue all over and is seen before the card covers it, settlements stand inside the screen when a battle opens, rewards have a line each, a region being
     fought for is left out of the map's news, a first Boon draft offers nothing about things not met, a purchase answers.
+  - **A short visit is worth it** (25D, from a critic who played as one plays an idle game): after two surrenders the other regions wait to see a battle won, capitals, Holds and the Dragon gather against a great army, contracts pay like a conquest (13 % of
+    the gold instead of 1 to 2), from the second dynasty on raids and events come twice as early, "Buy all" is there when the gold of an absence is, and the card of a won continent says what founding brings.
+  - **The second reading** (25E): five points, the gravest that the Throne of Ages gathered too and the last battle of the game took half an hour; and the odds of a raid met in person are honest again.

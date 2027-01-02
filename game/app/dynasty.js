@@ -105,7 +105,7 @@ export function createDynasty({ getState, getWorld, ui, services }) {
   /** What is new about the next continent, in one sentence (app/continent.js comingLine): on that card and in the Realm panel. */
   function coming() {
     const state = getState();
-    return comingLine({ next: state.dynasty.level + 1, newcomer: RIVALS.newcomerDynasty, voyage: firstVoyageNext(state), crownFrom: CROWN.fromDynasty, crowned: isCrowned(state) });
+    return comingLine({ next: state.dynasty.level + 1, newcomer: RIVALS.newcomerDynasty, voyage: firstVoyageNext(state), crownFrom: CROWN.fromDynasty, crowned: isCrowned(state) || state.crownOfAges === true });
   }
 
   /** What the card after the last conquest says (app/continent.js): whose continent it is, what is left of it, and what a founding now brings. */

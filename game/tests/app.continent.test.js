@@ -110,12 +110,18 @@ test('what is new about the next continent is said before the founding, and it i
 
   // who never met the sea (a save from before the first one was certain) hears of it first; who has won the Crown hears nothing that is not certain
   state.archipelago = null;
-  assert.match(at(5), /the Sea Kings/);
+  assert.match(at(3), /the Sea Kings\.$/);
+  // and where that founding offers the Crown as well, both: who seeks the Crown sails to no islands
+  for (const level of [4, 5]) { assert.match(at(level), /^It is a land of islands, .* the Sea Kings\. Or you seek the Crown of Ages, the last continent of all\.$/); assert.equal(crownOfAgesAvailable(state), true); }
   assert.ok(seeds.every((s) => archipelagoNext(state, s)));
   recordDeed(state, `capital:${SEA_FACTION}`);
   assert.match(at(5), /Crown of Ages/);
+  state.crownOfAges = true; // on the Crown's own continent nobody founds before the Throne has fallen, and then it is won
+  assert.equal(at(5), '');
+  state.crownOfAges = false;
   state.generals.crowned = { dynasty: 5 };
   assert.equal(at(5), '');
   assert.equal(wholeLines(wholeFacts()).length, 2);
   assert.equal(comingLine({ next: 3, newcomer: 2, voyage: false, crownFrom: 5, crowned: false }), '', 'nor is a promise made two foundings ahead');
+  assert.match(comingLine({ next: 6, newcomer: 2, voyage: true, crownFrom: 5, crowned: true }), /the Sea Kings\.$/, 'the Crown is offered once');
 });

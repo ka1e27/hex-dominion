@@ -650,6 +650,13 @@ async function waiting(open, BASE, ok, sleep, allErrors, view) {
     ok(c.chip === 'Easy' && c.waits === 'It will surrender once you win another battle' && c.buttons.join() === 'Attack' && c.seen, tag(`${held[0].name}'s card: "${c.chip}", "${c.waits}" (${c.buttons.join(', ')}${c.seen ? ' in sight' : ' hidden'}, ${c.height} px high)`));
     if (process.env.MARKS_SHOTS) await t.page.screenshot(`${process.env.MARKS_SHOTS}/waits-${name}.png`);
     ok(await t.clickSel('.region-card-action') && await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag('a press on Attack'));
+    await t.clickSel('.battle-hud button[aria-label*="map" i]');
+    await t.waitFor(() => window.__hd.scene === 'world', 8000);
+    const own = (await list('waits')).some((r) => r.id === held[0].id);
+    const busy = await show(held[0]);
+    ok(own && busy.buttons.join() === 'Watch the battle' && !busy.waits, tag(`while it is fought for it waits for no other battle ("${busy.waits}", ${busy.buttons.join(', ')})`));
+    await t.clickSel('.region-card-action');
+    await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 10000);
     await q(() => window.__hd.winBattle());
     ok(await t.waitFor(() => { const b = document.querySelector('.results-card:not([hidden]) .btn-primary'); return !!b && b.getClientRects().length > 0; }, 20000), tag('it is won'));
     await sleep(1500);

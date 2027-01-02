@@ -69,6 +69,7 @@ function processCalled(battle, t, kind, plan) {
     battle.events.push({ type: 'rivalMove', move: kind, stage: 'call', at: m.at, from: m.from.slice(), to: m.to.slice() });
     return;
   }
+  if (!pairs.length) { battle.move = { stage: 'wait', at: t + cfg.lookSec }; return; } // the settlement it was told for is lost, or out of reach: nobody marches untold
   for (const p of pairs) {
     const squad = sendFromSite(battle, p.from, p.to, p.share, { move: kind });
     if (squad && p.speed) squad.speedMult = (squad.speedMult ?? 1) * p.speed;
@@ -76,7 +77,7 @@ function processCalled(battle, t, kind, plan) {
   battle.move = { stage: 'wait', at: t + everySec(battle, cfg.everySec) };
 }
 
-/** Every settlement that is not stormed sends a share of its men to one of yours, never to a War Camp: the one that is worth most for the men it takes. Once called, it stays the target while it is yours. */
+/** Every settlement that is not stormed sends a share of its men to one of yours, never to a War Camp: the one that is worth most for the men it takes. Once called, it is the only target. */
 function planCharge(battle, t, cfg, m) {
   const foe = battle.arena.enemyFaction;
   const sources = theirs(battle).filter((s) => s.type !== 'gate' && !stormed(battle, s));
@@ -84,9 +85,11 @@ function planCharge(battle, t, cfg, m) {
   const goes = (s, to) => Math.floor(s.troops * share(s)) >= 1 && canRoute(battle, foe, s.id, to.id);
   const against = (to) => sources.filter((s) => goes(s, to));
   const men = (list) => list.reduce((n, s) => n + Math.floor(s.troops * share(s)), 0);
-  let to = m.stage === 'called' ? battle.sites[m.to[0]] : null;
-  if (!to || to.owner !== PLAYER_OWNER || !against(to).length) {
-    to = null;
+  let to = null;
+  if (m.stage === 'called') {
+    const told = battle.sites[m.to[0]];
+    if (told.owner === PLAYER_OWNER) to = told;
+  } else {
     let best = 0;
     for (const s of yours(battle)) {
       if (s.type === 'camp') continue; // that would be the battle's end, not a move in it
@@ -105,8 +108,9 @@ function planCharge(battle, t, cfg, m) {
 function planRiders(battle, t, cfg, m) {
   const foe = battle.arena.enemyFaction;
   const sources = theirs(battle).filter((s) => s.type !== 'gate' && !stormed(battle, s) && Math.floor(s.troops * cfg.share) >= Math.max(1, Math.ceil(cfg.minTroops * cfg.share)));
-  let targets = m.stage === 'called' ? m.to.map((id) => battle.sites[id]).filter((s) => s.owner === PLAYER_OWNER) : [];
-  if (!targets.length) {
+  let targets;
+  if (m.stage === 'called') targets = m.to.map((id) => battle.sites[id]).filter((s) => s.owner === PLAYER_OWNER);
+  else {
     targets = yours(battle).filter((s) => sources.some((x) => canRoute(battle, foe, x.id, s.id))).sort((a, b) => a.troops - b.troops || a.id - b.id).slice(0, cfg.targets);
   }
   const load = new Map(targets.map((s) => [s.id, 0]));

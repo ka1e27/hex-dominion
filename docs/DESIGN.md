@@ -297,7 +297,7 @@ refused with a word and costs nothing.
 - **Each rival has a move of its own** (PLAN-PHASE25 25C), from tier 2 on, told before it comes and with an answer. At their capitals it comes a quarter sooner; in the Dragon's Lair never, there the Dragon is what comes.
   The numbers are in `config/rivalMoves.js`; the first time each is seen a hint says what it is, and the region's card names it once scouted.
   - **The Crimson Legion charges.** A horn, a ring on the target and chevrons on the roads; 5 s later three quarters of every garrison (30 % of the keep's) march on one settlement of yours, every half a minute. Never on a War Camp, and
-    not in the first 20 s. Between two Charges the Legion raids one at a time. *Answer:* meet them there with your men, or strike the walls they leave empty.
+    not in the first 20 s. Is the settlement it was called for lost or out of reach by then, nobody marches, and the horn sounds again. Between two Charges the Legion raids one at a time. *Answer:* meet them there with your men, or strike the walls they leave empty.
   - **The Violet Covenant's Eye** floats over one of its settlements: there walls hold ×1.75, at all the others ×0.8. Every 10 s it looks where most of your men are marching, and glides there in 2.5 s, guarding nothing on the way.
     *Answer:* lead it away with your largest march and strike where it is not. When the settlement under it falls it is blind for 10 s; when one settlement is left it closes.
   - **The Amber Horde rides.** 3 s after the call a third of every garrison gallops (×1.7) at your three weakest settlements, each to another, every half a minute; between that it raids one at a time. *Answer:* leave a few men at home.
@@ -407,7 +407,7 @@ One that was yours and was taken from you does surrender.
   found a whole map that yielded: a tap each, and no battle at all in one visit of four.
 - **The peaks gather against a great army** (25D). Against an army more than 3 times as strong (a Free Folk Hold: 9 times) a capital, a Bandit Hold or the Dragon's Lair holds as many times more troops as the army is beyond that, four
   times at the most; its card says "It has gathered against your great army: 2.2× its usual troops". It is measured by the army as the Militia Captain would lead it and by the region as it is untouched: what you thin
-  (Sabotage, a Plague, a fallen capital) stays thinned, and a stronger army always stands better than a weaker one. Not on a challenge's continent, whose times are compared.
+  (Sabotage, a Plague, a fallen capital) stays thinned, and a stronger army always stands better than a weaker one. Not on a challenge's continent, whose times are compared; nor the Throne of Ages (PLAN-PHASE13), whose battle has a size of its own.
 - **A wall opens by itself (Unrest).** When no frontier region reads Easy or Fair for 90 s of play, the weakest of them falls into Unrest: its garrisons thin (20 % a minute, 40 % at most) until it reads
   Easy or Fair. So it stays until it is attacked or another region can be fought; then it slowly recovers. A notice and the ▲ on the map say when it can be fought. Not in a challenge.
 - **The bar shows your chance of winning**, not a raw power ratio. It's derived from the same

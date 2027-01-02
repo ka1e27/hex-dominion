@@ -167,7 +167,7 @@ export function createWorldScene(services) {
     const { state, world } = container.get();
     const d = difficulty(state, world, id, { commander: commanderFor(id) });
     // a region whose battle is being fought offers no surrender (PLAN-PHASE17 17L): accepted, it was conquered and paid twice, or the battle was lost
-    const now = d.surrender && underAttack(id) ? { ...d, surrender: false } : d;
+    const now = (d.surrender || d.waits) && underAttack(id) ? { ...d, surrender: false, waits: undefined } : d; // (nor does it wait to)
     return { ...now, word: labelWord(now) };
   }
   function frontierRanks() {

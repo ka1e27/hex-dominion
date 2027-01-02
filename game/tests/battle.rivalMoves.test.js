@@ -131,9 +131,28 @@ test('the Charge goes for what is worth most for the men it takes, never for a W
   take(d, 3);
   const [first] = calls(run(two.battle, 0.1));
   assert.deepEqual(first.to, [d.id]);
-  d.owner = two.foe; // they have it back before the men leave: the other one then
-  const gone = marches(run(two.battle, 5.2));
+  d.owner = two.foe; // they have it back before the men leave: nobody marches on a settlement that was not told, the horn sounds again for the other one
+  const { lookSec, warnSec } = RIVAL_MOVES.charge;
+  const after = run(two.battle, warnSec + lookSec + 0.5);
+  assert.deepEqual([marches(after).length, calls(after).map((e) => e.to)], [0, [[c.id]]]);
+  const gone = marches(run(two.battle, warnSec));
   assert.ok(gone.length && gone.every((e) => e.to === c.id));
+});
+
+test('Riders go only where it was told: with every one of those settlements lost they wait, and call again', () => {
+  const { battle, foe, theirs } = rivalBattle('riders', { sites: 5 });
+  const { firstSec, lookSec, warnSec } = RIVAL_MOVES.riders;
+  battle.t = battle.enemy.graceSec + firstSec;
+  const [a, b] = theirs.filter((s) => s.type !== 'keep');
+  for (const s of battle.sites) if (s.owner === PLAYER_OWNER) s.owner = 1; // (not the War Camps now)
+  take(a, 3);
+  const [first] = calls(run(battle, 0.1));
+  assert.deepEqual(first.to, [a.id]);
+  a.owner = foe;
+  take(b, 3);
+  const after = run(battle, warnSec + lookSec + 0.5);
+  assert.deepEqual([marches(after).length, calls(after).map((e) => e.to)], [0, [[b.id]]]);
+  assert.ok(marches(run(battle, warnSec)).some((e) => e.to === b.id));
 });
 
 test('no horn for a handful of men; a stormed settlement keeps its men', () => {
