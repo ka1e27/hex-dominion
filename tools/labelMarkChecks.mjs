@@ -1,4 +1,4 @@
-// Real-browser checks for the "▲ easier now" marks (PLAN-PHASE16 §16C, PLAN-PHASE17), run by tools/check.mjs (`--only=marks`; MARKS_ONLY=desktop|phone, MARKS_STEPS=1,6; 7, 8 and 9 are each on a page of their own), desktop
+// Real-browser checks for the "▲ easier now" marks (PLAN-PHASE16 §16C, PLAN-PHASE17), run by tools/check.mjs (`--only=marks`; MARKS_ONLY=desktop|phone, MARKS_STEPS=1,6; 7, 8, 9 and 10 are each on a page of their own), desktop
 // 1440x900 and a 390x844 phone, seed 7 (8 too is on a page of its own). Dev hooks only set the stage (conquests, Army levels, gold) and read state; every purchase is a real press.
 // The stage is FOUND, not assumed: a search in the page clones the save and tries every Work (or War Council upgrade) at rising Army levels
 // until one flips a frontier label (or, for step 1, flips none), conquering one more region when this realm has none, so a retune of the
@@ -512,6 +512,45 @@ async function unrest(open, BASE, ok, sleep, allErrors, view) {
   }
 }
 
+/** PLAN-PHASE25 25B: a region whose battle is being fought is left out of the news: its odds are those the army marched at. */
+async function fought(open, BASE, ok, sleep, allErrors, view) {
+  const { name } = view;
+  const tag = (m) => `marks ${name}: a region being fought for: ${m}`;
+  const t = await open(`${BASE}/index.html?dev=1&seed=7`, { ...view, init: INIT });
+  const q = (fn, ...a) => t.page.eval(fn, ...a);
+  try {
+    ok(await t.atTitle() && await t.clickText('button', 'New Realm') && await t.waitFor(() => window.__hd.scene === 'world', 40000), tag('a new realm'));
+    await q(() => { const hd = window.__hd; hd.hideDev(true); hd.state.settings.hints = false; hd.state.settings.leaderVoices = false; hd.state.stats.battlesWon = 9; hd.conquerRegions(2); hd.state.gold = 0; });
+    await sleep(1500);
+    const ids = await q(() => { const hd = window.__hd; const hard = hd.world.regions.filter((r) => hd.state.owner[r.id] !== 0 && r.neighbors.some((n) => hd.state.owner[n] === 0) && r.type !== 'dragon'); return hard.map((r) => { hd.selectRegion(r.id); return [r.id, r.name]; }); });
+    const words = await q((list) => list.map(([id]) => { window.__hd.selectRegion(id); return document.querySelector('.region-card-matchup').textContent; }), ids);
+    const hard = ids.filter((_, i) => /Hard|Deadly/.test(words[i]));
+    ok(hard.length >= 2, tag(`two regions are hard to take (${hard.map((x) => x[1]).join(', ')})`));
+    const [id, its] = hard[0];
+    await q((r) => window.__hd.startBattle(r), id);
+    ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag(`the battle for ${its}`));
+    await q(() => { for (const s of window.__hd.battle.sites) if (s.owner === 0) { s.troops = 900; s.cap = 900; } });
+    ok(await t.clickSel('.battle-map') && await t.waitFor(() => window.__hd.scene === 'world', 12000), tag('a press on Map, and it goes on'));
+    await q(() => { const hd = window.__hd; hd.state.gold = 1e8; hd.openCouncil(); });
+    await sleep(900);
+    await q(() => { const all = document.querySelector('.council-buymax'); if (!all.classList.contains('is-on')) all.click(); [...document.querySelectorAll('.upgrade-card-buy')].slice(0, 3).forEach((b) => b.click()); });
+    await sleep(300);
+    await t.clickSel('.council-close');
+    const other = await t.waitFor(() => [...document.querySelectorAll('.toasts > .toast')].some((n) => /▲/.test(n.dataset.message || '')), 6000);
+    const said = await q(() => [...document.querySelectorAll('.toasts > .toast')].map((n) => n.dataset.message).filter((m) => /▲/.test(m)).join(' | '));
+    const marks = await q(() => window.__hd.improvedRegions());
+    ok(other && marks.length > 0, tag(`a great purchase makes others easier, and it is told ("${said}", ${marks.length} marked)`));
+    ok(!marks.includes(id) && !said.includes(its), tag(`${its} is neither named nor marked`));
+  } catch (e) {
+    ok(false, tag(`unexpected error: ${e && e.stack}`));
+  } finally {
+    const errs = t.unexpected();
+    ok(errs.length === 0, tag(`no console errors${errs.length ? `: ${errs[0]}` : ''}`));
+    allErrors.push(...errs.map((e) => `[marks ${name} fought] ${e}`));
+    await t.page.close();
+  }
+}
+
 /** PLAN-PHASE24 24F: what the card says a win brings (the odds' share of the bounty, a Boon) is what the win pays and brings. */
 async function odds(open, BASE, ok, sleep, allErrors, view) {
   const { name } = view;
@@ -568,9 +607,10 @@ export async function labelMarkChecks({ launch, BASE, ok, sleep, allErrors }) {
   const pages = [{ width: 1440, height: 900, mobile: false, name: 'desktop', panels: ['train', 'legacy'] }, { width: 390, height: 844, mobile: true, name: 'phone', panels: ['heal', 'hire'] }];
   const steps = process.env.MARKS_STEPS ? process.env.MARKS_STEPS.split(',') : null;
   await Promise.all(pages.filter((p) => !only || only === p.name).flatMap((p) => [ // (each mostly waits for marks to go)
-    ...(!steps || steps.some((s) => !['7', '8', '9'].includes(s)) ? [scenario(open, BASE, ok, sleep, allErrors, p)] : []),
+    ...(!steps || steps.some((s) => !['7', '8', '9', '10'].includes(s)) ? [scenario(open, BASE, ok, sleep, allErrors, p)] : []),
     ...(!steps || steps.includes('7') ? [unrest(open, BASE, ok, sleep, allErrors, p)] : []),
     ...(!steps || steps.includes('8') ? [surrender(open, BASE, ok, sleep, allErrors, p)] : []),
     ...(!steps || steps.includes('9') ? [odds(open, BASE, ok, sleep, allErrors, p)] : []),
+    ...(!steps || steps.includes('10') ? [fought(open, BASE, ok, sleep, allErrors, p)] : []),
   ]));
 }

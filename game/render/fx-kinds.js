@@ -201,6 +201,7 @@ function spawnConfettiPieces(pool, x, y, opts, rm) {
   const count = Math.max(1, Math.round(opts.count ?? 70));
   const colors = opts.colors ?? CONFETTI_DEFAULT;
   const spread = opts.spread ?? 7;
+  const big = Math.max(1, opts.grow ?? 1); // pieces this much larger: 2 or 3 px each on a phone's view of a battle were hardly seen (PLAN-PHASE25 25B)
   for (let i = 0; i < count; i++) {
     const p = take(pool);
     if (!p) break;
@@ -211,7 +212,7 @@ function spawnConfettiPieces(pool, x, y, opts, rm) {
     p.vy = rand(0.6, 1.4);
     p.gx = 0; p.gy = 0.5;
     p.life = rand(1.5, 2.3);
-    p.size = rand(0.09, 0.16);
+    p.size = rand(0.09, 0.16) * big;
     p.color = pick(colors);
     p.spin = rand(-9, 9);
     p.shape = i % 3;

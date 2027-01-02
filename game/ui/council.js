@@ -169,6 +169,7 @@ export function createCouncil({ onBuy, onBuyMax, onBuyAll, onClose, beside } = {
     const nextEl = h('span.upgrade-card-next', {}, '');
     const tailEl = h('span.upgrade-card-tail', {}, '');
     let effectKey = '';
+    let boughtTimer = 0;
     const costLabelEl = h('span.upgrade-card-cost-value.nums', {}, '');
     const forbidEl = h('span.upgrade-card-forbid', {}, icon('lock', 14), h('span', {}, ''));
     const buyBtn = h('button.btn.btn-primary.upgrade-card-buy', {
@@ -231,6 +232,8 @@ export function createCouncil({ onBuy, onBuyMax, onBuyAll, onClose, beside } = {
           // eslint-disable-next-line no-unused-expressions
           cardEl.offsetWidth;
           cardEl.classList.add('upgrade-bought');
+          clearTimeout(boughtTimer); // (taken off when it is over: a card that is hidden and shown again, by a tab or a closed council, played it once more)
+          boughtTimer = setTimeout(() => cardEl.classList.remove('upgrade-bought'), 1200);
         }
         entry.lastLevel = d.level;
       },

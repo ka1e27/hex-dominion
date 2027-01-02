@@ -100,7 +100,7 @@ const KEYS = [['Escape', 'Escape', 27], [' ', 'Space', 32, ' '], ['Enter', 'Ente
 /** What the text audit looks for, as its lists are called. */
 const FAULTS = ['clipped', 'over', 'broken', 'off', 'sideways', 'spill', 'flush', 'tiny', 'unreachable', 'cut', 'covered', 'small', 'taken', 'unnamed', 'corner', 'pushed', 'unpainted'];
 /** What may differ in a realm that was closed and opened: the save's own number and time, a counter nobody reads, the last tick's news of a battle, a Boon offer that nothing holds back any more. */
-const MAY_DIFFER = /^\.(saveSeq|lastSeen|frontier\.stats\.vendettas|boons2\.pending\.unseen)$|^\.battles\.\d+\.battle\.events\b/;
+const MAY_DIFFER = /^\.(saveSeq|lastSeen|boons2\.pending\.unseen)$|^\.battles\.\d+\.battle\.events\b/;
 const EARNED = /^\.(gold|stats\.goldEarned)$/; // while the page was loading
 
 // ---- in the page -------------------------------------------------------------------------------------------------------------------------------------------

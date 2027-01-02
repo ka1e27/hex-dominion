@@ -102,21 +102,42 @@ test('arena ownership follows a capture the moment the simulation flips a settle
   assert.equal(own.tileOwner(tile, 0), simTileOwner(battle, foe.tile));
 });
 
-test('corridor tiles (link) never ripple, flood or recolour with a capture', () => {
+test('corridor tiles (link) never ripple with a capture; once the region is won they turn with the rest of it and stay yours', () => {
   const { world, battle } = arenaFixture();
   const target = battle.arena.tiles.filter((t) => t.region === TARGET_REGION && world.tiles[t.i].land);
   const corridor = target[Math.floor(target.length / 2)];
   corridor.link = true; // mark one tile of the target region as a border-march corridor before the ownership is built
-  const own = createArenaOwnership(world, battle, TARGET_REGION, DEFAULT_OWNERS);
-  assert.ok(own.linkTiles.has(corridor.i));
+  const beyond = { ...world.tiles.find((t) => !t.land), land: true, region: 2 }; // (the fixture has two regions only)
+  battle.arena.tiles.push({ ...beyond, link: true }); // a strip may run over the corner of a third region
+  const own = createArenaOwnership(world, battle, TARGET_REGION, [...DEFAULT_OWNERS, 3]);
+  assert.ok(own.linkTiles.has(corridor.i) && own.linkTiles.has(beyond.i));
   for (const tiles of own.cells.values()) assert.ok(!tiles.some((t) => t.i === corridor.i), 'not in any settlement cell, so no ripple');
   const before = own.tileOwner(world.tiles[corridor.i], 0);
   const foe = battle.sites.find((s) => s.owner !== 0 && world.tiles[s.tile].region === TARGET_REGION);
   foe.owner = 0;
   own.onCapture(foe.id, 2, 0, 250);
   assert.equal(own.tileOwner(world.tiles[corridor.i], 10), before, 'the corridor tile does not ripple');
-  const flood = own.startFlood(0, 0, 40, world.tiles[foe.tile], () => 2);
-  assert.ok(!flood.schedule.some((e) => e.tile.i === corridor.i), 'the victory flood skips corridors');
+  // the victory (PLAN-PHASE25 25B): a region won with three green tiles in it was not painted whole
+  for (const s of battle.sites) s.owner = 0; // what the sim does with the last of them
+  const flood = own.startFlood(0, 100, 40, world.tiles[foe.tile], () => 2);
+  const turn = flood.schedule.find((e) => e.tile.i === corridor.i);
+  assert.ok(turn && turn.at >= 100, 'the flood reaches the corridor too');
+  assert.equal(own.tileOwner(world.tiles[corridor.i], turn.at - 1), before, 'nobody\'s until then');
+  assert.equal(own.tileOwner(world.tiles[corridor.i], turn.at + 1), 0);
+  own.settle();
+  assert.equal(own.tileOwner(world.tiles[corridor.i], 1e6), 0, 'and it stays yours');
+  for (const t of own.regionTiles) assert.equal(own.tileOwner(t, 1e6), 0, 'the whole region is');
+  assert.equal(own.tileOwner(beyond, 1e6), -1, 'a third region\'s hex is not');
+  // a battle opened again on its result card has no flood
+  const again = createArenaOwnership(world, battle, TARGET_REGION, DEFAULT_OWNERS);
+  assert.notEqual(again.tileOwner(world.tiles[corridor.i], 0), 0);
+  again.win();
+  assert.equal(again.tileOwner(world.tiles[corridor.i], 0), 0);
+  // a small region's flood takes its time, a large one's goes on at its own pace
+  const slow = createArenaOwnership(world, battle, TARGET_REGION, DEFAULT_OWNERS).startFlood(0, 50, 1, world.tiles[foe.tile], () => 2, 900);
+  assert.ok(Math.abs(slow.endMs - 950) < 1e-6, `${slow.endMs}`);
+  const own2 = createArenaOwnership(world, battle, TARGET_REGION, DEFAULT_OWNERS).startFlood(0, 50, 1000, world.tiles[foe.tile], () => 2, 900);
+  assert.ok(own2.endMs > 950 && (own2.endMs - 50) % 1000 === 0, `${own2.endMs}`);
 });
 
 // --- copy and tutorial -------------------------------------------------------------------------------------------------------------

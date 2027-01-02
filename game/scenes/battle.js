@@ -82,7 +82,7 @@ import { isLowScreen, isSmallLowScreen, remPx, textScale, uiEdges } from '../ui/
 import { BADGES } from '../config/badges.js';
 import { createBattleBadges } from './battleBadges.js';
 import {
-  frameInRect, openCameraLimits, pickLandTile,
+  battleBounds, frameInRect, openCameraLimits, pickLandTile,
 } from './worldLayers.js';
 
 const THREAT_HZ_MS = 250; // threat chips recompute at ~4 Hz
@@ -391,7 +391,7 @@ export function createBattleScene(services) {
     fx.spawn('shockwave', p.x, p.y, {
       color, growth: isKeep ? 4.2 : 2.6, duration: isKeep ? 0.7 : 0.5, thickness0: isKeep ? 0.12 : 0.08, thickness1: 0.03,
     });
-    fx.spawn('floatText', p.x, p.y - 0.4, { text: isKeep ? 'Keep taken!' : 'Captured!', color, size: isKeep ? 0.5 : 0.36 });
+    fx.spawn('floatText', p.x, p.y - 0.4, { text: isKeep ? 'Keep taken!' : 'Captured!', color: isKeep && ev.to === PLAYER_OWNER ? ACCENTS.gold : color, size: isKeep ? 0.5 : 0.36 });
     fx.shake(isKeep ? 0.7 : 0.4, isKeep ? 0.5 : 0.3);
     own.onCapture(ev.site, ev.from, nowMs);
     if (ev.to === PLAYER_OWNER) {
@@ -462,8 +462,7 @@ export function createBattleScene(services) {
     if (result === 'win') {
       sfx.play('victory');
       music.stinger('victory', { resolveInSec: 0.4 });
-      const f = battle.arena.focus;
-      if (!reduceMotion()) renderer.fx.spawn('confetti', (f.minX + f.maxX) / 2, (f.minY + f.maxY) / 2, {});
+      if (!reduceMotion()) confettiOver();
     } else {
       sfx.play('defeat');
       music.stinger('defeat');
@@ -518,11 +517,11 @@ export function createBattleScene(services) {
     const slots = own.startCascade(sites, (id) => (lastOwnerSnapshot ? lastOwnerSnapshot[id] : battle.arena.enemyFaction), cascadeStart, stagger);
     const floodStart = cascadeStart + slots.length * stagger + (rm ? 0 : 150);
     const prevOwner = (id) => (lastOwnerSnapshot ? lastOwnerSnapshot[id] : battle.arena.enemyFaction);
-    const flood = own.startFlood(nowMs, floodStart, rm ? 8 : VICTORY.floodMsPerHex, keepTile, prevOwner);
+    const flood = own.startFlood(nowMs, floodStart, rm ? 8 : VICTORY.floodMsPerHex, keepTile, prevOwner, rm ? 0 : VICTORY.floodMs);
     victory = {
-      atMs: nowMs, slots, nextSlot: 0, flood, nextFlood: 0, endMs: flood.endMs + (rm ? 0 : VICTORY.floodShimmerMs), fanfared: false,
+      atMs: nowMs, slots, nextSlot: 0, flood, nextFlood: 0, floodAtMs: floodStart, endMs: flood.endMs + (rm ? 0 : VICTORY.floodShimmerMs), fanfared: false, carded: false,
     };
-    // The score resolves exactly on the fanfare below (finishVictory plays `victory` at endMs).
+    // The score resolves exactly on the fanfare below (fanfare() plays `victory` at endMs).
     music.stinger('victory', { resolveInSec: Math.max(0.3, (victory.endMs - nowMs) / 1000) });
     showSkip(true);
   }
@@ -543,16 +542,29 @@ export function createBattleScene(services) {
       if (!reduceMotion()) renderer.fx.spawn('flood', tile.x, tile.y - elevOffset(tile, 1), { color });
       v.nextFlood++;
     }
-    if (!v.fanfared && nowMs >= v.endMs) finishVictory();
+    if (!v.fanfared && nowMs >= v.endMs) fanfare();
+    if (!v.carded && nowMs >= v.endMs + (reduceMotion() ? 0 : VICTORY.cardAfterMs)) finishVictory();
   }
 
-  function finishVictory() {
-    if (!victory || victory.fanfared) return;
+  /** Confetti over the field, its pieces large enough to be seen at the view's zoom. */
+  function confettiOver() {
+    const f = battle.arena.focus;
+    renderer.fx.spawn('confetti', (f.minX + f.maxX) / 2, (f.minY + f.maxY) / 2, { grow: VICTORY.confettiPx / (0.125 * camera.zoom) });
+  }
+
+  /** The whole region is yours: trumpets and confetti over it, before the card covers it. */
+  function fanfare() {
+    if (victory.fanfared) return;
     victory.fanfared = true;
     own.settle();
     sfx.play('victory');
-    const f = battle.arena.focus;
-    renderer.fx.spawn('confetti', (f.minX + f.maxX) / 2, (f.minY + f.maxY) / 2, {});
+    confettiOver();
+  }
+
+  function finishVictory() {
+    if (!victory || victory.carded) return;
+    fanfare(); // (skipped before its time)
+    victory.carded = true;
     showSkip(false);
     showResults();
   }
@@ -2112,7 +2124,7 @@ export function createBattleScene(services) {
     const tm = reduceMotion() ? 0 : t; // Reduce Motion: what only drifts, waves or pulses stands still; what the battle does goes on
     renderer.terrain.drawGlints(ctx, camera, tm);
     renderer.arena.drawTerritory(ctx, camera, (tile) => own.tileOwner(tile, nowMs), own.signature(nowMs));
-    renderer.arena.drawCorridors(ctx, camera, t);
+    renderer.arena.drawCorridors(ctx, camera, { edge: !(victory && nowMs >= victory.floodAtMs) });
     renderer.clouds.drawShadows(ctx, camera, tm);
     renderer.clouds.draw(ctx, camera, hiddenIds, tm, nowMs, 1);
     renderer.arena.drawDim(ctx, camera, dimAlpha);
@@ -2195,7 +2207,8 @@ export function createBattleScene(services) {
     const cap = phone ? 46 : 60; // comfortable framing zoom (px per hex)
     camera.setBounds(null);
     const roof = isLowScreen(renderer.cssWidth, renderer.cssHeight) ? 0 : 0.6; // in hexes: how far a settlement's roof and flag stand above its place (a low screen has no height to give)
-    const fit = (r) => frameInRect(camera, { ...focus, minY: focus.minY - roof }, r, { padding: 10, maxZoom: cap });
+    const bounds = battleBounds(focus, battle.sites.map(siteWorldPos), { roof });
+    const fit = (r) => frameInRect(camera, bounds, r, { padding: 10, maxZoom: cap });
     let target = fit(rect);
     if (rect.rows && hidesSite(rect.rows, target)) { // a tap there would switch battles: this one is shown below them, or beside them where that leaves it larger
       const [below, beside] = [fit({ ...rect, y0: Math.max(rect.y0, rect.rows.bottom + 8) }), fit({ ...rect, x0: rect.rows.right + 8 })];
@@ -2319,7 +2332,8 @@ export function createBattleScene(services) {
     phase = battle.result === 'win' ? 'victory' : 'defeat';
     if (battle.result === 'win') {
       crownResult = evaluateBattle(trackerOf(battle), battle, world, regionId, state);
-      victory = { fanfared: true, slots: [], flood: { schedule: [] }, nextSlot: 0, nextFlood: 0, endMs: 0 };
+      victory = { fanfared: true, carded: true, slots: [], flood: { schedule: [] }, nextSlot: 0, nextFlood: 0, floodAtMs: 0, endMs: 0 };
+      own.win();
     }
     manager.recordResult(run.id);
     showResults();

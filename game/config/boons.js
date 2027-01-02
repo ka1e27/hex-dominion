@@ -101,7 +101,7 @@ export const BOON_MINPOS_KEYS = Object.freeze(['freeFolkSurrender']);
 export const BOON_SIM_KEYS = Object.freeze(Object.keys(BOON_NEUTRAL).slice(Object.keys(BOON_NEUTRAL).indexOf('scorchSec')));
 
 // The pool (PLAN-PHASE7 §7A table). `requires` keeps a Boon out of a draft where it could do nothing this dynasty:
-//   powers (not Iron Will) · ability (a General may command: not Lone Banner) · raids (raids happen) · ashen (the Ashen hold land)
+//   powers (not Iron Will) · ability (a General may command: not Lone Banner) · raids / vendettas (they happen, and in a first dynasty one has come) · ashen (the Ashen hold land)
 //   night / siege / dragon (an unconquered region with that twist / a Lair still stands) · quick (Quick Conquest is unlocked) · streak (the Conquest Streak exists)
 //   archipelago (PLAN-PHASE12: the continent is an archipelago; a land continent's drafts never see these, so they are unchanged)
 // Deviations from the PLAN table (see docs/briefs/phase7-hookup.md): War Chest is "Royal Hoard" (the Legacy tree already has a War
@@ -158,7 +158,7 @@ export const BOON_LIST = Object.freeze([
     text: 'Every {warlordEvery}th squad you send is doubled' },
   { id: 'kingslayer', name: 'Kingslayer', rarity: 'legendary', icon: 'throne', mods: { enemyKeepTroopMult: 0.8 },
     text: "The enemy keep's garrison starts {pct:enemyKeepTroopMult} lower in every battle" },
-  { id: 'oathkeeper', name: 'Oathkeeper', rarity: 'legendary', icon: 'trophy', mods: { noChampion: true, trophyMult: 2 }, requires: 'raids',
+  { id: 'oathkeeper', name: 'Oathkeeper', rarity: 'legendary', icon: 'trophy', mods: { noChampion: true, trophyMult: 2 }, requires: 'vendettas',
     text: 'Vendettas against you come without their Champion, and Trophies give double' },
   // --- Phase 8 (PLAN-PHASE8 §8C): eight more, each a new rule. Deviations from the PLAN ideas (docs/briefs/phase8-hookup.md):
   //   Supply Wagons ADDS troops to a supply squad (a bigger share sent would only empty the source sooner); Rearguard keeps the

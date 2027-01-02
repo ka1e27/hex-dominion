@@ -252,6 +252,8 @@ async function beside(open, BASE, ok, sleep, allErrors, width, height, mobile) {
       const to = PANELS[(i + 1) % PANELS.length];
       await press(own);
       if (await shown() !== from) wrong.push(`${from} did not open (at its place: ${await q((x, y) => { const e = document.elementFromPoint(x, y); return e ? `${e.tagName}.${e.className} in ${e.closest('#ui > *')?.className} "${(e.closest('#ui > *')?.textContent || '').slice(0, 60)}"` : 'nothing'; }, own.x, own.y)})`);
+      const gaps = await q((k) => { const r = window.__hd.services.ui[k].el.getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - r.right)]; }, from);
+      if (width < 480 && Math.abs(gaps[0] - gaps[1]) > 1) wrong.push(`${from} stands ${gaps[0]} px from the left edge and ${gaps[1]} px from the right`); // PLAN-PHASE25 25B
       const next = await at(to); // (a panel may lie over the bar: Settings on an upright phone)
       if (next.free) {
         await press(next);

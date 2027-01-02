@@ -15,7 +15,6 @@ import { GENERALS } from '../config/generals.js';
 
 const nothing = (v) => v == null || v === 0; // (inside a field: an empty contract slot, a remainder of 0: left out or not, they mean the same)
 const MAY_DIFFER = [
-  (path) => path === '.frontier.stats.vendettas', // a counter nobody reads (the Realm panel counts the Deed)
   (path, saved) => path.startsWith('.conqueredAt') && saved < 0, // the bot's clock begins at 0, a player's in 1970
   (path, saved) => path === '.timeline' && saved === undefined, // (Phase 20) a save from before the record: null, and put together when it is wanted
 ];

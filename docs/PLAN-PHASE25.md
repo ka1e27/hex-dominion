@@ -20,6 +20,28 @@ and out of a battle), in Chrome and in Safari's engine.
 
 Beside it in Settings: **"Effects" stood at the far left for "Full"**, where every other slider has its least. It is turned round: Minimal, Reduced, Full.
 
+## 25B. What a phone shows: the win, the edge, the news
+A critic played seven battles on a phone (390 x 844) and wrote down what looked wrong. Each finding was reproduced before anything was changed.
+
+- **A won region had a hole.** The strip the army marched over (the border-march corridor) belongs to nobody during the battle, and nobody gave it to the winner: three hexes of green with a dashed edge in the middle
+  of a blue region, in the very picture that says "yours". It now turns with the rest and stays yours.
+- **The win was over in a second.** The card covered the field 1.1 s after the keep fell, before the last hexes had turned. A small region now takes at least 0.9 s to turn, the fanfare and the confetti come with the last
+  hex, and the card 0.8 s later: about 2.5 s after the win. Skip and Reduce Motion bring it at once, as before. The confetti grows with the zoom (on a phone it was 2 px).
+- **Settlements were cut by the screen's edge.** In 188 battles at 360 and at 390 px, 111 of 376 opening views had a settlement within 30 px of the side, its number half outside. The camera now leaves 0.8 of a hex beside
+  every settlement: 3 of 376, at nearly the same size (median 20.8 to 19.9 px a unit at 360, 22.7 as before at 390).
+- **The realm is bluer.** Azure over grass came out teal, beside neighbours in green. The flat part of the tint went from 0.17 to 0.28; from 0.38 on the land goes under in the sea beside it.
+- **Rewards on a line each.** What a battle's end brings (Renown, a General's level, a Deed) was one run-on sentence. Merging it into one notice stays, each piece now has a line and its own icon.
+- **A region you are fighting for is left out of the news.** It could fall into Unrest in the middle of its own battle ("with nothing else to fight"), and was told to be "easier now". Neither happens any more; once the
+  battle is lost it can fall into Unrest like any other.
+- **A first Boon draft offers nothing about things not met.** Last Stand waits for the first raid and Oathkeeper for the first Vendetta of a first dynasty; the count of Vendettas is now kept in the save for that.
+  "It lasts the dynasty" stands there once, not twice.
+- **A purchase answers.** The upgrade's picture and its new level jump, its new worth glows for a second. Nothing moves that could be pressed, and nothing at all under Reduce Motion.
+- Small: "Corworth and 1 more region **are** easier now"; the War Council on a phone stood 8 px from the left edge and 16 from the right.
+
+Left as it is: a raid's notice keeps its Go after it was pressed. Its words say "You will be taken there." at once, and a second press flies back to the region when the map was moved meanwhile.
+
+Checked by `ui.supply.test.js`, `integration.app.test.js`, `meta.unrest.test.js`, `meta.phase8.test.js`, `ui.toasts.test.js` and the browser section `victory` (phone, small phone, desktop: on the version before, six of its checks fail).
+
 ## 25C. Each rival has a move of its own
 **What was there.** The three rivals of a first dynasty differed on paper. Measured on real campaign states (six seeds, two dynasties, the fights a player would pick): the Crimson Legion and the Amber Horde fought alike, 37 to 55 small raids a fight, the largest
 a seventh of their men; the Violet Covenant sent 20 and was otherwise nothing but thicker walls. The Ashen Host, the Sea Kings and the Usurper each have a trick one plays against. These three now have one too: the **Charge**, the **Eye**, the **Riders** (DESIGN 4.6).

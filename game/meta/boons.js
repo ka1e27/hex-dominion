@@ -90,7 +90,9 @@ export function boonRelevant(state, world, b) {
   const em = edictMods(state);
   if (req === 'powers') return !em.noPowers;
   if (req === 'ability') return !em.forceCaptain && !em.noAbility;
-  if (req === 'raids') return em.raids !== false;
+  if (req === 'raids' || req === 'vendettas') { // in a first dynasty once the player has met one: a first draft led with a cure for Vendettas nobody had sworn (PLAN-PHASE25 25B)
+    return em.raids !== false && (((state.dynasty && state.dynasty.level) || 1) > 1 || ((state.frontier && state.frontier.stats && state.frontier.stats[req]) || 0) > 0);
+  }
   if (req === 'streak') return em.streak !== false; // Rearguard: not under Bounty Hunters
   if (req === 'quick') return !!em.quickConquest; // Cartographer: only once the Quick Conquest Legacy is bought
   if (!world || !Array.isArray(world.regions)) return true;

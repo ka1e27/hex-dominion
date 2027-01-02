@@ -35,7 +35,7 @@ import { rememberOwner } from './timelineState.js';
 export function defaultFrontier() {
   return {
     seq: 1, rng: 0, activeSec: 0, nextCheckAt: 0, cooldown: {}, incoming: [], lastAwayReport: null,
-    provoked: {}, stats: { raids: 0, defensesWon: 0, defensesLost: 0, retakes: 0 }, // (+ vendettas, counted live by frontier.js)
+    provoked: {}, stats: { raids: 0, defensesWon: 0, defensesLost: 0, retakes: 0 }, // (+ vendettas once one was sworn: frontier.js)
   };
 }
 
@@ -176,6 +176,7 @@ export function sanitizeFrontier(raw) {
   }
   if (raw.stats && typeof raw.stats === 'object') {
     for (const k of Object.keys(d.stats)) out.stats[k] = Math.max(0, Math.floor(num(raw.stats[k], 0)));
+    if (num(raw.stats.vendettas, 0) >= 1) out.stats.vendettas = Math.floor(num(raw.stats.vendettas, 0)); // (meta/boons.js: has the player met one?)
   }
   if (Array.isArray(raw.incoming)) {
     for (const r of raw.incoming) {

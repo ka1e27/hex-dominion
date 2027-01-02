@@ -6,6 +6,7 @@ import { generateWorld } from '../world/generate.js';
 import { createGame } from '../meta/state.js';
 import { difficulty, attackableFrontier } from '../meta/progression.js';
 import { allBoons, boonInfo, duoInfo, pickBoon, boonRelevant, boonMods } from '../meta/boons.js';
+import { ensureFrontier, sanitizeFrontier } from '../meta/frontierState.js';
 import { relicInfo } from '../meta/relics.js';
 import { canQuickConquer } from '../meta/quick.js';
 import { onStreakBroken, onStreakConquest, ensureStreak } from '../meta/streak.js';
@@ -57,7 +58,18 @@ test('requires: Cartographer needs Quick Conquest, Rearguard the streak, War Dru
   assert.equal(boonRelevant(s, W, B('cartographer')), true);
   assert.equal(boonRelevant(s, W, B('rearguard')), true);
   assert.equal(boonRelevant(s, W, B('warDrums')), true);
-  assert.equal(boonRelevant(s, W, B('lastStand')), true);
+  // in a first dynasty what answers raids and Vendettas waits until the player has met one (PLAN-PHASE25 25B)
+  const both = () => ['lastStand', 'oathkeeper'].map((id) => boonRelevant(s, W, B(id)));
+  assert.deepEqual(both(), [false, false]);
+  const { stats } = ensureFrontier(s);
+  stats.raids = 1;
+  assert.deepEqual(both(), [true, false]);
+  stats.vendettas = 1;
+  s.frontier = sanitizeFrontier(s.frontier, W);
+  assert.deepEqual(both(), [true, true], 'a reload does not forget it');
+  s.frontier.stats = { raids: 0, defensesWon: 0, defensesLost: 0, retakes: 0 };
+  s.dynasty = { ...s.dynasty, level: 2 };
+  assert.deepEqual(both(), [true, true], 'a later dynasty knows them');
 });
 
 test('Cartographer: Quick Conquest also takes a Fair region', () => {

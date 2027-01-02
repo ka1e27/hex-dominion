@@ -77,7 +77,7 @@ export function createArenaLayer(world) {
 
   // ---- border-march corridors (DESIGN 4.4) -------------------------------------------------------
   // Corridors (`link` tiles) are no-man's-land: never tinted, never recoloured on a capture. Only their OUTLINE is drawn, a subtle dashed edge,
-  // so a player sees where troops may cross enemy ground without that ground looking like anyone's.
+  // so a player sees where troops may cross enemy ground without that ground looking like anyone's. Once the region is won it is not drawn any more (`edge` false).
   const DIRS = [[1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1]]; // the neighbour across edge k (between corners k and k+1)
   let corridor = null; // world-space segments [x1, y1, x2, y2]
   let pass = null; // mountain pass: { polys: [[x, y]...][], track: [x1, y1, x2, y2][] } (a strip that crosses a ridge)
@@ -178,7 +178,7 @@ export function createArenaLayer(world) {
     ctx.restore();
   }
 
-  function drawCorridors(ctx, camera) {
+  function drawCorridors(ctx, camera, { edge = true } = {}) {
     if (!arena || !corridor || corridor.length === 0) return;
     const path = () => {
       ctx.beginPath();
@@ -191,6 +191,7 @@ export function createArenaLayer(world) {
     };
     ctx.save();
     if (pass) drawPass(ctx, camera);
+    if (!edge) { ctx.restore(); return; }
     ctx.lineCap = 'butt';
     const w = Math.max(1, camera.zoom * 0.035);
     path();

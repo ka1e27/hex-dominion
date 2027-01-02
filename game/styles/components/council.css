@@ -188,6 +188,17 @@
   100% { background: rgba(255, 255, 255, 0.04); transform: scale(1); }
 }
 .upgrade-card.upgrade-bought { animation: upgrade-bought-flash 650ms var(--ease-out); }
+/* ... and what it bought answers the press (PLAN-PHASE25 25B): the picture and the new level jump, the new worth glows for a second */
+@keyframes upgrade-bought-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.28); filter: brightness(1.5); }
+  70% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+@keyframes upgrade-bought-worth { 0%, 35% { color: var(--gold-bright); } }
+.upgrade-bought .upgrade-card-icon { animation: upgrade-bought-pop 420ms var(--ease-out); }
+.upgrade-bought .upgrade-card-level { transform-origin: left center; animation: upgrade-bought-pop 420ms var(--ease-out) 70ms; }
+.upgrade-bought .upgrade-card-current { animation: upgrade-bought-worth 1100ms linear; }
 
 @media (max-width: 640px) {
   .council {
@@ -196,6 +207,7 @@
     left: var(--sp-2);
     right: var(--sp-2);
     width: auto;
+    max-width: none; /* (the desktop's 24 px less left 8 px on the left and 16 on the right) */
     height: min(72%, 40.5rem); /* the same for all three tabs (the highest needs 40rem): it hangs from the bottom, and they jumped by up to 260 px with every choice */
   }
   .upgrade-card-desc { display: none; }

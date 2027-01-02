@@ -10,17 +10,18 @@ import { createChallengeGame } from '../meta/challenges.js';
 import { scenarioSpec } from '../meta/scenarios.js';
 import { createTutorialController } from '../app/tutorial.js';
 import {
-  pickLandTile, regionLabelAnchors, realmBounds, realmFraming, frameInRect, freeRect, HEX_MARGIN,
+  pickLandTile, regionLabelAnchors, realmBounds, realmFraming, frameInRect, battleBounds, freeRect, HEX_MARGIN,
 } from '../scenes/worldLayers.js';
 import { pickBucket, BUCKETS } from '../render/terrainCache.js';
 import { SAVE_KEY, saveTo } from '../meta/save.js';
-import { PLAYER_FACTION } from '../meta/state.js';
+import { PLAYER_FACTION, createGame } from '../meta/state.js';
+import { buildArena, canBuildArena } from '../battle/arena.js';
 import { generateWorld } from '../world/generate.js';
 import { createCamera } from '../render/camera.js';
 import { TUTORIAL_STEPS } from '../scenes/timing.js';
 import { effectiveRegionIncome } from '../app/income.js';
 import { incomePerSec } from '../meta/economy.js';
-import { conquer } from '../meta/progression.js';
+import { conquer, enemyBattleStats, playerBattleStats } from '../meta/progression.js';
 import { worksIncomeMult } from '../meta/worksEffects.js';
 
 function memoryStorage(initial = {}) {
@@ -235,6 +236,30 @@ test('label anchors sit on land in their own region; realm bounds cover owned + 
   const b = realmBounds(state, state.owner.length ? generateWorld(7) : world);
   const start = world.regions[world.startRegion].bbox;
   assert.ok(b.minX <= start.minX && b.maxX >= start.maxX && b.minY <= start.minY && b.maxY >= start.maxY);
+});
+
+test('a battle is framed with every settlement whole: none half off the side of a phone (PLAN-PHASE25 25B)', () => {
+  const focus = { minX: 0, minY: 0, maxX: 8, maxY: 9 };
+  const inner = battleBounds(focus, [{ x: 3, y: 3 }, { x: 5, y: 8 }]);
+  assert.deepEqual(inner, { minX: 0, minY: -0.6, maxX: 8, maxY: 9 }, 'nothing at the edge: no room is given away');
+  const b = battleBounds(focus, [{ x: 0, y: 3 }, { x: 8, y: 8 }], { roof: 0 });
+  assert.deepEqual(b, { minX: -0.8, minY: 0, maxX: 8.8, maxY: 9 });
+  // on the phone, real regions: the middle of every settlement stands at least 30 px inside the screen (it was 18 in one battle of three)
+  let battles = 0;
+  for (const seed of [1, 7]) {
+    const world = generateWorld(seed);
+    const state = createGame(seed, world, 0);
+    for (const r of world.regions) {
+      const owner = state.owner.map((o, i) => (r.neighbors.includes(i) ? 0 : o));
+      if (owner[r.id] === 0 || !canBuildArena(world, owner, r.id)) continue;
+      const arena = buildArena(world, owner, r.id, playerBattleStats(state, world, r.id), enemyBattleStats(world, state, r.id));
+      const at = arena.sites.map((s) => world.tiles[s.tile]);
+      const v = frameInRect({ viewW: 390, viewH: 844 }, battleBounds(arena.focus, at), { x0: 8, y0: 110, x1: 382, y1: 674 }, { padding: 10, maxZoom: 46 });
+      for (const p of at) { const x = 195 + (p.x - v.x) * v.zoom; assert.ok(x >= 29 && x <= 361, `seed ${seed}, ${r.name}: a settlement at ${x.toFixed(0)} px`); }
+      battles += 1;
+    }
+  }
+  assert.ok(battles > 30, `${battles}`);
 });
 
 test('frameInRect centres the bounds in the free rect and caps zoom', () => {

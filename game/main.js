@@ -869,7 +869,7 @@ function boot() {
     for (const q of toastQueue.splice(0)) if (now - q.at < 9000) toastUpdate(q.toast); // a stale one is no news
   }
   // Phase 10A: the news a battle's end brings all at once (Renown, a General's level, a wound, Deeds, contracts, Plunderers...) is ONE toast. A toast
-  // posted with `digest: true` waits TOASTS_DIGEST.windowMs; everything flagged that arrives meanwhile joins it (" · " between the lines, the first sealed
+  // posted with `digest: true` waits TOASTS_DIGEST.windowMs; everything flagged that arrives meanwhile joins it (a line each, with its own icon: PLAN-PHASE25 25B; the first sealed
   // one's icon and seal, the longest duration plus a little per extra line). One item alone goes out unchanged; the merged toast answers `has(id)` for
   // every id in it (ui/toasts.js `aliases`).
   let digest = [];
@@ -892,6 +892,7 @@ function boot() {
     postToast({
       id: `digest-${++digestSeq}`, aliases: items.map((t) => t.id).filter((x) => x != null), type: items.some((t) => t.type === 'warning') ? 'warning' : lead.type || 'success',
       icon: lead.icon, seal: lead.seal, className: lead.className, message: items.map((t) => t.message).join(' · '),
+      lines: items.map((t) => ({ icon: t.icon, type: t.type, message: t.message })),
       duration: Math.min(TOASTS_DIGEST.maxMs, longest + TOASTS_DIGEST.perExtraMs * (items.length - 1)),
     });
   }

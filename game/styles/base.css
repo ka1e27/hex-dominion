@@ -207,6 +207,7 @@ html.reduce-motion [class*='shake'],
 html.reduce-motion .coach-ring,                                          /* coach-pulse */
 html.reduce-motion .upgrade-card.is-affordable .upgrade-card-buy,        /* buy-glow */
 html.reduce-motion .upgrade-card.upgrade-bought,                         /* upgrade-bought-flash */
+html.reduce-motion .upgrade-bought :is(.upgrade-card-icon, .upgrade-card-level, .upgrade-card-current), /* upgrade-bought-pop, -worth */
 html.reduce-motion .power-btn.is-ready,                                  /* power-ready-glow */
 html.reduce-motion .power-btn.is-armed,                                  /* power-armed-pulse */
 html.reduce-motion .power-btn.power-just-ready,                          /* power-just-ready-pop */

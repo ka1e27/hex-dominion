@@ -3,7 +3,7 @@
 // the weakest frontier region (the best power ratio) becomes the target and thins by UNREST.perMin per minute up to UNREST.max, or until it reads
 // Easy or Fair itself: then it STAYS as thin as it is (PLAN-PHASE19 19E; it recovered at once, read Hard again after 10 to 50 s, and so on in a
 // circle). It calms when it is attacked (calmUnrest), when anything else on the frontier reads Easy or Fair, or when it leaves the frontier; calm
-// regions recover UNREST.recoverPerMin per minute. Never in a challenge. Pure: no DOM, no Date.now, no Math.random.
+// regions recover UNREST.recoverPerMin per minute. A region being fought for never falls into it (PLAN-PHASE25 25B). Never in a challenge. Pure: no DOM, no Date.now, no Math.random.
 import { UNREST } from '../config/unrest.js';
 import { attackableFrontier, difficulty } from './progression.js';
 import { bestFreeGeneral } from './generals.js';
@@ -34,6 +34,7 @@ export function tickUnrest(state, world, dtSec, nowMs = 0) {
   const out = { started: null, eased: null };
   if (state.challenge || !(dtSec > 0)) return out;
   const u = ensureUnrest(state);
+  const fought = new Set((Array.isArray(state.battles) ? state.battles : []).filter(Boolean).map((r) => r.regionId)); // its garrisons are in the battle already
   const ids = attackableFrontier(state, world).filter((id) => world.regions[id] && world.regions[id].type !== 'dragon'); // the Lair is optional
   let ok = false;
   let stays = false; // the target itself reads Easy or Fair, and nothing else does
@@ -45,7 +46,7 @@ export function tickUnrest(state, world, dtSec, nowMs = 0) {
       ok = true;
       break;
     }
-    if (!best || d.ratio > best.ratio) best = { id, ratio: d.ratio };
+    if (!fought.has(id) && (!best || d.ratio > best.ratio)) best = { id, ratio: d.ratio };
   }
   const min = dtSec / 60;
   const calm = ok || !ids.length;

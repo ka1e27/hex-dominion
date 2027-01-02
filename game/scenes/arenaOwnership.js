@@ -5,7 +5,8 @@
 //  * WHO owns a tile comes from the simulation's own territory function (battle/territory.js `tileOwner`), the very rule that decides
 //    where squads may march (front lines, DESIGN §4.4), so what is drawn as your land is exactly the land you can cross. This file only
 //    adds TIMING on top (ripple, cascade, flood). Border-march corridors (`tile.link`) are no-man's-land: the sim never gives them an owner
-//    (-1), they are drawn untinted (render/arenaLayer.js adds a dashed edge) and they never ripple or flood.
+//    (-1), they are drawn untinted (render/arenaLayer.js adds a dashed edge) and they never ripple. On victory the region's own flood with
+//    the rest of it and stay the player's (PLAN-PHASE25 25B: three green tiles stood in a conquered region behind the VICTORY card).
 //  * Inside the target region every land tile (including impassable rock) belongs to its NEAREST
 //    settlement of that region, so the land itself recolours as settlements flip.
 //  * A capture ripples outward from the settlement: each tile of its cell flips a moment after the
@@ -14,6 +15,7 @@
 //    remaining enemy settlement flips one by one (cascade); until its turn each still DISPLAYS its
 //    old owner even though the simulation already flipped it.
 import { hexDistance } from '../core/hex.js';
+import { PLAYER_OWNER } from '../battle/owner.js';
 import { computeTerritory, tileOwner as simTileOwner } from '../battle/territory.js';
 
 /**
@@ -51,6 +53,7 @@ export function createArenaOwnership(world, battle, regionId, worldOwners) {
 
   const tileOverride = new Map(); // tile index -> { owner, until }
   const siteOverride = new Map(); // site id -> { owner, until }
+  let won = false; // the region is the player's, its corridors too
 
   /** Owner a site DISPLAYS at `nowMs` (its real owner unless a cascade is still holding the old one). */
   function siteOwner(siteId, nowMs) {
@@ -65,6 +68,7 @@ export function createArenaOwnership(world, battle, regionId, worldOwners) {
     if (!tile || !tile.land || tile.region < 0) return -1;
     const o = tileOverride.get(tile.i);
     if (o && nowMs < o.until) return o.owner;
+    if (won && tile.region === regionId && linkTiles.has(tile.i)) return PLAYER_OWNER;
     // every tile the arena knows comes from the simulation's territory function; anything else (never drawn by the arena) from the world
     if (computeTerritory(battle).owners.has(tile.i)) return simTileOwner(battle, tile.i);
     if (tile.region === regionId) {
@@ -107,18 +111,19 @@ export function createArenaOwnership(world, battle, regionId, worldOwners) {
    * scene hears about the win the sim has already flipped every site, so the "before" colour comes
    * from `prevSiteOwner`, unless a capture ripple is still holding an older one.)
    * @param {(siteId: number) => number} prevSiteOwner owner of a site before the winning tick
+   * @param {number} [atLeastMs] the whole flood takes at least this long: a small region's goes slower
    * @returns {{ schedule: { tile: object, at: number }[], endMs: number }} flip schedule sorted by
    *   time (the scene spawns the shimmer at each `at`); `endMs` is when the last tile has flipped.
    */
-  function startFlood(nowMs, startMs, msPerHex, keepTile, prevSiteOwner) {
-    const schedule = regionTiles.filter((t) => !linkTiles.has(t.i)).map((tile) => ({
-      tile,
-      at: startMs + hexDistance(tile.q, tile.r, keepTile.q, keepTile.r) * msPerHex,
-    }));
+  function startFlood(nowMs, startMs, msPerHex, keepTile, prevSiteOwner, atLeastMs = 0) {
+    win();
+    const far = (tile) => hexDistance(tile.q, tile.r, keepTile.q, keepTile.r);
+    const perHex = Math.max(msPerHex, atLeastMs / Math.max(1, ...regionTiles.map(far)));
+    const schedule = regionTiles.map((tile) => ({ tile, at: startMs + far(tile) * perHex }));
     for (const { tile, at } of schedule) {
       const held = tileOverride.get(tile.i);
       const sid = voronoi.get(tile.i);
-      const before = held && nowMs < held.until ? held.owner : (sid == null ? -1 : prevSiteOwner(sid));
+      const before = held && nowMs < held.until ? held.owner : (sid == null || linkTiles.has(tile.i) ? -1 : prevSiteOwner(sid));
       tileOverride.set(tile.i, { owner: before, until: at });
     }
     schedule.sort((a, b) => a.at - b.at);
@@ -136,6 +141,9 @@ export function createArenaOwnership(world, battle, regionId, worldOwners) {
     return slots;
   }
 
+  /** The battle is won: what was nobody's in the region is the player's (startFlood shows it turn; a battle opened again on its result card has no flood). */
+  function win() { won = true; }
+
   /** Forget every pending recolour (Skip, or leaving the battle). */
   function settle() {
     tileOverride.clear();
@@ -143,6 +151,6 @@ export function createArenaOwnership(world, battle, regionId, worldOwners) {
   }
 
   return {
-    regionTiles, voronoi, cells, linkTiles, siteOwner, tileOwner, signature, onCapture, startFlood, startCascade, settle,
+    regionTiles, voronoi, cells, linkTiles, siteOwner, tileOwner, signature, onCapture, startFlood, startCascade, win, settle,
   };
 }

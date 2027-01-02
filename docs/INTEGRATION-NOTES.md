@@ -511,8 +511,10 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
   unreachable keep). `check.mjs` asserts `canRoute(camp, arrow target)`. `tools/supplyshots.mjs` photographs the whole supply UI with real input (`supply-desk-*`, `supply-phone-*`: the drag glow, a standing line with
   NO drag in progress along a corridor route, Auto, the grey no-route drag, the refusal, and a waiting line); the arenas are picked by scanning real ones with the sim's functions.
 - **Display ownership is the simulation's own** (`scenes/arenaOwnership.js`): `tileOwner` asks `battle/territory.js tileOwner` for every tile the arena knows, so what is drawn as yours is exactly the land you may
-  cross; the file keeps only the TIMING (capture ripple, surrender cascade, victory flood). Border-march corridors (`tile.link`, DESIGN §4.4) get no owner from the sim, are never in a settlement's ripple cell or
-  the flood schedule (`own.linkTiles`), and `renderer.arena.setCorridors` / `drawCorridors` (render/arenaLayer.js) draws only a subtle dashed edge around them.
+  cross; the file keeps only the TIMING (capture ripple, surrender cascade, victory flood). Border-march corridors (`tile.link`, DESIGN §4.4) get no owner from the sim and are never in a settlement's ripple cell
+  (`own.linkTiles`); `renderer.arena.setCorridors` / `drawCorridors` (render/arenaLayer.js) draws only a subtle dashed edge around them. Once the region is won they turn with it: `startFlood` (and a
+  resumed win) calls `own.win()`, from then on they are the player's, and `drawCorridors(ctx, camera, { edge: false })` leaves their edge away (PLAN-PHASE25 25B). `startFlood`'s last argument is the least
+  time the flood takes. **A battle's opening view** is `scenes/worldLayers.js battleBounds(focus, sites)`: the region's own hexes, and 0.8 of a hex beside every settlement.
   A strip that crosses a mountain ridge (arena tiles `pass: true`, `terrain: 'hills'`; the world tile stays `mountain`) is the second argument: `drawPass` lays
   a pale, untinted stone fill over the pass tiles. The third argument is the ROADS (`battle.js stripRoads()`): for every settlement the camp can route to at the
   start, the part of its `routeFor` route that runs over `link` tiles, from the camp tile to the first tile of the settlement's land; routes leaving the strip at
@@ -1421,7 +1423,7 @@ free part of the map gives the turn away, because its bubble is hidden; so a new
 one that waits for a hint on the map to end has to touch the game now and then (`here` in tools/hints.mjs).
 
 **Toasts**: a toast posted with `digest: true` (Renown, a General's level / wound, Deeds, contracts, Plunderers / Fortune Favours) waits `TOASTS_DIGEST.windowMs` (900)
-and merges with the others into one toast (" · " between the lines; `aliases` keep `toasts.has(id)` / `dismissId(id)` working for every merged id). Sealed ones never
+and merges with the others into one toast (`lines`: a row each with its own icon, PLAN-PHASE25 25B; `message`, which checks and `dataset.message` read, joins them with " · "; `aliases` keep `toasts.has(id)` / `dismissId(id)` working for every merged id). Sealed ones never
 land over a battle: they wait for the map, and `goto.battle` also drops celebrations still queued behind a phone's banner (`dropQueuedCelebrations`).
 
 **Leader lines**: in a realm's first `VOICE.earlyMinutes` (10) of play the gate uses `earlyGapSec` (60) and only `earlyGapExempt` (the Vendetta's oath) skips it

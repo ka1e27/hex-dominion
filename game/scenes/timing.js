@@ -87,8 +87,10 @@ export const VICTORY = Object.freeze({
   captureHitstopMs: 250,
   surrenderStaggerMs: 120,
   floodMsPerHex: 45,
+  floodMs: 900, // ... and the whole flood takes at least this long: over a small region it was past in a quarter of a second (PLAN-PHASE25 25B)
   floodShimmerMs: 250,
-  fanfareDelayMs: 300,
+  confettiPx: 6.5, // how large a piece is at least, on the average
+  cardAfterMs: 800, // the card comes this long after the fanfare: the whole region in your colour and the confetti are seen first
   pullBackMs: 1100,
   cloudPartMs: 1400,
   cloudPartStaggerMs: 150,

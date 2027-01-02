@@ -20,7 +20,7 @@ export const FREE_FOLK_OWNER = 1;
 // tint is an overlay for texture-preserving colour PLUS a whisper of flat colour to keep the hue true.
 const TINT_PLAYER = 0.22;
 const TINT_RIVAL = 0.2;
-const FLAT_PLAYER = 0.17;
+const FLAT_PLAYER = 0.28; // (0.17 left a realm on grass teal, its neighbours' green; from 0.38 on it goes under in the sea beside it. PLAN-PHASE25 25B)
 const FLAT_RIVAL = 0.08;
 const BAND_PLAYER = 0.9; // alpha of the band at the border
 const BAND_RIVAL = 0.62;

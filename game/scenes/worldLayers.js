@@ -136,6 +136,18 @@ export function frameInRect(camera, bounds, rect, { padding = 24, maxZoom = 26 }
   };
 }
 
+/**
+ * What a battle's view must hold: the middles of its tiles, and every settlement whole, its roof, flag and number with it. (`focus` alone put a settlement on the
+ * outermost tile half off a phone's screen, PLAN-PHASE25 25B.)
+ * @param {{minX:number,minY:number,maxX:number,maxY:number}} focus the arena's, world units
+ * @param {{x:number,y:number}[]} sites where its settlements stand
+ * @param {{ side?: number, roof?: number }} [opts] hexes: room beside a settlement; how far its roof and flag stand above its place
+ */
+export function battleBounds(focus, sites, { side = 0.8, roof = 0.6 } = {}) {
+  const xs = sites.map((p) => p.x);
+  return { minX: Math.min(focus.minX, ...xs.map((x) => x - side)), maxX: Math.max(focus.maxX, ...xs.map((x) => x + side)), minY: focus.minY - roof, maxY: focus.maxY };
+}
+
 /** Screen rect the UI leaves free for the map: below the HUD; beside the region card (desktop, a phone held sideways). `left`, `right`: the edges the UI keeps to (a notch). */
 export function freeRect(viewW, viewH, { reserveCard = true, left = 0, right = viewW } = {}) {
   if (isLowScreen(viewW, viewH)) { // the card is at the side at every width there, and the HUD is flat (styles/components/lowscreen.css)

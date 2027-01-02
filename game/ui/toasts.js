@@ -30,6 +30,8 @@ const iconOf = (toast) => toast.icon || DEFAULT_ICON[typeOf(toast)] || 'bell';
  * @property {boolean} [now]  the answer to a press (a power refused): it waits for no leader's banner and behind no other news, and never comes back later (an
  *   offer that its envelope brought back does, like any offer)
  * @property {boolean} [stays]  news of the player or the device, not of this realm: another realm does not take it away (`clear`)
+ * @property {{ icon?: string, type?: string, message: string }[]} [lines]  several pieces of news in one toast, a row each with its own icon instead of the toast's (`message` is all of
+ *   them in one, which the toast is known by)
  * @property {() => void} [onClose]  its x was pressed (not a button, and not its time): news that is posted again every second (a raid's countdown) then stays away
  */
 
@@ -49,7 +51,11 @@ export function createToasts() {
   const pressHeld = () => pressing || Date.now() - pressUpAt < PRESS_SETTLE_MS;
   /** Runs `fn` now, or once the press on the column is over. */
   const afterPress = (fn) => { if (!pressHeld()) { fn(); return; } setTimeout(() => afterPress(fn), pressing ? 60 : Math.max(20, PRESS_SETTLE_MS - (Date.now() - pressUpAt) + 10)); };
-  const say = (node, message) => { clearTimeout(node._sayTimer); node._sayTimer = setTimeout(() => afterPress(() => { const m = node.querySelector('.toast-message'); if (m && node.dataset.message === message) m.textContent = dotted(message); }), 40); };
+  const fill = (el, toast, message) => {
+    if (!toast.lines) { el.textContent = dotted(message); return; }
+    el.replaceChildren(...toast.lines.map((l) => h(`span.toast-line.is-${typeOf(l)}`, {}, icon(iconOf(l), 16), h('span', {}, dotted(l.message)))));
+  };
+  const say = (node, message) => { clearTimeout(node._sayTimer); node._sayTimer = setTimeout(() => afterPress(() => { const m = node.querySelector('.toast-message'); if (m && node.dataset.message === message) fill(m, node._data, message); }), 40); };
   el.addEventListener('pointerdown', (e) => { if (e.target instanceof Element && e.target.closest('.toast')) pressing = true; }, true);
   const pressEnd = () => { if (!pressing) return; pressing = false; pressUpAt = Date.now(); setTimeout(pump, PRESS_SETTLE_MS + 20); };
   if (typeof window !== 'undefined') { window.addEventListener('pointerup', pressEnd, true); window.addEventListener('pointercancel', pressEnd, true); }
@@ -202,7 +208,7 @@ export function createToasts() {
       onClick: () => { const fn = node._secondary; dismiss(node, true); if (fn) fn(); },
     }, toast.secondary.label) : null;
     const node = h(`div.toast.toast-${typeOf(toast)}`, {},
-      icon(iconOf(toast), 18),
+      toast.lines ? null : icon(iconOf(toast), 18),
       h('span.toast-message', { role: 'status', 'aria-live': 'polite' }, ''),
       secondaryBtn,
       actionBtn,

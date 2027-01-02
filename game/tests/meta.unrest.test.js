@@ -97,6 +97,22 @@ test('it lets go when it is attacked, or when another region can be fought', () 
   assert.ok(unrestThin(state, id) < thin2, 'it recovers');
 });
 
+test('a region being fought for never falls into it; another one may meanwhile, and it itself once the battle is over', () => {
+  let others = 0;
+  for (const seed of [2, 4, 7, 11, 20]) {
+    const { world, state } = wall(seed);
+    const id = run(structuredClone(state), world, UNREST.idleSec)[0][2]; // the one that would fall
+    state.battles = [{ id: 'b1', kind: 'attack', regionId: id, battle: { result: null } }];
+    const told = run(state, world, 300);
+    assert.ok(told.every((x) => x[2] !== id), `seed ${seed}: nothing is told of it`);
+    assert.equal(unrestThin(state, id), 0);
+    if (told.length) others += 1;
+    state.battles = [];
+    if (attackableFrontier(state, world).length === 1) assert.deepEqual(run(state, world, STEP).map((x) => x.slice(1)), [['started', id]], `seed ${seed}: lost, with nothing else to fight`);
+  }
+  assert.ok(others > 0, 'somewhere another region was there');
+});
+
 test('wherever that other region stands on the frontier, also in the very moment the first one turns Fair', () => {
   const sides = new Set();
   for (let seed = 1; seed <= 14; seed += 1) {

@@ -103,7 +103,7 @@ export function createBoons({ getState, getWorld, ui, services, sfx, tutorial })
       last: r.reason === 'empty',
       note: (missedNote || p.missed) && !heldUnseen && !firstDraft ? BOONS.copy.missed : '', // never on the very first draft (Phase 10A: an offer held by the pacer)
       // tutorial K1 (the first draft), a static line inside the dialog (the coach layer sits under dialogs, like D1 in the ceremony)
-      hint: firstDraft && !(st.tutorial && st.tutorial.seen && st.tutorial.seen.K1) ? 'Your first Boon: pick the card that suits how you fight. It lasts the dynasty. Not now? Decide later from the Boon chip.' : '',
+      hint: firstDraft && !(st.tutorial && st.tutorial.seen && st.tutorial.seen.K1) ? 'Your first Boon: pick the card that suits how you fight. Not now? Decide later from the Boon chip.' : '',
       laterLabel: draftCtx && draftCtx.then ? 'Decide later' : 'Later',
     };
   }

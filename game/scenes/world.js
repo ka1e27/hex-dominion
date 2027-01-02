@@ -182,6 +182,7 @@ export function createWorldScene(services) {
     const gained = [];
     for (const [id, rank] of after) {
       if (!before.has(id) || rank >= before.get(id) || (improvedIds.has(id) && rank !== YIELDS)) continue;
+      if (underAttack(id)) continue; // its battle goes on with the army that marched (PLAN-PHASE25 25B)
       improvedIds.add(id);
       gained.push(id);
     }
@@ -197,7 +198,7 @@ export function createWorldScene(services) {
     const more = gained.length - n;
     const first = container.get().world.regions[(n ? yields : gained)[0]].name;
     if (n) return `▲ ${first}${n > 1 ? ` and ${n - 1} more` : ''} would surrender to you now${more ? `, ${more} more ${more === 1 ? 'is' : 'are'} easier` : ''}`;
-    return gained.length === 1 ? `▲ ${first} is easier now` : `▲ ${first} and ${gained.length - 1} more ${gained.length === 2 ? 'region is' : 'regions are'} easier now`;
+    return gained.length === 1 ? `▲ ${first} is easier now` : `▲ ${first} and ${gained.length - 1} more ${gained.length === 2 ? 'region' : 'regions'} are easier now`;
   }
   /** A toast that already tells of the change carries the news too, so one toast, not two: "Barracks built in Greenreach · ▲ Corworth is easier now". */
   const withEasier = (message, gained) => (gained.length ? `${message} · ${easierWords(gained)}` : message);

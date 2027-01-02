@@ -76,13 +76,15 @@ boot ──► title ──► world ⇄ battle ──► (victory|defeat card) 
 - **Speed:** 1×/2×/3× and pause (Space). Pausing freezes the sim and dims the HUD slightly;
   the camera stays free.
 
-### Victory (≈ 3 s, uninterruptible except by Skip)
+### Victory (≈ 3 s, uninterruptible except by Skip; numbers in `scenes/timing.js` VICTORY)
 1. Keep captured → big shockwave, `capture` + short pause of 250 ms (hit-stop feel).
 2. **Surrender cascade:** every remaining enemy settlement flips to the player one by one,
    120 ms apart, each with a burst.
 3. **Flood:** the whole target region recolours to the player, tile by tile outward from
-   the keep (45 ms per hex of distance), with a soft shimmer on each tile as it turns.
-4. `victory` fanfare + light confetti; the VICTORY card slides up (bounty, new income, perk,
+   the keep (45 ms per hex of distance, at least 0.9 s over the whole region), with a soft shimmer on each tile as it turns. The strip the
+   army marched over belongs to it and stays yours: uncoloured, it was a hole in the won region (PLAN-PHASE25 25B).
+4. `victory` fanfare + confetti as the last tile turns. The won region is seen for 0.8 s, then the VICTORY card slides up, about 2.5 s after the win, or at once
+   on Skip and under Reduce Motion (bounty, new income, perk,
    duration, troops lost/killed). The new income is what the region pays once it is yours, its perk and a retake's
    Prosperity included (PLAN-PHASE17 17J).
 5. **Continue** → camera pulls back to world zoom (1.1 s); newly revealed regions' clouds

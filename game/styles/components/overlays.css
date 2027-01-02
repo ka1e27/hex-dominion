@@ -80,6 +80,11 @@
 .toast.is-out { opacity: 0; transform: translateY(-10px) scale(0.98); pointer-events: none; } /* a toast on its way out never takes a click */
 .toast.is-gone { visibility: hidden; } /* it has faded; only its room is left */
 .toast-message { flex: 1; }
+.toast-line { display: flex; align-items: flex-start; gap: var(--sp-2); line-height: 1.3; } /* several pieces of news, a row each (PLAN-PHASE25 25B) */
+.toast-line + .toast-line { margin-top: 5px; }
+.toast-line > .icon { flex: none; margin-top: 0.1em; }
+.toast .toast-line.is-success .icon { color: var(--good); }
+.toast .toast-line.is-warning .icon { color: var(--warn); }
 .toast-close { position: relative; background: none; border: none; color: var(--text-dim); padding: 4px; }
 .toast-info .icon { color: var(--text-muted); }
 .toast-success { border-color: color-mix(in srgb, var(--good) 45%, transparent); }
