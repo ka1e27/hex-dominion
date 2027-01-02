@@ -5,10 +5,11 @@ import {
   ACCENTS, FACTIONS, factionColor, shade,
 } from '../../game/render/palette.js';
 import {
-  drawTileBase, drawTileDecor, drawRiver, drawRoad, drawCoastFoam, drawFarmFields,
+  drawTileBase, drawTileDecor, drawRiver, drawRoad, drawCoastFoam,
   drawWaterGlints, drawHexTint, drawHexEdge, elevOffset, isWaterTile, hexPath,
   drawOceanBase, WATER_SPLAT_MARGIN, drawWaterSplat,
 } from '../../game/render/tiles.js';
+import { farmPlots, drawFarmFields } from '../../game/render/fields.js';
 import {
   drawSettlement, drawBanner, drawEmblem, drawTroopBadge, drawSquad, drawDragArrow,
   BANNER_ANCHOR,
@@ -122,7 +123,7 @@ function bakeTerrain(world, s, originX, originY, w, h, owners) {
     drawRoad(ctx, t, x, y, s);
     if (t.settlement === -1 && t.land && t.elev === 1
         && isNearSettlementType(world, t, ['hamlet', 'village', 'town'])) {
-      drawFarmFields(ctx, x, y - elevOffset(t, s), s, t.i + 1);
+      drawFarmFields(ctx, x, y - elevOffset(t, s), s, farmPlots(t.i + 1, t));
     }
     drawTileDecor(ctx, t, x, y, s);
   }

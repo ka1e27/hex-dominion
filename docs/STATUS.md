@@ -1208,3 +1208,10 @@ Sonnet 5.5 (`sonnet55-engineer`) is no longer preferred.
   - **A short visit is worth it** (25D, from a critic who played as one plays an idle game): after two surrenders the other regions wait to see a battle won, capitals, Holds and the Dragon gather against a great army, contracts pay like a conquest (13 % of
     the gold instead of 1 to 2), from the second dynasty on raids and events come twice as early, "Buy all" is there when the gold of an absence is, and the card of a won continent says what founding brings.
   - **The second reading** (25E): five points, the gravest that the Throne of Ages gathered too and the last battle of the game took half an hour; and the odds of a raid met in person are honest again.
+
+## Round eighteen (Phase 26), begun 2027-01-02: a continent that looks like one (docs/PLAN-PHASE26.md), branch claude/phase26
+- The user: "Continue". On top of Phase 25; the live game is not touched. A critic had written that the north coast looked cut with a ruler: it was, in every world.
+  - **New maps only** (a realm in play, the challenges and the Daily keep theirs): coasts that no edge of the grid cuts off (26A), rivers that come from high ground and reach the sea, a lake or another river (26B), snow as a country of its own in the far north
+    instead of single white tiles (26H). Pace, raids, twists, perks and the cost of a march measured: as before.
+  - **Every map:** rivers and roads run without a mark at each tile (26C), mountains form ranges with summits, ridges and foothills (26D), hills grow out of the ground and a road through a forest is seen from end to end (26E), fields lie beside road and wood,
+    haystacks, hedges and orchards belong to them (26F), and trees look like trees (26G).

@@ -99,12 +99,12 @@ recipe is WRONG: a later chunk's opaque margin paints ocean over its neighbour's
 mountain tops get clipped, leaving dark blocks along chunk borders. What ships:
 1. The chunk grid is a rectangular partition of the WORLD PLANE (8 tiles wide/high, plus `SEA_PAD` = 8
    units of open sea on every side of the tile grid).
-2. A chunk bakes EVERY tile whose drawing can touch its rect (reach: 1.3 sideways, 2.7 up, 1.3 down),
+2. A chunk bakes EVERY tile whose drawing can touch its rect (reach `LAND_REACH`: 1.5 sideways, 2.9 up, 1.3 down),
    in global row-major order, onto a canvas of the rect plus a 2 px overscan. Every pixel therefore
    comes from the same draw sequence a single whole-world render would use; neighbours overlap by
    a few identical pixels, so there are no seams.
 3. Per chunk: sea (see Water) → land tiles: `drawTileBase` → `drawCoastFoam` → `drawRiver` →
-   `drawRoad` → `drawFarmFields` (land tiles next to a hamlet/village/town) → `drawTileDecor` →
+   `drawRoad` → `drawFarmFields` (the plots of a land tile next to a hamlet/village/town: `farmPlots`, `render/fields.js`) → `drawTileDecor` (keeps off road, river and plots: `clearings.js`) →
    territory (tint, bands, borders: `render/territory.js`).
 4. Buckets are DEVICE px per world unit (8, 11, 16, 22, 32, 45, 64, 90 = `BUCKETS`), so DPR 2 gets a sharp
    bake. A chunk is blitted at the exact zoom (`zoom / bucket`); rebakes to a new bucket only happen
@@ -363,7 +363,7 @@ cost on hi-dpi). Reveal: puffs scale ×1.6 and fade over 1.4 s, staggered.
 - **Terrain bake split** (`render/terrainCache.js`): per land tile, after `drawTileDecor`, `drawProsperityGround` (level I: haystacks,
   orchards, hedgerows on the existing farmland, so it takes the territory tint); then `drawChunkTerritory`; then a SECOND loop
   `drawProsperityStructures` (levels II-III: cottages, windmills, paving, market), so structures keep their natural colours.
-  `drawFarmFields(ctx, x, y, s, seed, tile)` gets the tile so roads and rivers repaint over the plots. The level is part of the chunk
+  `groundOf(plots, level, info)` says what is left of a tile's fields once its region has built on it, and what nothing wild may stand on. The level is part of the chunk
   signature (`owner:level,`): a level-up re-bakes exactly the chunks that hold the region through the existing time-boxed ownership
   path. `terrain.draw(ctx, camera, owners, levels)` / `prebakeAll(devScale, owners, levels)`; omitted levels keep the last ones (the
   battle scene draws without them). `terrain.plan` is shared with the ambient layer.

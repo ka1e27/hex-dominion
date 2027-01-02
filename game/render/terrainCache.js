@@ -23,15 +23,16 @@
 //    overlay blend works against real terrain; the chunk carries an owner
 //    signature and only chunks whose owners changed are re-baked.
 import {
-  drawTileBase, drawTileDecor, drawRiver, drawRiverMouth, drawRoad, drawCoastFoam, drawFarmFields,
+  drawTileBase, drawTileDecor, drawRiver, drawRiverMouth, drawRoad, drawCoastFoam,
   drawWaterGlints, isWaterTile, elevOffset,
 } from './tiles.js';
 import { drawChunkTerritory } from './territory.js';
 import { lookVersion } from './accessibility.js'; // a colour-vision preset or the pattern overlay re-bakes territory (PLAN-PHASE14)
-import { createProsperityPlan, drawProsperityGround, drawProsperityStructures } from './prosperityDecor.js';
+import { createProsperityPlan, drawProsperityGround, drawProsperityStructures, groundOf } from './prosperityDecor.js';
 import { createSeaField, seaBackgroundStops } from './seaField.js';
 import { drawSandbar } from './seaMarks.js';
 import { rangePlan } from './mountains.js';
+import { farmPlots, drawFarmFields } from './fields.js';
 import { makeCanvas, contextOf, freeCanvas, freeAll, onHandheld, roomLeft, giveWay } from './canvas.js';
 
 const SQ3 = Math.sqrt(3);
@@ -204,14 +205,13 @@ export function createTerrainCache(world) {
       drawCoastFoam(ctx, t, x, y, s);
       drawRiver(ctx, t, x, y, s);
       drawRoad(ctx, t, x, y, s);
-      if (t.elev === 1 && t.settlement === -1 && t.terrain !== 'snow' && hasFarmSeedNeighbor(t)) { // nothing ripens in the snow
-        // The tile is the 6th argument: the plots repaint its river and road ribbons on top.
-        drawFarmFields(ctx, x, y - elevOffset(t, s), s, t.i + 1, t);
-      }
-      drawTileDecor(ctx, t, x, y, s, undefined, peaks.get(t.i));
+      const info = plan.info(t.i), level = levels[t.region] | 0;
+      const farm = t.elev === 1 && t.settlement === -1 && t.terrain !== 'snow' && hasFarmSeedNeighbor(t); // (nothing ripens in the snow)
+      const { plots, taken, wild } = groundOf(farm ? farmPlots(t.i + 1, t) : [], level, info);
+      drawFarmFields(ctx, x, y - elevOffset(t, s), s, plots);
+      if (wild) drawTileDecor(ctx, t, x, y, s, undefined, peaks.get(t.i), taken);
       // Prosperity level I (haystacks, orchards, hedgerows) is ground: it takes the territory tint like terrain.
-      const info = plan.info(t.i);
-      if (info) drawProsperityGround(ctx, t, x, y, s, levels[t.region] | 0, info);
+      if (info) drawProsperityGround(ctx, t, x, y, s, level, info, plots);
     }
 
     if (owners) drawChunkTerritory(ctx, world, desc.land, owners, s, ox, oy, dpr);

@@ -4,11 +4,12 @@
 // nothing outside game/render/ should ever import this file directly.
 
 import {
-  TERRAIN_COLORS, SNOWCAP_COLOR, ROCK_GREY, shade, mix, rgba,
+  TERRAIN_COLORS, ROCK_GREY, shade, mix, rgba,
 } from './palette.js';
 
 import { drawMountain } from './mountains.js';
 import { clearing } from './clearings.js';
+import { treeCrown } from './trees.js';
 
 /** @typedef {import('./tiles.js').Tile} Tile */
 
@@ -67,68 +68,47 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// A round deciduous canopy built from 3 overlapping SAME-toned circles (so
-// there is no seam between lobes), one coherent darker underside crescent,
-// and a single soft top-left highlight — the previous per-lobe colour
-// variation read as a swirl/cabbage rather than one lit canopy.
 function treeRound(ctx, x, y, r, rng, tone) {
-  const j = () => (rng() - 0.5) * 0.14;
-  contactShadow(ctx, x, y + r * 0.72, r * 1.22, r * 0.44, 0.24);
+  contactShadow(ctx, x + r * 0.08, y + r * 0.5, r * 1.05, r * 0.36, 0.3);
   const trunkW = Math.max(1, r * 0.15);
   ctx.fillStyle = shade('#5a3a24', -0.1);
   ctx.fillRect(x - trunkW / 2, y, trunkW, r * 0.5);
-
-  const cx0 = x + j() * r;
-  const cy0 = y - r * 0.3;
-  const lobes = [
-    [0, 0, r * (0.58 + j())],
-    [-r * (0.32 + j()), r * 0.1, r * (0.44 + j())],
-    [r * (0.3 + j()), r * 0.14, r * (0.4 + j())],
-  ];
-  ctx.fillStyle = tone;
-  for (const [dx, dy, rr] of lobes) {
-    ctx.beginPath();
-    ctx.arc(cx0 + dx, cy0 + dy, rr, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // One coherent darker underside (not a patchwork of per-lobe shades).
-  ctx.fillStyle = mix(tone, '#20401c', 0.4);
-  ctx.beginPath();
-  ctx.ellipse(cx0 + r * 0.05, cy0 + r * 0.26, r * 0.6, r * 0.3, 0, 0, Math.PI);
-  ctx.fill();
-  // Single soft highlight, light from top-left.
-  ctx.fillStyle = rgba('#ffffff', 0.17);
-  ctx.beginPath();
-  ctx.arc(cx0 - r * 0.22, cy0 - r * 0.27, r * 0.27, 0, Math.PI * 2);
-  ctx.fill();
+  treeCrown(ctx, x, y - r * 0.24, r, shade(tone, (rng() - 0.5) * 0.12), (rng() - 0.5) * 2);
 }
 
-function treePine(ctx, x, y, r, rng, tone) {
-  contactShadow(ctx, x, y + r * 0.85, r * 0.9, r * 0.36, 0.22);
+// A pine of three tiers, darker than the floor of its wood and lit from the left, so that it stands out from it.
+function treePine(ctx, x, y, r, tone, snow = false) {
+  contactShadow(ctx, x + r * 0.06, y + r * 0.72, r * 0.85, r * 0.3, 0.28);
   ctx.fillStyle = shade('#4a2f1c', -0.1);
   ctx.fillRect(x - r * 0.08, y + r * 0.35, r * 0.16, r * 0.4);
+  const lit = mix(tone, '#173a1e', 0.22), dark = mix(tone, '#12301c', 0.62);
   const tiers = 3;
   for (let k = 0; k < tiers; k++) {
     const w = r * (0.85 - k * 0.22);
     const top = y - r * (0.95 - k * 0.42);
     const bot = y - r * (0.3 - k * 0.42) + r * 0.1;
-    ctx.fillStyle = shade(tone, -0.05 * k);
+    for (const [side, color] of [[-1, lit], [1, dark]]) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x + side * w, bot);
+      ctx.lineTo(x - side * r * 0.04, bot);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (!snow) continue;
+    const at = (side, down) => [x + side * w * down, top + (bot - top) * down]; // on the edge of this tier
+    ctx.fillStyle = '#f4f8fc';
     ctx.beginPath();
     ctx.moveTo(x, top);
-    ctx.lineTo(x + w, bot);
-    ctx.lineTo(x - w, bot);
-    ctx.closePath();
-    ctx.fill();
-    // Faceted shading: darker right half of each tier.
-    ctx.fillStyle = rgba('#000000', 0.1);
-    ctx.beginPath();
-    ctx.moveTo(x, top);
-    ctx.lineTo(x + w, bot);
-    ctx.lineTo(x, bot);
+    ctx.lineTo(...at(1, 0.5));
+    ctx.lineTo(x + w * 0.16, top + (bot - top) * 0.36);
+    ctx.lineTo(x - w * 0.12, top + (bot - top) * 0.62);
+    ctx.lineTo(x - w * 0.34, top + (bot - top) * 0.52);
+    ctx.lineTo(...at(-1, 0.8));
     ctx.closePath();
     ctx.fill();
   }
-  void rng;
 }
 
 function treePalm(ctx, x, y, r, rng) {
@@ -239,8 +219,9 @@ function grassTufts(ctx, cx, cy, s, rng, tone, count, put) {
     ctx.lineCap = 'round';
     for (let b = -1; b <= 1; b++) {
       ctx.beginPath();
-      ctx.moveTo(x + b * h * 0.22, y + h * 0.28);
-      ctx.quadraticCurveTo(x + b * h * 0.5, y - h * 0.2, x + b * h * 0.32, y - h);
+      const tall = b ? 0.66 : 1; // (the outer blades are shorter and hang outward: three alike side by side were a comb)
+      ctx.moveTo(x + b * h * 0.12, y + h * 0.28);
+      ctx.quadraticCurveTo(x + b * h * 0.16, y - h * tall * 0.35, x + b * h * 0.58, y - h * tall);
       ctx.stroke();
     }
   }
@@ -300,33 +281,50 @@ function marshDecor(ctx, cx, cy, s, rng, put) {
   }
 }
 
-function duneLines(ctx, cx, cy, s, rng, tone) {
-  for (let k = 0; k < 3; k++) {
-    const y = cy + (k - 1) * s * 0.28 + (rng() - 0.5) * s * 0.08;
-    const w = s * (0.55 + rng() * 0.15);
-    ctx.strokeStyle = shade(tone, k % 2 ? -0.14 : 0.12);
-    ctx.lineWidth = Math.max(1, s * 0.05);
+// Low waves of sand: a lit back and its shaded foot, here and there on the tile (three lines straight across it, and across its road, before PLAN-PHASE26 26H).
+function dunes(ctx, cx, cy, s, rng, tone, put) {
+  for (let k = 0; k < 4; k++) {
+    const w = 0.2 + rng() * 0.16;
+    const at = put(cx + (rng() - 0.5) * s * 0.9, cy + (k - 1.5) * s * 0.3 + (rng() - 0.5) * s * 0.1, 0.12);
+    if (!at) continue;
+    const [x, y] = at;
     ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx - w, y);
-    ctx.quadraticCurveTo(cx, y - s * 0.1, cx + w, y);
-    ctx.stroke();
+    ctx.lineWidth = Math.max(1, s * 0.045);
+    for (const [dy, light] of [[0.05, -0.13], [0, 0.14]]) {
+      ctx.strokeStyle = shade(tone, light);
+      ctx.beginPath();
+      ctx.moveTo(x - w * s, y + dy * s);
+      ctx.quadraticCurveTo(x - w * s * 0.1, y + (dy - 0.13) * s, x + w * s, y + dy * s);
+      ctx.stroke();
+    }
   }
 }
 
-function snowDrifts(ctx, cx, cy, s, rng) {
-  const specs = [[-s * 0.22, s * 0.08, s * 0.4], [s * 0.24, s * 0.18, s * 0.3]];
-  for (const [dx, dy, r] of specs) {
-    const x = cx + dx + (rng() - 0.5) * s * 0.06;
-    const y = cy + dy;
-    ctx.fillStyle = shade(SNOWCAP_COLOR, -0.04);
+// Snow country: one to three drifts, no two tiles alike, and on one tile in three a pine or two under snow (26H: every tile had the same two drifts, and they lay on the road).
+function snowDrifts(ctx, cx, cy, s, rng, put, fine) {
+  const n = 1 + Math.floor(rng() * 3);
+  for (let k = 0; k < n; k++) {
+    const r = 0.16 + rng() * 0.18;
+    const at = put(cx + (rng() - 0.5) * s * 0.9, cy + (rng() - 0.4) * s * 0.8, r * 0.7);
+    if (!at) continue;
+    const [x, y] = at, w = r * s;
+    ctx.fillStyle = 'rgba(122,146,176,0.34)'; // its shade, on the side away from the light
     ctx.beginPath();
-    ctx.ellipse(x, y, r, r * 0.5, 0, Math.PI, 0, false);
+    ctx.ellipse(x + w * 0.16, y + w * 0.03, w, w * 0.3, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = rgba('#9fb3c8', 0.35);
+    ctx.fillStyle = '#fbfdff';
     ctx.beginPath();
-    ctx.ellipse(x + r * 0.2, y, r * 0.6, r * 0.4, 0, 0, Math.PI, false);
+    ctx.moveTo(x - w, y);
+    ctx.bezierCurveTo(x - w * 0.6, y - w * 0.1, x - w * 0.5, y - w * 0.52, x - w * 0.05, y - w * 0.5);
+    ctx.bezierCurveTo(x + w * 0.4, y - w * 0.48, x + w * 0.55, y - w * 0.06, x + w, y);
+    ctx.quadraticCurveTo(x, y + w * 0.2, x - w, y);
     ctx.fill();
+  }
+  const pines = rng() < 0.34 ? 1 + Math.floor(rng() * 2) : 0;
+  for (let k = 0; k < pines; k++) {
+    const r = 0.3 + rng() * 0.1;
+    const at = put(cx + (rng() - 0.5) * s * 0.8, cy + (rng() - 0.5) * s * 0.6, r * 0.5);
+    if (at && (fine || k === 0)) treePine(ctx, at[0], at[1], s * r, TERRAIN_COLORS.pine, true);
   }
 }
 
@@ -354,8 +352,9 @@ function beachSpecks(ctx, cx, cy, s, rng, count) {
  * @param {number} s
  * @param {() => number} [rng]
  * @param {number} [peaks] what stands on a mountain tile (mountains.js rangePlan)
+ * @param {object[]} [plots] the tile's farmland (fields.js farmPlots)
  */
-export function drawTileDecor(ctx, tile, cx, cy, s, rng, peaks) {
+export function drawTileDecor(ctx, tile, cx, cy, s, rng, peaks, plots) {
   const topCy = cy - elevOffset(tile, s);
   const r = rngForTile(tile, 1);
   const roll = rng || r;
@@ -363,7 +362,7 @@ export function drawTileDecor(ctx, tile, cx, cy, s, rng, peaks) {
   // only bloom into full detail once tiles are big enough to show it off.
   // Mountains are exempt — a range must read at a glance even at s≈13.
   const lod = s >= 26 ? 2 : s >= 17 ? 1 : 0;
-  const clear = clearing(tile);
+  const clear = clearing(tile, plots);
   const put = (x, y, r) => { const at = clear((x - cx) / s, (y - topCy) / s, r); return at && [cx + at[0] * s, topCy + at[1] * s]; }; // the same in pixels; `r` in hex sizes
 
   switch (tile.terrain) {
@@ -385,7 +384,7 @@ export function drawTileDecor(ctx, tile, cx, cy, s, rng, peaks) {
         const dist = roll() * s * 0.52;
         const r = 0.37 + roll() * 0.12;
         const at = put(cx + Math.cos(ang) * dist, topCy + Math.sin(ang) * dist * 0.7 - s * 0.05, r * 0.5);
-        if (at) treePine(ctx, at[0], at[1], s * r, roll, TERRAIN_COLORS.pine);
+        if (at) treePine(ctx, at[0], at[1], s * r, TERRAIN_COLORS.pine);
       }
       break;
     }
@@ -417,14 +416,14 @@ export function drawTileDecor(ctx, tile, cx, cy, s, rng, peaks) {
       if (lod === 2 && roll() > 0.55) { const at = put(cx + (roll() - 0.5) * s * 0.3, topCy - s * 0.1, 0.33); if (at) treePalm(ctx, at[0], at[1] + s * 0.25, s * 0.5, roll); }
       break;
     case 'desert':
-      if (lod === 2) duneLines(ctx, cx, topCy, s, roll, TERRAIN_COLORS.desert);
+      if (lod === 2) dunes(ctx, cx, topCy, s, roll, TERRAIN_COLORS.desert, put);
       if (lod >= 1 && roll() > 0.45) { const at = put(cx + (roll() - 0.5) * s * 0.3, topCy + s * 0.2, 0.3); if (at) cactus(ctx, at[0], at[1], s * 0.55, roll); }
       break;
     case 'marsh':
       if (lod >= 1) marshDecor(ctx, cx, topCy, s, roll, put);
       break;
     case 'snow':
-      if (lod >= 1) snowDrifts(ctx, cx, topCy, s, roll);
+      if (lod >= 1) snowDrifts(ctx, cx, topCy, s, roll, put, lod === 2);
       break;
     case 'beach':
       if (lod === 2) beachSpecks(ctx, cx, topCy, s, roll, 3);

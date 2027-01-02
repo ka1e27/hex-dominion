@@ -59,8 +59,8 @@ test('no tree, tuft or hill is drawn over a road that runs through its tile', ()
   assert.ok(trees > 250 && blades > 100 && hills > 60, `${trees} trees, ${blades} blades, ${hills} hills`);
 });
 
-test('no pool, reed, flower, palm or cactus stands on the road either', () => {
-  const seen = { pool: 0, reed: 0, flower: 0, palm: 0, cactus: 0 };
+test('no pool, reed, flower, palm, cactus, dune or snowdrift lies on the road either', () => {
+  const seen = { pool: 0, reed: 0, flower: 0, palm: 0, cactus: 0, dune: 0, drift: 0 };
   const span = (d) => { const ys = d.pts.map((p) => (p.at(-1) + elevOffset({ elev: 1 }, S)) / S); return [Math.min(...ys), Math.max(...ys)]; }; // from its top to its foot
   for (let i = 0; i < 120; i++) {
     const at = (terrain) => decor({ i, jitter: (i * 0.37) % 1, elev: 1, terrain, river: 0, road: EAST_WEST }).drawn;
@@ -70,9 +70,11 @@ test('no pool, reed, flower, palm or cactus stands on the road either', () => {
     for (const d of marsh) if (d.kind === 'stroke' && d.pts[1][0] === 'quad') clear('reed', d);
     for (const d of at('meadow')) if (d.pts[0][0] === 'arc') { seen.flower += 1; assert.ok(Math.abs(d.pts[0][2] / S + elevOffset({ elev: 1 }, S) / S) > 0.13, `a flower ${i} on the road`); }
     for (const d of at('savanna')) if (d.color === '#7a5a2e') clear('palm', d);
+    for (const d of at('desert')) if (d.kind === 'stroke' && d.pts[1]?.[0] === 'quad') { seen.dune += 1; assert.ok(Math.abs((d.pts[0][2] + elevOffset({ elev: 1 }, S)) / S) > 0.13, `a dune ${i} on the road`); }
+    for (const d of at('snow')) if (d.color === '#fbfdff') { seen.drift += 1; assert.ok(Math.abs((d.pts[0][2] + elevOffset({ elev: 1 }, S)) / S) > 0.13, `a drift ${i} on the road`); }
     const green = at('desert').find((d) => d.color === '#5b8a4f'); if (green) clear('cactus', green);
   }
-  assert.ok(seen.pool > 60 && seen.reed > 200 && seen.flower > 200 && seen.palm > 20 && seen.cactus > 20, JSON.stringify(seen));
+  assert.ok(seen.pool > 60 && seen.reed > 200 && seen.flower > 200 && seen.palm > 20 && seen.cactus > 20 && seen.dune > 200 && seen.drift > 100, JSON.stringify(seen));
 });
 
 test('a hill stands on the ground: one back from foot to foot, with nothing below its feet but the curve of the ground', () => {

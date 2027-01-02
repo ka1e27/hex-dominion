@@ -67,11 +67,12 @@ capital.
 - One procedurally generated continent per dynasty (seeded, deterministic). Default grid
   **48 × 36** offset hexes (pointy-top, "odd-r"), ~50% land, surrounded by ocean.
 - Biomes from elevation + moisture + latitude: ocean, shallows, beach, grassland, meadow,
-  forest, pine forest (cold), hills, mountains (impassable), snow (far north), desert/savanna
+  forest, pine forest (cold), hills, mountains (impassable), snow (the far north, in fields of several tiles), desert/savanna
   (far south), marsh. Roads link settlements.
 - **Coasts** are never straight for long: the land sinks before the edge of the grid can cut it off (at most some 10 tiles of a coast lie in one line, 6 in the middle case).
 - **Rivers** come from high ground and reach the sea, a lake or another river, and are seen to run out over the shore. None ends on dry land, crosses a mountain or meets itself.
-- Both hold for every realm and every dynasty begun since PLAN-PHASE26. A continent that is being played keeps the map it was begun on. Challenges and the Daily keep their old maps too: their Medals were measured on them.
+- **Snow** lies where it is coldest, a country of its own in the far north of most continents, never a white tile among green ones.
+- All three hold for every realm and every dynasty begun since PLAN-PHASE26. A continent that is being played keeps the map it was begun on. Challenges and the Daily keep their old maps too: their Medals were measured on them.
 - Only the largest landmass is playable. Small islets are decorative.
 
 ### 3.2 Regions
@@ -637,12 +638,13 @@ Everything is drawn procedurally on canvas: no image assets.
   - hills `#a9b66c`, mountain rock `#8d8478` (snowcap `#f4f6f8`), snow `#e8eef2`
   - savanna `#cdb96c`, desert `#e0c07e`, marsh `#6f9a7d`
   - river `#4fa6cc`, road `#c9a66b` (edge `#9c7c4a`)
-- Decorations: forests get 3–5 stylised trees (round deciduous, triangular pines in the
+- Decorations: forests get 4–6 stylised trees, darker than their floor and lit from the upper left (round deciduous, triangular pines in the
   cold, palms/cacti in the arid south) with soft contact shadows; hills get one to three
   rounded backs that grow out of the ground, lit from the upper left; mountains make **ranges**: here and there a summit (about 2 hex sizes high, one tile in ten, never two side by side, always with mountains behind it, so that it
   hides no road and no settlement), ridges half as high beside it, and broad foothills without snow, every peak with its own uneven outline; grassland gets
-  sparse tufts; tiles next to villages get patchwork farm fields (not in the snow).
-- What stands on a tile (trees, hills, pools, tufts) stands **beside** the road and the river that run through it, never on them: a road through a forest is seen from end to end.
+  sparse tufts; tiles next to villages get farm fields, beside the road and the river, on covered ground (woods, marsh, desert) one narrow strip at most, none in the snow;
+  haystacks, hedges and the scarecrow of a prosperous region belong to a field.
+- What stands on a tile (trees, hills, pools, tufts, drifts of snow) stands **beside** the road, the river and the fields, never on them: a road through a forest is seen from end to end.
 - Water: depth-shaded, gentle animated wave glints, white foam along coastlines.
 - **Rivers and roads** are one line from end to end: no mark where one tile's piece meets the next. They are seen to go down the small step from a hill to the lowland. A river begins thin and opens out where it reaches
   the water; its water lies over the realm's outline there, and on a southern shore it falls into the sea with a line of foam.

@@ -22,7 +22,9 @@
 // contract (`topY = cy - elevOffset(tile, s)`) is applied inside.
 import { createProsperityPlan, FEATURE_LEVEL, DECOR_REACH } from '../world/prosperityPlan.js';
 import { AMBIENT } from '../config/ambient.js';
-import { TERRAIN_COLORS, factionColor, shade, mix, rgba } from './palette.js';
+import { TERRAIN_COLORS, factionColor, shade, rgba } from './palette.js';
+import { treeCrown } from './trees.js';
+import { intoPlot } from './clearings.js';
 import { elevOffset, ribbonLayer, sideOf } from './tiles.js';
 
 export { createProsperityPlan, FEATURE_LEVEL, DECOR_REACH };
@@ -110,9 +112,6 @@ function cottage(ctx, x, baseY, w, h, wall, roof, detailed) {
 // hamlet, village and town): haystacks, a hedgerow line, small orchards and a scarecrow. Ground
 // decor: baked BEFORE the territory tint, so it takes the tint like the terrain under it.
 
-const HEDGE_AXIS = [[0, 1], [0.866, 0.5], [0.866, -0.5]]; // unit vectors parallel to the three hex edge directions
-const HEDGE_NORMAL = [[1, 0], [0.5, -0.866], [-0.5, -0.866]];
-
 function hayStack(ctx, x, y, r) {
   contactShadow(ctx, x + r * 0.2, y + r * 0.12, r * 1.45, r * 0.55, 0.32);
   ctx.fillStyle = shade(HAY, -0.3);
@@ -139,28 +138,14 @@ function hayStack(ctx, x, y, r) {
   ctx.fill();
 }
 
-// A small round deciduous tree in the style of the forest trees (three same-toned lobes, one
-// darker underside, one soft highlight), optionally with fruit.
+// A small round tree like the forest's, optionally with fruit.
 function roundTree(ctx, x, y, r, tone, fruit, seed) {
-  contactShadow(ctx, x + r * 0.15, y + r * 0.78, r * 1.25, r * 0.45, 0.26);
+  contactShadow(ctx, x + r * 0.15, y + r * 0.56, r * 1.15, r * 0.4, 0.28);
   const trunkW = Math.max(1, r * 0.16);
   ctx.fillStyle = shade('#5a3a24', -0.1);
   ctx.fillRect(x - trunkW / 2, y, trunkW, r * 0.55);
-  const cy = y - r * 0.32;
-  ctx.fillStyle = tone;
-  for (const [dx, dy, rr] of [[0, 0, 0.6], [-0.34, 0.1, 0.45], [0.32, 0.14, 0.42]]) {
-    ctx.beginPath();
-    ctx.arc(x + dx * r, cy + dy * r, rr * r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.fillStyle = mix(tone, '#20401c', 0.38);
-  ctx.beginPath();
-  ctx.ellipse(x + r * 0.05, cy + r * 0.27, r * 0.62, r * 0.3, 0, 0, Math.PI);
-  ctx.fill();
-  ctx.fillStyle = rgba('#ffffff', 0.18);
-  ctx.beginPath();
-  ctx.arc(x - r * 0.22, cy - r * 0.27, r * 0.27, 0, Math.PI * 2);
-  ctx.fill();
+  const cy = y - r * 0.28;
+  treeCrown(ctx, x, cy, r, tone, ((seed >>> 9) & 15) / 7.5 - 1);
   if (fruit) {
     // A few blossom dabs (and one red fruit) on the green canopy: a tree first, blossom second.
     const cols = ['#fbe4ea', '#f5c6d2', '#ffffff', '#d9534a'];
@@ -193,48 +178,25 @@ function drawOrchard(ctx, cx, topY, s, o, seed) {
   for (const [i, t] of trees.entries()) roundTree(ctx, t.x, t.y, t.r, i % 2 ? shade(TERRAIN_COLORS.forest, 0.07) : TERRAIN_COLORS.forest, s >= 16, seed + i * 977);
 }
 
-function drawHedge(ctx, cx, topY, s, h, seed) {
-  const [ax, ay] = HEDGE_AXIS[h.axis];
-  const [nx, ny] = HEDGE_NORMAL[h.axis];
-  const ox = cx + nx * h.off * s;
-  const oy = topY + ny * h.off * s;
-  const half = 0.5 * s;
-  if (s < 14) {
-    ctx.strokeStyle = '#4f7f3f';
-    ctx.lineWidth = Math.max(1.4, s * 0.1);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(ox - ax * half, oy - ay * half);
-    ctx.lineTo(ox + ax * half, oy + ay * half);
-    ctx.stroke();
-    return;
-  }
-  const n = 8;
-  // Soft shadow strip on the ground below and right of the hedge.
-  ctx.strokeStyle = 'rgba(20,34,18,0.2)';
-  ctx.lineWidth = s * 0.16;
+/** A hedge from (ax, ay) to (bx, by), pixels. */
+function drawHedge(ctx, ax, ay, bx, by, s, seed) {
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(ox - ax * half + s * 0.03, oy - ay * half + s * 0.07);
-  ctx.lineTo(ox + ax * half + s * 0.03, oy + ay * half + s * 0.07);
-  ctx.stroke();
+  const line = (dx, dy, color, width) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(ax + dx, ay + dy); ctx.lineTo(bx + dx, by + dy); ctx.stroke(); };
+  if (s < 14) { line(0, 0, '#4f7f3f', Math.max(1.4, s * 0.1)); return; }
+  line(s * 0.03, s * 0.07, 'rgba(20,34,18,0.2)', s * 0.16); // its shadow on the ground, below and to the right
+  const n = Math.max(3, Math.round(Math.hypot(bx - ax, by - ay) / (s * 0.14)) + 1);
   for (let pass = 0; pass < 2; pass++) {
     for (let k = 0; k < n; k++) {
-      const f = k / (n - 1) - 0.5;
-      const jr = ((seed >>> (k * 3)) & 7) / 7;
-      const x = ox + ax * f * 2 * half + (jr - 0.5) * s * 0.03;
-      const y = oy + ay * f * 2 * half + ((((seed >>> (k * 3 + 1)) & 7) / 7) - 0.5) * s * 0.04 - pass * s * 0.03;
+      const f = k / (n - 1), jr = ((seed >>> (k * 3)) & 7) / 7;
       ctx.fillStyle = pass === 0 ? '#4c7c3d' : (k & 1 ? '#6a9a4a' : '#7aa955');
       ctx.beginPath();
-      ctx.arc(x, y, s * (0.1 - pass * 0.024 + jr * 0.016), 0, Math.PI * 2);
+      ctx.arc(ax + (bx - ax) * f + (jr - 0.5) * s * 0.03, ay + (by - ay) * f + ((((seed >>> (k * 3 + 1)) & 7) / 7) - 0.5) * s * 0.04 - pass * s * 0.03, s * (0.1 - pass * 0.024 + jr * 0.016), 0, Math.PI * 2);
       ctx.fill();
     }
   }
 }
 
-function drawScarecrow(ctx, cx, topY, s, sc) {
-  const x = cx + sc.dx * s;
-  const y = topY + sc.dy * s;
+function drawScarecrow(ctx, x, y, s) {
   const h = s * 0.42;
   contactShadow(ctx, x + s * 0.05, y + s * 0.02, s * 0.15, s * 0.05, 0.28);
   ctx.strokeStyle = '#6b4a2c';
@@ -265,14 +227,27 @@ function drawScarecrow(ctx, cx, topY, s, sc) {
   ctx.fillRect(x - s * 0.045, y - h * 1.08, s * 0.09, s * 0.06);
 }
 
-function hayPositions(info, s, cx, topY) {
-  const out = [];
-  for (let k = 0; k < info.hay; k++) {
-    const a = (((info.seed >>> (k * 6)) & 63) / 63) * Math.PI * 2 + k * 2.4;
-    const d = 0.34 + (((info.seed >>> (k * 6 + 3)) & 7) / 7) * 0.2;
-    out.push([cx + Math.cos(a) * d * s, topY + Math.sin(a) * d * s * 0.85]);
-  }
-  return out;
+/** A place on a field: `along` and `across` it, 0..1 (pixels). */
+function onPlot(p, along, across, cx, topY, s) {
+  const u = p.u0 + (p.u1 - p.u0) * along, v = p.v0 + (p.v1 - p.v0) * across, c = Math.cos(p.rot), n = Math.sin(p.rot);
+  return [cx + (u * c - v * n) * s, topY + (u * n + v * c) * s];
+}
+
+/**
+ * The ground of a farm tile: its fields, and what its region has built on it, as rectangles that nothing wild stands on (clearings.js). An orchard takes the place of the fields and of all that
+ * grows wild (`wild` false), and no field lies under a building.
+ * @param {object[]} fields the tile's plots (fields.js farmPlots)
+ * @returns {{ plots: object[], taken: object[], wild: boolean }}
+ */
+export function groundOf(fields, level, info) {
+  if (!info || level <= 0) return { plots: fields, taken: fields, wild: true };
+  const house = (dx, dy, w, h) => ({ rot: 0, u0: dx - w, u1: dx + w, v0: dy - h, v1: dy }); // from its foot up
+  const built = [];
+  if (level >= FEATURE_LEVEL.cottages) for (const c of info.cottages || []) built.push(house(c.dx, c.dy, 0.3, 0.35));
+  if (level >= FEATURE_LEVEL.windmill && info.windmill) built.push(house(0, 0.1, 0.2, 0.6));
+  if (level >= FEATURE_LEVEL.market && info.market) built.push(house(info.market.dx, info.market.dy + 0.05, 0.38, 0.45));
+  const plots = info.orchard ? [] : fields.filter((p) => built.every((b) => intoPlot(p, (b.u0 + b.u1) / 2, b.v1 - 0.1, 0.24)[0] <= 0));
+  return { plots, taken: [...plots, ...built], wild: !info.orchard };
 }
 
 /**
@@ -287,13 +262,27 @@ function hayPositions(info, s, cx, topY) {
  * @param {number} level 0..3 prosperity of the tile's region
  * @param {import('../world/prosperityPlan.js').TileDecorInfo} info `plan.info(tile.i)`
  */
-export function drawProsperityGround(ctx, tile, cx, cy, s, level, info) {
+export function drawProsperityGround(ctx, tile, cx, cy, s, level, info, plots = []) {
   if (!info || level < FEATURE_LEVEL.farm || !info.farm) return;
   const topY = cy - elevOffset(tile, s);
-  if (info.hedge) drawHedge(ctx, cx, topY, s, info.hedge, info.seed);
-  if (info.orchard) drawOrchard(ctx, cx, topY, s, info.orchard, info.seed);
-  if (info.hay > 0) for (const [x, y] of hayPositions(info, s, cx, topY)) hayStack(ctx, x, y, s * 0.2);
-  if (info.scarecrow && s >= 14) drawScarecrow(ctx, cx, topY, s, info.scarecrow);
+  if (info.orchard) { drawOrchard(ctx, cx, topY, s, info.orchard, info.seed); return; }
+  if (!plots.length) return;
+  const size = (p) => (p.u1 - p.u0) * (p.v1 - p.v0);
+  const fields = [...plots].sort((a, b) => size(b) - size(a));
+  const big = fields[0], bits = (shift) => ((info.seed >>> shift) & 15) / 15;
+  if (info.hedge) { // along the longer side of the largest field, the one or the other
+    const side = info.hedge.off < 0 ? 0 : 1, long = big.u1 - big.u0 > big.v1 - big.v0;
+    const [a, b] = long ? [[0, side], [1, side]] : [[side, 0], [side, 1]];
+    drawHedge(ctx, ...onPlot(big, ...a, cx, topY, s), ...onPlot(big, ...b, cx, topY, s), s, info.seed);
+  }
+  const stacks = [];
+  for (let k = 0; k < info.hay; k++) { // on the fields in turn, each in its own stretch of one
+    const p = fields[k % fields.length], nth = Math.floor(k / fields.length), of = Math.ceil((info.hay - (k % fields.length)) / fields.length);
+    const along = (nth + 0.35 + bits(k * 5) * 0.3) / of;
+    stacks.push(onPlot(p, ...(p.u1 - p.u0 > p.v1 - p.v0 ? [along, 0.5] : [0.5, along]), cx, topY, s));
+  }
+  for (const [x, y] of stacks.sort((a, b) => a[1] - b[1])) hayStack(ctx, x, y, s * 0.16);
+  if (info.scarecrow && s >= 14) drawScarecrow(ctx, ...onPlot(big, 0.3 + bits(7) * 0.4, 0.6, cx, topY, s), s);
 }
 
 // ----------------------------------------------------------------- level II

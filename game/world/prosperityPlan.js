@@ -206,7 +206,7 @@ export function createProsperityPlan(world) {
   const farmByRegion = world.regions.map(() => []);
   for (const i of [...ringOne].sort((x, y) => x - y)) {
     const t = world.tiles[i];
-    if (!t.land || t.region < 0 || t.elev !== 1 || t.settlement !== -1) continue;
+    if (!t.land || t.region < 0 || t.elev !== 1 || t.settlement !== -1 || t.terrain === 'snow') continue;
     get(t).farm = true;
     farmByRegion[t.region].push(t);
   }
@@ -223,7 +223,7 @@ export function createProsperityPlan(world) {
       if (!FIELD_SETTLEMENTS.has(st.type)) continue;
       const stt = settlementTile(st);
       const near = free.filter((t) => hexDistance(stt.q, stt.r, t.q, t.r) === 1 && !orchards.includes(t))
-        .sort((x, y) => score(seedOf(y), 'orchard') - score(seedOf(x), 'orchard') || x.i - y.i);
+        .sort((x, y) => FIELD_TERRAIN.has(y.terrain) - FIELD_TERRAIN.has(x.terrain) || score(seedOf(y), 'orchard') - score(seedOf(x), 'orchard') || x.i - y.i); // (open land first; in a wood it takes the place of the wild trees)
       const want = 1 + (score(hash32(world.seed, sid), 'second') < 0.3 ? 1 : 0);
       let got = 0;
       for (const t of near) {

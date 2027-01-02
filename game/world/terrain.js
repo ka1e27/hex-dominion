@@ -15,7 +15,7 @@
 import { DIRS, offsetToAxial, axialToOffset, axialToPixel, inBounds, tileIndex } from '../core/hex.js';
 import { createNoise2D, fbm } from '../core/noise.js';
 import { hash32 } from '../core/rng.js';
-import { TERRAIN_COST, RIVER_PENALTY, BEACH, ISLET, SHORE } from '../config/world.js';
+import { TERRAIN_COST, RIVER_PENALTY, BEACH, ISLET, SHORE, SNOW } from '../config/world.js';
 import { connectedComponents, fixPassableConnectivity } from './connectivity.js';
 import { coastSides, trimBeach } from './beaches.js';
 import { computeRivers, riversToTheWater } from './rivers.js';
@@ -283,7 +283,7 @@ function classify(seed, rng, cols, rows, geometry) {
     // relElev > 0.80" a clean way to carve out a specific target share of
     // the cold zone.
     if (temp < COLD_T) {
-      terrain[i] = relElev > 0.80 ? 'snow' : 'pine';
+      terrain[i] = (geometry.shore ? temp < SNOW.below : relElev > 0.80) ? 'snow' : 'pine';
     } else if (temp > HOT_T) {
       terrain[i] = moist < 0.56 ? 'desert' : 'savanna';
     } else if (moist > 0.73 && relElev < 0.35) {
@@ -297,12 +297,26 @@ function classify(seed, rng, cols, rows, geometry) {
     }
   }
 
+  if (geometry.shore) gatherSnow(terrain, cols, rows);
+
   labelWater(terrain, elev, land, cols, rows);
 
   const relElevOut = new Float64Array(n);
   for (const i of lowlandIdx) relElevOut[i] = lowlandRank[i];
 
   return { terrain, elev, height, moisture, land, shaped, relElev: relElevOut };
+}
+
+/** Snow lies in fields: a patch smaller than SNOW.field becomes the pine wood round it (26H; it used to lie on every higher tile of the cold north, one white tile here and one there). */
+function gatherSnow(terrain, cols, rows) {
+  const seen = new Set();
+  for (let i = 0; i < terrain.length; i++) {
+    if (terrain[i] !== 'snow' || seen.has(i)) continue;
+    const field = [i];
+    seen.add(i);
+    for (const at of field) for (const { index } of neighborIndices(at, cols, rows)) if (terrain[index] === 'snow' && !seen.has(index)) { seen.add(index); field.push(index); }
+    if (field.length < SNOW.field) for (const at of field) terrain[at] = 'pine';
+  }
 }
 
 const BEACHABLE = new Set(['grass', 'meadow', 'savanna', 'desert']);

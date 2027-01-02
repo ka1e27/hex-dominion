@@ -16,8 +16,9 @@ import { AMBIENT } from '../../game/config/ambient.js';
 import { createCamera } from '../../game/render/camera.js';
 import { createSeaField, seaBackgroundStops } from '../../game/render/seaField.js';
 import {
-  drawTileBase, drawTileDecor, drawRiver, drawRoad, drawCoastFoam, drawFarmFields, isWaterTile, elevOffset,
+  drawTileBase, drawTileDecor, drawRiver, drawRoad, drawCoastFoam, isWaterTile, elevOffset,
 } from '../../game/render/tiles.js';
+import { farmPlots, drawFarmFields } from '../../game/render/fields.js';
 import { drawChunkTerritory } from '../../game/render/territory.js';
 import { pickBucket } from '../../game/render/terrainCache.js';
 import { createSiteSpriteCache } from '../../game/render/sites.js';
@@ -25,7 +26,7 @@ import { createCloudLayer } from '../../game/render/cloudLayer.js';
 import { createFx } from '../../game/render/fx.js';
 import { createSiteDrawer } from '../../game/scenes/worldLayers.js';
 import { createAmbient } from '../../game/render/ambient.js';
-import { createProsperityPlan, drawProsperityGround, drawProsperityStructures } from '../../game/render/prosperityDecor.js';
+import { createProsperityPlan, drawProsperityGround, drawProsperityStructures, groundOf } from '../../game/render/prosperityDecor.js';
 import { formatDuration } from '../../game/core/format.js';
 
 const params = new URLSearchParams(location.search);
@@ -165,11 +166,13 @@ function createLivingTerrain(dpr) {
       drawCoastFoam(ctx, t, x, y, s);
       drawRiver(ctx, t, x, y, s);
       drawRoad(ctx, t, x, y, s);
-      if (t.elev === 1 && t.settlement === -1 && farmNear(t)) drawFarmFields(ctx, x, y - elevOffset(t, s), s, t.i + 1, t);
-      drawTileDecor(ctx, t, x, y, s);
+      const info = plan.info(t.i), level = levels[t.region] | 0;
+      const farm = t.elev === 1 && t.settlement === -1 && t.terrain !== 'snow' && farmNear(t);
+      const { plots, taken, wild } = groundOf(farm ? farmPlots(t.i + 1, t) : [], level, info);
+      drawFarmFields(ctx, x, y - elevOffset(t, s), s, plots);
+      if (wild) drawTileDecor(ctx, t, x, y, s, undefined, undefined, taken);
       // Prosperity GROUND hook: right after drawTileDecor, before the territory tint (docs/briefs/living-map-hookup.md).
-      const info = plan.info(t.i);
-      if (info) drawProsperityGround(ctx, t, x, y, s, levels[t.region] | 0, info);
+      if (info) drawProsperityGround(ctx, t, x, y, s, level, info, plots);
     }
     if (owners) drawChunkTerritory(ctx, world, d.land, owners, s, ox, oy, dpr);
     // Prosperity STRUCTURES hook: after the tint and the borders, so they keep their natural colours.

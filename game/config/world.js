@@ -18,6 +18,8 @@ export const WORLD = Object.freeze({
 // The land sinks before the edge of the grid can cut it off: `band` tiles wide, `strength` at the edge, `wobble` tiles sooner or later
 // in waves of `freq` (per world unit; a tile is 1.7 wide).
 export const SHORE = Object.freeze({ band: 8, strength: 1.6, wobble: 9, freq: 0.1 });
+/** PLAN-PHASE26 26H: the snow country of a realm made since then: the lowland colder than `below` (latitude, noise and height; the cold band with its pines begins at 0.04), in fields of at least `field` tiles. */
+export const SNOW = Object.freeze({ below: -0.06, field: 4 });
 
 export const FACTIONS = Object.freeze([
   { id: 0, name: 'Your Realm', color: '#3d7ef0', colorDark: '#1f4fb0', colorLight: '#9cc0ff', emblem: 'star', personality: 'player' },
