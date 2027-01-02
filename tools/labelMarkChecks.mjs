@@ -494,9 +494,10 @@ async function unrest(open, BASE, ok, sleep, allErrors, view) {
     ok(await t.waitFor(() => window.__hd.scene === 'battle' && window.__hd.battlePhase === 'live', 30000), tag('a battle elsewhere'));
     const b = await q(WALL, 0.01);
     ok(!!b && await told(news(b)), tag(`the news comes in the battle: ${b && b.name}`));
+    await q(() => { window.__hd.battle.sites.find((x) => x.type === 'camp').troops = 900; }); // (nobody fights here: left alone it was lost in Safari's engine, where the pause is longer, and the button pressed below was Retry)
     await sleep(21000);
     await q(() => window.__hd.winBattle());
-    ok(await t.waitFor(() => !!document.querySelector('.results-card:not([hidden]) .btn-primary'), 15000), tag('it is won'));
+    ok(await t.waitFor(() => /victory/i.test(document.querySelector('.results-card:not([hidden])')?.innerText || ''), 15000), tag('it is won'));
     await sleep(1500);
     await t.clickSel('.results-card .btn-primary');
     ok(await t.waitFor((id) => window.__hd.scene === 'world' && window.__hd.improvedRegions().includes(id), 8000, b.id), tag('and the map marks the region after it, though that was over 20 s ago'));
